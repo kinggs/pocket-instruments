@@ -1827,6 +1827,22 @@ above; these are what only the chain showed.
   alone.** One frame a call costs 1.7 and 3.5 ns more; putting the bank last changed nothing
   and putting its small fields first made it worse. Measured, written down, not explained.
 
+## 2026-11-27 — the race check's flake was its own model (issue 169)
+
+- **Changing what a check presses treats a symptom; widen the model to the specification.**
+  Issue 139's build stopped pressing bpm alone because its release raced the model. The
+  failures fell but did not stop: a grid key already down leaves bpm unused, and the same
+  frame-counted release (D130) came back once in some hundreds of runs. The fix was to let the
+  model hold every outcome the specification allows (a press or a hold) and to press bpm
+  freely again.
+- **Load reproduces what one run hides.** Twenty runs with 28 cores busy turned a one-in-many
+  CI flake into nine failures in twenty, each with the inputs kept. Print the differing bytes
+  of the first bad round before reasoning: every one was the tempo and the CRC, which named
+  the cause in a minute.
+- **A diagnostic print is code under the sanitizer too.** The first instrumented copy read the
+  audio thread's block counter unguarded and ThreadSanitizer reported it, which looked like a
+  core race until read.
+
 ## 2026-11-27 — the beat file's reader and writer (issue 140)
 
 - **A size guessed "by arithmetic" was a third short.** `docs/BEAT.md` put the worst beat file
@@ -1842,3 +1858,24 @@ above; these are what only the chain showed.
 - **Two Rust static libraries link into one C++ program and one Rust test on Linux** (the core's
   and the beat's): their shared `core` symbols are local or in archive members the linker takes
   once. Not tried on Rack's macOS and Windows toolchains ⚠.
+
+## 2026-11-27 — patterns in Rack (issue 142)
+
+- **A save throttle needs a way out for the save that matters.** Four saves a second is easy;
+  a patch written inside the quarter second after the last move would have held the move
+  before it. `dataToJson` now asks the audio thread for the save it owes and waits a frame. The
+  self-test that proves it stops a drag and saves the patch at once from a second thread, as
+  Rack would; with the ask planted out, 37 of 40 patch saves missed the last move.
+- **`make` does not rebuild when only a flag changes.** `PI_FACE_SHOT=4` after `=3` gave the
+  same picture twice. Delete `rack/build/src/Rhythm.cpp.o` between face builds.
+- **A generator's fix read off the memory map alone was half a fix.** Moving
+  `make-showcase.mjs`'s buffers past the 32 KiB engine was right, and its first read-back check
+  then refused the beat: it read version 4's offsets from a version 5 snapshot. Run a generator
+  after any change to the core it calls, even when its output is not to be committed.
+- **Issue 59's symptom comes with a larger patch.** With all 52 modules in one patch, 2 or 3 runs
+  in 6 had every module meant for an LFO's edges report "on the table" with "1 cut short", and
+  the loop modules report a layout their cables do not need, after they had started on those
+  cables. The plugin from before issue 142 did the same on that patch, and so did the patch with
+  the new loop modules made plain instruments; the 40-module patch alone, 0 in 6. A clean run
+  shows "0 cut short" there. ⚠ A reading: the cables were seen and later lost, not never seen.
+  Not chased (issue 59): the self-test runs issue 142's modules in a second patch, 12 in 12.
