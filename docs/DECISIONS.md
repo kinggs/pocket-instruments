@@ -4037,6 +4037,33 @@ Still open: what the PO-12 does when started on a sync pulse with swing on ⚠ (
 Kenny's unit; issue 196's second question). Whether the reference patch keeps or gains RESET
 cables (O44, pull request 194): harmless after this, no longer needed.
 
+### D154 — The terminal program is built in the Ubuntu 16.04 image and tested on the current runner, with a real Node
+**2026-11-30 · decided (Kenny, relayed by the coordinating session) · departs from D150 item 3's "Checked by `make term-test` in the same image" · `.github/workflows/release.yml`, `term/ci-linux-release.sh`, `docs/RELEASING.md` · D151 is taken by an open pull request**
+
+Since #193 the terminal's link tests run Node, for the page's side of each link. No current
+Node runs on the image's glibc 2.23 (Node's own platform table asks for glibc 2.34 in the
+current line; the glibc 2.17 builds are unofficial, "experimental", and stop at Node 23; R135). The
+build of D150 (#197) answered those two calls in the image with a stand-in fed by the runner's
+Node. Asked to choose between that and running the tests on the current runner, Kenny: "I'm
+happy-ish with B I guess."
+
+So the binary that ships is still **built** in the 16.04 image, with its glibc floor. It is
+**tested** on `ubuntu-latest` with a real Node: `make term-test`, which builds its own test
+binaries from the same commit, and then the shipped binary itself, from the tarball. That
+binary must ask glibc for nothing past 2.23, link only what D150 item 3 allows, answer `--help`
+and `--version`, and start in a pseudo-terminal with no sound. It must open on the bank's first
+beat (D142), quit on Ctrl+Q with exit 0, and have saved that beat byte for byte. The stand-in
+and its precomputed answers are gone.
+
+What this gives up: the tests no longer run on the glibc the program is built on. ⚠ A fault
+that showed only on glibc 2.23 and only in the test binaries would be missed. The shipped
+binary's start on a current glibc is checked; on 2.23 it is not run at all.
+
+Not chosen: the stand-in (it holds; Kenny chose the plainer B); an unofficial glibc 2.17 Node
+in the image (no guarantees, minimal testing by its own account, and of the lines they cover, v18 to v23,
+only Node 22 is still supported, to 2027-04-30); a new image (the build would still be on 2.23, and the tests still need a Node
+that runs there).
+
 ## Open
 
 | ID | Question | Needs |
