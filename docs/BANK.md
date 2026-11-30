@@ -339,6 +339,15 @@ the hit it was placed on (the throws on the backbeat snares, `b`, of step 13 of 
 key 4: the throw on step 13 of bar 2, the shuffle on step 13 of bar 3 (there it sounds as key
 16, the bass) and the low sample rate on step 5 of bar 4. ⚠ Not moved: for Kenny's ear.
 
+⚠ **The swing on the patch's clock is open (O44).** Tried in a headless Rack (a throwaway user
+folder; the patch as generated, a slow LFO on Push in place of a finger, VCV Recorders on the
+clock and on both modules' SOUNDS TRIG): the swing applies, 577 to 579 frames at 48 kHz (12.0
+ms, 9/96 of the LFO's 128.2 ms step), and MELODY stays on the same edges. But with no RESET
+wired, which steps swing follows the parity of the edges a module has counted since the patch
+loaded: of eight starts without RESET (two runs), two swung steps 2, 4 … 16 as written and six
+swung steps 1, 3 … 15, each as the parity of its start's edge fell. With Push's TRIG into both
+RESET ins, all four starts swung as written. Kenny rules which.
+
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if
   the bank's file says another tempo, rather than following it, so a change to the bank's tempo

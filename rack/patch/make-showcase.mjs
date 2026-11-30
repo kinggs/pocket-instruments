@@ -501,6 +501,10 @@ function clock(clocked) {
 // steps on the same frames and ended on the same pattern, at 44.1, 48 and 96 kHz. So the second
 // Push went, and no cable into RESET was needed: one button, both start from the top together.
 // (Evidence for O39, not a ruling.)
+// ⚠ Since D151 DRUMS swings (swing 9), and swing goes by the grid's parity (ENGINE.md §5): with
+// no RESET, which steps swing depends on the edges each module has counted since the patch
+// loaded. Tried headless 2026-11-30: some starts swing the beat instead of the off-steps; with
+// Push's TRIG into both RESET ins every start swings as written. Open for Kenny: O44.
 function startTogether(drums, melodic) {
   const PLAY_IN = 6, GATE = 1;
   return {
