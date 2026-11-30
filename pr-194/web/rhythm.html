@@ -397,6 +397,7 @@
   <p>The effects' filter is ported from Émilie Gillet's
   <a href="https://github.com/pichenettes/stmlib">stmlib</a>, under the MIT licence, © Émilie
   Gillet. Not affiliated with her or Mutable Instruments.</p>
+  <p id="built" hidden></p>
 </section>
 
 <script type="module">
@@ -1328,6 +1329,15 @@ window.rhythm = rhythm;
 rhythm.ready = start().then(
   () => { $("status").textContent = "Ready."; },
   (e) => { $("status").textContent = `The engine did not start: ${e}`; throw e; });
+
+// The commit this copy was built from, under the credits (D150 item 7 ⚠ where): pages.yml writes
+// version.txt beside the page ("main, v2.0.0-alpha.1 + 12, 1a2b3c4"). A clone has none: no line.
+fetch("version.txt", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => {
+  t = t.trim();
+  if (!t || t.length > 120 || !/^[\w .,+-]+$/.test(t)) return;
+  $("built").textContent = `This page: ${t}. It is the page as it is today, not a release.`;
+  $("built").hidden = false;
+}, () => {});
 
 if (auto) import("./play-auto.js");
 </script>
