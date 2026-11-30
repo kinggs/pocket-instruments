@@ -70,7 +70,7 @@ fn main() {
         return;
     }
     if args.version {
-        println!("pocket-instruments {} (commit {}, engine ABI {})", env!("CARGO_PKG_VERSION"), env!("PI_COMMIT"), unsafe { pi_abi_version() });
+        println!("pocket-instruments {} (commit {}, engine ABI {})", env!("PI_VERSION"), env!("PI_COMMIT"), unsafe { pi_abi_version() });
         return;
     }
     if unsafe { pi_abi_version() } != PI_ABI_VERSION {
@@ -176,7 +176,7 @@ fn main() {
                     why: t.why,
                     config: path.as_deref().map(|p| (p, there)),
                     note: note.as_deref(),
-                    version: env!("CARGO_PKG_VERSION"),
+                    version: env!("PI_VERSION"),
                     help: HELP,
                 };
                 let (w, h) = crossterm::terminal::size().map(|(w, h)| (w as usize, h as usize)).unwrap_or((80, 24));

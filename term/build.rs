@@ -87,13 +87,34 @@ fn main() {
     println!("cargo:rerun-if-changed={}", beats.join("bank.txt").display());
     std::fs::write(PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("bank.rs"), src).unwrap();
     // The commit, for --version. Absent outside a git checkout (a source tarball): "unknown".
-    let commit = Command::new("git")
-        .args(["-C", root.to_str().unwrap(), "rev-parse", "--short=7", "HEAD"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .unwrap_or_else(|| "unknown".into());
+    // PI_COMMIT names it where git cannot be asked: the release's build in Ubuntu 16.04 has no git.
+    println!("cargo:rerun-if-env-changed=PI_COMMIT");
+    let commit = std::env::var("PI_COMMIT").ok().filter(|c| !c.is_empty()).map(|c| c.chars().take(7).collect()).unwrap_or_else(|| {
+        Command::new("git")
+            .args(["-C", root.to_str().unwrap(), "rev-parse", "--short=7", "HEAD"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_else(|| "unknown".into())
+    });
     println!("cargo:rustc-env=PI_COMMIT={commit}");
     println!("cargo:rerun-if-changed={}", root.join(".git/HEAD").display());
+    // The version a player sees (D150 item 2): the crate's, which is rack/plugin.json's, and the
+    // release tag's suffix when the release workflow names the tag (PI_RELEASE_TAG, v2.0.0-alpha.1
+    // gives 2.0.0-alpha.1). A tag of another version stops the build.
+    println!("cargo:rerun-if-env-changed=PI_RELEASE_TAG");
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap();
+    let shown = match std::env::var("PI_RELEASE_TAG") {
+        Ok(tag) if !tag.is_empty() => {
+            let rest = tag.strip_prefix('v').and_then(|t| t.strip_prefix(version.as_str()));
+            match rest {
+                Some("") => version.clone(),
+                Some(s) if s.starts_with('-') && s.len() > 1 => format!("{version}{s}"),
+                _ => panic!("PI_RELEASE_TAG {tag} is not v{version} or v{version}-<suffix>"),
+            }
+        }
+        _ => version.clone(),
+    };
+    println!("cargo:rustc-env=PI_VERSION={shown}");
 }
