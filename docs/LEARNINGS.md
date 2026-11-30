@@ -1957,3 +1957,21 @@ above; these are what only the chain showed.
 - **References were renumbered between the research branch and the design branch** (R101 to
   R113 became R109 to R121 when the voices pass met the beat link). A build that starts from a
   research branch must take its citations from the branch the decision merges in.
+
+## 2026-11-30 — effect 3 rounded (D149, issue 176)
+
+- **A plant that only an edge test can see.** Five faults planted in effect 3's arm, the
+  unplanted copy passing first, each built: the old `+ 0.5` after the floor (14 tests failed),
+  a cast towards zero in place of the floor (11), 4 and 12 levels in place of 4.6 (11 each), and
+  half-way rounding down (`t >= y` for `t > y`). The last failed one test only,
+  `effect_3_rounds_half_way_up_on_both_signs_and_floors_below_zero`: the bit-for-bit models and
+  tours at three rates never put the bus where `4.6 × bus + 0.5` is a whole `f32`, so they
+  cannot tell the two compares apart. A rule about a boundary needs a test that walks to the
+  boundary in the arithmetic the core uses (`next_up`, `next_down`); real audio will not land
+  on it.
+- **The prototype was the core, to a float.** D149's scratch formula in doubles and the built
+  core's render of the same Amen bar agree within 3.2 × 10⁻⁸ (the old core and its prototype
+  within 1.2 × 10⁻⁸, as D149 read). The figures D149 was ruled on hold for what was built.
+- **A measure read before another build moves under it.** D149's table was read before D148's
+  voices merged; on the same bar with the new voices the old core reads +4.8 dB above 4 kHz,
+  not +4.7, and a peak of −0.5 dB, not −0.6. Say which voices a sound's figures were read with.

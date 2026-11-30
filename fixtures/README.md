@@ -871,3 +871,15 @@ Moved up unchanged (a pure rename) by the build that wrote the codec. Read by
 `pi_beat.wasm`). Every case passed at the first run on both, against the cases as worked: no case
 and no code had to be changed to agree. The file's header still says "No harness reads this
 folder": it is the line it was written with, kept as it stood.
+
+## Effect 3 rounded: `render-fx-3` rendered again (D149, 2026-11-30; issue 176, the build)
+
+No trace and no view moved: the report is the same bytes as before the build (Rust, C++ and
+Node alike). D149 changed one expression of effect 3, which only sounds. Against the renders
+kept from before the first change (`sha256sum target/render-*.f32`), 12 of the 420 files are
+new bytes, on purpose, and they are exactly `render-fx-3`'s: `render-{cpp,node}-fx-3-{edges,table}-{44100,48000,96000}.f32`.
+It plays effect 3 on every step, so it moves from frame 0. Native and `.wasm` are still the
+same bytes, pair by pair. No other scenario holds effect 3 in its lane (`render-loop` holds 4,
+2, 6, 13 and 5), and none moved: the other 408 files are the same bytes, as D149 expected. The
+old files are not kept: Kenny's ear and `core/src/tests/bus.rs`'s effect 3 tests are the
+measure of the new sound, not their bytes.

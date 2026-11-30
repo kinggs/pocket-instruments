@@ -1957,7 +1957,7 @@ reading of Session 22's reports.
 |---|---|---|---|
 | 1 low sample rate | the hold as built, at **1 000 Hz**. No level | 6 000 Hz | D90 item 2. R64's mean hold of 1.5 ms is 667 Hz: the slowest worth trying. No gain: the PO-12's peak is within 2 dB of dry on two takes of three (R69); its 7 dB is a sound that lasts three times as long, which a hold on the bus cannot make ⚠ |
 | 2 distortion | `3 × bus`, held to **±0.88** (was ±1, Session 26: ours read a ceiling of 2.41 × the kick's dry peak against the PO-12's 2.12; at 0.88, 2.12) | `SoftLimit(6 × bus) × 0.7` | gain 3.0 (R64; 2.93 on take b). The ceiling: take b is flat at 2.12 of the kick's peak, and a sound of ours peaks near 0.5 (D48), so 1.06, taken as 1 (R69) ⚠ the spare take read 0.67 of its peak. Our kick peaks at 0.41, not 0.5: hence 0.88 |
-| 3 bit crush | `(floor(4.6 × bus) + 0.5) / 4.6`: steps of **1 / 4.6** (was 4 levels a unit, a quarter, Session 26: ours read a step of the kick's dry peak / 1.65 against the PO-12's / 1.90; at 4.6, / 1.91), levels at ±½, ±1½ … steps | `trunc(12 × bus) / 12` | R69: on take b the levels sit at ±½ and ±1½ steps, and a step is 1 / 4.02 of the clip's ceiling (ours at 4.6 and 0.88: 1 / 4.05). On silence it is **+½ step exactly** (0.5 / 4.6), as the hardware rests half a step off zero |
+| 3 bit crush | **Overruled by D149, built 2026-11-30: `floor(4.6 × bus + 0.5) / 4.6`, rounded to whole steps, zero on silence** ("§18, effect 3, ruled 2026-11-30", below). Kept as the reading it was: `(floor(4.6 × bus) + 0.5) / 4.6`: steps of **1 / 4.6** (was 4 levels a unit, a quarter, Session 26: ours read a step of the kick's dry peak / 1.65 against the PO-12's / 1.90; at 4.6, / 1.91), levels at ±½, ±1½ … steps | `trunc(12 × bus) / 12` | R69: on take b the levels sit at ±½ and ±1½ steps, and a step is 1 / 4.02 of the clip's ceiling (ours at 4.6 and 0.88: 1 / 4.05). On silence it is **+½ step exactly** (0.5 / 4.6), as the hardware rests half a step off zero |
 | 5 low pass | the filter's low output at **300 Hz**, `r` 0.5 | 600 Hz | R65: 233 to 344 Hz, +7 dB at the cutoff (Q 2.2) |
 | 7 high pass | its high output at **1 800 Hz**, `r` **1/6** | 2 kHz, `r` 0.5 | R65: 1 796 Hz, +15.5 dB (Q 6) |
 | 6 low-pass sweep | low output, `r` 0.5; the cutoff from **3 240 Hz down to 190 Hz** in 432 ticks, back up in 432, and again (was from 2 500 Hz, Session 26: read every half step as the PO-12 was, ours spanned 186 to 1 930 Hz against its 190 to 2 500; from 3 240, 190 to 2 383) | 8 kHz to 200 Hz in 1 536 ticks, one way | R65: 190 Hz to 2.5 kHz, both ways, a cycle every 8.5 to 9 steps: nine steps is 864 ticks. Ruled by Kenny to move now (D91 item 3) |
@@ -1999,8 +1999,8 @@ reading of Session 22's reports.
 - **Loud, on purpose.** Effect 2 can put the bus at ±1 and effect 7 lifts 1.8 kHz by 15 dB:
   "some of theirs is rather intense" (Kenny). Each host bends what passes its ceiling,
   as now (D48).
-- **(Overruled by D149, 2026-11-30, once built: effect 3 rounds and rests on zero, so silence
-  stays silent. Kept as the reading it was.)** **Effect 3 on silence** is a steady +1/8 in the mix before the volume, ramped in and out
+- **(Overruled by D149, 2026-11-30, built the same day: effect 3 rounds and rests on zero, so
+  silence stays silent. Kept as the reading it was.)** **Effect 3 on silence** is a steady +1/8 in the mix before the volume, ramped in and out
   over the 2 ms: a soft thump as it starts and ends, and a tail that buzzes at ±1/8 until
   its voice ends. Both are the hardware's (R69). ⚠ Kenny's ear: the quiet reading is
   `floor(4 × bus) / 4`, which rests on zero.
@@ -2075,7 +2075,7 @@ measure, not their bytes). No view byte, snapshot byte or command changes.
 | The mix is this section's, bit for bit, through every kind of change | the model in `core/src/tests/bus.rs`, written again from this section's table and pseudo-code (the hold's rate, the clip, the quantiser, `r` by output, the sweep both ways, the line), on its tour at three rates and on edges, with effect 4 lent a line in the tour; `route.rs`'s model takes the same new `wet` |
 | 1 holds at 1 kHz at every rate, and through a rate change | `bus.rs`'s two hold tests, their 6 000 made 1 000 |
 | 2 is three times the bus under ±1/3, and never past ±1 | a rule test, in place of "soft clipped under 0.7" |
-| 3 gives only odd eighths; exact silence gives +1/8; just under zero gives −1/8 | a rule test, in place of "twelve levels a unit"; "every effect on silence is exact silence" keeps 1, 2, 4 to 8 and says +1/8 × the ramp for 3 |
+| 3 gives only odd eighths; exact silence gives +1/8; just under zero gives −1/8 (overruled by D149, built 2026-11-30: 3 gives only whole steps of 1 / 4.6, silence and just under zero give exact zero, half-way rounds up; held by `effect_3_rounds_to_whole_steps_and_silence_is_silence`, `effect_3_rounds_half_way_up_on_both_signs_and_floors_below_zero`, `every_effect_on_silence_is_exact_silence_3_too` and `effect_3_on_silence_is_silence_through_the_ramp_in_and_out`) | a rule test, in place of "twelve levels a unit"; "every effect on silence is exact silence" keeps 1, 2, 4 to 8 and says +1/8 × the ramp for 3 |
 | A sweep turns at 432 ticks, is back at its start at 864 exactly, is the same on both clocks, and starts again with each run | `cutoff_after` at 431, 432, 433, 863, 864 and 2 × 864 ticks, for 6 and 8; "starts again after sixteen steps" replaced |
 | 7 and 8 use `r` 1/6, 5 and 6 0.5; 5 straight to 7 keeps the states | a rule test on the filter's response to one impulse, against the model |
 | With no line, effect 4 is the plain sum and `pi_set_delay` returns 0 for null, misaligned or short | `bus.rs` (the "effects not built" test keeps 4 with no line), and a rule test of the three refusals |
@@ -2638,7 +2638,7 @@ build does. Neither was ruled then; Kenny accepted both on 2026-11-26 (D109 item
   rate is under 46 875), which the `%` the model and the build share gives right at 8 000 and
   100 Hz.
 
-### §18, effect 3, ruled 2026-11-30: rounded, resting on zero (D149, option B). Nothing here is built yet
+### §18, effect 3, ruled 2026-11-30: rounded, resting on zero (D149, option B). Built the same day ("Built", at the end)
 
 Kenny: "Perhaps just tame the bitcrusher a little. It really stands out to my ear. The rest
 are fine." Effect 3 today is `(floor(4.6 × bus) + 0.5) / 4.6` (Session 26, above), written
@@ -2663,6 +2663,37 @@ Session 26 (R69) that it rests half a step off zero: the "steady +1/8 ... a tail
 bullet above no longer holds once built. No trace, view or snapshot byte moves;
 `render-fx-3` and the tests that pin effect 3's levels and its rest do, worked again by hand
 first (D149).
+
+**Built (2026-11-30, issue 176).** `core/src/bus.rs`'s effect 3 arm is `y = CRUSH_LEVELS × x +
+0.5`, `t = (y as i32) as f32`, `if t > y { t −= 1 }`, `wet = t / CRUSH_LEVELS`: the same
+operations and count as before, the half step moved before the floor. The floor by casts: the
+cast goes towards zero, which is the floor for `y` at or over 0 and for a whole `y` under it;
+for any other `y` under 0 the cast is one over and the compare takes it off. A `y` exactly on
+a whole number keeps it, so a bus exactly half-way between two levels rounds up, on both signs.
+On silence `y` is 0.5, `t` 0 and `wet` +0, so the mix is `rest + 0 + w × (0 − 0)`: exact
+silence for every `w` the ramp takes.
+
+- **Tests, worked by hand first and committed failing** (14 failed on the old core):
+  the model's crush in `core/src/tests/bus.rs`; effect 3 joins the others in "alone" (the same
+  bits with and without it on a silent bus) and in `every_effect_on_silence_is_exact_silence_3_too`;
+  a new test holds silence exact with the ramp rising, full and falling; the levels test is
+  `effect_3_rounds_to_whole_steps_and_silence_is_silence` (sixteen buses of both signs, worked
+  beside it); `effect_3_rounds_half_way_up_on_both_signs_and_floors_below_zero` finds each
+  edge between levels −6 and 5 in `f32` and holds the float at it and the one under it, exact
+  half-way points among them on both sides of zero.
+- **What moved:** only `render-fx-3`'s twelve files (native and `.wasm`, edges and table, three
+  rates; `fixtures/README.md`). The report and the other 408 render files are the same bytes.
+  No trace, view, snapshot or ABI number: an effect is sound, not events (§11). D149 left the
+  ABI to the build ⚠: it stays 16, as it did for D148's voices the same day, because no
+  command, field, layout or call a host reads changed; a host built against ABI 16 plays the
+  new crush unchanged.
+- **Cost:** `make pairs` against the build before, ten rounds: `fx 3` 22.9 → 22.9 ns a frame
+  (medians), every other case within 0.1.
+- **On one Amen bar** (D149's measure, with the voices of D148, so the old core's figures sit a
+  tenth of a dB from D149's table): the new core is +0.2 dB RMS, +0.6 dB peak, +2.1 dB above
+  4 kHz and −11.7 dB of error against dry (the old core +0.7, −0.5, +4.8, −8.4), within 3.2 ×
+  10⁻⁸ of B's formula in doubles; on the bar's 1 354 frames of exact dry silence it gives
+  exact zero (the old core 0.1087, half a step).
 
 ## 19. Sound in: the returns and the effects loop (ABI 9; designed in Session 15; D68; built in Session 18)
 
