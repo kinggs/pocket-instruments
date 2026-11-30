@@ -880,17 +880,20 @@ fn d148_the_cymbal_is_a_long_low_band_and_a_short_high_one() {
 /// 2.1 and 2.95 kHz; the prototype's 0.75, 1.5 and 2.1. And, A at the middle, power a hertz an
 /// octave above (2.6 to 3.2 kHz) against the centre (1.3 to 1.6 kHz): −1.0 dB; −14.8. Bar:
 /// under −10.
+///
+/// The first run of the build failed this at A = 0, most power at 800 Hz. The core was not
+/// wrong: measured the model's way it reads 750, the model's own figure. This test found each
+/// band's bins by dividing by the bin's width where the model multiplied by the bin count, and
+/// the clap's spectrum is flat within 0.4 dB from 735 to 805 Hz, so a bin either way moved the
+/// peak a step. It now uses `band`, the measure the bar was read with; the bar is unchanged.
 #[test]
 fn d148_the_clap_s_band_is_lower_and_narrower() {
     for (a, centre) in [(0u32, 700.0), (32768, 1450.0), (65535, 2200.0)] {
         let out = hit_ms(CLAP, a, 32768, 48000, 60);
-        let w = hann(&out, 0, out.len());
-        let hz = 48000.0 / w.len() as f64;
-        let power: Vec<f64> = (0..=(5200.0 / hz) as usize).map(|k| bin_power(&w, k)).collect();
         let (mut best, mut at) = (0.0, 0.0);
         for f in (300..=5000).step_by(50) {
             let f = f as f64;
-            let p: f64 = power[((f - 100.0) / hz).ceil() as usize..=((f + 100.0) / hz) as usize].iter().sum();
+            let p = band(&out, 0, out.len(), f - 100.0, f + 100.0, 48000);
             if p > best {
                 (best, at) = (p, f);
             }
