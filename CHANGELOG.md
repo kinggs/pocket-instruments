@@ -51,7 +51,7 @@ Nothing has been released yet: these are the lines for the first test build, `2.
   (D140, D145, D147, #170, #185).
 - Each release carries the terminal program ready-made for Linux x64 beside the four Rack
   files, with `SHA256SUMS` and an attestation for every file; the page says which commit it
-  was built from, in its credits (D150, D152, #191).
+  was built from, in its credits (D150, D152, #197).
 
 ### Changed
 
