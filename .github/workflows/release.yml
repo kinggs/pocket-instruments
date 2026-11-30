@@ -6,9 +6,12 @@
 #                    refusal shown on the same logic (.github/release.sh, .github/release-test.sh)
 #   build            the Rack workflow's four jobs as they are (rack.yml, workflow_call): the four
 #                    .vcvplugin files, each checked on its own platform, and Showcase.vcv
-#   terminal         the terminal program for Linux x64, built and checked (`make term-test`) in
-#                    the Ubuntu 16.04 image the Rack job uses (term/ci-linux-release.sh)
-#   terminal-check   that tarball on a current Ubuntu: what it links (ldd), --help and --version
+#   terminal         the terminal program for Linux x64, built in the Ubuntu 16.04 image the
+#                    Rack job uses (term/ci-linux-release.sh), so it runs on old distributions
+#   terminal-check   on a current Ubuntu with a real Node (D154, Kenny's choice over D150's "in
+#                    the same image"): `make term-test`, then the shipped binary from the
+#                    tarball: its glibc floor, ldd, --help, --version and a start in a
+#                    pseudo-terminal
 #   release          exactly the release's files, SHA256SUMS, the notes made from CHANGELOG.md;
 #                    then, on a tag only, an attestation for every file and the pre-release
 #
@@ -105,20 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: echo "image=$(sh rack/ci-linux-image.sh)" >> "$GITHUB_OUTPUT"
 
-      # term/tests/link.rs runs Node twice for the page's side (the page's links; the page's codec
-      # reading the Amen's back). Node does not run on the image's glibc 2.23, so the runner's
-      # Node answers both, from the committed web/pi_beat.wasm, and term/ci-linux-release.sh
-      # hands the answers to the test.
-      - name: The page's links, for the terminal's link tests
-        run: |
-          node --version
-          mkdir -p target
-          node harness/links.mjs > target/page-links.txt
-          amen=$(sed -n 's/^case amen \([^ ]*\)$/\1/p' target/page-links.txt)
-          node beat/beat.mjs pack "$amen" > target/page-pack-amen.txt
-          echo "$(wc -l < target/page-links.txt) links from harness/links.mjs; the Amen's packed, $(wc -c < target/page-pack-amen.txt) bytes"
-
-      - name: Build and check (in Ubuntu 16.04)
+      - name: Build (in Ubuntu 16.04)
         run: |
           set -o pipefail
           docker run --rm -v "$PWD":/w "${{ steps.image.outputs.image }}" sh /w/term/ci-linux-release.sh "$TAG" "$GITHUB_SHA" 2>&1 | tee build.log
@@ -126,7 +116,7 @@ jobs:
           {
             echo "Terminal program, built in Ubuntu 16.04:"
             echo '```'
-            grep -E '^(ldd|ALSA headers|rustc|The binary asks|pocket-instruments [0-9]|The terminal host:)' build.log
+            grep -E '^(ldd|ALSA headers|rustc|The binary asks|pocket-instruments [0-9])' build.log
             ls -l target/release-term/*.tar.gz
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -137,22 +127,51 @@ jobs:
           path: target/release-term/*.tar.gz
           if-no-files-found: error
 
-  # The program as a player gets it, on GitHub's current Ubuntu: what it links, and that it starts.
+  # On GitHub's current Ubuntu, with a real Node (D154): the terminal's tests, then the program
+  # as a player gets it. `make term-test` builds its own test binaries from the same commit and
+  # the same libraries; it does not run the shipped binary. That binary, from the tarball, is
+  # checked after: its glibc floor, what it links, --help, --version, and a start in a
+  # pseudo-terminal.
   terminal-check:
     needs: [check, terminal]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: read
     env:
       TAG: ${{ needs.check.outputs.tag }}
     steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Rust (from rust-toolchain.toml), ALSA headers
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+          node --version
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libasound2-dev pkg-config
+
+      # The fixtures through the terminal's own key path against the core's report (which
+      # `make test` writes; here the core's tests write it alone), every key and light, the
+      # bank, the beat file, and the links against the page's, with Node.
+      - name: make term-test
+        run: |
+          set -o pipefail
+          make build
+          PI_REPORT="$PWD/target/report-rust.txt" cargo test -p pi-core --locked -q
+          make term-test 2>&1 | tee term-test.log
+          { echo "make term-test on $(. /etc/os-release && echo "$PRETTY_NAME"), Node $(node --version):"; echo '```'; grep '^The terminal host:' term-test.log; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/download-artifact@v8
         with:
           name: pocket-instruments-terminal
           path: dist
 
-      - name: ldd, --help and --version
+      - name: The shipped binary - glibc floor, ldd, --help, --version, a start
         run: |
           set -eu
           ldconfig -p > libs.txt
@@ -164,6 +183,11 @@ jobs:
             [ -f "$dir/$f" ] || { echo "The tarball has no $f"; exit 1; }
           done
           bin="$dir/pocket-instruments"
+          # Built on glibc 2.23, it may ask for nothing newer, or it would not start where the
+          # Rack plugin does (D150 item 3).
+          floor=$(objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -1)
+          [ "$(printf '%s\n' "$floor" GLIBC_2.23 | sort -V | tail -1)" = GLIBC_2.23 ] || { echo "It asks glibc for $floor, newer than 2.23"; exit 1; }
+          echo "glibc floor: $floor"
           ldd "$bin" | tee ldd.txt
           ! grep -q 'not found' ldd.txt || { echo "A library it needs is not on this Ubuntu"; exit 1; }
           # glibc's own libraries (on 2.23, as built, pthread and dl are still apart from libc),
@@ -174,12 +198,25 @@ jobs:
           version=$("$bin" --version)
           echo "$version"
           case $version in "pocket-instruments ${TAG#v} (commit ${GITHUB_SHA::7},"*) ;; *) echo "--version does not say ${TAG#v} and ${GITHUB_SHA::7}"; exit 1 ;; esac
+          # A start as a player's, in an 80 by 24 pseudo-terminal (util-linux's script), with no
+          # sound (--audio none) and an empty home: it must open Rhythm on the bank's first beat
+          # (D142), say so on screen, quit on Ctrl+Q with exit 0, and have saved that beat byte
+          # for byte. Not covered: sound, held keys, a real terminal's drawing.
+          home=$(mktemp -d)
+          (sleep 3; printf '\021') | timeout 30 env -i PATH=/usr/bin:/bin HOME="$home" TERM=xterm-256color \
+            script -qec "stty cols 80 rows 24; $PWD/$bin rhythm --audio none" start.typescript > /dev/null
+          tr -cd '[:print:]' < start.typescript | grep -q 'Amen Break, from the bank' || { echo "The screen did not say it opened on the Amen Break"; exit 1; }
+          cmp "$home/.local/share/pocket-instruments/rhythm.beat" beats/amen-break.beat
+          start="started in a pseudo-terminal (--audio none): opened on the bank's Amen Break, quit on Ctrl+Q with exit 0, saved it byte for byte"
+          echo "$start"
           {
             echo "Terminal program on $(. /etc/os-release && echo "$PRETTY_NAME"), $(ldd --version | sed -n 1p):"
             echo '```'
             cat ldd.txt
+            echo "glibc floor: $floor"
             echo "--help: exit 0, $(wc -l < help.txt) lines"
             echo "$version"
+            echo "$start"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
