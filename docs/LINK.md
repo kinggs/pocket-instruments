@@ -103,6 +103,13 @@ script, not committed.)
 compress less: with zlib held to fixed Huffman codes only (the simplest encoder), the Amen's data
 grew from 406 to 480 characters, Floor's from 242 to 272. The build measures its own.
 
+**The crate's own encoder, measured 2026-11-30** (`beat/src/tests/link.rs` prints it): the
+fragment as the table's, the same for the Amen (420; the whole link 480), Boom Bap, Two Step,
+Half Time, Stutter, Backbeat and Fill, the worked example and Empty; 2 shorter for Floor (254);
+62 shorter for the worst (17 452). Its bytes are its own (the Amen's link differs from Node's
+from its sixth character of data on), and every one inflates in Node's zlib to the text. The table above is
+left as it was measured.
+
 **What carries that much** (R106, R107; ⚠ the rest not read at source):
 
 | Where | How much | The bank (301 to 480) | Busy (2 010) | Full (5 613) | Worst (17 574) |
@@ -152,6 +159,12 @@ table):
 |---|---|---|
 | `pib_link_read` | A link, a fragment, or `beat=...` alone; a work buffer of `PIB_TEXT_MAX` | The snapshot and `own`, exactly as `pib_read` of the decoded text gives them; or a refusal and a message |
 | `pib_link_write` | A version 5 snapshot and `own` | `beat=rhythm.1.<data>`: the fragment, without the `#` and the address, which the host puts in front |
+
+**Built 2026-11-30** (issue 7's first build), the signatures as `beat/include/pi_beat.h` has them:
+`pib_link_read(link, len, work, work_cap, snap, cap, own, msg, msg_cap)` and
+`pib_link_write(snap, len, own, work, work_cap, link, cap)`; `work` is at least `PIB_TEXT_MAX`
+for both, and a fragment is at most `PIB_LINK_MAX` (32 782) bytes. The writer also uses about
+96 KiB of stack for its match tables.
 
 `pib_link_read`, in order. The first step that fails decides the message; nothing is written to
 the snapshot or `own` on any refusal:
