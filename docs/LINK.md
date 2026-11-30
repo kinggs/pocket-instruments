@@ -1,7 +1,9 @@
 # The beat link
 
 **Status:** designed 2026-11-30 for issue 7's first box and issue 22's first questions (D143 to
-D146). Proposed, for Kenny to rule (O41). Nothing is built. The cases a build must pass are in
+D146). **Ruled by Kenny the same day (D147): accepted as proposed,** with one thing to say
+plainly: a link carries the whole beat, all its patterns, when it is shared and when it is
+opened ("The whole beat, in words", below). Nothing is built. The cases a build must pass are in
 `fixtures/designed/beat-links.txt`, worked by hand before any code.
 
 Kenny, 2026-11-30: "The one thing I'm a little worried about is that it accidentally overrides
@@ -233,17 +235,22 @@ The prompt, a dialog over the instrument in the helper's style (its look is a st
 Kenny rules one, with issue 178):
 
 ```
-Open a beat from a link?
+Open a whole beat from a link?
 
   Amen Break
-  4 patterns, chain 1 2 3 4, 136 bpm
+  All 4 patterns, chain 1 2 3 4, 136 bpm
   Written out by Pocket Instruments contributors, 2026, after the break in ...
 
+  It replaces your whole beat, all its patterns.
   Yours is kept: Your last beat, in the Beat section, brings it back.
 
   [ Open it ]   [ Keep mine ]
                Save yours as a file first
 ```
+
+(The words since D147, a stand-in for Kenny's eye ⚠. As first proposed the title was "Open a
+beat from a link?", the second line "4 patterns, ...", and the line "It replaces ..." was not
+there.)
 
 - **The words under the name** come from the snapshot: the patterns written, the chain, the
   tempo, the credit cut to one line. A key in `own` adds D34's line (below).
@@ -320,6 +327,32 @@ is issue 178's design; this file says what it does.
 - **A link in place of a file** for `check`, `render` and `pack`: an argument that holds `#beat=`
   or starts `beat=` is read by `pib_link_read`. `check '<link>'` says what the link holds;
   `pack '<link>' -o x.beat` writes it as a file.
+
+## The whole beat, in words (D147)
+
+Kenny, ruling on the link (2026-11-30): "I agree with everything. The one thing to note
+(perhaps just in simple clear copy) is that the link involves all patterns. Both on the
+sharing and the importing part."
+
+So every host says it in the same few words, where a link is made and where one is opened.
+**Every line below is a stand-in for Kenny's eye** ⚠: the rule is that the words say "whole
+beat" and "all <n> patterns"; the exact words are his to change.
+
+| Where | The words |
+|---|---|
+| Page, Share's label for screen readers | "Share this whole beat as a link: all its patterns" |
+| Page, the share sheet's text | "A whole beat for Pocket Instruments' Rhythm: Amen Break, all 4 patterns" |
+| Page, after a copy | "Link copied: the whole beat, Amen Break, all 4 patterns (480 characters)." |
+| Page, the prompt | Its title "Open a whole beat from a link?", "All 4 patterns, ..." under the name, and "It replaces your whole beat, all its patterns." (the box above) |
+| Page, a new player or after Open it | "Opened from a link: the whole beat, Amen Break, all 4 patterns." |
+| Rack, the Beat menu | **Copy beat link** and **Paste beat link**, each with "all patterns" in the menu's right-hand text (Rack's `rightText`) |
+| Rack, after a paste | Nothing is shown on success today; the undo line in Edit reads "Paste beat link (all patterns)" ⚠ (Rack's history name, not tried) |
+| Terminal, `:link` | Its heading: "The whole beat as a link: Amen Break, all 4 patterns" |
+| Terminal, after `:open` | The footer: "opened from a link: the whole beat, Amen Break, all 4 patterns (yours is rhythm.previous.beat)" |
+| `beat.mjs pack --link`, `check '<link>'` | `check`'s summary already names every pattern ("patterns 1 2 3 4"); nothing added |
+
+A beat of one pattern says "its one pattern" for "all 1 pattern": "the whole beat, <name>, its
+one pattern". The count is the patterns written, as the prompt's line counts them.
 
 ## A player's own samples (D34)
 
