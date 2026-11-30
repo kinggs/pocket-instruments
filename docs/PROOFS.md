@@ -580,6 +580,18 @@ rates on both clocks, every one the same bytes natively and from the `.wasm`. An
 - The engine is 1 416 bytes and the `.wasm` 19 478 (P1's bar is 50 KB). Every host's fixed
   room moved from 1 to 2 KiB together.
 
+**The voices pass, 2026-11-30 (D148, issue 177).** Seven voices rebuilt (keys 1, 2, 3, 4, 7,
+9 and 16) with soft clip, a bend and a moving corner, all `+ − × ÷`: every one of the 210
+render pairs is still the same bytes natively and from the `.wasm`, at three rates on both
+clocks, the first time they ran. 312 of the 420 files are new bytes, each a scenario that
+sounds one of the seven; the other 108 did not move (`fixtures/README.md`, "The voices
+pass"). Before any voice code ran, what each change must measurably be was written down as a
+test (`core/src/tests/sound.rs`, the `d148_` tests), with its bar between the old core's
+reading and the prototype's; each failed on the old core. One failed on the first run of the
+build, the clap's band centre, and the test was wrong, not the core (`LEARNINGS.md`,
+2026-11-30). Cost, as a pointer: `bench all` 36.1 → 50.8 ns a frame, more than the guess of
+5 to 10 ⚠ (`ENGINE.md` §11, "The voices pass"); not counted on a phone.
+
 ### P8 — It feels like the real thing
 
 **Claim:** the workflow is recognisably the hardware's.
