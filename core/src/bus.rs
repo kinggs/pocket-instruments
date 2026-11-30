@@ -73,8 +73,10 @@ pub const QUARTER: u64 = 4;
 /// is its kick's: Session 26).
 pub const DRIVE: f32 = 3.0;
 pub const CEILING: f32 = 0.88;
-/// Effect 3: levels a unit, `(floor(CRUSH_LEVELS × bus) + 0.5) / CRUSH_LEVELS`: a step of
-/// the kick's peak / 1.9 and about a quarter of the ceiling, resting half a step off zero.
+/// Effect 3: levels a unit, `floor(CRUSH_LEVELS × bus + 0.5) / CRUSH_LEVELS` (D149,
+/// 2026-11-30, Kenny's ear): the bus rounded to the nearest level, a step of the kick's peak /
+/// 1.9 and about a quarter of the ceiling, resting on zero. Was `(floor(CRUSH_LEVELS × bus) +
+/// 0.5) / CRUSH_LEVELS` (Session 26, the PO-12's take b, R69), half a step off zero.
 pub const CRUSH_LEVELS: f32 = 4.6;
 /// Effects 5 and 7: the fixed cutoffs, in hertz.
 pub const LOWPASS_HZ: f32 = 210.0;
@@ -609,14 +611,19 @@ impl Bus {
                 }
             }
             3 => {
-                // The floor by a cast and a compare: a cast saturates, natively and in
-                // WebAssembly alike, and nothing here is a NaN (D80 item 4). Silence is +1/8.
-                let y = CRUSH_LEVELS * x;
+                // Rounded to the nearest level (D149): the floor of `y + 0.5`, so half-way
+                // rounds up and silence is +0 (was the floor of `y`, then `+ 0.5`: +0.5 / 4.6
+                // on silence). The floor by a cast and a compare: the cast goes towards zero,
+                // which is the floor for `y` at or over 0 and for a whole `y` under it; for any
+                // other `y` under 0 the cast is one over, and the compare takes it off. A cast
+                // saturates, natively and in WebAssembly alike, and nothing here is a NaN (D80
+                // item 4).
+                let y = CRUSH_LEVELS * x + 0.5;
                 let mut t = y as i32 as f32;
                 if t > y {
                     t -= 1.0;
                 }
-                (t + 0.5) / CRUSH_LEVELS
+                t / CRUSH_LEVELS
             }
             _ => {
                 // stmlib's Svf::Process, in its order.

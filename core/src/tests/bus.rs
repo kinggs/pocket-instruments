@@ -349,15 +349,18 @@ impl Model {
                     b + fb
                 }
             }
-            // `(floor(4.6 × bus) + 0.5) / 4.6`, the floor by a cast and a compare (4 as designed;
-            // Session 26's comparison).
+            // `floor(4.6 × bus + 0.5) / 4.6` since D149 (2026-11-30, Kenny's ear, option B): the
+            // bus rounded to the nearest level, a value half-way rounding up, zero on silence.
+            // The floor by a cast and a compare. Was `(floor(4.6 × bus) + 0.5) / 4.6` (Session
+            // 26's comparison; 4 as designed), which rested half a step off zero: the half step
+            // moved from after the floor to before it.
             3 => {
-                let y = 4.6 * b;
+                let y = 4.6 * b + 0.5;
                 let mut t = (y as i32) as f32;
                 if t > y {
                     t -= 1.0;
                 }
-                (t + 0.5) / 4.6
+                t / 4.6
             }
             _ => {
                 let pi = core::f64::consts::PI;
@@ -770,17 +773,10 @@ fn a_sound_switched_out_of_the_effects_is_the_same_in_the_mix_with_and_without_o
         let mut lane = kick.clone();
         lane.extend((0..16).map(|s| fx(s, effect)));
         let (with, without) = (mix(&lane, SR, 2 * STEP as usize), mix(&kick, SR, 2 * STEP as usize));
-        if effect != 3 {
-            assert!(same_bits(&with, &without), "effect {effect}: alone");
-        } else {
-            // Effect 3 on a silent bus is half a step times the ramp (D91 item 7), heard from
-            // frame 0: the drum, plus that, to a float's rounding.
-            let (step, mut w) = (500.0 / SR as f32, 0.0f32);
-            for f in 0..with.len() {
-                w = if w + step > 1.0 { 1.0 } else { w + step };
-                assert!((with[f] - without[f] - w * (0.5f32 / 4.6)).abs() < 1e-6, "effect 3 alone, frame {f}");
-            }
-        }
+        // Effect 3 too, since D149 (2026-11-30): on a silent bus it rests on zero, so `rest + 0 +
+        // w × (0 − 0)` is the rest, every bit. Until then effect 3 was the drum plus half a step
+        // times the ramp (D91 item 7), `w × 0.5 / 4.6`, to a float's rounding, and was held apart.
+        assert!(same_bits(&with, &without), "effect {effect}: alone");
 
         let rest: Vec<Cmd> = beat().into_iter().filter(|c| c.a != 0).chain((0..16).map(|s| fx(s, effect))).collect();
         let mut all = rest.clone();
@@ -806,10 +802,16 @@ fn the_sixteen_track_channels_are_never_touched() {
 }
 
 #[test]
-fn every_effect_on_silence_is_exact_silence_but_3_which_is_an_eighth_ramped() {
-    // Replaces "every effect on silence is exact silence" (D91 item 7): 1, 2 and 5 to 8 still
-    // are, and 4 with a line lent; effect 3 rests half a step off zero, so silence is half a
-    // step (0.5 / 4.6 since Session 26's comparison; 1/8 as designed) times the ramp, exactly.
+fn every_effect_on_silence_is_exact_silence_3_too() {
+    // D149 (2026-11-30): effect 3 rounds to the nearest level and rests on zero, so all eight
+    // are exact silence again, ramp or no ramp, as D91 item 7 first had it ("every effect on
+    // silence is exact silence"); 4 with a line lent. Worked by hand: on silence `y = 4.6 × 0 +
+    // 0.5 = 0.5`, its cast 0, not over 0.5, so `t = 0` and `wet = 0 / 4.6 = +0`; the mix is
+    // `0 + 0 + w × (0 − 0) = +0` for every `w` the ramp takes, from frame 0 (tick 0 is in it).
+    //
+    // Was `every_effect_on_silence_is_exact_silence_but_3_which_is_an_eighth_ramped`: effect 3
+    // rested half a step off zero, so silence was half a step (0.5 / 4.6 since Session 26's
+    // comparison; 1/8 as designed) times the ramp, `w × (0.5 / 4.6)` bit for bit.
     for effect in [1u32, 2, 3, 4, 5, 6, 7, 8] {
         let lane: Vec<Cmd> = (0..16).map(|s| fx(s, effect)).collect();
         let mut h = Host::new(SR, 1);
@@ -818,16 +820,35 @@ fn every_effect_on_silence_is_exact_silence_but_3_which_is_an_eighth_ramped() {
         if effect == 4 {
             assert_eq!(bus(&h).probe().0, 4, "effect 4 ran");
         }
-        if effect != 3 {
-            assert!(out.iter().all(|x| x.to_bits() == 0), "effect {effect}");
-            continue;
+        if effect == 3 {
+            // The ramp ran: it is full by the end, so the zero below is the effect's, not a
+            // dry mix the ramp never left.
+            assert_eq!(bus(&h).probe().1, 1.0, "effect 3: the ramp is full");
         }
-        // Heard from frame 0 (tick 0 is in it): w goes up 500 / rate a frame, held at 1.
-        let (step, mut w) = (500.0 / SR as f32, 0.0f32);
         for (f, x) in out.iter().enumerate() {
-            w = if w + step > 1.0 { 1.0 } else { w + step };
-            assert_eq!(x.to_bits(), (w * (0.5f32 / 4.6)).to_bits(), "effect 3, frame {f}");
+            assert_eq!(x.to_bits(), 0, "effect {effect}, frame {f}: not exact silence");
         }
+    }
+}
+
+#[test]
+fn effect_3_on_silence_is_silence_through_the_ramp_in_and_out() {
+    // D149: silence in is exact zero out with the ramp going up, held and coming down. Effect 3
+    // on steps 0 to 3 of a silent lane, none after: seventeen steps, so the ramp rises from
+    // frame 0, is full, falls at step 4 and rises again at the next bar's step 0.
+    let lane: Vec<Cmd> = (0..4).map(|s| fx(s, 3)).collect();
+    let mut h = Host::new(SR, 1);
+    let mut ws = Vec::new();
+    let mut out = render(&mut h, 1, 1, 1, &at_zero(&lane)).0;
+    ws.push(bus(&h).probe().1);
+    for _ in 1..17 * STEP {
+        out.extend(render(&mut h, 1, 1, 1, &[]).0);
+        ws.push(bus(&h).probe().1);
+    }
+    assert!(ws.iter().any(|w| *w > 0.0 && *w < 1.0), "the ramp was caught part way");
+    assert!(ws.contains(&1.0) && ws.contains(&0.0), "the ramp was full and empty");
+    for (f, x) in out.iter().enumerate() {
+        assert_eq!(x.to_bits(), 0, "frame {f} (w {}): not exact silence", ws[f]);
     }
 }
 
@@ -875,20 +896,98 @@ fn effect_2_is_three_times_the_bus_under_the_ceiling_and_never_past_it() {
 }
 
 #[test]
-fn effect_3_sits_on_half_steps_and_silence_is_plus_half_a_step() {
-    // Replaces "effect 3 is twelve levels a unit" (D91 item 7): `(floor(L bus) + 0.5) / L`,
-    // L = 4.6 since Session 26's comparison (4 as designed). Level k is (k + 0.5) / L. Just
-    // under zero is level −1, not 0: a floor, not a cast towards zero. Silence is exact.
-    assert_eq!(steady(3, 0.0), 0.5f32 / 4.6);
-    for (x, k) in [(-1.0f32 / 1024.0, -1i32), (0.3, 1), (-0.3, -2), (0.25, 1), (-0.25, -2), (0.9, 4), (-0.9, -5)] {
-        let want = (k as f32 + 0.5) / 4.6;
+fn effect_3_rounds_to_whole_steps_and_silence_is_silence() {
+    // D149 (2026-11-30, Kenny's ear, option B): `floor(L bus + 0.5) / L`, L = 4.6. Level k is
+    // k / L, zero among them. Replaces `effect_3_sits_on_half_steps_and_silence_is_plus_half_a_
+    // step` (Session 26: `(floor(L bus) + 0.5) / L`, level k at (k + 0.5) / L, silence at
+    // +0.5 / L, just under zero at level −1), itself in place of "twelve levels a unit" (D91
+    // item 7).
+    //
+    // Worked by hand, `y = 4.6 x + 0.5`, then its floor (towards −∞, not a cast towards zero):
+    //   x =  0          y =  0.5     k =  0  (was level 0, at +0.5 / 4.6)
+    //   x = −1/1024     y =  0.4955  k =  0  (was −1: just under zero now rounds to zero)
+    //   x =  0.1        y =  0.96    k =  0  (was 0, at +0.5 / 4.6)
+    //   x =  0.15       y =  1.19    k =  1  (was 0)
+    //   x = −0.15       y = −0.19    k = −1  (a cast towards zero would give 0)
+    //   x =  0.25       y =  1.65    k =  1  (was 1)
+    //   x = −0.25       y = −0.65    k = −1  (was −2; a cast gives 0)
+    //   x =  0.3        y =  1.88    k =  1  (was 1)
+    //   x = −0.3        y = −0.88    k = −1  (was −2; a cast gives 0)
+    //   x =  0.5        y =  2.8     k =  2
+    //   x = −0.5        y = −1.8     k = −2  (a cast gives −1)
+    //   x =  0.9        y =  4.64    k =  4  (was 4)
+    //   x = −0.9        y = −3.64    k = −4  (was −5; a cast gives −3)
+    //   x =  1          y =  5.1     k =  5
+    //   x = −1          y = −4.1     k = −5  (a cast gives −4)
+    // `steady` gives `x + (wet − x)`: `wet` to a float's rounding, and exact where wet is 0.
+    for x in [0.0f32, -1.0 / 1024.0, 0.1, -0.0] {
+        assert_eq!(steady(3, x).to_bits(), 0, "effect 3 on a bus of {x}: level 0 is exact zero");
+    }
+    let levels = [
+        (0.15f32, 1i32),
+        (-0.15, -1),
+        (0.25, 1),
+        (-0.25, -1),
+        (0.3, 1),
+        (-0.3, -1),
+        (0.5, 2),
+        (-0.5, -2),
+        (0.9, 4),
+        (-0.9, -4),
+        (1.0, 5),
+        (-1.0, -5),
+    ];
+    for (x, k) in levels {
+        let want = k as f32 / 4.6;
         let got = steady(3, x);
         assert!((got - want).abs() < 1e-6, "effect 3 on a bus of {x}: {got}, not level {k} ({want})");
     }
     for x in full_wet(3, SR) {
-        let h = x * 4.6 * 2.0;
-        assert!((h - h.round()).abs() < 1e-4 && h.round() as i32 % 2 != 0, "effect 3: {x} is not on a half step");
+        let h = x * 4.6;
+        assert!((h - h.round()).abs() < 1e-4, "effect 3: {x} is not on a whole step");
     }
+}
+
+/// The least f32 `x` at which effect 3's `y = 4.6 x + 0.5` (in f32, as the core does it) is at
+/// least `n`: the edge between level n − 1 and level n.
+fn crush_edge(n: i32) -> f32 {
+    let y = |x: f32| 4.6f32 * x + 0.5;
+    let mut x = (n as f32 - 0.5) / 4.6;
+    while y(x) >= n as f32 {
+        x = x.next_down();
+    }
+    while y(x) < n as f32 {
+        x = x.next_up();
+    }
+    x
+}
+
+#[test]
+fn effect_3_rounds_half_way_up_on_both_signs_and_floors_below_zero() {
+    // D149: "a value exactly half-way rounds up, as `floor(y + 0.5)` gives". At each edge the
+    // least x whose y reaches n is level n, and the float just under it level n − 1, for
+    // edges either side of zero. Where y lands exactly on n (4.6 x is exactly n − 0.5, half-way
+    // between two levels) it is level n: up, on both signs; the test asserts such exact
+    // half-way points are among those it tries. The edge at n = 0 (x about −0.109) is where a
+    // floor and a cast towards zero part: just under it y is just under 0, whose floor is −1
+    // and whose cast is 0.
+    let mut exact = (0, 0);
+    for n in -5..=5 {
+        let x = crush_edge(n);
+        let below = x.next_down();
+        let y = 4.6f32 * x + 0.5;
+        if y == n as f32 {
+            if n <= 0 { exact.0 += 1 } else { exact.1 += 1 }
+        }
+        for (x, k) in [(x, n), (below, n - 1)] {
+            let (want, got) = (k as f32 / 4.6, steady(3, x));
+            assert!((got - want).abs() < 1e-6, "effect 3 on a bus of {x} (edge {n}): {got}, not level {k} ({want})");
+            if k == 0 {
+                assert_eq!(got.to_bits(), 0, "effect 3 on a bus of {x}: level 0 is exact zero");
+            }
+        }
+    }
+    assert!(exact.0 > 0 && exact.1 > 0, "exact half-way points tried, at or under zero and over it: {exact:?}");
 }
 
 #[test]
