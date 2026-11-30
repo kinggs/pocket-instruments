@@ -6,60 +6,23 @@
 Small calculator-format musical instruments, free and open source, that play in a browser, as
 VCV Rack modules and in a Linux terminal, from one shared engine.
 
+<p align="center"><b>In a browser</b></p>
 <p align="center">
   <img src="design/page-lights-playing.png" alt="Rhythm on a phone: sixteen keys lit as the beat plays, the display weaving, an effect heard" height="420">
-  &nbsp;
-  <img src="design/rack-showcase.png" alt="Rhythm in VCV Rack, patched into Fundamental's ADSR, VCO, VCF, LFO, Delay and Scope" height="420">
 </p>
 
+<p align="center"><b>In VCV Rack: the reference patch</b></p>
+<p align="center">
+  <img src="design/rack-showcase.png" alt="The reference patch in VCV Rack, playing: two Rhythm modules, drums above and a melody module below, on one LFO clock, with a lead and a bass built from Fundamental's modules in the two rows under them, and cables coloured by what they carry" width="720">
+</p>
+
+<p align="center"><b>In a terminal</b></p>
 <p align="center">
   <img src="design/term-playing.png" alt="Rhythm in a terminal: the weave across the top, the sixteen keys and two sliders below, the beat playing" width="640">
 </p>
 
-<p align="center"><em>On a phone, in VCV Rack with the reference patch (<code>rack/patch/showcase.json</code>),
-and in a terminal (<code>pocket-instruments rhythm</code> in foot).</em></p>
-
-## Install it
-
-The plugin is not in the VCV Library. Test builds are on the
-[Releases page](https://github.com/kinggs/pocket-instruments/releases), as pre-releases, unsigned.
-What each one changed is in [CHANGELOG.md](CHANGELOG.md).
-
-<!-- install words: held once here, in .github/release-notes.md, and copied into README.md; `make test` fails if the two differ -->
-**On the page (nothing to install).**
-1. Open <https://kinggs.github.io/pocket-instruments/web/rhythm.html> on a phone or a computer.
-2. Press play. It opens on the Amen Break.
-3. Share sends a link that carries the whole beat, all its patterns.
-
-**In VCV Rack 2.**
-1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `Showcase.vcv` and the `.vcvplugin` for your computer: `win-x64`, `lin-x64`, `mac-arm64` (Apple silicon) or `mac-x64` (Intel).
-2. In Rack, `Help > Open user folder` (`~/.local/share/Rack2/` on Linux, `C:\Users\<username>\AppData\Local\Rack2\` on Windows, `~/Library/Application Support/Rack2/` on macOS), and put the file, as it is, in `plugins-<your platform>`, such as `plugins-lin-x64`.
-3. Restart Rack, which unpacks and loads it; open `Showcase.vcv` and press HOLD on the button left of the LFO.
-
-⚠ On a Mac, macOS may refuse to load an unsigned download. Not yet tried: [issue 83](https://github.com/kinggs/pocket-instruments/issues/83).
-
-**In a Linux terminal, ready-made (x64).**
-1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `pocket-instruments-…-lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
-2. In the folder it makes, run `./pocket-instruments` (it needs ALSA, as most desktops have).
-3. `./pocket-instruments --help` lists the keys.
-
-**In a terminal, from source (Linux).**
-1. `git clone https://github.com/kinggs/pocket-instruments` and, inside it, `mise install`.
-2. `make term` (it needs ALSA's headers, `alsa-lib` or `libasound2-dev`, and `pkg-config`).
-3. Run `term/target/release/pocket-instruments`.
-<!-- /install words -->
-
-Each file in a release has a build attestation: `gh attestation verify <file> -R
-kinggs/pocket-instruments` checks that this repository's CI built it, and `SHA256SUMS` lists
-every file's checksum. Between releases, the latest green run of the
-[rack workflow](https://github.com/kinggs/pocket-instruments/actions/workflows/rack.yml) has
-the plugin files under "Artifacts" (sign in to GitHub). VCV's manual:
-[Installing](https://vcvrack.com/manual/Installing).
-
-The terminal program opens on a menu, and `pocket-instruments rhythm` goes straight in. In a
-terminal that reports key-up (foot, kitty, Ghostty, WezTerm) keys are held as on the hardware;
-elsewhere, tmux included, they tap. `pocket-instruments --help` lists every key and the config
-file's settings. [docs/TERMINAL.md](docs/TERMINAL.md) has the detail.
+<p align="center"><em>On a phone; <code>Showcase.vcv</code>, the reference patch (<code>rack/patch/showcase.json</code>);
+and <code>pocket-instruments rhythm</code> in foot.</em></p>
 
 ## Why this exists
 
@@ -122,6 +85,55 @@ What does not yet:
 - Not every proof has passed. A proof is a test with a pass bar set in advance. The iPhone and
   other-machine checks are part-run, and the feel (P8) and the look (P9) are open
   ([docs/PROOFS.md](docs/PROOFS.md)).
+
+## Install it
+
+The plugin is not in the VCV Library. Test builds are on the
+[Releases page](https://github.com/kinggs/pocket-instruments/releases), as pre-releases, unsigned.
+What each one changed is in [CHANGELOG.md](CHANGELOG.md).
+
+<!-- install words: held once here, in .github/release-notes.md, and copied into README.md; `make test` fails if the two differ -->
+**On the page (nothing to install).**
+1. Open <https://kinggs.github.io/pocket-instruments/web/rhythm.html> on a phone or a computer.
+2. Press play. It opens on the Amen Break.
+3. Share sends a link that carries the whole beat, all its patterns.
+
+**In VCV Rack 2.**
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `Showcase.vcv` and the `.vcvplugin` for your computer: `win-x64`, `lin-x64`, `mac-arm64` (Apple silicon) or `mac-x64` (Intel).
+2. In Rack, `Help > Open user folder` (`~/.local/share/Rack2/` on Linux, `C:\Users\<username>\AppData\Local\Rack2\` on Windows, `~/Library/Application Support/Rack2/` on macOS), and put the file, as it is, in `plugins-<your platform>`, such as `plugins-lin-x64`.
+3. Restart Rack, which unpacks and loads it; open `Showcase.vcv` and press HOLD on the button left of the LFO.
+
+⚠ On a Mac, macOS may refuse to load an unsigned download. Not yet tried: [issue 83](https://github.com/kinggs/pocket-instruments/issues/83).
+
+**In a Linux terminal, ready-made (x64).**
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `pocket-instruments-…-lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
+2. In the folder it makes, run `./pocket-instruments` (it needs ALSA, as most desktops have).
+3. `./pocket-instruments --help` lists the keys.
+
+**In a terminal, from source (Linux).**
+1. `git clone https://github.com/kinggs/pocket-instruments` and, inside it, `mise install`.
+2. `make term` (it needs ALSA's headers, `alsa-lib` or `libasound2-dev`, and `pkg-config`).
+3. Run `term/target/release/pocket-instruments`.
+<!-- /install words -->
+
+Each file in a release has a build attestation: `gh attestation verify <file> -R
+kinggs/pocket-instruments` checks that this repository's CI built it, and `SHA256SUMS` lists
+every file's checksum. Between releases, the latest green run of the
+[rack workflow](https://github.com/kinggs/pocket-instruments/actions/workflows/rack.yml) has
+the plugin files under "Artifacts" (sign in to GitHub). VCV's manual:
+[Installing](https://vcvrack.com/manual/Installing).
+
+**Holding a key with one finger or a mouse.** The instrument is played by holding one key and
+pressing another: hold sound and press a key to choose a sound, hold pattern and press keys to
+chain patterns. A phone has real multi-touch, so two fingers do it. With a mouse, on the page and
+in Rack, **Shift+click** sound, pattern, bpm or function to hold it down; the next key lets it
+go. **Shift+click fx** stays on until it is Shift+clicked again. The page's help (the `?`) lists
+every combination.
+
+The terminal program opens on a menu, and `pocket-instruments rhythm` goes straight in. In a
+terminal that reports key-up (foot, kitty, Ghostty, WezTerm) keys are held as on the hardware;
+elsewhere, tmux included, they tap. `pocket-instruments --help` lists every key and the config
+file's settings. [docs/TERMINAL.md](docs/TERMINAL.md) has the detail.
 
 ## What it is not
 
