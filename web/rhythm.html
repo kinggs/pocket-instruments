@@ -48,6 +48,15 @@
   /* D119 item 6: the keys helper's tap target, a small ? in the display's top right corner. */
   .helpmark { position: absolute; top: 0; right: 0; width: 28px; height: 28px; background: var(--tile); color: var(--ecru);
               font-size: 18px; line-height: 28px; text-align: center; }
+  /* D145 item 1: Share, beside the ?. ⚠ A stand-in: where it sits among ?, Settings and Share is
+     issue 178's, its look Kenny's. Drawn as the ? is, a 28 px tile 8 px to its left; it answers
+     over 44 by 44 px (WCAG 2.5.5's target and Apple's 44 pt; under Material's 48 dp ⚠), from the
+     display's top edge down and 8 px out each side, so its edge meets the ?'s. */
+  .sharemark { position: absolute; top: 0; right: 36px; width: 28px; height: 28px; background: var(--tile); color: var(--ecru);
+               display: flex; align-items: center; justify-content: center; }
+  .sharemark::before { content: ""; position: absolute; top: 0; left: -8px; right: -8px; height: 44px; }
+  .sharemark svg { width: 20px; height: 20px; display: block; }
+  .sharemark svg[hidden] { display: none; }
   .display .left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .weave { flex: 1; min-height: 0; display: flex; align-items: center; color: var(--lilac); font-size: 16px; }
   .weave canvas { display: block; }
@@ -194,6 +203,17 @@
   .helper p { margin: 6px 0; }
   .helper dl { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 6px 12px; margin: 16px 0; }
   .helper dd { margin: 0; }
+  /* The link's prompt and the share sheet (D144, D145): sheets in the helper's style. ⚠ A
+     stand-in until Kenny rules a look, with issue 178. */
+  .helper.sheetlike { font-size: 18px; }
+  .helper.sheetlike p { margin: 12px 0; }
+  .helper.sheetlike .askname { color: var(--ecru); font-size: 22px; margin-top: 20px; }
+  .helper.sheetlike .askcredit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .helper.sheetlike button { min-height: 64px; padding: 6px 10px; background: var(--tile); color: var(--ecru); font-size: 18px; text-align: left; }
+  .helper.sheetlike button.plain { min-height: 48px; background: none; text-decoration: underline; padding: 0; }
+  .helper.sheetlike textarea { width: 100%; height: 160px; background: var(--display); color: var(--ecru); border: 2px solid var(--ecru);
+                               font: 800 14px/1.4 "JetBrains Mono", ui-monospace, monospace; word-break: break-all; resize: none; }
+  .helper.sheetlike textarea[hidden] { display: none; }
 
   /* A short screen: the function keys' words still fit up the key. */
   @media (max-height: 720px) { .f { font-size: 16px; } }
@@ -218,6 +238,13 @@
         <span class="write" id="write" hidden>write</span>
       </div>
       <button class="helpmark" id="helpmark" aria-label="Keys helper" aria-haspopup="dialog">?</button>
+      <!-- D145 item 1: the platform's own share picture, drawn here in Loom's square line (no
+           icon set's file): three joined squares, or on Apple's systems a box with an arrow out
+           of it. The script shows the one for the platform. -->
+      <button class="sharemark" id="sharemark" aria-label="Share this whole beat as a link: all its patterns" title="Share this whole beat as a link: all its patterns">
+        <svg id="shareDots" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M14.5 4.5 5.5 10l9 5.5"/><rect x="12.5" y="2.5" width="4" height="4" fill="currentColor" stroke="none"/><rect x="3" y="8" width="4" height="4" fill="currentColor" stroke="none"/><rect x="12.5" y="13.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>
+        <svg id="shareBox" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" hidden><path d="M7 8H4v10h12V8h-3"/><path d="M10 2v10"/><path d="M6.5 5.5 10 2l3.5 3.5"/></svg>
+      </button>
     </div>
     <div class="grid" id="grid"></div>
     <div class="bottom">
@@ -259,6 +286,31 @@
   </dl>
 </div>
 
+<!-- Opening a link (D144; docs/LINK.md, "Opening a link never replaces work silently"): asked
+     when the page holds a beat that is not the link's. D147 (Kenny, 2026-11-30): the words say
+     the link is the whole beat, all its patterns: the words are docs/LINK.md's, "The whole beat, in
+     words". ⚠ The words and the look are stand-ins. -->
+<div class="helper sheetlike" id="linkAsk" role="dialog" aria-modal="true" aria-labelledby="linkAskHead" hidden>
+  <div class="hhead"><b id="linkAskHead">Open a whole beat from a link?</b></div>
+  <p class="askname" id="linkAskName"></p>
+  <p id="linkAskWhat"></p>
+  <p class="askcredit" id="linkAskCredit"></p>
+  <p id="linkAskOwn" hidden></p>
+  <p>It replaces your whole beat, all its patterns.</p>
+  <p>Yours is kept: <b>Your last beat</b>, in the Beat section, brings it back.</p>
+  <div class="two"><button id="linkOpen">Open it</button><button id="linkKeep">Keep mine</button></div>
+  <button class="plain" id="linkSave">Save yours as a file first</button>
+  <p id="linkAskSaid" role="status"></p>
+</div>
+
+<!-- Sharing (D145 item 1): what a share without the system's share sheet says, and the link in a
+     field to copy by hand when the clipboard cannot be written. A refused link says why here too. -->
+<div class="helper sheetlike" id="notice" role="dialog" aria-modal="true" aria-labelledby="noticeHead" hidden>
+  <div class="hhead"><b id="noticeHead">Share</b><button id="noticeClose" aria-label="Close">esc</button></div>
+  <p id="noticeText" role="status"></p>
+  <textarea id="shareField" readonly hidden aria-label="The beat's link"></textarea>
+</div>
+
 <section class="sheet">
   <h2>Sounds</h2>
   <p>Each key plays the sound the engine builds in code, or a sample from the starter pack. A
@@ -273,7 +325,9 @@
        buttons, a question before a beat is replaced, a line of words. -->
   <h2>Beat</h2>
   <p>Save the beat as a <b>.beat</b> file, a text you can read, keep or send. Open one to play
-  it here: you are asked first, because it replaces the beat that is here.</p>
+  it here: you are asked first, because it replaces the beat that is here. Or share it as a
+  link, by the share mark beside the <b>?</b>: a link carries the whole beat, all its patterns,
+  and opening one asks before it replaces yours.</p>
   <div class="two"><button id="beatOpen">Open a beat</button><button id="beatSave">Save the beat</button></div>
   <input type="file" id="beatFile" hidden>
   <div id="beatAsk" hidden>
@@ -360,8 +414,11 @@ const SEED = 1;                                  // keys cannot set a probabilit
 const params = new URLSearchParams(location.search);
 const auto = params.get("auto");                 // web/play.mjs's checks; see the end
 // Under ?auto the default is never loaded (D142 item 5), but for the checks of a person's first
-// start: "first" (nothing stored), "kept" (a beat stored) and "badbank" (a broken bank).
-const person = !auto || auto === "first" || auto === "kept" || auto === "badbank";
+// start: "first" (nothing stored), "kept" (a beat stored) and "badbank" (a broken bank); and the
+// link's (D144): "linkfirst" (nothing stored), "linkask" (a beat stored), "share" (a beat stored).
+const LINKS = auto === "linkfirst" || auto === "linkask"; // the only ?auto checks that read a link (LINK.md)
+const person = !auto || auto === "first" || auto === "kept" || auto === "badbank" || LINKS || auto === "share";
+const readsLinks = !auto || LINKS;
 // The bank: beats/ beside the page (pages.yml publishes it). `bank` names another folder under
 // ?auto only, for the broken bank's check (web/play.mjs serves one).
 const BANK = (auto && params.get("bank")) || "../beats/";
@@ -465,7 +522,7 @@ async function start() {
       // The snapshot that reports a refused load is not kept, so the bytes that were refused
       // stay until the first edit saves over them.
       if (d.result === null || d.result === undefined || d.result === 0) {
-        try { if (!auto || auto === "reload" || auto === "1") localStorage.setItem(STORE, b64.to(d.snapshot)); } catch {}
+        try { if (!auto || auto === "reload" || auto === "1" || LINKS) localStorage.setItem(STORE, b64.to(d.snapshot)); } catch {}
       }
     }
     listeners.slice().forEach((f) => f(d)); // a copy: a listener that takes itself out must not make the next one miss this message (issue 164)
@@ -474,7 +531,19 @@ async function start() {
   // D142 (proposed): a person's page with no beat stored (or storage it cannot read) is a new
   // player's, and opens on the bank's first beat, read now by the beat reader and loaded as an
   // opened file is. A stored beat, of any version, refused or not, always wins.
-  if (snapshot === null && person) await openDefault();
+  // D144: a link in the address opens in place of the bank's first beat for a new player, who is
+  // not asked; over a beat of the player's own it asks. A refused link changes nothing: a new
+  // player still opens on the bank (⚠ the build's reading: LINK.md does not say).
+  const link = readsLinks ? linkInAddress() : null;
+  if (snapshot === null && person) {
+    const got = link ? await linkRead(link) : null;
+    if (got?.snap) await openLinkNew(got);
+    else {
+      await openDefault();
+      if (got) refusedLink(got);
+    }
+  } else if (link) await offerLink(link);
+  if (readsLinks) addEventListener("hashchange", () => { const l = linkInAddress(); if (l) offerLink(l); });
   bankList(); // the Beats list, not waited for
 }
 
@@ -543,6 +612,9 @@ $("body").addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("helper").hidden) { if (e.code === "Escape" || e.key === "?") { e.preventDefault(); helper(false); } return; }
+  // The link's sheets take no key but esc: on the prompt it is Keep mine (⚠ the build's reading).
+  if (!$("linkAsk").hidden) { if (e.code === "Escape") { e.preventDefault(); keepMine(); } return; }
+  if (!$("notice").hidden) { if (e.code === "Escape") { e.preventDefault(); notice(null); } return; }
   if (shortcut(e)) return;
   const k = CODES[e.code];
   if (k === undefined) return;
@@ -874,15 +946,42 @@ schedule();
 // .wasm (web/pi_beat.wasm; beat/include/pi_beat.h), on this main thread, never in the worklet.
 // The page reads no text itself: one pair of calls, beatRead and beatWrite, and the bytes go to
 // and come from the engine by the page's ordinary load and save (§8). ---
-const PIB = { TEXT_MAX: 98304, MSG_MAX: 192, SNAPSHOT_MAX: 22100 };
+const PIB = { TEXT_MAX: 98304, MSG_MAX: 192, SNAPSHOT_MAX: 22100, LINK_MAX: 32782, ERR_NEWER: -3, ERR_LONG: -6 };
 let beatLib = null;                    // the module, loaded on the first open or save
 async function beatModule() {
   if (!beatLib) beatLib = (async () => {
     const { instance } = await WebAssembly.instantiate(await (await fetch("pi_beat.wasm")).arrayBuffer(), {});
-    const pib = instance.exports, base = pib.memory.grow(2) * 65536; // pi_beat.h: two pages hold every buffer
-    return { pib, text: base, snap: base + PIB.TEXT_MAX, msg: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX, own: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX + PIB.MSG_MAX };
+    // pi_beat.h: three pages hold every buffer: the text (the link calls' work buffer too), the
+    // snapshot, the message, own; then a page for a link.
+    const pib = instance.exports, base = pib.memory.grow(3) * 65536;
+    return { pib, text: base, snap: base + PIB.TEXT_MAX, msg: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX, own: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX + PIB.MSG_MAX,
+      link: base + 2 * 65536, big: null };
   })();
   return beatLib;
+}
+// A link (a string: the whole address, its fragment, or beat=... alone) to { snap, own }, or
+// { code, msg } (docs/LINK.md, "Reading a link"). A fragment longer than its page is anyone's to
+// make: it is put in pages added for it, kept for the next, so the reader's cap refuses it.
+async function linkRead(s) {
+  const b = await beatModule();
+  const bytes = new TextEncoder().encode(s);
+  let at = b.link;
+  if (bytes.length > 65536) {
+    if (!b.big || b.big.size < bytes.length) { const pages = Math.ceil(bytes.length / 65536); b.big = { at: b.pib.memory.grow(pages) * 65536, size: pages * 65536 }; }
+    at = b.big.at;
+  }
+  new Uint8Array(b.pib.memory.buffer, at, bytes.length).set(bytes);
+  const n = b.pib.pib_link_read(at, bytes.length, b.text, PIB.TEXT_MAX, b.snap, PIB.SNAPSHOT_MAX, b.own, b.msg, PIB.MSG_MAX);
+  const mem = new Uint8Array(b.pib.memory.buffer);
+  if (n < 0) return { code: n, msg: new TextDecoder().decode(mem.subarray(b.msg, mem.indexOf(0, b.msg))) };
+  return { snap: mem.slice(b.snap, b.snap + n), own: new DataView(b.pib.memory.buffer).getUint32(b.own, true) };
+}
+// A snapshot to its link's fragment, "beat=rhythm.1.<data>" (a string), or a code below zero.
+async function linkWrite(snap, own) {
+  const b = await beatModule();
+  new Uint8Array(b.pib.memory.buffer, b.snap, snap.length).set(snap);
+  const n = b.pib.pib_link_write(b.snap, snap.length, own >>> 0, b.text, PIB.TEXT_MAX, b.link, PIB.LINK_MAX);
+  return n < 0 ? n : new TextDecoder().decode(new Uint8Array(b.pib.memory.buffer).slice(b.link, b.link + n));
 }
 // Text (bytes) to a snapshot: { snap, own } (own: bit k − 1, key k's own sample), or { code, msg }.
 async function beatRead(text) {
@@ -917,7 +1016,9 @@ function freshSnapshot() {
 }
 // Save: the latest snapshot as text, given as a download named for the beat. This page loads no
 // sample of the player's own, so `own` is 0 (⚠ BEAT.md: `own` marks keys playing the writer's own).
-$("beatSave").addEventListener("click", async () => {
+// The link's prompt saves through it too ("Save yours as a file first"); it returns the words.
+$("beatSave").addEventListener("click", () => saveBeat());
+async function saveBeat() {
   wake();
   if (!node) return beatSay("The engine has not started yet.");
   const snap = await freshSnapshot();
@@ -935,7 +1036,8 @@ $("beatSave").addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   beatSay(`Saved ${file}.`);
-});
+  return `Saved ${file}.`;
+}
 // Open: the file is read first; a refused one changes nothing and says why, in the crate's
 // words. A good one is not loaded until the player says so, since it replaces the beat here.
 let pendingBeat = null;
@@ -1057,11 +1159,157 @@ async function bankList() {
   rhythm.bankShown = files.length;
 }
 
+// --- The beat link (docs/LINK.md; D143 to D145, proposed, and D147, Kenny's: a link is the whole
+// beat, all its patterns, and the words say so on sharing and on opening). The page reads no link
+// itself: pib_link_read and pib_link_write in pi_beat.wasm, as for a file. ---
+// The address's fragment when it carries a beat (`#beat=`), or null. A messenger may have
+// escaped a space or a line end in it: unescaped first, as the reader drops them (step 1).
+function linkInAddress() {
+  const h = location.hash;
+  if (!h.startsWith("#beat=")) return null;
+  try { return decodeURIComponent(h); } catch { return h; }
+}
+// LINK.md: once a link is handled (opened, kept, or already open) it leaves the address, so a
+// reload does not ask again; a refused one stays, so a reload after an update tries it again.
+function clearLink() {
+  if (location.hash) history.replaceState(history.state, "", location.href.split("#")[0]);
+}
+// What the prompt and the share say of a beat, from its snapshot (ENGINE.md section 21).
+function beatInfo(snap) {
+  const v = new DataView(snap.buffer, snap.byteOffset, snap.length);
+  const written = v.getUint16(92, true);
+  let n = 0;
+  for (let p = 0; p < 16; p++) n += (written >> p) & 1;
+  const chain = Array.from(snap.subarray(96, 96 + snap[94]), (p) => p + 1).join(" ");
+  const c = snap.subarray(144, 272), end = c.indexOf(0);
+  const credit = new TextDecoder().decode(c.subarray(0, end < 0 ? 128 : end)).trim();
+  const patterns = n === 0 ? "no pattern written" : n === 1 ? "1 pattern" : `${n} patterns`;
+  // D147, docs/LINK.md "The whole beat, in words": "the whole beat, <name>, all <n> patterns", and
+  // "its one pattern" for one. (No pattern written, the build's reading ⚠: "no pattern written".)
+  const name = beatName(snap) || "a beat with no name";
+  const all = n === 1 ? "its one pattern" : n === 0 ? "no pattern written" : `all ${n} patterns`;
+  const head = n === 1 ? "Its one pattern" : n === 0 ? "No pattern written" : `All ${n} patterns`;
+  return { name: beatName(snap), n, patterns, chain, bpm: v.getUint32(16, true) / 1000, credit, all, head, whole: `the whole beat, ${name}, ${all}` };
+}
+const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+// A new player (D142's: nothing stored): the link's beat in place of the bank's first, not asked.
+async function openLinkNew(got) {
+  rhythm.linkSeen = location.hash;
+  const i = beatInfo(got.snap);
+  await loadSnap(got.snap, "the link's beat", (name) => [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "));
+  clearLink();
+}
+let pendingLink = null;
+// A link over a beat of the player's own: refused, already open, or asked (D144).
+async function offerLink(link) {
+  rhythm.linkSeen = location.hash;
+  const got = await linkRead(link);
+  if (got.code !== undefined) return refusedLink(got);
+  if (!node) return;
+  const here = await freshSnapshot();
+  const i = beatInfo(got.snap);
+  if (sameBytes(here, got.snap)) {
+    pendingLink = null;
+    $("linkAsk").hidden = true;
+    beatSay(`This beat is already open: ${i.name || "the link's beat"}.`);
+    return clearLink();
+  }
+  pendingLink = got;
+  $("linkAskName").textContent = i.name || "A beat with no name";
+  $("linkAskWhat").textContent = `${i.head}, chain ${i.chain}, ${i.bpm} bpm`;
+  $("linkAskCredit").textContent = i.credit;
+  $("linkAskCredit").hidden = !i.credit;
+  const own = ownWords(got.own);
+  $("linkAskOwn").textContent = own;
+  $("linkAskOwn").hidden = !own;
+  $("linkAskSaid").textContent = "";
+  releaseAll();
+  $("linkAsk").hidden = false;
+  $("linkKeep").focus(); // the safe one: a space or an enter meant for the instrument keeps yours
+}
+function refusedLink(got) {
+  const words = `This link's beat was not opened, and nothing changed: ${got.msg}.${got.code === PIB.ERR_NEWER ? " Reload the page for the newest Pocket Instruments." : ""}`;
+  beatSay(words);
+  notice("Not opened", words);
+}
+function keepMine() {
+  if (!pendingLink) return;
+  pendingLink = null;
+  $("linkAsk").hidden = true;
+  beatSay("Kept yours: the link's beat was not opened.");
+  clearLink();
+}
+$("linkKeep").addEventListener("click", keepMine);
+$("linkSave").addEventListener("click", async () => { $("linkAskSaid").textContent = (await saveBeat()) || $("beatMsg").textContent; });
+$("linkOpen").addEventListener("click", async () => {
+  const got = pendingLink;
+  if (!got) return;
+  pendingLink = null;
+  $("linkAsk").hidden = true;
+  clearLink();
+  const i = beatInfo(got.snap);
+  // As a load from the bank (D141): the beat in play goes to Your last beat.
+  await replaceWith(got.snap, "the link's beat", (name) => [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "));
+});
+
+// A sheet of words over the instrument: a share's, or why a link was refused. null closes it.
+function notice(head, words, field) {
+  const box = $("notice");
+  if (head === null) { box.hidden = true; $("sharemark").focus(); return; }
+  $("noticeHead").textContent = head;
+  $("noticeText").textContent = words;
+  const f = $("shareField");
+  f.hidden = !field;
+  f.value = field || "";
+  releaseAll();
+  box.hidden = false;
+  if (field) { f.focus(); f.select(); } else $("noticeClose").focus();
+}
+$("noticeClose").addEventListener("click", () => notice(null));
+
+// Share (D145 item 1): a fresh snapshot, its link at the page's own address (⚠ for Kenny: the
+// page's own, so a link made on a preview opens there), then the system's share sheet, else the
+// clipboard, else the link in a field, selected. The page loads no sample of the player's own,
+// so `own` is 0 and D34's line on sharing is never said here.
+const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+$("shareDots").hidden = apple;
+$("shareBox").hidden = !apple;
+const pageAddress = () => location.href.split(/[?#]/)[0];
+async function share() {
+  wake();
+  if (!node) return beatSay("The engine has not started yet.");
+  const snap = await freshSnapshot();
+  const frag = await linkWrite(snap, 0);
+  if (frag === PIB.ERR_LONG) return notice("Share", "This beat is too long for a link: save it as a file.");
+  if (typeof frag === "number") return notice("Share", `The beat could not be made a link (${frag}).`);
+  const url = `${pageAddress()}#${frag}`, i = beatInfo(snap), name = i.name || "a beat";
+  const long = url.length > 2000 ? ` This link is long (${url.length} characters). Some messengers cut long links: if it does not open, save the beat as a file and send that.` : "";
+  rhythm.shared = url;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: i.name || "Rhythm", text: `A whole beat for Pocket Instruments' Rhythm: ${name}, ${i.all}`, url });
+      return beatSay(`Shared: ${i.whole}.${long}`);
+    } catch (e) {
+      if (e && e.name === "AbortError") return; // the sheet closed: nothing more is said
+      // Refused for another reason (no touch to allow it, say): the clipboard instead.
+    }
+  }
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+    await navigator.clipboard.writeText(url);
+    return notice("Link copied", `Link copied: ${i.whole} (${url.length} characters).${long}`);
+  } catch {
+    notice("Copy this link", `Copy this link: ${i.whole}.${long}`, url);
+  }
+}
+$("sharemark").addEventListener("click", share);
+
 // What the checks reach (web/play.mjs). The page itself uses none of it.
 const rhythm = {
   ctx, keys, fkeys, ticks, sliders, sounds, latched, latest, listeners, slide, send, drawn: null, afterDraw: null, onPost: null, onSave: null, // onSave(file, text): what a save gives
   cloth, paints: 0,                    // the weave's canvas, and how often it has been painted
   defaultSnap: null, bankShown: null,  // issue 164: the default the page opened on; how many beats the list shows
+  linkSeen: null, shared: null,        // issue 7: the fragment the page last read as a link; the link Share last made
   previous: () => previous(),
   reduced: () => still.matches,        // a check may ask for reduced motion without the browser's setting
   get sent() { return sent; },

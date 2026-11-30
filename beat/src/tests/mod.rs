@@ -5,6 +5,7 @@
 mod bank;
 mod example;
 mod fuzz;
+mod link;
 mod refusals;
 mod size;
 
@@ -62,4 +63,8 @@ fn the_header_s_numbers_are_the_crate_s() {
     assert_eq!(define("PIB_ERR_ROOM"), crate::ERR_ROOM as i64);
     assert_eq!(define("PIB_ERR_NEWER"), crate::ERR_NEWER as i64);
     assert_eq!(define("PIB_ERR_SNAPSHOT"), crate::ERR_SNAPSHOT as i64);
+    assert_eq!(define("PIB_ERR_LINK"), crate::ERR_LINK as i64);
+    assert_eq!(define("PIB_ERR_LONG"), crate::ERR_LONG as i64);
+    assert_eq!(define("PIB_LINK_DATA_MAX"), crate::DATA_MAX as i64);
+    assert_eq!(define("PIB_LINK_MAX"), crate::LINK_MAX as i64);
 }

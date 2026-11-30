@@ -33,7 +33,7 @@ fn bound() -> usize {
 /// A snapshot as long in text as can be: every field at its widest, sixteen patterns with every
 /// step on and its own pair, the first 46 pairs used once each (a value line is longer than the
 /// keep entry it saves), every probability 99, every lane step effect 16, length 15.
-fn worst() -> Vec<u8> {
+pub fn worst() -> Vec<u8> {
     let mut s = vec![0u8; SIZE];
     s[..8].copy_from_slice(b"PKIN\x05\x00\x01\x00");
     s[8..12].copy_from_slice(&((SIZE - 16) as u32).to_le_bytes());
