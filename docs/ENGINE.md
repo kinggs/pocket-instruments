@@ -498,7 +498,9 @@ tick k:   g = k / 96;  t = k % 96
 - **Reset** sets `fresh` and clears `pending`. Playing stays as it was.
 - **Swing follows the grid, not the pattern.** Odd grid steps are late by `swing` ticks. With
   an odd length the pattern drifts across the grid and the swing stays on the beat. `swing` is
-  read at the step boundary; the step's contents are read when it fires.
+  read at the step boundary; the step's contents are read when it fires. **Since D153
+  (2026-11-30):** the grid's odd steps are counted from the step a start landed on, not from
+  the last reset: see "The swing starts with play" below. A pattern left playing is untouched.
 - **Length** is read at each step boundary. Shortening it below the playhead sends the next
   step to 0.
 - **Probability.** A step that is on with a probability under 100 takes exactly one draw, in
@@ -507,6 +509,121 @@ tick k:   g = k / 96;  t = k % 96
 - **The random generator** is xorshift32: `x ^= x << 13; x ^= x >> 17; x ^= x << 5` on 32
   bits. The draw is the new `x`. The seed comes from `pi_init`; a seed of 0 becomes
   `0x9E3779B9`. From seed 1 the first draws are 270369, 67634689, 2647435461, 307599695.
+
+### §5, ruled 2026-11-30: the swing starts with play (D153; issue 196)
+
+Kenny, on issue 196's finding: "should we also reset the swing steps every time we stop and
+start on an individual instrument?" Ruled: when play starts a stopped instrument, the swing
+starts with it, so step 1 is always an unswung step, on an outside clock as on the
+instrument's own.
+
+**How swing chose its steps until D153** (read from `core/src/seq.rs` and `clock.rs`, and
+the rules above):
+
+- The clock's `E` counts ticks from `pi_init` or the last `RESET`, whether playing or not.
+  A tick `k` is grid step `g = k / 96`; a step whose boundary is on an odd `g` is late by
+  `swing`. Nothing else chose it: not the pattern step, not play.
+- **On the table clock** the play key sends `RESET` then `PLAY 1` (§13): `E` is 0, step 1 is
+  grid step 0, and the swing is as written. A host that sends `PLAY 1` alone (the fixtures'
+  `play` edit; §6 allows it) starts on whatever grid step comes next, odd or even.
+- **On one edge a step** (`SOURCE` 1) each edge is 96 ticks, so `g` at a step is the number
+  of edges counted since `pi_init` or the last `RESET`, less one. The play key sends
+  `PLAY 1` alone (an outside clock cannot be reset from a key, §13), and so does Rack's PLAY
+  in, which presses the key (§19). Step 1 lands on the next edge: unswung if the module had
+  counted an even number of edges before it, swung if odd. Stop leaves `E` running, so a
+  stop and a start mid-bar chooses afresh by the same count.
+- **On one edge a beat** (`SOURCE` 2) a start waits for a tick that is a multiple of 384
+  (D101 item 1), so step 1 is always on a `g` that is a multiple of 4: even, as written.
+- **`RESET`** sets `E` to 0 (and on edges forgets the period), and sets `fresh`: the next
+  step is grid step 0, unswung, playing or not. It is the only thing that moved the grid.
+
+So issue 196's ⚠ reading is confirmed, with two precisions: the count is of ticks since the
+last reset (on one edge a step, the edges since the patch loaded or the last RESET), and the
+same dependence was there on the table clock for a host that sends `PLAY 1` alone, though
+never through the play key. One edge a beat was never affected.
+
+**The rule from D153.** The sequencer keeps `phase`, the parity of the grid step a start
+landed on. At the step boundary that clears `fresh` (the first step after `PLAY 1` from
+stopped, or after a `RESET`):
+
+```
+  if fresh:  cur = 0; fresh = false; phase = g & 1
+  ...
+  offset = ((g xor phase) is odd) ? swing : 0
+```
+
+Nothing else sets `phase`; it is not saved (playing is not, §21). Swing still follows the
+grid, not the pattern: an odd length still drifts across it, a chain's wrap or a pattern
+change is not a start, and D24's reason stands. Only where the grid is counted from moves:
+from the start, not from the reset.
+
+Every way play can start, and what it gives (step 1 is "the first step after the start"):
+
+| How it starts | Step 1 | Changed? |
+|---|---|---|
+| The play key on the table clock (`RESET`, `PLAY 1`) | this frame, grid step 0, unswung | no |
+| `PLAY 1` alone on the table clock (a host's command) | the next step boundary, unswung | yes, when that boundary is an odd `g` |
+| The play key on one edge a step (`PLAY 1` alone) | the next edge, unswung | yes, when that edge is an odd `g`: after an odd count of edges |
+| Rack's PLAY in going high; a trigger toggling it on; a cable patched while high (§19: each is a press of the key) | as the play key on that clock | as the play key |
+| A start on the same frame as an edge, the press before `CLOCK` (Rack's order, §19) | that edge, unswung | yes, when that edge is an odd `g` |
+| The same frame, `CLOCK` first (a host that orders it so) | the next edge (the edge's tick 0 passed stopped), unswung | yes, when the next edge is an odd `g` |
+| One frame before an edge | that edge, unswung | yes, when that edge is an odd `g` |
+| One frame after an edge | the next edge, unswung | yes, when the next edge is an odd `g` |
+| `PLAY 1` while playing (a second press from PLAY in under a finger, a host repeating itself) | nothing: no start, `phase` kept | no |
+| Stop, then start mid-bar | the next step boundary or edge, unswung, whatever the count | yes, when that is an odd `g` |
+| One edge a beat, any start | the next beat, `g` a multiple of 4, unswung | no: `phase` is always 0 |
+| `RESET` and `PLAY 1` on one frame, either order | grid step 0 (the reset's), unswung | no |
+
+**`RESET` after D153** is what it was: `E` to 0 and `fresh` set, so its first step is grid
+step 0 and `phase` is taken as 0. Playing, the step after a reset is unswung, as before;
+stopped, nothing sounds until a start, which takes its own `phase`. So a reset and a start
+give the same swing on their first step; they differ in what else they do: a reset moves the
+grid itself, the clock's tick count and (on edges) its period; a start moves only where the
+odd steps are counted from.
+
+**A module left running changes nothing.** `phase` is taken only where a start or a reset
+clears `fresh`, so two modules on one clock that have both been playing keep the swing they
+had, step for step, as today. Two modules started together on a shared clock (one PLAY in
+signal, §19) now both swing as written, whatever each had counted: before D153 they agreed
+only when their counts agreed in parity.
+
+- ⚠ **Ours (the least surprising reading; Kenny's ruling covers a start, not a pair):** a
+  module stopped and started again while another keeps running on the same clock swings by
+  its own start. If it starts on a step that is odd in the other's grid, the two swing
+  opposite steps. Before D153 they shared the grid when their counts agreed. Such a restart
+  is off the other's bar anyway (its step 1 is not the other's step 1); started on the other's
+  step 1, or with both started together, they agree. A shared `RESET` still lines both up.
+- ⚠ **`E` wraps** after 2³² ticks (about 26 days at 300 bpm); `g` is not continuous there,
+  before D153 as after. Unchanged and not tested.
+
+**What moves:** a trace with swing on and a start on an odd grid step, on any source but one
+edge a beat. None of the fixtures before D153 has one (every `play` from stopped lands on an
+even grid step or with swing 0; `fixtures/README.md`, "D153"). No view, no snapshot, no ABI,
+no command changes. The cost is one exclusive or at each step boundary.
+
+**Proven by** the fixtures `swing-play-after-odd-count`, `swing-play-after-even-count`,
+`swing-stop-start-mid-bar` and `swing-reset-after-odd-start` (both runs, three rates, three
+block sizes, three hosts) and by `core/src/tests/rules.rs`'s tests of the edge cases a
+fixture cannot place (a frame either side of an edge, `CLOCK` before `PLAY`, one edge a beat,
+two engines on one clock); in Rack, by the reference patch with no RESET cabled (issue 196).
+
+**Built (2026-11-30, issue 196).** `Seq::phase`, a u8 in the struct's padding (`pi_size` stays
+24 496), taken where `fresh` is cleared, and `offset` from `g xor phase`. The four fixtures and
+nine `swing_*` tests in `core/src/tests/rules.rs` passed at the first run, as worked; on the old
+core three of the fixtures and seven of the tests failed (the even-count fixture and the
+play-while-playing and one-edge-a-beat tests are guards that pass on both). The report from
+before the change, 28 340 lines, is the same bytes inside the new one; no render moved. Three
+faults planted, each built and caught by name: the phase never taken
+(`every_fixture_everywhere` and seven `swing_*` tests), the phase taken again by `PLAY 1` while
+playing (`swing_play_while_playing_moves_nothing`), the phase taken on edges only
+(`swing_play_alone_on_the_table_starts_unswung_on_an_odd_step`, and the odd-count fixture's
+table run). The cost: `make pairs` against the old bench, every case within its spread (beat
+15.7 before, 15.6 after; rack 27.9 and 27.9 ns a frame). In a headless Rack, the reference
+patch of pull request 194 (no RESET cabled) with a slow LFO on Push and VCV Recorders on the
+clock and both modules' TRIGGERS: 33 starts of 33 swung as written at 44.1, 48 and 96 kHz,
+started after odd and even counts alike, DRUMS's step 1 on the same frame as MELODY's; the
+same patch on the old core at 48 kHz, 5 of 11 as written, the other 6 with DRUMS's step 1 577
+frames behind MELODY's (as pull request 194 found).
 
 ## 6. Commands
 
@@ -2825,6 +2942,13 @@ A module's own play key starts and stops only that module.
   needed to start them in step: a press on a stopped module starts it from step 1, and a
   chain from its first pattern, on every clock. A shared RESET still realigns modules a
   finger has pushed apart, as it does today.
+  **Annotated 2026-11-30 (issue 196, D153):** with swing on, "in step" was not whole on one
+  edge a step. Which steps swung went by each module's count of edges since the patch loaded
+  (§5), so a press could start a module on a swung step 1 (6 of 8 starts in the reference
+  patch, pull request 194). Since D153 a press starts the swing with the step, so no RESET is
+  needed for the swing either; a RESET cabled beside PLAY in is harmless (its first step is
+  unswung too). Whether the reference patch cables RESET is O44's (pull request 194), for
+  Kenny.
 - **RESET on the same frame:** `RESET`, then the press, then `CLOCK` (which RESET masks for
   1 ms, R92). Stopped on edges, step 1 is the next edge; on the table, this frame.
 - **What it costs:** while PLAY in is patched, a few compares a frame; unpatched, a test.
