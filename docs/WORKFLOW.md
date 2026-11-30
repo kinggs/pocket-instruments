@@ -1,6 +1,7 @@
 # The workflow
 
-**Status:** a draft from the published guide (R23). Since 2026-11-23 partly checked on Kenny's PO-12: the effects (nine of thirteen checks), the lights with write off, and how
+**Status:** a draft from the published guide (R23; [teenage.engineering/guides/po-12](https://teenage.engineering/guides/po-12),
+read again whole on 2026-11-30, R132, and nothing found changed). Since 2026-11-23 partly checked on Kenny's PO-12: the effects (nine of thirteen checks), the lights with write off, and how
 the knobs act; since 2026-11-27 the patterns (R90); each such row says so. The rest is still not checked on the hardware. By D29 it is
 built from as it stands: a row is ticked, or a mismatch added to the differences table, as
 Kenny meets it. P8 is judged against this file (D22).
@@ -20,7 +21,7 @@ hardware business with no meaning in software.
 | ☐ | Start and stop | play | in |
 | ☐ | Turn write mode on or off | write. A record mark shows on the display | in |
 | ☐ | Put the chosen sound on a step | in write mode, a grid key | in |
-| ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid | later |
+| ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
 | ☐ | Record a slider's movement into the steps | hold write + turn A or B | later |
 | ☐ | Cycle the tempo: 80, 120, 140 | bpm | in |
@@ -36,8 +37,10 @@ hardware business with no meaning in software.
 | ☐ | Change the sync mode | hold function + bpm | never (Rack has cables) |
 | ☐ | Clock, alarm, battery, power off, factory reset | various | never |
 
-The sixteen sounds, by kind only (ours are in `VOICES.md`): two bass and snare drums, two
-hats, a cymbal, toms, a clap, sticks, a cowbell, noise, and three pitched tones.
+The sixteen sounds, by kind only (ours are in `VOICES.md`): a bass drum, two snare drums, two
+hats, a cymbal, two toms, a clap, sticks, a click, a cowbell, noise, and three pitched tones
+(R132; corrected 2026-11-30: this line said "two bass and snare drums" and left out the
+click).
 
 ## What the guide does not say
 
