@@ -3805,7 +3805,11 @@ The link's build issues listed in pull request 180 (the codec, the page, Rack, t
 
 Asked how far the voices pass should go before the first pre-release, Kenny chose "Top five
 before the send". Earlier the same day, Kenny: "I don't want to try to match the pocket operator
-exactly, and would even prefer for it to be a little opinionated."
+exactly, and would even prefer for it to be a little opinionated." Later the same day Kenny listened to the
+prototype comparison files of the pass (`target/voices-pass/` in his checkout: the old voice
+against the proposal, seven voices) and said: "Ok, I love the new sounds. Lets just go on
+them." That is his ear on the **prototypes**, ports in doubles, not on the built core: the built
+result is still his to hear (item 2).
 
 1. **The five ranked changes of `docs/VOICES-PASS.md`, "The five best buys", each in its
    recommended form, are built before the pre-release:** key 1 (the punch: a fast sweep on

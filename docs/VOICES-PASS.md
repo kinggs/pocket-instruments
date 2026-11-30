@@ -3,7 +3,8 @@
 **Status: ruled in outline (D148, 2026-11-30).** Kenny chose "Top five before the send": the
 five changes of "The five best buys", each in its recommended form, are built before the
 pre-release, and every drive, Q, time and level in them is a first setting for his ear on the
-built result. **Not ruled:** the bolder alternatives, every bolder slider, key 13's pitches,
+built result. Kenny heard the prototype renders the same day: "Ok, I love the new sounds. Lets
+just go on them" (his ear on the prototypes, not yet on the built core). **Not ruled:** the bolder alternatives, every bolder slider, key 13's pitches,
 key 10, and the other voices' changes. Written 2026-11-30 for issue 177, as research; until
 D148 it said: "a proposal, not ruled. Nothing here is decided and nothing is built." Nothing is
 built yet. The five's recipes go into `docs/VOICES.md` and `docs/ENGINE.md` §11 in a design
