@@ -114,6 +114,17 @@ Half Time, Stutter, Backbeat and Fill, the worked example and Empty; 2 shorter f
 from its sixth character of data on), and every one inflates in Node's zlib to the text. The table above is
 left as it was measured.
 
+**The Amen measured again for D151 (2026-11-30).** D151 made the closer candidate the bank's
+Amen, so its row above and every "480" in this file (the bank's range, "301 to 480"; the
+words after a copy; the terminal's paste) are the Amen before D151. As adopted, by the same
+tools: text 902 bytes, snapshot 5 732 (unchanged: four patterns), zlib 351 bytes, fragment
+482, **whole link 542**; the crate's own encoder gives the same lengths (fragment 482, whole
+link 542). The snapshot's data would be 459 characters against the text's 468, so the text
+is now the longer by 9, where it was the shorter by 32 (438 against 406): "size decides
+nothing" still holds. The bank's links now run from 301 to 542. The page, the terminal and
+`beat.mjs` count the length they print, so they say 542 with no change; the cases of
+`fixtures/beat-links.txt` were made again (`fixtures/README.md`).
+
 **What carries that much** (R106, R107; ⚠ the rest not read at source):
 
 | Where | How much | The bank (301 to 480) | Busy (2 010) | Full (5 613) | Worst (17 574) |

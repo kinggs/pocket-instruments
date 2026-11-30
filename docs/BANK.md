@@ -24,7 +24,7 @@ product. The Amen Break is a well-known rhythm written out on our own sounds (be
 
 | Menu | File | Name | Tempo | Swing | Patterns; chain | What it is for |
 |---|---|---|---|---|---|---|
-| 1 | `amen-break.beat` | Amen Break | 136 | 0 | 4; `1 2 3 4` | The headline and the default (D142). Kick and snare on their samples, the ride on the closed hat, one crash; ghost snares short |
+| 1 | `amen-break.beat` | Amen Break | 136 | ~~0~~ 9 (D151) | 4; `1 2 3 4` | The headline and the default (D142). Kick and snare on their samples, the ride on the closed hat, one crash; ghost snares short. Since D151 the closer candidate (`docs/AMEN.md`): ghosts shorter and lower, backbeats up, the ride constant, a pedal hat on key 4 |
 | 2 | `floor.beat` | Floor | 124 | 8 | 1 | Four on the floor: kick on every beat, clap on 2 and 4, open hat between, closed hats around it, four of them at 60% (shows `prob`) |
 | 3 | `boom-bap.beat` | Boom Bap | 90 | 18 | 1 | A slow swung kick, snare and hat, a lower, longer kick (`sound 1 a b`), one rim click kept short |
 | 4 | `two-step.beat` | Two Step | 132 | 20 | 1 | A skipping kick (its last at 50%), clap on 2 and 4, sticks between, hats on the off-beats, heavy swing |
@@ -50,6 +50,7 @@ to read that folder.
 | File | Text | Snapshot | Chain played | Tail | Peak |
 |---|---|---|---|---|---|
 | `amen-break.beat` | 714 bytes | 5 732 | 7.059 s | 0.989 s | 0.819 (−1.7 dBFS) |
+| `amen-break.beat` since D151, measured 2026-11-30 with `node beat/beat.mjs render` (the same 48 kHz, the chain once) | 902 | 5 732 | 7.059 s | 0.978 s | 0.992 (−0.1 dBFS) ⚠ |
 | `floor.beat` | 272 | 1 640 | 1.935 s | 0.889 s | 0.361 (−8.9 dBFS) |
 | `boom-bap.beat` | 288 | 1 640 | 2.667 s | 0.976 s | 0.489 (−6.2 dBFS) |
 | `two-step.beat` | 256 | 1 640 | 1.818 s | 0.904 s | 0.423 (−7.5 dBFS) |
@@ -159,7 +160,39 @@ length (`docs/VOICES.md`). So:
 
 **Proposed 2026-11-30 (`docs/AMEN.md`, not ruled):** slider values, swing and a pedal hat to make
 it pop and sit closer to the sources, with three candidate files in `fixtures/designed/` for
-Kenny's ear. This file is unchanged until he rules.
+Kenny's ear. ~~This file is unchanged until he rules.~~
+
+**Ruled 2026-11-30 (D151): the closer candidate is the Amen.** Kenny: "target/amen-compare/2-closer.wav
+sounds the best by far. Bold creates this 'too short a delay' or 'cut off' / dull sound that
+it's hard to put my finger on. But this has significantly levelled up our patch!" So
+`beats/amen-break.beat` is `docs/AMEN.md`'s edits 1 to 7, and the rows and grids above are the
+file before D151, kept as the record. The default now swings (`swing 9`), overruling "No
+swing" above for the default; it still has no lane. Bar 4's crash is as before. Kick and
+snare stay on their samples until Kenny rules the sample audition (issue 11). The rows now:
+
+```
+            step  1234 5678 9012 3456
+pattern 1   kick  x.x. .... ..ax ....      a: the first of the double shorter
+(bar 1)     snare .... b..c .c.. b..d      b: backbeat, a semitone up; c: ghost, shorter, a semitone down; d: between
+            hat   x.x. x.x. x.x. x.x.      the ride constant (sound 3 b 36044)
+            openhat x... x... x... x...    the pedal hat on every beat (sound 4 a 65535 b 0)
+
+pattern 2   the same as pattern 1
+
+pattern 3   kick  x.x. .... ..x. ....
+(bar 3)     snare .... b..c .c.. ..b.
+            hat   x.x. x.x. x.x. x.x.
+            openhat x... x... x... x...
+
+pattern 4   kick  ..xx .... ..x. ....
+(bar 4)     snare .c.. b..c .c.. ..b.
+            hat   x.x. x.x. x... x.x.
+            openhat x... x... x... x...
+            cymbal.... .... ..e. ....      e: B 52 000, as d was
+```
+
+The peak, 0.992, is under the bank test's 1 with little room: ⚠ a further edit to the Amen can
+fail it.
 
 **What is relied on to ship it, said plainly and not ruled here:** a four-bar drum rhythm,
 commonly described in public notation, written out step by step on our own synthesised voices
