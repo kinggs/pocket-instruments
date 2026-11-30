@@ -113,7 +113,8 @@ fn core_snapshots() -> Vec<(String, Vec<u8>)> {
 #[test]
 fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_same_bytes() {
     let all = core_snapshots();
-    assert_eq!(all.len(), 2 * 17 + 7 + 7 + 9 + 13, "two a fixture, and every old snapshot");
+    // 21 fixtures without a beat file since D153's four swing fixtures (17 before).
+    assert_eq!(all.len(), 2 * 21 + 7 + 7 + 9 + 13, "two a fixture, and every old snapshot");
     for (label, s) in &all {
         round_trip(s, 0, label);
     }

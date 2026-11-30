@@ -309,11 +309,16 @@ pub struct Seq {
     /// yet started waits for a multiple of 384. Told by the engine whenever `SOURCE` is applied
     /// (`Clock::span`); not saved, as the source is not.
     beats: bool,
+    /// §5, ruled 2026-11-30 (D153; issue 196): the parity of the grid step the last start or
+    /// reset landed on, taken where `fresh` is cleared. A step swings when it is an odd number
+    /// of grid steps after it, so step 1 after a start is never swung. Not saved, as playing
+    /// is not. A u8 in the struct's padding: `pi_size` does not move.
+    phase: u8,
 }
 
 impl Seq {
     pub const fn new() -> Self {
-        Seq { playing: false, fresh: false, pending: false, cur: 0, offset: 0, eff: 0, last: 0, period: 0, run_step: 0, run_tick: 0, wrote: NO_WRITE, down: NO_DOWN, woven: 0, wove: 0, beats: false }
+        Seq { playing: false, fresh: false, pending: false, cur: 0, offset: 0, eff: 0, last: 0, period: 0, run_step: 0, run_tick: 0, wrote: NO_WRITE, down: NO_DOWN, woven: 0, wove: 0, beats: false, phase: 0 }
     }
 
     /// §16: how many steps the cloth holds, and which of the last sixteen had a sound set.
@@ -425,13 +430,19 @@ impl Seq {
                     self.end_run();
                     out.active = bank.active;
                 }
+                if self.fresh {
+                    // §5 (D153): the swing starts with play (or a reset, whose step is grid
+                    // step 0, so its phase is 0 as before). Nothing else moves it.
+                    self.phase = g as u8 & 1;
+                }
                 self.cur = 0;
                 self.fresh = false;
             } else {
                 self.cur += 1;
             }
             out.push(k, EV_STEP, 0, self.cur);
-            self.offset = if g & 1 == 1 { swing } else { 0 };
+            // §5: swing follows the grid, counted since D153 from the last start or reset.
+            self.offset = if (g as u8 ^ self.phase) & 1 == 1 { swing } else { 0 };
             let pat = bank.pat_mut();
             self.pending = true;
 
