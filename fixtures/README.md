@@ -924,3 +924,8 @@ table) are `core/src/tests/rules.rs`'s `swing_*` tests, worked the same way.
 changed. Every `play 1` from stopped lands on an even grid step (run step 0, 2, 4, 6, 8, 24 or
 84) or with swing 0 (`patterns-copy-and-clear`'s run step 7); the beat fixtures play from run
 step 0. The build checks this against the report kept from before it.
+
+**Built (issue 196):** the four passed at the first run in Rust, C++ and Node, as worked. With
+their sections taken out, `target/report-rust.txt` is the report from before the change byte
+for byte (28 340 lines); all 420 `target/render-*.f32` are the same bytes. No existing trace,
+view or render moved.

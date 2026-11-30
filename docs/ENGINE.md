@@ -607,6 +607,24 @@ block sizes, three hosts) and by `core/src/tests/rules.rs`'s tests of the edge c
 fixture cannot place (a frame either side of an edge, `CLOCK` before `PLAY`, one edge a beat,
 two engines on one clock); in Rack, by the reference patch with no RESET cabled (issue 196).
 
+**Built (2026-11-30, issue 196).** `Seq::phase`, a u8 in the struct's padding (`pi_size` stays
+24 496), taken where `fresh` is cleared, and `offset` from `g xor phase`. The four fixtures and
+nine `swing_*` tests in `core/src/tests/rules.rs` passed at the first run, as worked; on the old
+core three of the fixtures and seven of the tests failed (the even-count fixture and the
+play-while-playing and one-edge-a-beat tests are guards that pass on both). The report from
+before the change, 28 340 lines, is the same bytes inside the new one; no render moved. Three
+faults planted, each built and caught by name: the phase never taken
+(`every_fixture_everywhere` and seven `swing_*` tests), the phase taken again by `PLAY 1` while
+playing (`swing_play_while_playing_moves_nothing`), the phase taken on edges only
+(`swing_play_alone_on_the_table_starts_unswung_on_an_odd_step`, and the odd-count fixture's
+table run). The cost: `make pairs` against the old bench, every case within its spread (beat
+15.7 before, 15.6 after; rack 27.9 and 27.9 ns a frame). In a headless Rack, the reference
+patch of pull request 194 (no RESET cabled) with a slow LFO on Push and VCV Recorders on the
+clock and both modules' TRIGGERS: 33 starts of 33 swung as written at 44.1, 48 and 96 kHz,
+started after odd and even counts alike, DRUMS's step 1 on the same frame as MELODY's; the
+same patch on the old core at 48 kHz, 5 of 11 as written, the other 6 with DRUMS's step 1 577
+frames behind MELODY's (as pull request 194 found).
+
 ## 6. Commands
 
 One fixed record, 12 bytes, little-endian, no padding:
