@@ -126,7 +126,7 @@ fn says_for(own: u32) -> String {
 /// Through the C ABI, as a host calls it: the code, the snapshot, own and the message, and
 /// whether a refusal left the snapshot and own as they were.
 fn through_abi(link: &[u8]) -> (i32, Vec<u8>, u32, String, bool) {
-    let mut work = vec![0u8; TEXT_MAX];
+    let mut work = vec![0u8; 2 * TEXT_MAX]; // more room than it needs: the cap, not the room, stops a long text
     let mut snap = vec![0xEEu8; SIZE];
     let mut own = 0xDEAD_BEEFu32;
     let mut msg = vec![0xEEu8; MSG_MAX];
@@ -490,7 +490,7 @@ fn a_decompression_bomb_stops_at_the_cap_whatever_its_length() {
         let t = vec![b'#'; len];
         let n = data_of(&t, &mut out);
         let link = format!("beat=rhythm.1.{}", core::str::from_utf8(&out[..n]).unwrap());
-        let mut work = vec![0u8; TEXT_MAX];
+        let mut work = vec![0u8; 2 * TEXT_MAX]; // the cap, not the room, stops it
         let got = link_text(link.as_bytes(), &mut work).map_err(|(c, m)| (c, String::from_utf8_lossy(m.as_bytes()).into_owned()));
         if len <= TEXT_MAX {
             assert_eq!(got, Ok(len), "{len} bytes are a text");
