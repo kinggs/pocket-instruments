@@ -6,20 +6,23 @@
 Small calculator-format musical instruments, free and open source, that play in a browser, as
 VCV Rack modules and in a Linux terminal, from one shared engine.
 
+<p align="center"><b>In a browser</b></p>
 <p align="center">
   <img src="design/page-lights-playing.png" alt="Rhythm on a phone: sixteen keys lit as the beat plays, the display weaving, an effect heard" height="420">
 </p>
 
+<p align="center"><b>In VCV Rack: the reference patch</b></p>
 <p align="center">
   <img src="design/rack-showcase.png" alt="The reference patch in VCV Rack, playing: two Rhythm modules, drums above and a melody module below, on one LFO clock, with a lead and a bass built from Fundamental's modules in the two rows under them, and cables coloured by what they carry" width="720">
 </p>
 
+<p align="center"><b>In a terminal</b></p>
 <p align="center">
   <img src="design/term-playing.png" alt="Rhythm in a terminal: the weave across the top, the sixteen keys and two sliders below, the beat playing" width="640">
 </p>
 
-<p align="center"><em>On a phone, in VCV Rack with the reference patch (<code>rack/patch/showcase.json</code>),
-and in a terminal (<code>pocket-instruments rhythm</code> in foot).</em></p>
+<p align="center"><em>On a phone; <code>Showcase.vcv</code>, the reference patch (<code>rack/patch/showcase.json</code>);
+and <code>pocket-instruments rhythm</code> in foot.</em></p>
 
 ## Install it
 
@@ -57,6 +60,13 @@ every file's checksum. Between releases, the latest green run of the
 [rack workflow](https://github.com/kinggs/pocket-instruments/actions/workflows/rack.yml) has
 the plugin files under "Artifacts" (sign in to GitHub). VCV's manual:
 [Installing](https://vcvrack.com/manual/Installing).
+
+**Holding a key with one finger or a mouse.** The instrument is played by holding one key and
+pressing another: hold sound and press a key to choose a sound, hold pattern and press keys to
+chain patterns. A phone has real multi-touch, so two fingers do it. With a mouse, on the page and
+in Rack, **Shift+click** sound, pattern, bpm or function to hold it down; the next key lets it
+go. **Shift+click fx** stays on until it is Shift+clicked again. The page's help (the `?`) lists
+every combination.
 
 The terminal program opens on a menu, and `pocket-instruments rhythm` goes straight in. In a
 terminal that reports key-up (foot, kitty, Ghostty, WezTerm) keys are held as on the hardware;
