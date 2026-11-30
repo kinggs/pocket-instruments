@@ -34,7 +34,7 @@ are unsigned. To install one:
    `plugins-mac-arm64` or `plugins-mac-x64`). VCV's manual:
    [Installing](https://vcvrack.com/manual/Installing).
 3. Restart Rack. It unpacks and loads the plugin when it starts.
-4. Open `Showcase.vcv` in Rack and press HOLD on the left-hand button of the two left of the LFO: both Rhythm modules play.
+4. Open `Showcase.vcv` in Rack and press HOLD on the button left of the LFO: both Rhythm modules play.
 
 ⚠ Not yet tried on a Mac: macOS may refuse an unsigned download
 ([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)). Each file has a build
@@ -231,23 +231,23 @@ The reference patch (`rack/patch/showcase.json`, written by `rack/patch/make-sho
 `Showcase.vcv` in each pre-release) uses only Rack's own modules, Core and Fundamental. It has
 two Rhythm modules on one clock: DRUMS and MELODY.
 
-**To start them in step,** press HOLD on the left-hand of the two buttons left of the LFO
-(Fundamental's Push). Its gate goes into both modules' PLAY in, so both start bar one on the
-next clock edge; press it again and both stop. The button beside it sends a trigger into both
-modules' RESET, so both go back to step 1 together (Kenny's, 2026-11-30). Each module's own play key still plays that module alone. The rule for
+**To start them in step,** press HOLD on the button left of the LFO
+(Fundamental's Push). Its gate goes into both modules' PLAY in, so both start from the top (step 1
+of the first pattern) on the next clock edge, every time; press it again and both stop. No RESET
+is wired: tried headless, PLAY in alone already restarts the chain. Each module's own play key
+still plays that module alone. The rule for
 PLAY in (a gate plays while high, a short trigger toggles) is D138's, proposed (O39) ⚠.
 
 The drums are the bank's Amen Break (`beats/amen-break.beat`): four bars, patterns 1 2 3 4
 chained, written out on Rhythm's own sounds (no recording of the record), then bar one again.
 The generator reads the bank's own file, so the patch and the bank cannot drift; the one thing
-it adds is the drums' lanes, Kenny's from 2026-11-30: bit crush on step 8 of bar 1, note shuffle
-on steps 10 to 13 of bar 3, low sample rate on steps 5 to 7 of bar 4. The drums' Delay sounds when
-effect 4 is punched by hand; the melody's lane throws to its own Delay. The melody stays one bar, so it plays four times under the
+it adds is the drums' lanes: Kenny's from 2026-11-30 (bit crush on step 8 of bar 1, note shuffle
+on steps 10 to 13 of bar 3, low sample rate on steps 5 to 7 of bar 4) and a Delay throw (effect 4)
+on the snares of step 13 of bar 2 and step 15 of bar 4 ⚠ (placed by a best guess, for his ear). The melody stays one bar, so it plays four times under the
 drums' four. The rows, each left to right in signal order:
 
-- **Drums and out.** A note. **Push** ×2: play (its gate into both modules' PLAY in) and reset
-  (its trigger into both RESET ins). **LFO:** the clock, one edge a step at about 117 bpm
-  (Kenny's, by ear), into both modules' CLOCK and both Delays. **Rhythm (DRUMS):** kick
+- **Drums and out.** A note. **Push:** play, its gate into both modules' PLAY in. **LFO:** the
+  clock, one edge a step at about 117 bpm (Kenny's: "I prefer the slower one"), into both modules' CLOCK and both Delays. **Rhythm (DRUMS):** kick
   and snare on their samples, hats and the bar-4 crash in code; the ghost snares written short. **Split** and
   **Delay:** effect 4 (below). **VCA Mix:** a fader for each module. **Audio 2:** the mix to
   both ears. Choose your device on it.
@@ -268,7 +268,9 @@ drums' four. The rows, each left to right in signal order:
 beside the dry": the built-in delay stays silent and the dry stays in the mix. FX SEND's
 channel 4 carries sound only while effect 4 is heard, Split takes it out, and Delay's wet
 output goes back in on FX RETURN. The echo is a dotted eighth, kept to the clock. The melody's
-lane plays it on steps 10 to 14 (Kenny's, 2026-11-30); the drums' lanes hold other effects.
+lane plays it on steps 10 to 14 (Kenny's, 2026-11-30), the drums' on steps 13 of bar 2 and 15 of
+bar 4. The cables are coloured by what they carry: audio red, clock and triggers blue, pitch
+yellow, modulation green.
 Hold fx and press 4 to throw it by hand.
 
 To play the page from a clone, run `make hear` and open

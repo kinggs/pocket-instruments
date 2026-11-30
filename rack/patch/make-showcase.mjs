@@ -16,8 +16,8 @@
 // <saved.vcv>`, make the edits it lists here, and replace ported.json (see rack/patch/README.md).
 //
 // Four rows, each left to right in signal order:
-//   0  DRUMS and OUT: the main note, the play button (Push), the reset button (a second Push)
-//      and the clock (LFO), all three shared by both modules, the DRUMS Rhythm (the bank's Amen Break, four bars, from beats/amen-break.beat;
+//   0  DRUMS and OUT: the main note, the play button (Push) and the clock (LFO), both shared by
+//      both modules, the DRUMS Rhythm (the bank's Amen Break, four bars, from beats/amen-break.beat;
 //      kick and snare on their samples, D50), its effect 4 (Split on FX SEND, Delay), VCA Mix (one channel a module), Audio 2.
 //   1  MELODY: the MELODIC Rhythm, which plays no drums: its sounds 15 and 16 fire two voices
 //      built in Rack. Split takes its SOUNDS TRIG, SLIDER A OUT and SLIDER B OUT apart; Merge
@@ -34,9 +34,8 @@
 // (jacks.hpp, fxSend), Split takes it out, Delay's WET output (no dry, so no comb, §19) goes
 // back into FX RETURN, which is always summed: the echo rings on after the step. Each Delay is
 // clocked by the same LFO. FX GATES is not needed: the send is already gated.
-// MELODY's lane writes effect 4 on a few steps (§17: FX), so its echoes come and go with the
-// bar; DRUMS's lanes hold the core's own effects (KENNY_LANES), so its Delay sounds when effect
-// 4 is punched by hand: hold fx and press 4.
+// The lanes write effect 4 on a few steps (§17: FX), so the echoes come and go with the bar;
+// hold fx and press 4 to punch it by hand.
 //   3  BASS (sound 16): slider A is the note. 8vert scales it, Quantizer holds it to three of
 //      the lead's notes, VCO's square below the lead, VCF (slider B), ADSR and VCA-1. So Rhythm itself
 //      is the bass's note sequencer.
@@ -44,9 +43,8 @@
 // jacks send what a sound was last hit with, on the frame of the hit (§19). So the lead's
 // filter and length change from note to note and the bass plays chosen notes.
 //
-// Starting together: both run on one LFO (one edge a step), one Push drives both PLAY ins
-// (issue 147, D138) and a second Push both RESET ins (Kenny, 2026-11-30); see startTogether()
-// and PRESS below.
+// Starting together: both run on one LFO (one edge a step), and one Push drives both PLAY ins
+// (issue 147, D138); see startTogether() and PRESS below.
 //
 // The beats are snapshots the core itself writes (pi_save on the committed web/pi_core.wasm),
 // read back and checked here; DRUMS's starts as pib_read of the bank's file (web/pi_beat.wasm).
@@ -69,23 +67,22 @@ const PAGE = 65536;
 // Core's Notes is 16 HP with a fixed display: about 31 characters a line and 21 lines show
 // without scrolling ⚠ (reckoned from Notes.cpp's 81 by 105 mm display, not yet seen).
 
-// What to press to start both modules in step: one button, and the one beside it to send both
-// back to step 1 (startTogether()). Until 2026-11-30 the PLAY button was the one by the LFO;
-// Kenny put it on the left and the RESET button between it and the LFO.
+// What to press to start both modules in step: one button (startTogether()), on the left of the
+// LFO since Kenny's save of 2026-11-30.
 const PRESS = `TO START: press HOLD on the
-left button: both play, in
-step; again: both stop. The
-next button, RESET: both to
-step 1. A module's own PLAY
-key plays it alone.`;
+button left of the LFO. Both
+play from the top, in step.
+Press it again: both stop.
+A module's own PLAY key
+plays that one alone.`;
 
 const NOTE_MAIN = `POCKET INSTRUMENTS: RHYTHM
 Two Rhythm modules, one clock.
 ${PRESS}
 
 DRUMS: the bank's Amen Break,
-four bars, with Rhythm's own
-fx on set steps.
+four bars, fx and Delay on
+set steps.
 MELODY: two voices built in
 Rack, one row each below.
 Punch Delay: hold fx, press 4.
@@ -133,9 +130,13 @@ VCF: slider B, per step.
 ADSR, VCA-1: short.`;
 
 // ---- The beats. Steps 0 to 15. ----
-// The beats' own tempo, in thousandths of a bpm: the bank's Amen's (checked below), and what each
-// snapshot says. Rack plays to the LFO, not to this (clock()): since Kenny's save of 2026-11-30
-// the LFO runs at about 117 bpm, and this stays the file's 136.
+// The tempo written in each snapshot, in thousandths of a bpm: the bank file's own, 136. It does
+// not set the speed in Rack: both modules follow CLOCK, one edge a step, so the LFO sets it
+// (clock(): about 117 bpm since Kenny's save; "I prefer the slower one. We're not going for
+// authenticity here.", 2026-11-30). A snapshot's tempo is what the module plays on its own table
+// clock, if CLOCK is unpatched. amen() asserts the snapshot's tempo is the file's and the file's
+// is 136: that check was not loosened, it guards against the bank's file changing unseen, and it
+// says nothing about the LFO.
 const TEMPO = 136000;
 
 // DRUMS: the bank's Amen Break, four patterns chained 1 2 3 4, read from its own file
@@ -149,22 +150,23 @@ const CHAIN = [0, 1, 2, 3]; // patterns 1 2 3 4: four bars, then bar one again
 // KENNY_LANES: the lanes of Kenny's save of 2026-11-30. He cleared DRUMS's effects by accident
 // in Rack and entered these by hand, then ruled them in (2026-11-30): "In terms of the patch, we
 // still do some delay throwing yes? If so, then I'm happy with mine. If I somehow removed it,
-// let me know. We want to show everything off." They hold no effect 4, so the drums' Delay
-// sounds only when punched by hand; MELODY's lane still throws to its Delay.
+// let me know. We want to show everything off." They hold no effect 4.
 const KENNY_LANES = [
   ["bit crush on step 8 of bar 1", 0, [7], 3],
   ["note shuffle on steps 10 to 13 of bar 3", 2, [9, 10, 11, 12], 13],
   ["low sample rate on steps 5 to 7 of bar 4", 3, [4, 5, 6], 1],
 ];
-// THROW: until 2026-11-30 (PR #173, D142 item 6 as proposed) DRUMS's only lanes: effect 4 (Rack's
-// Delay) on step 13 of patterns 1 and 2, the backbeat snare, echoing into the next bar. Neither
-// step is one of KENNY_LANES's, so the two add without a clash.
-const THROW = [
-  ["delay throw on step 13 of bar 1", 0, [12], 4],
+// DRUM_DELAY: told his lanes had no delay, Kenny (2026-11-30): "lets add a drum delay in on some
+// steps as well please. Your best-guess at where." Effect 4 (Rack's Delay) on two snares: step 13
+// of bar 2, the backbeat of the one bar his lanes leave bare, and step 15 of bar 4, the last snare
+// before the chain turns round, echoing into bar 1. Both steps have a snare in the file (bar 2's
+// `....x..a.a..x..a`, bar 4's `.a..x..a.a....x.`) and are not his lanes' steps. ⚠ Where, is a best
+// guess for Kenny's ear. Until 2026-11-30 (PR #173) the throw was step 13 of bars 1 and 2.
+const DRUM_DELAY = [
   ["delay throw on step 13 of bar 2", 1, [12], 4],
+  ["delay throw on step 15 of bar 4", 3, [14], 4],
 ];
-// Kenny's lanes. With the throw back on the drums as well: DRUMS_FX = [...KENNY_LANES, ...THROW].
-const DRUMS_FX = KENNY_LANES;
+const DRUMS_FX = [...KENNY_LANES, ...DRUM_DELAY];
 
 // MELODIC: sound 15 the lead, sound 16 the bass.
 const LEAD = 14, BASS = 15; // tracks count from 0
@@ -253,6 +255,8 @@ function amen() {
   const [first, ...rest] = chainOf(beat);
   const cmds = [];
   const lane = (p, s) => DRUMS_FX.find(([, q, steps]) => q === p && steps.includes(s))?.[3] ?? 0;
+  const named = DRUMS_FX.flatMap(([, p, steps]) => steps.map((s) => 16 * p + s));
+  if (new Set(named).size !== named.length) fail("DRUMS_FX names one step twice");
   for (const [, p, steps, fx] of DRUMS_FX) cmds.push([27, 0, 0, p], ...steps.map((s) => [23, s, 0, fx])); // PATTERN p, FX
   cmds.push([27, 0, 0, first], ...rest.map((p) => [28, 0, 0, p]));                     // the chain back
   c.run(cmds);
@@ -262,7 +266,7 @@ function amen() {
   const again = core();
   if (again.load(bytes) !== 0 || !again.save().equals(bytes)) fail("the saved snapshot does not load back to itself");
   if (bytes.readUInt16LE(4) !== 5) fail(`version is ${bytes.readUInt16LE(4)}, not 5`);
-  if (bytes.readUInt32LE(16) !== TEMPO) fail(`tempo is ${bytes.readUInt32LE(16) / 1000} bpm, not the patch's ${TEMPO / 1000}`);
+  if (bytes.readUInt32LE(16) !== TEMPO) fail(`tempo is ${bytes.readUInt32LE(16) / 1000} bpm, not ${TEMPO / 1000}, the file's tempo when this patch was checked (Rack's speed is the LFO's)`);
   const chain = chainOf(bytes);
   if (chain.join(" ") !== CHAIN.join(" ")) fail(`chain is ${chain.map((p) => p + 1).join(" ")}, not ${CHAIN.map((p) => p + 1).join(" ")}`);
   const at = blocks(bytes);
@@ -319,9 +323,9 @@ function snapshot({ sampled, lane, chosen, tracks }) {
 // ---- The modules: [id, plugin, model, version, x in HP, row, params, data]. ----
 const F = "2.6.4";
 const RACK = "2.6.6";
-// The two modules Kenny added on 2026-11-30 keep the ids Rack gave them, so a later save of this
-// patch matches them by id (diff-showcase.mjs).
-const ID = { drums: 2, melodic: 10, drumsDelay: 8, melodicDelay: 16, reset: 4910512373395741, leadVco2: 796295605632821 };
+// The VCO Kenny added on 2026-11-30 keeps the id Rack gave it, so a later save of this patch
+// matches it by id (diff-showcase.mjs). His reset Push (4910512373395741) went (startTogether()).
+const ID = { drums: 2, melodic: 10, drumsDelay: 8, melodicDelay: 16, leadVco2: 796295605632821 };
 // Each module's setting for effect 4: Rack's, beside the dry (jacks.hpp FxSettings: bit n - 1
 // of fxRack, clear in fxInPlace). The rest stay Ours.
 const FX_RACK = 1 << (DELAY - 1), FX_IN_PLACE = 0;
@@ -336,14 +340,14 @@ const DELAY_TIME = Math.log10(1000 * ECHO_STEPS / 2) / 4;
 const PENTATONIC = [0, 3, 5, 7, 10];
 const enabledNotes = (notes) => Array.from({ length: 12 }, (_, i) => notes.includes(i));
 
-// Kenny's places, 2026-11-30: the play button moved to x 16, the reset button went in at 19, the
-// LFO moved to 22, and the rest of row 0 three HP right; on row 2 a second VCO went in at 45 and
+// Kenny's places, 2026-11-30: the play button moved to x 16, a reset button went in at 19 (since
+// taken out: startTogether()), the LFO moved to 22, and the rest of row 0 three HP right; on row 2 a second VCO went in at 45 and
 // VCF, ADSR and VCA-1 moved nine HP right. Rows 1 and 3 did not move. Where a param below says
 // "Kenny" it is his value from that save, written to the digits Rack keeps (a 32-bit float).
 const modules = [
   // Row 0: DRUMS and OUT.
   [1, "Core", "Notes", RACK, 0, 0, [], { text: NOTE_MAIN }],
-  // (the play button at x 16, the reset button at 19 and the clock at 22: startTogether() and clock())
+  // (the play button at x 16 and the clock at 22, x 19 left empty: startTogether() and clock())
   [ID.drums, "pocket-instruments", "Rhythm", "2.0.0", 31, 0, [], { snapshot: amen(), return: -1, a: -1, b: -1, fxRack: FX_RACK, fxInPlace: FX_IN_PLACE, clockBeat: false }],
   [7, "Fundamental", "Split", F, 58, 0, []], // FX SEND
   // Delay, effect 4: WET out only. Feedback 35% on the drums: two or three repeats.
@@ -409,49 +413,57 @@ const modules = [
 // outputs SOUNDS TRIG 0, SOUNDS OUT 1, AUDIO 2 (one mono jack), FX GATES 3, FX SEND 4,
 // SLIDER A OUT 5, SLIDER B OUT 6.
 // Cables: [from module, output, to module, input, colour].
+//
+// Colours by what a cable carries (Kenny, 2026-11-30), the convention an article on cabling in
+// VCV Rack gives as Omri Cohen's: red for audio, blue for clock, trigger and gate, yellow for
+// V/Oct, green for modulation (docs/REFERENCES.md, R125). The values are Rack's own default
+// cable colours (Rack 2.6.6 src/settings.cpp, resetCables()). Until 2026-11-30 the generator wrote
+// seven hand-picked colours (ecru, coral, amber, mint, periwinkle, lilac, white).
+// A cable that fits none of the four takes the nearest, marked ⚠ below.
+const AUDIO = "#f3374b", TRIG = "#3695ef", PITCH = "#ffb437", MOD = "#00b56e";
 const cables = [
   // OUT. AUDIO is one mono jack (Rhythm.cpp: one setVoltage), so one mixer channel a module,
   // and the mix to both ears.
-  [ID.drums, 2, 3, 1, "#f2e8d0"],
-  [ID.melodic, 2, 3, 2, "#f2e8d0"],
-  [3, 0, 4, 0, "#f2e8d0"],
-  [3, 0, 4, 1, "#f2e8d0"],
+  [ID.drums, 2, 3, 1, AUDIO],
+  [ID.melodic, 2, 3, 2, AUDIO],
+  [3, 0, 4, 0, AUDIO],
+  [3, 0, 4, 1, AUDIO],
   // MELODY: the three jacks apart, the voices back.
-  [ID.melodic, 0, 11, 0, "#f0654a"],
-  [ID.melodic, 5, 12, 0, "#f0b429"],
-  [ID.melodic, 6, 13, 0, "#6fd6a0"],
-  [14, 0, ID.melodic, 2, "#8faaf7"],
+  [ID.melodic, 0, 11, 0, TRIG],  // SOUNDS TRIG: sixteen triggers on one polyphonic cable ⚠
+  [ID.melodic, 5, 12, 0, MOD],   // SLIDER A OUT: sixteen CVs, the lead's cutoff and the bass's note ⚠
+  [ID.melodic, 6, 13, 0, MOD],   // SLIDER B OUT: sixteen CVs, polyphonic
+  [14, 0, ID.melodic, 2, AUDIO], // the two voices back into SOUNDS IN, polyphonic ⚠
   // Effect 4 on both modules: FX SEND's channel 4 into Delay, its WET into FX RETURN.
-  [ID.drums, 4, 7, 0, "#c9c2dd"],
-  [7, DELAY - 1, ID.drumsDelay, 4, "#c9c2dd"],
-  [ID.drumsDelay, 1, ID.drums, 3, "#c9c2dd"],
-  [ID.melodic, 4, 15, 0, "#c9c2dd"],
-  [15, DELAY - 1, ID.melodicDelay, 4, "#c9c2dd"],
-  [ID.melodicDelay, 1, ID.melodic, 3, "#c9c2dd"],
+  [ID.drums, 4, 7, 0, AUDIO],    // FX SEND: the effect bus, sixteen channels, gated ⚠
+  [7, DELAY - 1, ID.drumsDelay, 4, AUDIO],
+  [ID.drumsDelay, 1, ID.drums, 3, AUDIO],  // Delay's WET into FX RETURN (the return bus) ⚠
+  [ID.melodic, 4, 15, 0, AUDIO], // FX SEND ⚠
+  [15, DELAY - 1, ID.melodicDelay, 4, AUDIO],
+  [ID.melodicDelay, 1, ID.melodic, 3, AUDIO], // FX RETURN ⚠
   // LEAD.
-  [11, LEAD, 21, 2, "#f0654a"],  // sound 15's trigger: Random's TRIG
-  [11, LEAD, 26, 4, "#f0654a"],  // and ADSR's GATE
-  [21, 0, 22, 0, "#c9c2dd"],     // Random's stepped voltage into 8vert
-  [22, 0, 23, 0, "#c9c2dd"],     // ±1 V into Quantizer
-  [23, 0, 24, 0, "#c9c2dd"],     // the note: VCO's V/OCT
-  [24, 2, 25, 3, "#8faaf7"],     // the saw into VCF
-  [23, 0, ID.leadVco2, 0, "#c9c2dd"],    // the note: VCO 2's V/OCT (Kenny, 2026-11-30)
-  [ID.leadVco2, 3, 25, 3, "#ffb437"],    // its square into VCF too, summed with the saw
-  [12, LEAD, 25, 0, "#f0b429"],  // sound 15's A: VCF's cutoff
-  [25, 0, 27, 1, "#8faaf7"],     // VCF's lowpass into VCA-1
-  [26, 0, 27, 0, "#f0654a"],     // the envelope: VCA-1's CV
-  [13, LEAD, 26, 3, "#6fd6a0"],  // sound 15's B: ADSR's release
-  [27, 0, 14, LEAD, "#8faaf7"],  // the lead: Merge's channel 15
+  [11, LEAD, 21, 2, TRIG],       // sound 15's trigger: Random's TRIG
+  [11, LEAD, 26, 4, TRIG],       // and ADSR's GATE
+  [21, 0, 22, 0, PITCH],            // Random's stepped voltage into 8vert
+  [22, 0, 23, 0, PITCH],           // into Quantizer
+  [23, 0, 24, 0, PITCH],           // the note: VCO's V/OCT
+  [24, 2, 25, 3, AUDIO],         // the saw into VCF
+  [23, 0, ID.leadVco2, 0, PITCH],   // the note: VCO 2's V/OCT (Kenny, 2026-11-30)
+  [ID.leadVco2, 3, 25, 3, AUDIO], // its square into VCF too, summed with the saw
+  [12, LEAD, 25, 0, MOD],          // sound 15's A: VCF's cutoff
+  [25, 0, 27, 1, AUDIO],         // VCF's lowpass into VCA-1
+  [26, 0, 27, 0, MOD],             // the envelope: VCA-1's CV
+  [13, LEAD, 26, 3, MOD],          // sound 15's B: ADSR's release
+  [27, 0, 14, LEAD, AUDIO],      // the lead: Merge's channel 15
   // BASS.
-  [12, BASS, 31, 0, "#f0b429"],  // sound 16's A: the note, into 8vert
-  [31, 0, 32, 0, "#c9c2dd"],     // into Quantizer
-  [32, 0, 33, 0, "#c9c2dd"],     // VCO's V/OCT
-  [33, 3, 34, 3, "#8faaf7"],     // the square into VCF
-  [13, BASS, 34, 0, "#6fd6a0"],  // sound 16's B: VCF's cutoff
-  [11, BASS, 35, 4, "#f0654a"],  // sound 16's trigger: ADSR's GATE
-  [34, 0, 36, 1, "#8faaf7"],     // VCF's lowpass into VCA-1
-  [35, 0, 36, 0, "#f0654a"],     // the envelope: VCA-1's CV
-  [36, 0, 14, BASS, "#8faaf7"],  // the bass: Merge's channel 16
+  [12, BASS, 31, 0, PITCH],        // sound 16's A: the note, into 8vert
+  [31, 0, 32, 0, PITCH],           // into Quantizer
+  [32, 0, 33, 0, PITCH],           // VCO's V/OCT
+  [33, 3, 34, 3, AUDIO],         // the square into VCF
+  [13, BASS, 34, 0, MOD],          // sound 16's B: VCF's cutoff
+  [11, BASS, 35, 4, TRIG],       // sound 16's trigger: ADSR's GATE
+  [34, 0, 36, 1, AUDIO],         // VCF's lowpass into VCA-1
+  [35, 0, 36, 0, MOD],             // the envelope: VCA-1's CV
+  [36, 0, 14, BASS, AUDIO],      // the bass: Merge's channel 16
 ];
 
 // ---- The clock: one LFO for everything. ----
@@ -463,7 +475,7 @@ const LFO_FREQ = 2.963704;
 function clock(clocked) {
   return {
     modules: [[5, "Fundamental", "LFO", F, 22, 0, [[0, 1.0], [2, LFO_FREQ], [5, 0.5]]]], // unipolar; FREQ in log2 Hz; PW 50%
-    cables: clocked.map(([id, input]) => [5, 3, id, input, "#ffffff"]),
+    cables: clocked.map(([id, input]) => [5, 3, id, input, TRIG]),
   };
 }
 
@@ -475,21 +487,22 @@ function clock(clocked) {
 // again stops both on the same frame. HOLD is written off (data.hold false), so the patch
 // opens stopped, as the modules do (Push.cpp saves and restores hold: a patch saved while
 // playing opens with the gate high).
-// Until 2026-11-30 no RESET was wired: a stop and a start is a restart from step 1, in step.
-// Kenny then added a second Push, its TRIG into both RESET ins (input 1): a press sends both
-// back to step 1 together, playing or not ("feels important"; new evidence for O39, not ruled).
+// No RESET is wired. Kenny's save of 2026-11-30 added a second Push, its TRIG into both RESET
+// ins ("feels important"); then he asked: "Alternatively we could send the 'trigger' input from
+// Play to the resets? So that it always resets when we play. Fewer modules?" Tried headless the
+// same day (rack/patch/README.md): PLAY in alone already starts a stopped module from step 1 of
+// its chain's first pattern, every time. A drums module with PLAY alone and a copy with PLAY and
+// RESET from the same Push, through five starts and stops each stopped mid-chain, logged the same
+// steps on the same frames and ended on the same pattern, at 44.1, 48 and 96 kHz. So the second
+// Push went, and no cable into RESET was needed: one button, both start from the top together.
+// (Evidence for O39, not a ruling.)
 function startTogether(drums, melodic) {
-  const PLAY_IN = 6, RESET_IN = 1, TRIG = 0, GATE = 1;
+  const PLAY_IN = 6, GATE = 1;
   return {
-    modules: [
-      [6, "Fundamental", "Push", F, 16, 0, [], { hold: false }],
-      [ID.reset, "Fundamental", "Push", F, 19, 0, [], { hold: false }],
-    ],
+    modules: [[6, "Fundamental", "Push", F, 16, 0, [], { hold: false }]],
     cables: [
-      [6, GATE, drums, PLAY_IN, "#ffffff"],   // Push's GATE: both PLAY ins
-      [6, GATE, melodic, PLAY_IN, "#ffffff"],
-      [ID.reset, TRIG, drums, RESET_IN, "#00b56e"],   // the second Push's TRIG: both RESET ins
-      [ID.reset, TRIG, melodic, RESET_IN, "#00b56e"],
+      [6, GATE, drums, PLAY_IN, TRIG],   // Push's GATE: both PLAY ins
+      [6, GATE, melodic, PLAY_IN, TRIG],
     ],
   };
 }

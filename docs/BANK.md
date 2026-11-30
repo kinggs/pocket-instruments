@@ -283,6 +283,17 @@ lane table, and every other byte checked. The throw is kept beside it (`THROW`) 
 Written back with `pib_write`, DRUMS differs from the file by three lines: `fx 8=3` under
 pattern 1, `fx 10=13 11=13 12=13 13=13` under pattern 3, `fx 5=1 6=1 7=1` under pattern 4.
 
+**And a drum delay (2026-11-30).** Told the drums had lost their delay, Kenny: "lets add a drum
+delay in on some steps as well please. Your best-guess at where." So the lane table is his three
+lanes plus `DRUM_DELAY`: effect 4 on step 13 of pattern 2 (the backbeat snare of the one bar his
+lanes leave bare) and on step 15 of pattern 4 (the last snare before the chain turns round),
+both on snares in the file and on none of his steps ⚠ (where, a best guess for his ear). The
+`THROW` of the paragraph above is gone. Written back, DRUMS differs from the file by four lines:
+`fx 8=3`, `fx 13=4`, `fx 10=13 11=13 12=13 13=13` and `fx 5=1 6=1 7=1 15=4` under patterns 1 to 4.
+The tempo: "I prefer the slower one. We're not going for authenticity here." The LFO stays at
+about 117 bpm; the snapshot's tempo stays the file's 136, which the modules do not play to while
+CLOCK is patched, and the generator still stops if the file's tempo is not 136.
+
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if
   the bank's file says another tempo, rather than following it, so a change to the bank's tempo
