@@ -1,9 +1,13 @@
-# The sixteen voices, one pass: a proposal
+# The sixteen voices, one pass: a proposal, ruled in outline
 
-**Status: a proposal, not ruled.** Written 2026-11-30 for issue 177, as research. Nothing here
-is decided and nothing is built. Kenny rules by ear; the ruling becomes a decision in
-`docs/DECISIONS.md` and a change to `docs/VOICES.md` and `docs/ENGINE.md` §11 before any build
-(a design pull request, then the build).
+**Status: ruled in outline (D148, 2026-11-30).** Kenny chose "Top five before the send": the
+five changes of "The five best buys", each in its recommended form, are built before the
+pre-release, and every drive, Q, time and level in them is a first setting for his ear on the
+built result. **Not ruled:** the bolder alternatives, every bolder slider, key 13's pitches,
+key 10, and the other voices' changes. Written 2026-11-30 for issue 177, as research; until
+D148 it said: "a proposal, not ruled. Nothing here is decided and nothing is built." Nothing is
+built yet. The five's recipes go into `docs/VOICES.md` and `docs/ENGINE.md` §11 in a design
+pull request, then the build.
 
 Kenny, 2026-11-30: "I don't want to try to match the pocket operator exactly, and would even
 prefer for it to be a little opinionated." And: "some more exaggerated / impactful effects
