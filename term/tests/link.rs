@@ -343,7 +343,7 @@ fn the_link_is_drawn_whole_for_a_selection_or_said_too_long_for_the_screen() {
     assert!(joined.starts_with(&page), "the link, whole, a row at a time:\n{text}");
     let selected: String = text.lines().skip(3).take_while(|l| !l.trim().is_empty()).collect::<Vec<_>>().join("\n");
     assert_eq!(link::read(selected.as_bytes()).unwrap().snapshot, amen(), "the rows as a selection copies them, line ends and margins, read");
-    // 48 by 10 has no room for 480 characters: said, not shown in part.
+    // 48 by 10 has no room for the Amen's 542 characters (480 before D151): said, not shown in part.
     let p = pocket_screen(&s).plain();
     assert!(p.contains("more than this") && !p.contains("beat=rhythm"), "{p}");
     // Over 2 000 characters, the length warning (the worst beat's link).
