@@ -111,6 +111,29 @@ fn step_env(env: &mut f32, k: f32) -> f32 {
     now
 }
 
+/// Soft clip (D148): x (27 + x²) / (27 + 9 x²), held at ±1 past ±3, where it meets ±1. The
+/// (3,2) Padé form of tanh, one division (as Mutable Instruments' `SoftLimit`, R120). Odd and
+/// rising, so it never moves a zero crossing. The kick's body and the bass after its filter.
+#[inline]
+fn soft_clip(x: f32) -> f32 {
+    if x < -3.0 {
+        -1.0
+    } else if x > 3.0 {
+        1.0
+    } else {
+        x * (27.0 + x * x) / (27.0 + 9.0 * x * x)
+    }
+}
+
+/// The 808's swing-type VCA as a bend (D148; Plaits' `SwingVCA`, R119; the 808's, R113): the
+/// positive half × 4, the negative × 0.1, then x / (1 + |x|), one division. The hats' and the
+/// cymbal's metal leans one way through it.
+#[inline]
+fn swing(x: f32) -> f32 {
+    let s = if x > 0.0 { x * 4.0 } else { x * 0.1 };
+    s / (1.0 + if s < 0.0 { -s } else { s })
+}
+
 /// `N` squares summed, each +1 while its phase's top bit is 0 and -1 once it is 1, at the
 /// phases as they are; then each phase advanced once. Counted in integers (Session 41, D105
 /// item 5, Antigravity's): the sum is `N - 2 × (top bits set)`, one of `-N ..= N` in twos,
@@ -176,11 +199,24 @@ impl Svf {
     /// the damping, 1 / Q.
     #[inline(never)]
     fn tune(&mut self, millihertz: u64, k: f32, rate: u32) {
+        self.set(Svf::g(millihertz, rate), k);
+    }
+
+    /// tan(pi fc / rate), the filter's `g`, for a corner in thousandths of a hertz, held below
+    /// 0.45 of the rate. Below a few kHz it is close to proportional to the corner, so a corner
+    /// that moves is a `g` that moves (D148: the bass's falling corner).
+    #[inline(never)]
+    fn g(millihertz: u64, rate: u32) -> f32 {
         let top = rate.max(1) as u64 * 450;
         // Half the phase step is a turn's fraction for pi fc / rate. A quarter turn on is
         // its cosine.
         let half = inc(millihertz.min(top), rate) / 2;
-        let g = sine(half) / sine(half.wrapping_add(1 << 30));
+        sine(half) / sine(half.wrapping_add(1 << 30))
+    }
+
+    /// The coefficients from `g` and the damping: one division. Every frame for a moving corner.
+    #[inline]
+    fn set(&mut self, g: f32, k: f32) {
         self.k = k;
         self.a1 = 1.0 / (1.0 + g * (g + k));
         self.a2 = g * self.a1;
@@ -258,21 +294,26 @@ impl Click {
 
 // ---- key 1: the bass drum ----
 
-/// A sine whose pitch falls fast from three times its base, and a click of noise at the start.
+/// A sine whose pitch falls fast from seven times its base by two sweeps, through soft clip,
+/// and a click of noise at the start (D148, "the punch").
 #[derive(Clone, Copy)]
 pub struct Kick {
     ab: [u16; 2],
     phase: u32,
-    /// The base pitch's phase step, as a float: the sweep multiplies it.
+    /// The base pitch's phase step, as a float: the sweeps multiply it.
     base: f32,
     /// `base as u32`, made with it in `tune`: the step once the sweep is 0, where `base ×
     /// (1 + 2 × 0)` is `base` (Session 41, D105 item 5, Antigravity's).
     base_inc: u32,
     env: f32,
     k: f32,
-    /// The sweep: 1 at the trigger, falling to 0. The pitch is base * (1 + 2 sweep).
+    /// The sweep: 1 at the trigger, falling to 0. The pitch is base × (1 + 2 sweep + 4 snap).
     sweep: f32,
     k_sweep: f32,
+    /// D148: the second, fast sweep on top, for the attack. 1 at the trigger; it is cut at
+    /// -80 dB long before the sweep is, so it is stepped only while the sweep is.
+    snap: f32,
+    k_snap: f32,
     click: f32,
     k_click: f32,
     noise: Noise,
@@ -281,11 +322,19 @@ pub struct Kick {
 impl Kick {
     /// How fast the pitch falls: by e in 20 ms.
     const SWEEP_US: u64 = 20_000;
+    /// D148: the fast sweep, 4× the base falling by e in 1.5 ms.
+    const SNAP_US: u64 = 1_500;
+    const SNAP_DEPTH: f32 = 4.0;
+    /// D148: the body into soft clip at this drive, its envelope from 1.0.
+    const DRIVE: f32 = 3.5;
     /// The click at the start: noise, 60 dB down in 3 ms.
     const CLICK_US: u64 = 3_000;
-    const CLICK_LEVEL: f32 = 0.2;
-    /// The body's level: room for the click on top.
-    const LEVEL: f32 = 0.85;
+    /// D148: the clip's output back to today's body level, 0.85, and click and body both
+    /// times 0.933, the prototype's match to the old peak (`VOICES-PASS.md`, "Hear it first").
+    /// ⚠ The click's 0.15 (0.2 before) is the prototype's: `VOICES-PASS.md` gives no number.
+    const MATCH: f32 = 0.933;
+    const CLICK_LEVEL: f32 = 0.15 * Self::MATCH;
+    const LEVEL: f32 = 0.85 * Self::MATCH;
 
     pub const fn new() -> Self {
         Kick {
@@ -297,6 +346,8 @@ impl Kick {
             k: 0.0,
             sweep: 0.0,
             k_sweep: 0.0,
+            snap: 0.0,
+            k_snap: 0.0,
             click: 0.0,
             k_click: 0.0,
             noise: Noise(Noise::SEED),
@@ -311,6 +362,7 @@ impl Kick {
         self.base_inc = self.base as u32;
         self.k = fall_60db(span(100_000, 600_000, b), rate);
         self.k_sweep = fall(frames(Self::SWEEP_US, rate) as f32);
+        self.k_snap = fall(frames(Self::SNAP_US, rate) as f32);
         self.k_click = fall_60db(Self::CLICK_US, rate);
     }
 
@@ -318,8 +370,9 @@ impl Kick {
         self.ab = ab;
         self.tune(rate);
         self.phase = 0;
-        self.env = Self::LEVEL;
+        self.env = 1.0;
         self.sweep = 1.0;
+        self.snap = 1.0;
         self.click = Self::CLICK_LEVEL;
         self.noise = Noise(Noise::SEED);
     }
@@ -335,15 +388,17 @@ impl Kick {
         if self.env == 0.0 {
             return 0.0;
         }
-        let mut s = sine(self.phase) * step_env(&mut self.env, self.k);
+        let mut s = soft_clip(Self::DRIVE * sine(self.phase) * step_env(&mut self.env, self.k)) * Self::LEVEL;
         if self.click != 0.0 {
             s += self.noise.next() * step_env(&mut self.click, self.k_click);
         }
         // Float to integer is exact truncation on both hosts; the step is well inside a u32.
         // The frame that takes the sweep to 0 still steps by its old value; from the next the
-        // step is `base_inc`, what `base × (1 + 2 × 0)` cast gives.
+        // step is `base_inc`, what `base × (1 + 2 × 0)` cast gives. The snap is 0 by then
+        // (its -80 dB cut is at 14 ms, the sweep's at 184), and `+ 4 × 0` leaves a sum alone.
         let step = if self.sweep != 0.0 {
-            (self.base * (1.0 + 2.0 * step_env(&mut self.sweep, self.k_sweep))) as u32
+            let snap = if self.snap != 0.0 { step_env(&mut self.snap, self.k_snap) } else { 0.0 };
+            (self.base * (1.0 + 2.0 * step_env(&mut self.sweep, self.k_sweep) + Self::SNAP_DEPTH * snap)) as u32
         } else {
             self.base_inc
         };
@@ -351,6 +406,7 @@ impl Kick {
         if self.env == 0.0 {
             self.click = 0.0;
             self.sweep = 0.0;
+            self.snap = 0.0;
         }
         s
     }
@@ -358,7 +414,9 @@ impl Kick {
 
 // ---- key 2: the snare ----
 
-/// Two sines a little under an octave apart for the body, and band-passed noise for the wires.
+/// Two sines a little under an octave apart for the body, starting half as high again and
+/// falling to their pitch (the crack), and high-passed noise for the wires, held for 8 ms before
+/// they fall (D148, "the crack").
 #[derive(Clone, Copy)]
 pub struct Snare {
     ab: [u16; 2],
@@ -366,8 +424,15 @@ pub struct Snare {
     inc: [u32; 2],
     body: f32,
     k_body: f32,
+    /// D148: 1 at the trigger, falling by e in 5 ms; the body's pitch is × (1 + 0.5 crack).
+    crack: f32,
+    k_crack: f32,
     wires: f32,
     k_wires: f32,
+    /// D148: frames the wires still hold at their level before B's fall starts; the rate they
+    /// are counted at, so a rate change keeps the hold's length in seconds.
+    hold: u32,
+    rate: u32,
     noise: Noise,
     filter: Svf,
 }
@@ -377,11 +442,19 @@ impl Snare {
     const UPPER: (u64, u64) = (11, 6);
     /// The body falls 60 dB in 120 ms whatever slider B says: B is the wires' length.
     const BODY_US: u64 = 120_000;
-    /// The band the noise is passed through: 4.5 kHz, a wide band (Q 1).
-    const BAND_MHZ: u64 = 4_500_000;
-    const BAND_K: f32 = 1.0;
-    const BODY_LEVEL: f32 = 0.35;
-    const WIRES_LEVEL: f32 = 0.8;
+    /// D148: the crack, half as high again at the start, by e in 5 ms.
+    const CRACK_US: u64 = 5_000;
+    const CRACK_DEPTH: f32 = 0.5;
+    /// D148: the wires hold for 8 ms, then fall by B.
+    const HOLD_US: u64 = 8_000;
+    /// D148: the wires through a high-pass at 1.5 kHz, Q 0.7 (the 4.5 kHz band-pass, Q 1, before).
+    const WIRES_MHZ: u64 = 1_500_000;
+    const WIRES_K: f32 = 1.4;
+    /// D148: ⚠ the body 0.45 and the wires 0.55 are the prototype's (`VOICES-PASS.md` gives no
+    /// levels; 0.35 and 0.8 before), each times 0.764, its match to the old peak.
+    const MATCH: f32 = 0.764;
+    const BODY_LEVEL: f32 = 0.45 * Self::MATCH;
+    const WIRES_LEVEL: f32 = 0.55 * Self::MATCH;
 
     pub const fn new() -> Self {
         Snare {
@@ -390,23 +463,31 @@ impl Snare {
             inc: [0; 2],
             body: 0.0,
             k_body: 0.0,
+            crack: 0.0,
+            k_crack: 0.0,
             wires: 0.0,
             k_wires: 0.0,
+            hold: 0,
+            rate: 1,
             noise: Noise(Noise::SEED),
             filter: Svf::new(),
         }
     }
 
     /// Slider A is the body's pitch, its lower sine from 130 to 230 Hz (180 at the middle).
-    /// Slider B is the noise's length, 50 to 250 ms to fall 60 dB.
+    /// Slider B is the noise's length, 50 to 250 ms to fall 60 dB after its hold.
     #[inline(never)]
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let low = span(130_000, 230_000, a);
         self.inc = [inc(low, rate), inc(low * Self::UPPER.0 / Self::UPPER.1, rate)];
         self.k_body = fall_60db(Self::BODY_US, rate);
+        self.k_crack = fall(frames(Self::CRACK_US, rate) as f32);
         self.k_wires = fall_60db(span(50_000, 250_000, b), rate);
-        self.filter.tune(Self::BAND_MHZ, Self::BAND_K, rate);
+        self.filter.tune(Self::WIRES_MHZ, Self::WIRES_K, rate);
+        // What is left of the hold stays the same in seconds (the clap's rule for its time).
+        self.hold = (self.hold as u64 * rate.max(1) as u64 / self.rate as u64) as u32;
+        self.rate = rate.max(1);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
@@ -414,7 +495,9 @@ impl Snare {
         self.tune(rate);
         self.phase = [0; 2];
         self.body = Self::BODY_LEVEL;
+        self.crack = 1.0;
         self.wires = Self::WIRES_LEVEL;
+        self.hold = frames(Self::HOLD_US, rate);
         self.noise = Noise(Noise::SEED);
         self.filter.clear();
     }
@@ -433,11 +516,28 @@ impl Snare {
         let mut s = 0.0;
         if self.body != 0.0 {
             s = (sine(self.phase[0]) + sine(self.phase[1])) * step_env(&mut self.body, self.k_body);
-            self.phase[0] = self.phase[0].wrapping_add(self.inc[0]);
-            self.phase[1] = self.phase[1].wrapping_add(self.inc[1]);
+            // The crack's steps as the kick's sweep makes its own: the float step truncated;
+            // once the crack is cut at -80 dB (46 ms) the exact `inc` of before.
+            let step = if self.crack != 0.0 {
+                let c = 1.0 + Self::CRACK_DEPTH * step_env(&mut self.crack, self.k_crack);
+                [(self.inc[0] as f32 * c) as u32, (self.inc[1] as f32 * c) as u32]
+            } else {
+                self.inc
+            };
+            self.phase[0] = self.phase[0].wrapping_add(step[0]);
+            self.phase[1] = self.phase[1].wrapping_add(step[1]);
+            if self.body == 0.0 {
+                self.crack = 0.0;
+            }
         }
         if self.wires != 0.0 {
-            s += self.filter.next(self.noise.next(), Pass::Band) * step_env(&mut self.wires, self.k_wires);
+            let level = if self.hold != 0 {
+                self.hold -= 1;
+                self.wires
+            } else {
+                step_env(&mut self.wires, self.k_wires)
+            };
+            s += self.filter.next(self.noise.next(), Pass::High) * level;
             if self.wires == 0.0 {
                 self.filter.clear();
             }
@@ -448,59 +548,70 @@ impl Snare {
 
 // ---- keys 3 and 4: the hats ----
 
-/// What each of the three is, apart from its slider values: a table, not fields of each voice
+/// What each of the two is, apart from its slider values: a table, not fields of each voice
 /// (Session 41, D105 item 5, Antigravity's: the engine 120 bytes smaller). `Hat::kind` names
-/// its row.
+/// its row. The cymbal was a third row until D148 gave it two bands (`Cymbal`).
 struct HatSpec {
     /// Slider B's range, 60 dB in this many microseconds.
     length_us: (u64, u64),
-    /// Slider A's range: the high-pass's corner, in thousandths of a hertz.
+    /// Slider A's range: the band-pass's corner, in thousandths of a hertz.
     corner: (u64, u64),
-    /// The filter's damping, 1 / Q.
-    filter_k: f32,
-    /// The squares summed run to +-6; this brings the filtered hat near full scale.
+    /// D148: the closed hat's second stage: below half, it falls 60 dB in this share of B's
+    /// time (a third: three times as fast). 1 for one stage.
+    late: u64,
+    /// The bent metal brought near full scale (D148): 0.4 × 3.2, the prototype's gain on the
+    /// bend, times its match to the old peak (⚠ the 3.2 and both matches are the prototype's).
     level: f32,
 }
 
-const HAT_SPECS: [HatSpec; 3] = [
+const HAT_SPECS: [HatSpec; 2] = [
     // Key 3, the closed hat: 10 to 60 ms; the hats' corner, 5 to 10 kHz (7.5 at the middle);
-    // a little resonance at the corner (Q 1.4) for a ring.
-    HatSpec { length_us: (10_000, 60_000), corner: (5_000_000, 10_000_000), filter_k: 0.7, level: 0.4 },
-    // Key 4, the open hat: 100 to 500 ms, the same corner and ring.
-    HatSpec { length_us: (100_000, 500_000), corner: (5_000_000, 10_000_000), filter_k: 0.7, level: 0.4 },
-    // Key 7, the cymbal: 200 to 1200 ms; the corner lower, 3 to 7 kHz, and no ring (Q 0.7), so
-    // more of the squares' body comes through: a wider band. Quieter, since more passes.
-    HatSpec { length_us: (200_000, 1_200_000), corner: (3_000_000, 7_000_000), filter_k: 1.4, level: 0.3 },
+    // two stages; matched by 0.830.
+    HatSpec { length_us: (10_000, 60_000), corner: (5_000_000, 10_000_000), late: 3, level: 0.4 * 3.2 * 0.830 },
+    // Key 4, the open hat: 100 to 500 ms, the same corner, one stage; matched by 1.223.
+    HatSpec { length_us: (100_000, 500_000), corner: (5_000_000, 10_000_000), late: 1, level: 0.4 * 3.2 * 1.223 },
 ];
 
-/// Six detuned squares through a high-pass (VOICES.md: one source for both hats, and the
-/// cymbal's). The two hats are two of these, apart: each sounds on its own and neither cuts
-/// the other off. The cymbal (key 7) is a third, with a lower, wider band and a long tail.
+/// The six squares, in thousandths of a hertz: our own uneven set, none a simple ratio of
+/// another, so they beat against each other like metal. The hats' and the cymbal's.
+const METAL: [u64; 6] = [263_000, 333_000, 401_000, 487_000, 571_000, 827_000];
+/// Half the squares start low, so their sum starts at 0: a sum starting at 6 is a step a
+/// filter passes, a loud tick louder than the hat.
+const METAL_START: [u32; 6] = [0, 1 << 31, 0, 1 << 31, 0, 1 << 31];
+
+/// Six detuned squares (VOICES.md: one source for both hats, and the cymbal's), since D148 the
+/// 808's order (R113; Plaits, R119): a band-pass at A's corner (Q 2), the swing bend at the
+/// envelope, then a high-pass at 0.6 of the corner. The two hats are two of these, apart: each
+/// sounds on its own and neither cuts the other off. The closed hat falls in two stages.
 #[derive(Clone, Copy)]
 pub struct Hat {
     ab: [u16; 2],
-    /// Its row of `HAT_SPECS`: 0 closed, 1 open, 2 the cymbal.
+    /// Its row of `HAT_SPECS`: 0 closed, 1 open.
     kind: u8,
     phase: [u32; 6],
     inc: [u32; 6],
     env: f32,
     k: f32,
-    filter: Svf,
+    /// D148: the fall once the envelope is below half; `k` for one stage.
+    k_late: f32,
+    band: Svf,
+    high: Svf,
 }
 
 impl Hat {
-    /// The six squares, in thousandths of a hertz: our own uneven set, none a simple ratio
-    /// of another, so they beat against each other like metal.
-    const PITCHES: [u64; 6] = [263_000, 333_000, 401_000, 487_000, 571_000, 827_000];
-    /// Half the squares start low, so their sum starts at 0: a sum starting at 6 is a step
-    /// the high-pass passes whole, a loud tick louder than the hat.
-    const START: [u32; 6] = [0, 1 << 31, 0, 1 << 31, 0, 1 << 31];
+    /// D148: the band-pass's damping, Q 2; the high-pass's, Q 0.7 (⚠ the prototype's: the
+    /// proposal names no Q for it), at 6 / 10 of the corner.
+    const BAND_K: f32 = 0.5;
+    const HIGH_K: f32 = 1.4;
+    const HIGH_OF_CORNER: (u64, u64) = (6, 10);
+    /// Below this the closed hat takes its second stage.
+    const HALF: f32 = 0.5;
 
     const fn new(kind: u8) -> Self {
-        Hat { ab: [PARAM_DEFAULT; 2], kind, phase: [0; 6], inc: [0; 6], env: 0.0, k: 0.0, filter: Svf::new() }
+        Hat { ab: [PARAM_DEFAULT; 2], kind, phase: [0; 6], inc: [0; 6], env: 0.0, k: 0.0, k_late: 0.0, band: Svf::new(), high: Svf::new() }
     }
 
-    /// Key 3: 10 to 60 ms.
+    /// Key 3: 10 to 60 ms, in two stages.
     pub const fn closed() -> Self {
         Hat::new(0)
     }
@@ -510,35 +621,36 @@ impl Hat {
         Hat::new(1)
     }
 
-    /// Key 7: 200 to 1200 ms, a lower, wider band, quieter (`HAT_SPECS`).
-    pub const fn cymbal() -> Self {
-        Hat::new(2)
-    }
-
-    /// Its row of the table (`% 3`: no bounds check, and `kind` is only ever 0 to 2).
+    /// Its row of the table (`% 2`: no bounds check, and `kind` is only ever 0 or 1).
     #[inline]
     fn spec(&self) -> &'static HatSpec {
-        &HAT_SPECS[self.kind as usize % 3]
+        &HAT_SPECS[self.kind as usize % 2]
     }
 
-    /// Slider A is the filter's corner. Slider B is the length, to fall 60 dB.
+    /// Slider A is the band's corner. Slider B is the length, to fall 60 dB (the closed hat's
+    /// first stage).
     #[inline(never)]
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let spec = self.spec();
-        for (i, p) in Self::PITCHES.iter().enumerate() {
+        for (i, p) in METAL.iter().enumerate() {
             self.inc[i] = inc(*p, rate);
         }
-        self.k = fall_60db(span(spec.length_us.0, spec.length_us.1, b), rate);
-        self.filter.tune(span(spec.corner.0, spec.corner.1, a), spec.filter_k, rate);
+        let length = span(spec.length_us.0, spec.length_us.1, b);
+        self.k = fall_60db(length, rate);
+        self.k_late = fall_60db(length / spec.late, rate);
+        let corner = span(spec.corner.0, spec.corner.1, a);
+        self.band.tune(corner, Self::BAND_K, rate);
+        self.high.tune(corner * Self::HIGH_OF_CORNER.0 / Self::HIGH_OF_CORNER.1, Self::HIGH_K, rate);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
         self.ab = ab;
         self.tune(rate);
-        self.phase = Self::START;
-        self.env = self.spec().level;
-        self.filter.clear();
+        self.phase = METAL_START;
+        self.env = 1.0;
+        self.band.clear();
+        self.high.clear();
     }
 
     /// Silent: `next` returns 0 and changes nothing, its first test word for word.
@@ -552,10 +664,119 @@ impl Hat {
         if self.env == 0.0 {
             return 0.0;
         }
-        let sum = squares(&mut self.phase, &self.inc);
-        let s = self.filter.next(sum, Pass::High) * step_env(&mut self.env, self.k);
+        // The squares' sum, -6 ..= 6, as -1 ..= 1.
+        let metal = self.band.next(squares(&mut self.phase, &self.inc) * (1.0 / 6.0), Pass::Band);
+        let k = if self.env < Self::HALF { self.k_late } else { self.k };
+        let bent = swing(2.0 * metal) * step_env(&mut self.env, k);
+        let s = self.high.next(bent, Pass::High) * self.spec().level;
         if self.env == 0.0 {
-            self.filter.clear();
+            self.band.clear();
+            self.high.clear();
+        }
+        s
+    }
+}
+
+// ---- key 7: the cymbal ----
+
+/// D148, "crash then wash": the hats' six squares in two bands with two envelopes, each through
+/// the swing bend, then a high-pass at 2 kHz after both. A low band-pass (2.4 to 4.4 kHz by A)
+/// with B's long fall, and a high band (5.5 to 9 kHz by A) that falls in a quarter of B's time:
+/// bright at the hit, darker as it rings (the 808's cymbal splits its metal so, R113, R112).
+#[derive(Clone, Copy)]
+pub struct Cymbal {
+    ab: [u16; 2],
+    phase: [u32; 6],
+    inc: [u32; 6],
+    low: f32,
+    k_low: f32,
+    high: f32,
+    k_high: f32,
+    low_band: Svf,
+    high_band: Svf,
+    after: Svf,
+}
+
+impl Cymbal {
+    /// ⚠ The prototype's, where `VOICES-PASS.md` gives no number: the low band's Q 1.5, the high
+    /// band a high-pass (the proposal says "a high band") at Q 1, the high-pass after both Q 0.7,
+    /// each band's envelope from 0.8, and the whole times 0.9 and 1.238, its match to the old peak.
+    const LOW_K: f32 = 0.67;
+    const HIGH_K: f32 = 1.0;
+    const AFTER_MHZ: u64 = 2_000_000;
+    const AFTER_K: f32 = 1.4;
+    const BAND_LEVEL: f32 = 0.8;
+    const LEVEL: f32 = 0.9 * 1.238;
+    /// The high band falls 60 dB in this share of B's time.
+    const HIGH_SHARE: u64 = 4;
+
+    pub const fn new() -> Self {
+        Cymbal {
+            ab: [PARAM_DEFAULT; 2],
+            phase: [0; 6],
+            inc: [0; 6],
+            low: 0.0,
+            k_low: 0.0,
+            high: 0.0,
+            k_high: 0.0,
+            low_band: Svf::new(),
+            high_band: Svf::new(),
+            after: Svf::new(),
+        }
+    }
+
+    /// Slider A moves both bands. Slider B is the length, 200 to 1200 ms for the low band to
+    /// fall 60 dB; the high band takes a quarter of it.
+    #[inline(never)]
+    fn tune(&mut self, rate: u32) {
+        let [a, b] = self.ab;
+        for (i, p) in METAL.iter().enumerate() {
+            self.inc[i] = inc(*p, rate);
+        }
+        let length = span(200_000, 1_200_000, b);
+        self.k_low = fall_60db(length, rate);
+        self.k_high = fall_60db(length / Self::HIGH_SHARE, rate);
+        self.low_band.tune(span(2_400_000, 4_400_000, a), Self::LOW_K, rate);
+        self.high_band.tune(span(5_500_000, 9_000_000, a), Self::HIGH_K, rate);
+        self.after.tune(Self::AFTER_MHZ, Self::AFTER_K, rate);
+    }
+
+    fn trigger(&mut self, ab: [u16; 2], rate: u32) {
+        self.ab = ab;
+        self.tune(rate);
+        self.phase = METAL_START;
+        self.low = Self::BAND_LEVEL;
+        self.high = Self::BAND_LEVEL;
+        self.low_band.clear();
+        self.high_band.clear();
+        self.after.clear();
+    }
+
+    /// Silent: `next` returns 0 and changes nothing, its first test word for word. The high band
+    /// falls four times as fast from the same level, so it is silent before the low one is.
+    #[inline]
+    fn silent(&self) -> bool {
+        self.low == 0.0 && self.high == 0.0
+    }
+
+    #[inline]
+    fn next(&mut self) -> f32 {
+        if self.low == 0.0 && self.high == 0.0 {
+            return 0.0;
+        }
+        let metal = squares(&mut self.phase, &self.inc) * (1.0 / 6.0);
+        let low = swing(2.0 * self.low_band.next(metal, Pass::Band)) * step_env(&mut self.low, self.k_low);
+        // Once the high band is cut it adds nothing, and its filter is not run.
+        let high = if self.high != 0.0 {
+            swing(2.0 * self.high_band.next(metal, Pass::High)) * step_env(&mut self.high, self.k_high)
+        } else {
+            0.0
+        };
+        let s = self.after.next(low + high, Pass::High) * Self::LEVEL;
+        if self.low == 0.0 && self.high == 0.0 {
+            self.low_band.clear();
+            self.high_band.clear();
+            self.after.clear();
         }
         s
     }
@@ -781,15 +1002,19 @@ impl Wash {
 
 // ---- key 9: the hand clap ----
 
-/// Band-passed noise: three quick bursts, then a tail from the third.
+/// Band-passed noise: four uneven bursts, each at its own centre as if a different pair of
+/// hands, then a tail from the fourth (D148, "four uneven hands").
 #[derive(Clone, Copy)]
 pub struct Clap {
     ab: [u16; 2],
     /// Frames since the trigger, at `rate`; `u32::MAX` when idle.
     t: u32,
     rate: u32,
-    /// Frames between bursts.
-    gap: u32,
+    /// D148: the frame each burst starts on, at `rate`, and how many have started.
+    at: [u32; 4],
+    bursts: u8,
+    /// The band's centre from slider A, in thousandths of a hertz; each burst moves it.
+    centre: u64,
     burst: f32,
     k_burst: f32,
     tail: f32,
@@ -799,23 +1024,40 @@ pub struct Clap {
 }
 
 impl Clap {
-    /// The bursts are 10 ms apart, each 60 dB down in 10 ms.
-    const GAP_US: u64 = 10_000;
-    const BURST_US: u64 = 10_000;
-    const TAIL_LEVEL: f32 = 0.6;
-    /// Q 1.5 at the band.
-    const FILTER_K: f32 = 0.67;
-    /// A burst and the tail overlap at the third burst, so the envelope reaches 1.6, and noise
-    /// through a narrow band peaks differently at each rate: this keeps a hit under 1.
-    const GAIN: f32 = 1.2;
+    /// D148: the bursts at 0, 7, 17 and 26 ms, each a hard edge falling 60 dB in 7 ms. Timings
+    /// of our own (`VOICES-PASS.md`).
+    const AT_US: [u64; 4] = [0, 7_000, 17_000, 26_000];
+    const BURST_US: u64 = 7_000;
+    /// D148: each burst's centre, in hundredths of slider A's: +0, +9, -7 and +4 %.
+    const SHIFT: [u64; 4] = [100, 109, 93, 104];
+    /// D148: Q 3 at the band (Q 1.5 before).
+    const FILTER_K: f32 = 1.0 / 3.0;
+    /// ⚠ The prototype's, where `VOICES-PASS.md` gives no number: the tail from 0.5 (0.6 before),
+    /// and a gain of 2.2 (the narrower band passes less) times 0.483, its match to the old peak.
+    const TAIL_LEVEL: f32 = 0.5;
+    const GAIN: f32 = 2.2 * 0.483;
 
     pub const fn new() -> Self {
-        Clap { ab: [PARAM_DEFAULT; 2], t: u32::MAX, rate: 1, gap: 1, burst: 0.0, k_burst: 0.0, tail: 0.0, k_tail: 0.0, noise: Noise(Noise::SEED), filter: Svf::new() }
+        Clap {
+            ab: [PARAM_DEFAULT; 2],
+            t: u32::MAX,
+            rate: 1,
+            at: [0; 4],
+            bursts: 0,
+            centre: 0,
+            burst: 0.0,
+            k_burst: 0.0,
+            tail: 0.0,
+            k_tail: 0.0,
+            noise: Noise(Noise::SEED),
+            filter: Svf::new(),
+        }
     }
 
-    /// Slider A is the band, 1 to 3 kHz (2 kHz at the middle). Slider B is the tail, 50 to
-    /// 300 ms to fall 60 dB. The time since the trigger keeps its length in seconds across a
-    /// rate change, so the bursts stay 10 ms apart.
+    /// Slider A is the band, 700 Hz to 2.2 kHz (1.45 kHz at the middle). Slider B is the tail,
+    /// 50 to 300 ms to fall 60 dB, as before D148 (⚠ the prototype played 60 to 400: the ruling
+    /// keeps slider B's meaning). The time since the trigger keeps its length in seconds across
+    /// a rate change, so the bursts keep their times.
     #[inline(never)]
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
@@ -823,15 +1065,28 @@ impl Clap {
             self.t = (self.t as u64 * rate.max(1) as u64 / self.rate as u64) as u32;
         }
         self.rate = rate.max(1);
-        self.gap = frames(Self::GAP_US, rate);
+        // The first burst on the trigger's own frame: `frames` is never under 1.
+        for (at, us) in self.at.iter_mut().zip(Self::AT_US).skip(1) {
+            *at = frames(us, rate);
+        }
         self.k_burst = fall_60db(Self::BURST_US, rate);
         self.k_tail = fall_60db(span(50_000, 300_000, b), rate);
-        self.filter.tune(span(1_000_000, 3_000_000, a), Self::FILTER_K, rate);
+        self.centre = span(700_000, 2_200_000, a);
+        if self.bursts != 0 {
+            self.retune_band(self.bursts as usize - 1);
+        }
+    }
+
+    /// The band at burst `n`'s centre. Out of line in `Svf::tune`: four times a hit.
+    #[inline]
+    fn retune_band(&mut self, n: usize) {
+        self.filter.tune(self.centre * Self::SHIFT[n % 4] / 100, Self::FILTER_K, self.rate);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
         self.ab = ab;
         self.t = 0;
+        self.bursts = 0;
         self.tune(rate);
         self.burst = 0.0;
         self.tail = 0.0;
@@ -851,16 +1106,20 @@ impl Clap {
             return 0.0;
         }
         let t = self.t;
-        if t == 0 || t == self.gap || t == 2 * self.gap {
+        // At or past its frame: after a rate change the time can step over it.
+        let n = self.bursts as usize;
+        if n < 4 && t >= self.at[n % 4] {
+            self.retune_band(n);
             self.burst = 1.0;
-        }
-        if t == 2 * self.gap {
-            self.tail = Self::TAIL_LEVEL;
+            if n == 3 {
+                self.tail = Self::TAIL_LEVEL;
+            }
+            self.bursts += 1;
         }
         let env = step_env(&mut self.burst, self.k_burst) + step_env(&mut self.tail, self.k_tail);
         let s = self.filter.next(self.noise.next(), Pass::Band) * env * Self::GAIN;
         self.t = t + 1;
-        if t > 2 * self.gap && self.burst == 0.0 && self.tail == 0.0 {
+        if self.bursts == 4 && self.burst == 0.0 && self.tail == 0.0 {
             self.t = u32::MAX;
             self.filter.clear();
         }
@@ -1154,7 +1413,8 @@ impl Tone {
     }
 }
 
-/// Key 16: a square two octaves below the tone's note, low-passed two octaves above its pitch.
+/// Key 16: a square two octaves below the tone's note, through a resonant low-pass whose corner
+/// falls from 16 to 2 times its pitch after the hit, then soft clip (D148, "the pluck").
 #[derive(Clone, Copy)]
 pub struct Bass {
     ab: [u16; 2],
@@ -1162,16 +1422,36 @@ pub struct Bass {
     inc: u32,
     env: f32,
     k: f32,
+    /// D148: how far the corner still has to fall, 1 at the trigger falling by e in a quarter of
+    /// B's length, cut to 0 at -80 dB like an envelope; and its fall a frame. A share, not a
+    /// corner, so a rate change keeps where the corner is in hertz.
+    sweep: f32,
+    k_sweep: f32,
+    /// The filter's `g` at the corner's end (2× the pitch) and from there to its start (16×); and
+    /// the `g` the filter has now. `g` is close to proportional to the corner this low, so a
+    /// share of the way in `g` is that share of the way in hertz (`VOICES-PASS.md`, the rules).
+    g_end: f32,
+    g_span: f32,
+    g: f32,
     filter: Svf,
 }
 
 impl Bass {
-    const LEVEL: f32 = 0.7;
-    /// The low-pass, Q 0.7.
-    const K: f32 = 1.4;
+    /// D148: the corner from 16× the pitch towards 2×, by e in a quarter of B's length; Q 2.
+    const START: u64 = 16;
+    const END: u64 = 2;
+    const SWEEP_SHARE: u64 = 4;
+    const K: f32 = 0.5;
+    /// D148: ⚠ the prototype's, where `VOICES-PASS.md` gives no number: the filter's output
+    /// into soft clip at a drive of 1.5, then times 0.8 and 1.084 (its match to the old peak),
+    /// the envelope from 0.8 (0.7 before, and no clip). The prototype has the 0.8 twice, on the
+    /// envelope and after the clip; both are kept, as Kenny heard it.
+    const DRIVE: f32 = 1.5;
+    const LEVEL: f32 = 0.8 * 1.084;
+    const ENV: f32 = 0.8;
 
     pub const fn new() -> Self {
-        Bass { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0, filter: Svf::new() }
+        Bass { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0, sweep: 0.0, k_sweep: 0.0, g_end: 0.0, g_span: 0.0, g: 0.0, filter: Svf::new() }
     }
 
     /// Slider A is the note. Slider B is the length, 50 to 500 ms to fall 60 dB.
@@ -1179,16 +1459,22 @@ impl Bass {
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let pitch = note(a, 2);
+        let length = span(50_000, 500_000, b);
         self.inc = inc(pitch, rate);
-        self.k = fall_60db(span(50_000, 500_000, b), rate);
-        self.filter.tune(4 * pitch, Self::K, rate);
+        self.k = fall_60db(length, rate);
+        self.k_sweep = fall(frames(length / Self::SWEEP_SHARE, rate) as f32);
+        self.g_end = Svf::g(Self::END * pitch, rate);
+        self.g_span = Svf::g(Self::START * pitch, rate) - self.g_end;
+        self.g = self.g_end + self.g_span * self.sweep;
+        self.filter.set(self.g, Self::K);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
         self.ab = ab;
+        self.sweep = 1.0;
         self.tune(rate);
         self.phase = 0;
-        self.env = Self::LEVEL;
+        self.env = Self::ENV;
         self.filter.clear();
     }
 
@@ -1204,8 +1490,14 @@ impl Bass {
             return 0.0;
         }
         let square = if self.phase < 1 << 31 { 1.0 } else { -1.0 };
+        // The corner moves while it is not at its end: one division a frame. The frame after the
+        // sweep is cut it lands on `g_end` exactly (`+ span × 0`), and from then on is left.
+        if self.g != self.g_end {
+            self.g = self.g_end + self.g_span * step_env(&mut self.sweep, self.k_sweep);
+            self.filter.set(self.g, Self::K);
+        }
         let raw = self.filter.next(square, Pass::Low);
-        let s = raw * step_env(&mut self.env, self.k);
+        let s = soft_clip(Self::DRIVE * raw) * Self::LEVEL * step_env(&mut self.env, self.k);
         self.phase = self.phase.wrapping_add(self.inc);
         if self.env == 0.0 {
             self.filter.clear();
@@ -1369,7 +1661,7 @@ pub struct Voices {
     open_hat: Hat,
     synth_snare: SynthSnare,
     sticks: Sticks,
-    cymbal: Hat,
+    cymbal: Cymbal,
     wash: Wash,
     clap: Clap,
     click: Click,
@@ -1440,7 +1732,7 @@ impl Voices {
             open_hat: Hat::open(),
             synth_snare: SynthSnare::new(),
             sticks: Sticks::new(),
-            cymbal: Hat::cymbal(),
+            cymbal: Cymbal::new(),
             wash: Wash::new(),
             clap: Clap::new(),
             click: Click::new(),

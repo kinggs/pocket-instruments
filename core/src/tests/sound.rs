@@ -221,7 +221,16 @@ fn crossings(out: &[f32]) -> usize {
 
 /// How long each voice lasts, 60 dB down, in milliseconds: slider B's range (VOICES.md).
 /// The snare's B is its wires; its body falls 60 dB in 120 ms whatever B says. The clap's B
-/// is its tail, which starts with the third burst, 20 ms in.
+/// is its tail.
+///
+/// Worked again by hand for D148 (the voices pass, `docs/VOICES-PASS.md`), not loosened:
+/// - the snare's wires hold for 8 ms before B's fall starts, so they last 8 ms longer;
+/// - the clap's tail starts with its fourth burst, 26 ms in (it was the third, 20 ms in);
+/// - the closed hat falls at B's rate only to half, then three times as fast. From 1.0 that
+///   is ln 2 time constants, then ln(0.5 / 0.0001) = ln 5000 at a third of one, to the
+///   -80 dB cut: 0.693 + 8.517 / 3 = 3.532 time constants, where B's 60 dB is ln 1000 =
+///   6.908. So the closed hat's last sound comes at 3.532 / 6.908 = 0.511 of B's length, and
+///   the 0.9 to 1.5 window the tests hold every voice to is taken round that.
 fn length_ms(track: u8, b: u32) -> f64 {
     let (lo, hi) = match track {
         KICK => (100.0, 600.0),
@@ -242,11 +251,15 @@ fn length_ms(track: u8, b: u32) -> f64 {
     };
     let b = lo + b as f64 * (hi - lo) / 65535.0;
     match track {
-        SNARE => b.max(120.0),
-        CLAP => 20.0 + b,
+        SNARE => (8.0 + b).max(120.0),
+        CLAP => 26.0 + b,
+        CLOSED => b * CLOSED_HAT_LAST,
         _ => b,
     }
 }
+
+/// D148: the closed hat's last sound as a share of B's 60 dB time, worked by hand above.
+const CLOSED_HAT_LAST: f64 = 3.532 / 6.908;
 
 /// A sixteen-step beat: kick on the beat, snare on two and four, closed hats on the
 /// eighths, open hats on the last eighth of each half.
@@ -308,8 +321,8 @@ fn slider_a_sets_the_kick_s_base_pitch() {
     let cycles = |a| crossings(&hit(KICK, a, 65535, 48000, 48000)[7200..16800]);
     let (low, high) = (cycles(0), cycles(65535));
     assert!((7..=9).contains(&low) && (17..=19).contains(&high), "{low} and {high} cycles");
-    // And it starts high: three times the base. The first 10 ms at 40 Hz hold more than the
-    // 0.4 of a cycle a steady 40 Hz would.
+    // And it starts high: seven times the base since D148 (three before). The first 100 ms at
+    // 40 Hz hold more than the 0.4 of a cycle a steady 40 Hz would in 10 ms.
     let start = crossings(&hit(KICK, 0, 65535, 48000, 4800));
     assert!(start >= 1, "the sweep starts above the base: {start} cycles in 100 ms");
 }
@@ -520,16 +533,30 @@ fn slider_a_brightens_the_filtered_voices() {
     }
 }
 
+/// D148 (`docs/VOICES-PASS.md`, key 9, "four uneven hands"): worked again by hand. Until D148
+/// this was `the_clap_is_three_bursts_ten_milliseconds_apart_then_a_tail`, which held bursts at
+/// 0, 10 and 20 ms; the ruling moved them to 0, 7, 17 and 26 ms, each 60 dB down in 7 ms, so
+/// the old onsets are now places with no burst. A burst starts the envelope again: the loudest
+/// frame in the millisecond after an onset is far above the one before it (by then the burst
+/// before has fallen 60 dB in 7 ms, or, at 7 ms, the first one has). At 10 and 20 ms, 3 ms into
+/// a burst, the loudness is falling.
 #[test]
-fn the_clap_is_three_bursts_ten_milliseconds_apart_then_a_tail() {
-    // Each burst starts the envelope again, so the loudness rises at 0, 10 and 20 ms.
-    let out = hit(CLAP, 32768, 0, 48000, 48000);
-    let loud = |from: usize| peak(&out[from..from + 96]);
-    for at in [480, 960] {
-        assert!(loud(at) > 2.0 * loud(at - 120), "a burst at frame {at}: {} after {}", loud(at), loud(at - 120));
+fn the_clap_is_four_uneven_bursts_at_0_7_17_and_26_ms_then_a_tail() {
+    for rate in [44100usize, 48000, 96000] {
+        let out = hit(CLAP, 32768, 0, rate as u32, rate);
+        let ms = |t: usize| t * rate / 1000;
+        let loud = |from: usize| peak(&out[from..from + ms(1)]);
+        for t in [7, 17, 26] {
+            let at = t * rate / 1000;
+            assert!(loud(at) > 4.0 * loud(at - ms(1)), "{rate}: a burst at {t} ms: {} after {}", loud(at), loud(at - ms(1)));
+        }
+        for t in [10, 20] {
+            let at = ms(t);
+            assert!(loud(at) < loud(at - ms(1)), "{rate}: no burst at {t} ms: {} after {}", loud(at), loud(at - ms(1)));
+        }
+        // The tail runs on after the fourth: still sounding at 60 ms, when a burst alone is gone.
+        assert!(peak(&out[ms(60)..ms(61)]) > 0.0, "{rate}: the tail");
     }
-    // The tail runs on after the third: still sounding at 50 ms, when a burst alone is gone.
-    assert!(peak(&out[2400..2500]) > 0.0);
 }
 
 #[test]
@@ -612,4 +639,286 @@ fn both_layouts_at_once_are_each_layout_s_own_bits() {
         let quiet = mix[24_002..].iter().fold(0f32, |m, s| m.max(s.abs()));
         assert!(quiet < loud * 0.2, "volume 6 is (6 / 16)² of the mix: {loud} then {quiet}");
     }
+}
+
+// ---- D148: the voices pass, the five ranked changes (`docs/VOICES-PASS.md`, recommended forms) ----
+//
+// Sound cannot be worked by hand a sample at a time, so each change is held by what it must
+// measurably be, written down from `VOICES-PASS.md` before the core ran it. Where a number is
+// a measure of a whole hit (a band's power, a crest factor), it was first run on the scratch
+// prototype that made Kenny's comparison files (`target/voices-pass/render.mjs`, doubles, not
+// the core) and on the core before the change, and the bar sits between the two: the old
+// voice fails it and the proposed one passes. Those two readings are written beside each bar.
+
+/// Track `track`'s hit at `rate`, sliders `a` and `b`, as `hit` but its length in milliseconds.
+fn hit_ms(track: u8, a: u32, b: u32, rate: u32, ms: usize) -> Vec<f32> {
+    hit(track, a, b, rate, ms * rate as usize / 1000)
+}
+
+/// The power in one DFT bin of `w` (already windowed): Goertzel.
+fn bin_power(w: &[f64], k: usize) -> f64 {
+    let c = 2.0 * (2.0 * std::f64::consts::PI * k as f64 / w.len() as f64).cos();
+    let (mut s1, mut s2) = (0.0f64, 0.0f64);
+    for &v in w {
+        let s0 = v + c * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+    }
+    s1 * s1 + s2 * s2 - c * s1 * s2
+}
+
+/// `x[from..to]` under a Hann window, in doubles.
+fn hann(x: &[f32], from: usize, to: usize) -> Vec<f64> {
+    let n = to - from;
+    let tau = 2.0 * std::f64::consts::PI;
+    (0..n).map(|i| x[from + i] as f64 * (0.5 - 0.5 * (tau * i as f64 / n as f64).cos())).collect()
+}
+
+/// The power of `x[from..to]` in the DFT bins from `lo` to `hi` Hz, under a Hann window.
+fn band(x: &[f32], from: usize, to: usize, lo: f64, hi: f64, rate: u32) -> f64 {
+    let w = hann(x, from, to);
+    let n = w.len() as f64;
+    ((lo * n / rate as f64).ceil() as usize..=(hi * n / rate as f64).floor() as usize).map(|k| bin_power(&w, k)).sum()
+}
+
+/// Power a hertz in `lo ..= hi` against the same in `lo2 ..= hi2`, in dB.
+fn density_db(x: &[f32], from: usize, to: usize, (lo, hi): (f64, f64), (lo2, hi2): (f64, f64), rate: u32) -> f64 {
+    10.0 * ((band(x, from, to, lo, hi, rate) / (hi - lo)) / (band(x, from, to, lo2, hi2, rate) / (hi2 - lo2))).log10()
+}
+
+fn ms(t: f64, rate: u32) -> usize {
+    (t * rate as f64 / 1000.0) as usize
+}
+
+/// A slider across `lo ..= hi` in whole units, as the core reads one (VOICES.md's ranges).
+fn span(lo: u64, hi: u64, slider: u32) -> u64 {
+    lo + slider as u64 * (hi - lo) / 65_535
+}
+
+/// D148, key 1, "the punch": a second sweep on the first, four times the base falling by e in
+/// 1.5 ms, on today's twice the base falling by e in 20 ms. So the pitch is
+/// base × (1 + 2 e^(−t / 20 ms) + 4 e^(−t / 1.5 ms)): 7× the base at the trigger, 4.33× at
+/// 1.5 ms, 1.74× at 20 ms (by hand: 1 + 1.855 + 1.472; 1 + 0.736 + 0.000). The soft clip is odd
+/// and rising, so the hit's sign is the sine's: once the click has stopped (3 ms, its -80 dB
+/// cut by 3.2), every frame where that pitch curve, summed frame by frame from phase 0, puts the
+/// sine clear of zero must have its sign. The fast sweep alone moves the phase by 4 × 1.5 ms ×
+/// base, 0.39 of a cycle at 65 Hz: without it, half the frames have the wrong sign.
+#[test]
+fn d148_the_kick_s_pitch_falls_from_seven_times_its_base_by_two_sweeps() {
+    let tau = 2.0 * std::f64::consts::PI;
+    for rate in [44100u32, 48000, 96000] {
+        for a in [0u32, 32768, 65535] {
+            let out = hit_ms(KICK, a, 65535, rate, 100);
+            let base = span(40_000, 90_000, a) as f64 / 1000.0;
+            let r = rate as f64;
+            let (slow, fast) = ((-1.0 / (0.020 * r)).exp(), (-1.0 / (0.0015 * r)).exp());
+            let (mut phase, mut x, mut y, mut checked) = (0.0f64, 1.0f64, 1.0f64, 0);
+            for (n, &s) in out.iter().enumerate() {
+                let want = (tau * phase).sin();
+                if n >= ms(4.0, rate) && want.abs() > 0.05 {
+                    assert_eq!(s > 0.0, want > 0.0, "{rate} a {a}: frame {n}, {s} where the sine is {want}");
+                    checked += 1;
+                }
+                phase += base * (1.0 + 2.0 * x + 4.0 * y) / r;
+                x *= slow;
+                y *= fast;
+            }
+            assert!(checked > out.len() * 8 / 10, "{rate} a {a}: {checked} frames checked");
+        }
+    }
+}
+
+/// D148, key 1: the body through soft clip at a drive of 3.5. At the same peak the hit is about
+/// 80 % louder in RMS (`VOICES-PASS.md`, from the renders). Its RMS over the whole hit against
+/// its peak, at 48 kHz with both sliders at the middle: 0.169 for the old core, 0.310 for the
+/// prototype (1.83 times). The bar: 0.27 to 0.35.
+#[test]
+fn d148_the_kick_is_louder_in_rms_at_the_same_peak() {
+    let out = hit(KICK, 32768, 32768, 48000, 48000);
+    let n = last_sound(&out) + 1;
+    let rms = (out[..n].iter().map(|&s| s as f64 * s as f64).sum::<f64>() / n as f64).sqrt();
+    let crest = rms / peak(&out) as f64;
+    assert!((0.27..0.35).contains(&crest), "RMS {rms} against peak {}: {crest}", peak(&out));
+}
+
+/// D148: "each new hit is scaled to the old one's peak" (`VOICES-PASS.md`, "Hear it first"; the
+/// scales are folded into each voice's level). Each changed voice keeps the old core's peak at
+/// 48 kHz with both sliders at the middle, within 5 %: the old core's, measured before the
+/// change (the prototype's old ports read the same to three places).
+#[test]
+fn d148_each_changed_voice_keeps_its_old_peak() {
+    for (t, old) in [(KICK, 0.4183), (SNARE, 0.4911), (CLOSED, 0.2239), (OPEN, 0.4224), (CYMBAL, 0.3410), (CLAP, 0.4759), (BASS, 0.3392)] {
+        let p = peak(&hit(t, 32768, 32768, 48000, 96000)) as f64;
+        assert!((p - old).abs() < 0.05 * old, "track {t}: peak {p}, the old {old}");
+    }
+}
+
+/// D148, key 2, "the crack": the body starts half as high again and falls to its pitch by e in
+/// 5 ms. Both sines move together, so the body is sin 2πφ₁ + sin 2πφ₂, each phase the sum of
+/// f (1 + 0.5 e^(−t / 5 ms)), f₁ from slider A and f₂ = 11/6 f₁. With B at 0 the wires (50 ms,
+/// held 8 ms, cut by 69) are gone from 75 ms, and the body sounds to its own cut near 140: from
+/// 75 to 130 ms every frame where the body is clear of zero must have its sign. The crack
+/// leads the phase by 0.5 × 5 ms × f, 0.45 of a cycle at 180 Hz.
+#[test]
+fn d148_the_snare_s_body_starts_half_as_high_again() {
+    let tau = 2.0 * std::f64::consts::PI;
+    for rate in [44100u32, 48000, 96000] {
+        for a in [0u32, 32768, 65535] {
+            let out = hit_ms(SNARE, a, 0, rate, 130);
+            let low = span(130_000, 230_000, a);
+            let (f1, f2) = (low as f64 / 1000.0, (low * 11 / 6) as f64 / 1000.0);
+            let r = rate as f64;
+            let fall = (-1.0 / (0.005 * r)).exp();
+            let (mut p1, mut p2, mut c, mut checked) = (0.0f64, 0.0f64, 1.0f64, 0);
+            for (n, &s) in out.iter().enumerate() {
+                let want = (tau * p1).sin() + (tau * p2).sin();
+                if n >= ms(75.0, rate) && want.abs() > 0.1 {
+                    assert_eq!(s > 0.0, want > 0.0, "{rate} a {a}: frame {n}, {s} where the body is {want}");
+                    checked += 1;
+                }
+                p1 += f1 * (1.0 + 0.5 * c) / r;
+                p2 += f2 * (1.0 + 0.5 * c) / r;
+                c *= fall;
+            }
+            assert!(checked > ms(40.0, rate), "{rate} a {a}: {checked} frames checked");
+        }
+    }
+}
+
+/// D148, key 2: the wires hold for 8 ms before they fall. Slider B is only the wires' fall, so
+/// for the first 8 ms a hit with B at 0 and one with B at the top are the same bits, and within
+/// the next millisecond they part.
+#[test]
+fn d148_the_snare_s_wires_hold_for_8_ms_then_fall() {
+    for rate in [44100u32, 48000, 96000] {
+        let (short, long) = (hit_ms(SNARE, 32768, 0, rate, 20), hit_ms(SNARE, 32768, 65535, rate, 20));
+        let held = ms(8.0, rate);
+        assert!(short[..held].iter().zip(&long).all(|(a, b)| a.to_bits() == b.to_bits()), "{rate}: B moved the first 8 ms");
+        assert!(short[held..ms(9.0, rate)].iter().zip(&long[held..]).any(|(a, b)| a.to_bits() != b.to_bits()), "{rate}: still held at 9 ms");
+    }
+}
+
+/// D148, key 2: the wires through a high-pass at 1.5 kHz (Q 0.7), in place of the band-pass at
+/// 4.5 kHz. Over the hold (1 to 8 ms, B at the top, 48 kHz), power a hertz at 10 to 14 kHz
+/// against 4 to 5 kHz: the old core −8.0 dB, the prototype +0.6. Bar: within 3 dB of level.
+/// And 1.6 to 2.4 kHz against 4 to 5 kHz: the old −9.0, the prototype −4.0. Bar: over −6.5.
+#[test]
+fn d148_the_snare_s_wires_are_high_passed_at_1_5_khz() {
+    let out = hit_ms(SNARE, 32768, 65535, 48000, 20);
+    let (from, to) = (ms(1.0, 48000), ms(8.0, 48000));
+    let top = density_db(&out, from, to, (10_000.0, 14_000.0), (4_000.0, 5_000.0), 48000);
+    let under = density_db(&out, from, to, (1_600.0, 2_400.0), (4_000.0, 5_000.0), 48000);
+    assert!(top.abs() < 3.0 && under > -6.5, "10 to 14 kHz {top} dB, 1.6 to 2.4 kHz {under} dB, against 4 to 5 kHz");
+}
+
+/// The third central moment over the second's three halves: which way a waveform leans.
+fn skew(x: &[f32]) -> f64 {
+    let n = x.len() as f64;
+    let m = x.iter().map(|&s| s as f64).sum::<f64>() / n;
+    let (s2, s3) = x.iter().fold((0.0, 0.0), |(a, b), &s| {
+        let d = s as f64 - m;
+        (a + d * d, b + d * d * d)
+    });
+    (s3 / n) / (s2 / n).powf(1.5)
+}
+
+/// D148, keys 3 and 4, "metal through a bent VCA": the six squares through a band-pass at A's
+/// corner (Q 2), the 808 swing bend at the envelope, then a high-pass at 0.6 of the corner.
+/// Over the first 15 ms at 48 kHz, both sliders at the middle (a corner of 7.5 kHz), power a
+/// hertz against 6.5 to 8.5 kHz, closed and open (old core; prototype):
+/// - 10 to 14 kHz, above the band: −3.0 and −2.9; −9.3 and −8.4. Bar: under −6 dB.
+/// - 14 to 20 kHz: −7.4 and −6.7; −13.7 and −12.2. Bar: under −10 dB.
+/// - 2 to 4 kHz, under the high-pass: −10.9 and −11.4; −9.0 and −10.1. Bar: under −7 dB.
+///
+/// And the bend leans the wave one way: its skew +0.32 and +0.22; −0.99 and −0.40. Bar: under −0.2.
+#[test]
+fn d148_the_hats_are_band_passed_bent_and_high_passed() {
+    for t in [CLOSED, OPEN] {
+        let out = hit_ms(t, 32768, 32768, 48000, 40);
+        let end = ms(15.0, 48000).min(last_sound(&out) + 1);
+        let at = |lo, hi| density_db(&out, 0, ms(15.0, 48000), (lo, hi), (6_500.0, 8_500.0), 48000);
+        let (above, top, under, lean) = (at(10_000.0, 14_000.0), at(14_000.0, 20_000.0), at(2_000.0, 4_000.0), skew(&out[..end]));
+        assert!(above < -6.0 && top < -10.0 && under < -7.0, "track {t}: {above}, {top} and {under} dB against the band");
+        assert!(lean < -0.2, "track {t}: skew {lean}");
+    }
+}
+
+/// D148, key 3: the closed hat falls at B's rate to half, then three times as fast, so a long
+/// closed hat still sounds closed. Its last sound at 0.511 of B's length (worked by hand at
+/// `length_ms`), at every B and rate; one envelope from 1.0 would end at 1.33.
+#[test]
+fn d148_the_closed_hat_falls_three_times_as_fast_below_half() {
+    for rate in [44100u32, 48000, 96000] {
+        for b in [0u32, 32768, 65535] {
+            let len = span(10_000, 60_000, b) as f64 * rate as f64 / 1e6;
+            let last = last_sound(&hit_ms(CLOSED, 32768, b, rate, 100)) as f64;
+            assert!((0.47..0.56).contains(&(last / len)), "{rate} b {b}: last sound at {last}, {} of B's {len}", last / len);
+        }
+    }
+}
+
+/// D148, key 7, "crash then wash": a low band (2.4 to 4.4 kHz by A, 3.4 at the middle) with B's
+/// fall and a high band (5.5 to 9 kHz) falling in a quarter of it, each bent, then a high-pass at
+/// 2 kHz. Both sliders at the middle, 48 kHz (old core; prototype):
+/// - over the first 40 ms, power a hertz at 2.5 to 4.5 kHz against 5 to 7 kHz: −0.7; +7.6.
+///   Bar: over +4 dB.
+/// - 12 to 18 kHz against 2.5 to 4.5 kHz, from the first 40 ms to 300 to 340 ms: it moves by
+///   −0.2; −6.5. Bar: down by more than 4 dB, bright at the hit and darker as it rings.
+#[test]
+fn d148_the_cymbal_is_a_long_low_band_and_a_short_high_one() {
+    let out = hit_ms(CYMBAL, 32768, 32768, 48000, 400);
+    let at = |from: f64, to: f64, a, b| density_db(&out, ms(from, 48000), ms(to, 48000), a, b, 48000);
+    let low = at(0.0, 40.0, (2_500.0, 4_500.0), (5_000.0, 7_000.0));
+    let (early, late) = (at(0.0, 40.0, (12_000.0, 18_000.0), (2_500.0, 4_500.0)), at(300.0, 340.0, (12_000.0, 18_000.0), (2_500.0, 4_500.0)));
+    assert!(low > 4.0, "the low band {low} dB over 5 to 7 kHz");
+    assert!(late - early < -4.0, "the top against the low band: {early} dB at the hit, {late} at 300 ms");
+}
+
+/// D148, key 9: a lower, narrower band, 700 Hz to 2.2 kHz by A (1.45 kHz at the middle), Q 3,
+/// each burst a little off it (+0, +9, −7, +4 %). Over the first 60 ms at 48 kHz, B at the
+/// middle, the 200 Hz band of most power lies within 12 % of A's centre: the old core's 1.0,
+/// 2.1 and 2.95 kHz; the prototype's 0.75, 1.5 and 2.1. And, A at the middle, power a hertz an
+/// octave above (2.6 to 3.2 kHz) against the centre (1.3 to 1.6 kHz): −1.0 dB; −14.8. Bar:
+/// under −10.
+///
+/// The first run of the build failed this at A = 0, most power at 800 Hz. The core was not
+/// wrong: measured the model's way it reads 750, the model's own figure. This test found each
+/// band's bins by dividing by the bin's width where the model multiplied by the bin count, and
+/// the clap's spectrum is flat within 0.4 dB from 735 to 805 Hz, so a bin either way moved the
+/// peak a step. It now uses `band`, the measure the bar was read with; the bar is unchanged.
+#[test]
+fn d148_the_clap_s_band_is_lower_and_narrower() {
+    for (a, centre) in [(0u32, 700.0), (32768, 1450.0), (65535, 2200.0)] {
+        let out = hit_ms(CLAP, a, 32768, 48000, 60);
+        let (mut best, mut at) = (0.0, 0.0);
+        for f in (300..=5000).step_by(50) {
+            let f = f as f64;
+            let p = band(&out, 0, out.len(), f - 100.0, f + 100.0, 48000);
+            if p > best {
+                (best, at) = (p, f);
+            }
+        }
+        assert!((at - centre).abs() < 0.12 * centre, "a {a}: most power at {at} Hz, the band's centre {centre}");
+    }
+    let out = hit_ms(CLAP, 32768, 32768, 48000, 40);
+    let narrow = density_db(&out, 0, out.len(), (2_600.0, 3_200.0), (1_300.0, 1_600.0), 48000);
+    assert!(narrow < -10.0, "an octave above the band: {narrow} dB");
+}
+
+/// D148, key 16, "the pluck": the low-pass's corner starts at 16× the pitch and falls towards
+/// 2× by e in a quarter of B's length, Q 2, then soft clip. A at the middle (55 Hz), B at the top
+/// (500 ms: the corner 880 Hz at the hit, 2 + 14 e^(−3.2) = 2.6× by 400 ms), 48 kHz; power at
+/// 400 to 900 Hz (the 9th to 15th harmonics) against 40 to 70 Hz (old core; prototype):
+/// - over the first 60 ms: −25 dB; −10.6. Bar: over −15.
+/// - from there to 400 to 500 ms: down 6.1; down 17.5. Bar: down by more than 12.
+#[test]
+fn d148_the_bass_s_corner_falls_from_16_to_2_times_its_pitch() {
+    let out = hit_ms(BASS, 32768, 65535, 48000, 500);
+    let at = |from: f64, to: f64| {
+        let (a, b) = (ms(from, 48000), ms(to, 48000));
+        10.0 * (band(&out, a, b, 400.0, 900.0, 48000) / band(&out, a, b, 40.0, 70.0, 48000)).log10()
+    };
+    let (early, late) = (at(0.0, 60.0), at(400.0, 500.0));
+    assert!(early > -15.0, "bright at the hit: {early} dB");
+    assert!(late - early < -12.0, "darker as it rings: {early} dB, then {late}");
 }

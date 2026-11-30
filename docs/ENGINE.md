@@ -831,6 +831,24 @@ the `TRIG` events they already make.
   (2026-11-19, Session 7): every track has a voice. All sixteen at once, every slider moved,
   peak at 1.7 (+4.6 dB, `harness/render-all.json`): past 1, as D48 allows. A voice keeps the slider values it was triggered with, so a rate change
   retunes it from those, never from sliders moved since.
+- **The voices pass (D148, built 2026-11-30; issue 177).** Keys 1, 2, 3, 4, 7, 9 and 16 are
+  the five ranked changes of `docs/VOICES-PASS.md` in their recommended forms (what each is:
+  `VOICES.md`, "As built"). Sound's contract is unchanged: no command, call, ABI, view or
+  snapshot byte; sliders A and B keep their meaning; the report the same bytes. Three new
+  tools, each `+ − × ÷` only and exactly rounded: soft clip, x (27 + x²) / (27 + 9 x²) held at
+  ±1 past ±3; the swing bend, the positive half × 4 and the negative × 0.1, then
+  x / (1 + |x|); and a corner that moves, the filter's `g` (tan π fc / rate, as before)
+  stepped as a share of the way between two corners, its coefficients made again each frame
+  it moves, one division. A state that times a hit (the snare's hold, the clap's bursts) or
+  moves a corner keeps its length and place in seconds and hertz across `pi_set_sample_rate`,
+  as the clap's time always did. The renders of every scenario with one of those seven
+  sounds in it moved, on purpose; every other render file, and every channel of a track that
+  did not change, is the same bytes (`fixtures/README.md`, "The voices pass"). The cost:
+  `make pairs`, CPU 2, ten rounds, ns a frame (old → new): idle 3.5 → 3.5; beat 12.0 → 15.6;
+  all 36.1 → 50.8; both 12.6 → 16.4; rack 20.5 → 27.8; rack lp 26.1 → 30.2; loop 16.8 →
+  21.2; sliders 16.0 → 20.5; fx 1 to 14 15.4 to 18.8 → 18.8 to 22.9. `VOICES-PASS.md` guessed
+  5 to 10 on `all` ⚠; it is 14.7. `pi_size` 24 312 → 24 496 and the `.wasm` 53 840 → 57 096
+  bytes (P1's bar is 64 000).
 - **Filters and noise** follow the same rule: a filter's coefficient is the polynomial sine
   and one division; noise is a generator of the voice's own, never the sequencer's.
 

@@ -1912,3 +1912,48 @@ above; these are what only the chain showed.
 - **A pixel check must avoid what the key draws on itself.** The first read-back of the
   screenshot failed on an old gap that lay under key 12's numeral: ecru, not tile. "On a key"
   is "not the ground", not "the key's colour".
+
+## 2026-11-30 — the voices pass built (D148, issue 177)
+
+- **Sound has no trace to work by hand, but it has properties, and a model to read them on.**
+  Each change was written down as what it must measurably be before any voice code ran: the
+  kick's phase summed from its pitch curve, the snare's hold as "B moves nothing for 8 ms",
+  the clap's onsets, bands as power a hertz. Where a bar needed a number, it was read on the
+  scratch prototype (doubles) and on the old core, and set between the two. The prototype's
+  ports of the old voices read the same as the old core to three places in every measure,
+  which is what made it fit to set bars from. The built voices then read the prototype's
+  levels to three places too (the kick's RMS 0.1233 in both).
+- **A bar is only as good as the arithmetic that reads it.** The clap's band centre failed on
+  the first run, 800 Hz against a bar of 12 % round 700. The core gave 750, the model's own
+  figure, when measured the model's way: the test found its bins by dividing by a bin's width,
+  the model by multiplying by the bin count, and on a spectrum flat within 0.4 dB from 735 to
+  805 Hz one bin moved the peak a step. The bar stayed; the test now calls the measure the bar
+  was read with. Before blaming either side of a failed bar, run the same measure on both.
+- **A peak guard caught a slip in folding a prototype's level.** The prototype's bass starts
+  its envelope at 0.8 and also multiplies by 0.8 after the clip; folding one of them left the
+  hit 25 % hot. `d148_each_changed_voice_keeps_its_old_peak` (the old core's peaks, within 5 %)
+  found it at once. Read a prototype's every constant, not the one the prose names.
+- **A rule test can be sized to a voice without saying so.** A test of the quiet path ran
+  150 000 frames, which only just held the old cymbal's tail at 96 kHz; the new low band, from
+  0.8, is cut at frame 151 500 and the run was never quiet. Worked again beside the test.
+- **The 16-channel renders are the proof that nothing else moved.** In `render-both`'s 16 and
+  17 channel files only the seven changed tracks and the mix differ; the other nine tracks are
+  the same bytes. `render-samples` first differs at exactly step 16, where tracks 0 to 7 go back
+  to code: every sample before it is the same bits. The click's scenario moved again, for the
+  closed hat it steps (Session 5's lesson, still true).
+- **A cost guessed from operations was low.** `VOICES-PASS.md` guessed 5 to 10 ns a frame on
+  `bench all`; it is 14.7 (36.1 → 50.8). Each voice alone, always sounding: the cymbal +5.2,
+  the open hat +3.5, the bass +2.8, the kick +1.7, the snare +1.3, the clap and the closed hat
+  none or less (the closed hat is shorter now). The divisions a frame (a bend, a clip, a moving
+  corner) and the cymbal's two more filters are where it goes ⚠ (by reading, not profiled).
+- **14 faults planted in the voices, the unplanted copy passing first: 13 caught,** each built
+  and failing a named test (the kick's fast sweep or its clip left out; the snare's crack, its
+  hold, or its wires back on the 4.5 kHz band-pass; the hats' band-pass or bend skipped; the
+  closed hat in one stage; the cymbal's high band on the low band's fall; the clap's bursts
+  evenly spaced, or its old 1 to 3 kHz band; the bass's corner not moving, or held at 16×).
+  **Missed: every clap burst at one centre.** The +9, −7 and +4 % shifts are smaller than the
+  noise: a 6 ms burst's spectral centroid wanders ±15 % by itself (read on the model, with and
+  without the shifts). No test holds them ⚠, and none was written that would pass by luck.
+- **References were renumbered between the research branch and the design branch** (R101 to
+  R113 became R109 to R121 when the voices pass met the beat link). A build that starts from a
+  research branch must take its citations from the branch the decision merges in.

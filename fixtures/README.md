@@ -833,3 +833,28 @@ read for it.
   | 47 | 3, 2 | `0405` (0 2 10) | `57d5`: snare `4290` and hat `5555` | 11, 14, 24, 0 |
   | 63 | 4, 3 | `040c` (2 3 10) | `57d7`: snare `4292`, hat `5155`, cymbal `0400` | 14, 19, 31, 1 |
   | 64 | 1, 0, step 0 | `0c05` | `d7d5` | 15, 19, 32, 1 |
+
+## The voices pass: render files rendered again (D148, 2026-11-30; issue 177, the build)
+
+No trace and no view moved: the report is the same bytes as before the build (548 runs,
+Rust, C++ and Node alike). Sound changes no event (§11), and D148 changed only what seven
+code voices sound like: keys 1, 2, 3, 4, 7, 9 and 16, tracks 0, 1, 2, 3, 6, 8 and 15
+(`docs/VOICES.md`, "As built"). Native and `.wasm` renders are still the same bytes, pair by
+pair. Against the renders kept from before the first change (`sha256sum target/render-*.f32`),
+312 of the 420 files are new bytes, on purpose, and each is a scenario that sounds one of the
+seven:
+
+| Scenario | Files | The changed tracks it sounds |
+|---|---|---|
+| `kick`, `snare`, `closed-hat`, `open-hat`, `cymbal`, `clap`, `bass-tone` | 12 each | its own voice |
+| `beat`, `fx-1` to `fx-8`, `fx-14` | 12 each | 0 to 3, the minimum beat |
+| `loop` | 36 | 0 to 3; in the loop layouts only channels 0 to 3, the mix (16) and the send (17) moved |
+| `all` | 12 | all seven |
+| `both` | 36 | all seven; in the 16 and 17 channel renders only channels 0, 1, 2, 3, 6, 8 and 15 and the mix moved: the other nine tracks are the same bytes |
+| `samples` | 12 | 0 to 7 go back to code at step 16: the first differing frame is exactly step 16 (2.000 s), so every sample before it is the same bytes |
+| `click` | 12 | 2, the closed hat on step 0 (Session 5's lesson: the click's scenario steps track 2). The frames differ from 0.6 to 2 442 ms, the hat's four hits, and nowhere else |
+
+The other 108 files, the nine scenarios that sound none of the seven (`blip`, `cowbell`,
+`high-tom`, `low-tom`, `noise`, `sticks`, `synth-snare`, `tone`, `keep`), are the same bytes.
+The old files are not kept: the ear and `core/src/tests/sound.rs`, which says what each new
+voice must measurably be, are the measure of the new sound, not their bytes.
