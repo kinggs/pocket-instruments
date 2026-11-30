@@ -11,7 +11,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { BEAT_WASM, beatRead, beatWrite, fnv, loadBeat } from "./beat.mjs";
+import { createHash } from "node:crypto";
+import { inflateSync } from "node:zlib";
+import { BEAT_WASM, beatRead, beatWrite, fnv, linkRead, linkWrite, loadBeat } from "./beat.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const CORE_WASM = here("../target/wasm32-unknown-unknown/release/pi_core.wasm");
@@ -37,10 +39,10 @@ function coreSavesTheSame(c, bytes, label) {
 
 const unhex = (h) => Uint8Array.from({ length: h.length / 2 }, (_, i) => parseInt(h.slice(2 * i, 2 * i + 2), 16));
 
-test("pi_beat.wasm imports nothing and exports its memory and the two calls", { skip }, () => {
+test("pi_beat.wasm imports nothing and exports its memory and the four calls", { skip }, () => {
   const b = loadBeat();
   assert.deepEqual(b.imports, [], "no imports: no glue to write");
-  assert.deepEqual(b.exports.sort(), ["memory", "pib_read", "pib_write"]);
+  assert.deepEqual(b.exports.sort(), ["memory", "pib_link_read", "pib_link_write", "pib_read", "pib_write"]);
 });
 
 test("the beat cases through pi_beat.wasm, the core's .wasm the referee", { skip }, () => {
@@ -76,4 +78,79 @@ test("the beat cases through pi_beat.wasm, the core's .wasm the referee", { skip
   }
   assert.ok(snaps >= 50 && texts >= 100, "the cases");
   if (process.env.PI_BEAT) writeFileSync(process.env.PI_BEAT, report);
+});
+
+// The beat link (docs/LINK.md, D143) through pi_beat.wasm: the cases worked by hand
+// (fixtures/beat-links.txt, made by Node's own zlib), as beat/src/tests/link.rs runs them in Rust.
+const ROOT = here("../");
+function linkCases() {
+  const cases = [];
+  const lines = readFileSync(here("../fixtures/beat-links.txt"), "utf8").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.startsWith("case ")) { cases.push({ name: l.slice(5), lines: [] }); continue; }
+    const c = cases.at(-1);
+    if (!c || !l || l.startsWith("#")) continue;
+    const sp = l.indexOf(" "), word = sp < 0 ? l : l.slice(0, sp), rest = sp < 0 ? "" : l.slice(sp + 1);
+    if (word === "link") {
+      c.link = rest;
+      // "wrapped": its line ends are part of the case, to the next blank line.
+      if (c.name === "wrapped") while (lines[i + 1]) c.link += "\n" + lines[++i];
+    } else if (word === "opens") c.opens = true;
+    else if (word === "text" && rest.startsWith("|")) c.lines.push(rest.slice(1));
+    else if (word === "text") c.file = rest;
+    else c[word] = rest;
+  }
+  return cases;
+}
+
+test("the beat link's designed cases through pi_beat.wasm, as worked by hand", { skip }, () => {
+  const b = loadBeat(), enc = new TextEncoder();
+  const cases = linkCases();
+  assert.equal(cases.length, 15, "the fifteen cases the design worked");
+  for (const c of cases) {
+    const got = linkRead(b, enc.encode(c.link));
+    if (c.opens) {
+      assert.ok(got.snap, `${c.name}: refused ${got.code}: ${got.msg}`);
+      const text = c.file ? readFileSync(ROOT + c.file) : c.lines.length ? enc.encode(c.lines.map((l) => l + "\n").join("")) : null;
+      // The text: what pib_read of the file (or the lines) gives is the snapshot the link gave.
+      if (text) assert.deepEqual(got.snap, beatRead(b, text).snap, `${c.name}: pib_read's bytes of the text`);
+      if (c["text-bytes"]) {
+        // The worst: its text is what pib_write gives for the snapshot the link opened.
+        const t = beatWrite(b, got.snap, got.own);
+        assert.equal(t.length, +c["text-bytes"], `${c.name}: the text's length`);
+        assert.equal(createHash("sha256").update(t).digest("hex"), c["text-sha256"], `${c.name}: the text's hash`);
+      }
+      assert.equal(got.snap.length, +c.snapshot, `${c.name}: the snapshot's length`);
+      assert.equal(got.own, +c.own, `${c.name}: own`);
+    } else {
+      assert.equal(got.code, +c.refused, `${c.name}: the code (${got.msg})`);
+      assert.equal(got.msg, c.msg, `${c.name}: the message`);
+    }
+  }
+});
+
+// What pib_link_write gives, held by a stock inflater (Node's zlib) giving the text back and by a
+// round trip, not by fixed bytes (docs/LINK.md, "Reading a link"): the bank, and the snapshots of
+// the Rust tests' cases.
+test("every link pib_link_write gives inflates in Node's zlib to pib_write's text, and reads back", { skip }, () => {
+  const b = loadBeat();
+  const files = readFileSync(here("../beats/bank.txt"), "utf8").trim().split("\n").map((f) => "beats/" + f);
+  const snaps = files.map((f) => [f, beatRead(b, readFileSync(ROOT + f)).snap]);
+  const cases = process.env.PI_BEAT_CASES;
+  if (cases) for (const line of readFileSync(cases, "utf8").split("\n")) {
+    const [kind, label, h] = line.split(" ");
+    if (kind === "snap") snaps.push([label, unhex(h)]);
+  }
+  assert.ok(snaps.length >= 7, "the bank at least");
+  for (const [label, snap] of snaps) {
+    const link = linkWrite(b, snap, 0x0101);
+    assert.equal(typeof link, "string", `${label}: pib_link_write refused: ${link}`);
+    assert.ok(link.startsWith("beat=rhythm.1."), `${label}: ${link.slice(0, 40)}`);
+    const data = Buffer.from(link.slice("beat=rhythm.1.".length), "base64url");
+    assert.equal(data.toString("base64url"), link.slice(14), `${label}: base64url without padding`);
+    assert.deepEqual(new Uint8Array(inflateSync(data)), beatWrite(b, snap, 0x0101), `${label}: Node's zlib gives pib_write's text`);
+    const back = linkRead(b, new TextEncoder().encode(`https://kinggs.github.io/pocket-instruments/web/rhythm.html#${link}`));
+    assert.deepEqual(back.snap, snap, `${label}: the link reads back`);
+  }
 });

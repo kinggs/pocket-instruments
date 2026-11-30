@@ -5,11 +5,15 @@
 //
 //   node beat/beat.mjs check <file.beat>...
 //   node beat/beat.mjs render <file.beat> [-o <out.wav>] [--rate 44100|48000|96000] [--times <n>] [--trace]
-//   node beat/beat.mjs pack <file.beat> [-o <out.beat>]
+//   node beat/beat.mjs pack <file.beat> [-o <out.beat>] [--link]
 //   (any of them: --built takes target/'s .wasm, which `make build` just wrote)
 //
-// Exit 0: every file read by pib_read, loaded by pi_load (and written). 1: a file refused.
-// 2: misuse, a file that cannot be read or written, or --link (issue 7, not built).
+// A beat link (docs/LINK.md; D145 item 4) is taken wherever a file is: an argument that holds
+// "#beat=" or starts "beat=" is read by pib_link_read, not opened. `pack --link` prints the beat's
+// link, the published address in front.
+//
+// Exit 0: every file read by pib_read, loaded by pi_load (and written). 1: a file refused, or a
+// beat too long for a link. 2: misuse, or a file that cannot be read or written.
 //
 // The render is the Node harness's own (harness/engine.mjs): the starter pack on every key,
 // effect 4 lent its line, the table clock, PLAY 1 on frame 0, blocks of 128 frames.
@@ -18,13 +22,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BEAT_WASM, beatRead, beatWrite, loadBeat } from "../harness/beat.mjs";
+import { BEAT_WASM, beatRead, beatWrite, linkRead, linkWrite, loadBeat } from "../harness/beat.mjs";
 import { CMD, SNAP, SNAP_ROOM, WASM, engine, load, renderKit, run, schedule } from "../harness/engine.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const COMMITTED = { core: here("../web/pi_core.wasm"), beat: here("../web/pi_beat.wasm") };
 const BUILT = { core: WASM, beat: BEAT_WASM };
 const OUT_DIR = here("../target/beat/");
+// The instrument's published page, in front of every link the command writes (docs/LINK.md).
+export const PUBLISHED = "https://kinggs.github.io/pocket-instruments/web/rhythm.html";
+// pi_beat.h's PIB_ERR_LONG.
+const PIB_ERR_LONG = -6;
+// An argument that is a link, not a file's path (docs/LINK.md, "The agent's command").
+export const isLink = (arg) => arg.includes("#beat=") || arg.trimStart().startsWith("beat=");
 
 // docs/BEAT.md, "The form": the names a row may carry, keys 1 to 16 (docs/VOICES.md's roles).
 export const NAMES = ["kick", "snare", "hat", "openhat", "synsnare", "sticks", "cymbal", "noise", "clap", "click", "lowtom", "hitom", "cowbell", "blip", "tone", "bass"];
@@ -35,9 +45,11 @@ export const QUIET = 1e-4, QUIET_SECONDS = 0.5, TAIL_MAX_SECONDS = 4;
 const USAGE = `usage:
   node beat/beat.mjs check <file.beat>...
   node beat/beat.mjs render <file.beat> [-o <out.wav>] [--rate 44100|48000|96000] [--times <n>] [--trace]
-  node beat/beat.mjs pack <file.beat> [-o <out.beat>]
+  node beat/beat.mjs pack <file.beat> [-o <out.beat>] [--link]
+  a beat link ('...#beat=rhythm.1....' or 'beat=...') in place of any file
+  --link: the beat's link, the published address in front, in place of its text
   --built: the .wasm in target/ (make build) in place of web/'s
-exit 0 good, 1 a file refused, 2 misuse or a file that cannot be read or written`;
+exit 0 good, 1 a file refused or too long for a link, 2 misuse or a file that cannot be read or written`;
 
 class Misuse extends Error {}
 class Unreadable extends Error {}
@@ -75,17 +87,28 @@ export function describe(snap) {
 const tempo = (mbpm) => String(mbpm / 1000);
 const seconds = (x) => `${x.toFixed(3)} s`;
 
-// One file through the reader and the core: { text, snap, own, info, canonical }, or a throw.
-function read(file, kit) {
-  let text;
-  try {
-    text = readFileSync(file);
-  } catch (e) {
-    const why = { ENOENT: "no such file", EISDIR: "a directory, not a file", EACCES: "not allowed to read it" }[e.code] ?? e.message;
-    throw new Unreadable(`${file}: cannot read: ${why}`);
+// What the command calls an argument in what it says: a file by its path, a link "the link".
+const label = (arg) => (isLink(arg) ? "the link" : arg);
+
+// One file (or link) through the reader and the core: { text, snap, own, info, canonical }, or a
+// throw. A link's text is its beat's canonical text: a link holds no other.
+function read(arg, kit) {
+  let text, got;
+  if (isLink(arg)) {
+    got = linkRead(kit.beat, new TextEncoder().encode(arg));
+    if (got.code !== undefined) throw new Refused(`the link: ${got.msg}`);
+    text = beatWrite(kit.beat, got.snap, got.own);
+  } else {
+    try {
+      text = readFileSync(arg);
+    } catch (e) {
+      const why = { ENOENT: "no such file", EISDIR: "a directory, not a file", EACCES: "not allowed to read it" }[e.code] ?? e.message;
+      throw new Unreadable(`${arg}: cannot read: ${why}`);
+    }
+    got = beatRead(kit.beat, text);
+    if (got.code !== undefined) throw new Refused(`${arg}: ${got.msg}`);
   }
-  const got = beatRead(kit.beat, text);
-  if (got.code !== undefined) throw new Refused(`${file}: ${got.msg}`);
+  const file = label(arg);
   // A fresh engine (pi_init), the snapshot loaded and saved again: the core is the referee.
   const m = kit.core, e = engine(m, 48000, 1);
   new Uint8Array(m.pi.memory.buffer, m.base + SNAP, got.snap.length).set(got.snap);
@@ -102,7 +125,7 @@ function read(file, kit) {
 function check(file, kit) {
   const b = read(file, kit), i = b.info;
   const used = Array.from({ length: 16 }, (_, p) => p + 1).filter((p) => (i.written >> (p - 1)) & 1);
-  let line = `${file}: ok. ${i.name ? `"${i.name}", ` : ""}${tempo(i.mbpm)} bpm, chain ${i.chain.map((p) => p + 1).join(" ")}: ` +
+  let line = `${label(file)}: ok. ${i.name ? `"${i.name}", ` : ""}${tempo(i.mbpm)} bpm, chain ${i.chain.map((p) => p + 1).join(" ")}: ` +
     `${i.chain.length} ${i.chain.length === 1 ? "bar" : "bars"}, ${seconds((i.chainSteps * 15000) / i.mbpm)}; ` +
     `patterns ${used.length ? used.join(" ") : "none"}; snapshot ${int(b.snap.length)} bytes`;
   if (!sameBytes(b.text, b.canonical)) line += " (not canonical: pack writes it so)";
@@ -238,7 +261,6 @@ export function main(argv, out = (s) => process.stdout.write(s), err = (s) => pr
     if (verb === "--help" || verb === "-h" || verb === "help") { out(USAGE + "\n"); return 0; }
     if (!["check", "render", "pack"].includes(verb)) throw new Misuse(verb ? `unknown command ${verb}` : "no command given");
     const { files, flags, rate, times } = parse(verb, args);
-    if (flags["--link"]) throw new Misuse("pack --link: the link is issue 7's, not built yet");
     const kit = kitOf(flags["--built"]);
     if (verb === "check") {
       let worst = 0;
@@ -255,12 +277,21 @@ export function main(argv, out = (s) => process.stdout.write(s), err = (s) => pr
     }
     const file = files[0], b = read(file, kit);
     if (verb === "pack") {
-      if (!flags["-o"]) { out(b.canonical); return 0; }
-      try { writeFileSync(flags["-o"], b.canonical); } catch (e) { throw new Unreadable(`${flags["-o"]}: cannot write: ${e.code ?? e.message}`); }
+      let packed = b.canonical;
+      if (flags["--link"]) {
+        const fragment = linkWrite(kit.beat, b.snap, b.own);
+        if (fragment === PIB_ERR_LONG) throw new Refused(`${label(file)}: this beat is too long for a link: save it as a file`);
+        if (typeof fragment === "number") throw new Refused(`${label(file)}: the link could not be written: pib_link_write returned ${fragment}`);
+        packed = `${PUBLISHED}#${fragment}\n`;
+      }
+      if (!flags["-o"]) { out(packed); return 0; }
+      try { writeFileSync(flags["-o"], packed); } catch (e) { throw new Unreadable(`${flags["-o"]}: cannot write: ${e.code ?? e.message}`); }
       return 0;
     }
     const r = renderBeat(kit, b.snap, rate, times);
-    const target = flags["-o"] ?? `${OUT_DIR}${basename(file).replace(/\.beat$/, "")}.wav`;
+    // A link's WAV is named for its beat, as the page names a saved file; "link" if it has none.
+    const stem = isLink(file) ? b.info.name.replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "link" : basename(file).replace(/\.beat$/, "");
+    const target = flags["-o"] ?? `${OUT_DIR}${stem}.wav`;
     try {
       if (!flags["-o"]) mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, wav(r.audio, rate));

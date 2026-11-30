@@ -1,9 +1,10 @@
 //! Pocket Instruments: the beat file. `docs/BEAT.md` is its specification and
 //! `include/pi_beat.h` the same contract in C. A beat file is snapshot version 5
 //! (`docs/ENGINE.md` §21) written as text, one to one: `read` turns the text into the
-//! snapshot's bytes and `write` turns the bytes back into text, in its canonical form.
+//! snapshot's bytes and `write` turns the bytes back into text, in its canonical form. The
+//! beat link (`docs/LINK.md`, D143) carries that text: `link_read` and `link_write`.
 //!
-//! Not the core: the core has no parser (D25, D134). Two pure functions of the caller's
+//! Not the core: the core has no parser (D25, D134). Pure functions of the caller's
 //! buffers, no engine, no thread rule, never on the audio path. No standard library, no
 //! allocator, no dependencies, no globals. SPDX-License-Identifier: MIT
 #![cfg_attr(not(test), no_std)]
@@ -15,6 +16,7 @@ pub mod layout {
     include!("../../core/src/snapshot_layout.rs");
 }
 
+mod link;
 mod read;
 mod text;
 mod write;
@@ -22,6 +24,7 @@ mod write;
 #[cfg(test)]
 mod tests;
 
+pub use link::{DATA_MAX, ERR_LINK, ERR_LONG, LINK_MAX, link_read, link_text, link_write};
 pub use read::{Read, read};
 pub use text::Msg;
 pub use write::write;
@@ -100,6 +103,63 @@ pub unsafe extern "C" fn pib_write(snap: *const u8, len: u32, own: u32, text: *m
     let snap: &[u8] = if snap.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(snap, len as usize) } };
     let out: &mut [u8] = if text.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(text, cap as usize) } };
     match write(snap, own as u16, out) {
+        Ok(n) => n as i32,
+        Err(code) => code,
+    }
+}
+
+/// Reads a beat link (`docs/LINK.md`, "Reading a link"): a whole link, its fragment, or
+/// `beat=...` alone, spaces and line ends anywhere in it. `work` is scratch for the link's text
+/// and must hold `TEXT_MAX` bytes. Returns what `pib_read` of that text returns: the snapshot's
+/// length, with `own`; or below zero with a message: `ERR_LINK` (not a beat link, another
+/// instrument's, too long, damaged, or a text past `TEXT_MAX`), `ERR_NEWER` (a newer form, or a
+/// newer beat inside), `ERR_ROOM` (`work` or `snap` short), or `pib_read`'s refusal after "in the
+/// link's beat, ". Nothing is written to `snap` or `own` unless it succeeds.
+///
+/// # Safety
+/// Each pointer, if not null, is valid for its length: `link` for `len` bytes to read, `work`
+/// for `work_cap`, `snap` for `cap` and `msg` for `msg_cap` bytes to write, `own` for one `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pib_link_read(link: *const u8, len: u32, work: *mut u8, work_cap: u32, snap: *mut u8, cap: u32, own: *mut u32, msg: *mut u8, msg_cap: u32) -> i32 {
+    // SAFETY: the caller's promise, above; a null pointer stands for an empty buffer.
+    let link: &[u8] = if link.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(link, len as usize) } };
+    let work: &mut [u8] = if work.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(work, work_cap as usize) } };
+    let out: &mut [u8] = if snap.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(snap, cap as usize) } };
+    let msg: &mut [u8] = if msg.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(msg, msg_cap as usize) } };
+    match link_read(link, work, out) {
+        Ok(r) => {
+            if !own.is_null() {
+                // SAFETY: as above.
+                unsafe { *own = r.own as u32 };
+            }
+            if let Some(first) = msg.first_mut() {
+                *first = 0;
+            }
+            r.len as i32
+        }
+        Err((code, m)) => {
+            m.copy_to(msg);
+            code
+        }
+    }
+}
+
+/// Writes snapshot version 5 as a beat link's fragment, `beat=rhythm.1.<data>`, without the `#`
+/// and the address, which the host puts in front. `own` as for `pib_write`. `work` is scratch for
+/// the text and must hold it (`TEXT_MAX` always does). Returns the fragment's length (at most
+/// `LINK_MAX`), not zero-terminated, or below zero, writing nothing: `ERR_SNAPSHOT`, `ERR_ROOM`
+/// (`work` or `link` short), `ERR_LONG` (the data would pass `DATA_MAX` characters).
+///
+/// # Safety
+/// Each pointer, if not null, is valid for its length: `snap` for `len` bytes to read, `work`
+/// for `work_cap` and `link` for `cap` bytes to write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pib_link_write(snap: *const u8, len: u32, own: u32, work: *mut u8, work_cap: u32, link: *mut u8, cap: u32) -> i32 {
+    // SAFETY: the caller's promise, above.
+    let snap: &[u8] = if snap.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(snap, len as usize) } };
+    let work: &mut [u8] = if work.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(work, work_cap as usize) } };
+    let out: &mut [u8] = if link.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(link, cap as usize) } };
+    match link_write(snap, own as u16, work, out) {
         Ok(n) => n as i32,
         Err(code) => code,
     }
