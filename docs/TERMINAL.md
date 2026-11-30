@@ -485,3 +485,16 @@ The words are the build's ⚠, for Kenny to rule.
 | `term/tests/fixtures.rs`, `a_first_start_with_no_beat_file_plays_beat_amen_break` | The start-up's snapshot plays `fixtures/beat-amen-break.json`'s trace and views on both sources, on an engine with the host's seed; the fixture must name `bank.txt`'s first file |
 | `term/tests/keys.rs`, `colon_bank_bank_n_and_new`; `term/tests/screens.rs`, `the_bank_s_list_opens_over_the_instrument_at_both_sizes` | The words, and the list drawn at 80 by 24 and 48 by 10 |
 | P2 through the host | `beat-amen-break` among the fixtures, 18 runs; the report the same bytes as the other three |
+
+## Built (issue 7, 2026-11-30): `:link` and `:open <link>`
+
+On D145 item 3 and D147's words (`docs/LINK.md`, "Built in Rack and the terminal", has what is
+built and every ⚠ reading). `:link` shows the beat's link over the display and offers it by
+OSC 52; `:open <link>` (and `:e <link>`) opens one as `:bank <n>` does, keeping the beat it
+replaces in `rhythm.previous.beat`; a refused link changes and writes nothing. The host asks for
+bracketed paste, so a link pasted on the `:` line with its line ends arrives whole.
+
+| Check | Result |
+|---|---|
+| `term/tests/link.rs`, 9 tests | Every link the terminal writes (each case of `fixtures/beat-links.txt` that opens, each bank beat) is `harness/links.mjs`'s, the page's codec, byte for byte; the fifteen designed cases read as worked; `:open` of the page's Amen link loads the Amen, keeps the four and a fill's own text in `rhythm.previous.beat`, says D147's words, and `:e` of the kept file brings it back; the `own` case names key 9; the eight refusals each say the crate's words, change nothing and write no previous file; with no beat path nothing is loaded; `:link` gives the page's link and D147's heading, and OSC 52 its base64 (RFC 4648's vectors); page, terminal, page gives the page's link and `beat.mjs` reads it to the Amen's text; `:open`, `:e` with a link or a file, `:link`; the wrapped case pasted in two reads arrives whole and opens the Amen, the long line shows its end, a paste outside the line plays nothing; the link drawn at 80 by 24 a row at a time (its rows as a selection read back), at 48 by 10 said too long, and the warning over 2 000 characters |
+| The real binary in a headless tmux (tap, `--audio none`, 80 by 24) | A first start on the Amen; `:link`: the heading, seven rows that joined are the page's link, and tmux's buffer (OSC 52, `set-clipboard on`) the same link; `:bank 2`; `:open ` and the page's link pasted (bracketed, folded at 76 characters): the line showed `:…` and the link's end, enter opened the Amen, `rhythm.previous.beat` became Floor's file byte for byte; `:link` again gave the page's link; the fixture's damaged link said the crate's words and left `rhythm.previous.beat` as it was; `:q` exited 0 and said both long footer lines again whole |

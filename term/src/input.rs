@@ -48,6 +48,21 @@ pub enum Input {
     FocusOut,
 }
 
+/// Text the terminal pasted between `CSI 200 ~` and `CSI 201 ~` (bracketed paste, asked for with
+/// `CSI ? 2004 h`): its bytes as they came, line ends and all, never read as keys.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Paste(pub String);
+
+/// Where a paste ends.
+const PASTE_END: &[u8] = b"\x1b[201~";
+
+/// Reads bytes as `Reader::feed` does, and pastes as well: what main.rs reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Event {
+    Input(Input),
+    Paste(Paste),
+}
+
 /// What the host pushes: disambiguate, event types, alternate keys, every key as an escape.
 pub const KITTY_FLAGS: u32 = 1 | 2 | 4 | 8;
 
@@ -89,6 +104,12 @@ impl Reader {
     /// a terminal sends a sequence in one write, so its rest never comes later (`flush_esc`
     /// is for a caller that waits first).
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<Input> {
+        self.feed_events(bytes).into_iter().filter_map(|e| if let Event::Input(i) = e { Some(i) } else { None }).collect()
+    }
+
+    /// As `feed`, with each bracketed paste whole, in its place among the keys. A paste not yet
+    /// ended waits for the rest.
+    pub fn feed_events(&mut self, bytes: &[u8]) -> Vec<Event> {
         self.pending.extend_from_slice(bytes);
         let mut out = Vec::new();
         let mut i = 0;
@@ -97,7 +118,7 @@ impl Reader {
             match b[i] {
                 0x1b => {
                     if i + 1 >= b.len() {
-                        out.push(Input::Key(special(Key::Esc)));
+                        out.push(Event::Input(Input::Key(special(Key::Esc))));
                         i += 1;
                     } else if b[i + 1] == b'[' {
                         // CSI: parameters and intermediates, then one final byte in 0x40..=0x7e.
@@ -109,8 +130,18 @@ impl Reader {
                             self.pending = b[i..].to_vec();
                             return out;
                         }
+                        if &b[i + 2..j] == b"200" && b[j] == b'~' {
+                            let from = j + 1;
+                            let Some(end) = b[from..].windows(PASTE_END.len()).position(|w| w == PASTE_END) else {
+                                self.pending = b[i..].to_vec();
+                                return out;
+                            };
+                            out.push(Event::Paste(Paste(String::from_utf8_lossy(&b[from..from + end]).into_owned())));
+                            i = from + end + PASTE_END.len();
+                            continue;
+                        }
                         if let Some(e) = csi(&b[i + 2..j], b[j]) {
-                            out.push(e);
+                            out.push(Event::Input(e));
                         }
                         i = j + 1;
                     } else if b[i + 1] == b'O' {
@@ -121,7 +152,7 @@ impl Reader {
                         }
                         i += 3;
                     } else if b[i + 1] == 0x1b {
-                        out.push(Input::Key(special(Key::Esc)));
+                        out.push(Event::Input(Input::Key(special(Key::Esc))));
                         i += 1;
                     } else {
                         // Alt and a key: the key, marked.
@@ -129,7 +160,7 @@ impl Reader {
                         if let Some(Input::Key(k)) = e.as_mut() {
                             k.alt = true;
                         }
-                        out.extend(e);
+                        out.extend(e.map(Event::Input));
                         i += 2;
                     }
                 }
@@ -144,7 +175,7 @@ impl Reader {
                         i += len;
                         continue;
                     }
-                    out.extend(self.one(c));
+                    out.extend(self.one(c).map(Event::Input));
                     i += 1;
                 }
             }
