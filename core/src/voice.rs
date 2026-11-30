@@ -989,15 +989,19 @@ impl Wash {
 
 // ---- key 9: the hand clap ----
 
-/// Band-passed noise: three quick bursts, then a tail from the third.
+/// Band-passed noise: four uneven bursts, each at its own centre as if a different pair of
+/// hands, then a tail from the fourth (D148, "four uneven hands").
 #[derive(Clone, Copy)]
 pub struct Clap {
     ab: [u16; 2],
     /// Frames since the trigger, at `rate`; `u32::MAX` when idle.
     t: u32,
     rate: u32,
-    /// Frames between bursts.
-    gap: u32,
+    /// D148: the frame each burst starts on, at `rate`, and how many have started.
+    at: [u32; 4],
+    bursts: u8,
+    /// The band's centre from slider A, in thousandths of a hertz; each burst moves it.
+    centre: u64,
     burst: f32,
     k_burst: f32,
     tail: f32,
@@ -1007,23 +1011,40 @@ pub struct Clap {
 }
 
 impl Clap {
-    /// The bursts are 10 ms apart, each 60 dB down in 10 ms.
-    const GAP_US: u64 = 10_000;
-    const BURST_US: u64 = 10_000;
-    const TAIL_LEVEL: f32 = 0.6;
-    /// Q 1.5 at the band.
-    const FILTER_K: f32 = 0.67;
-    /// A burst and the tail overlap at the third burst, so the envelope reaches 1.6, and noise
-    /// through a narrow band peaks differently at each rate: this keeps a hit under 1.
-    const GAIN: f32 = 1.2;
+    /// D148: the bursts at 0, 7, 17 and 26 ms, each a hard edge falling 60 dB in 7 ms. Timings
+    /// of our own (`VOICES-PASS.md`).
+    const AT_US: [u64; 4] = [0, 7_000, 17_000, 26_000];
+    const BURST_US: u64 = 7_000;
+    /// D148: each burst's centre, in hundredths of slider A's: +0, +9, -7 and +4 %.
+    const SHIFT: [u64; 4] = [100, 109, 93, 104];
+    /// D148: Q 3 at the band (Q 1.5 before).
+    const FILTER_K: f32 = 1.0 / 3.0;
+    /// ⚠ The prototype's, where `VOICES-PASS.md` gives no number: the tail from 0.5 (0.6 before),
+    /// and a gain of 2.2 (the narrower band passes less) times 0.483, its match to the old peak.
+    const TAIL_LEVEL: f32 = 0.5;
+    const GAIN: f32 = 2.2 * 0.483;
 
     pub const fn new() -> Self {
-        Clap { ab: [PARAM_DEFAULT; 2], t: u32::MAX, rate: 1, gap: 1, burst: 0.0, k_burst: 0.0, tail: 0.0, k_tail: 0.0, noise: Noise(Noise::SEED), filter: Svf::new() }
+        Clap {
+            ab: [PARAM_DEFAULT; 2],
+            t: u32::MAX,
+            rate: 1,
+            at: [0; 4],
+            bursts: 0,
+            centre: 0,
+            burst: 0.0,
+            k_burst: 0.0,
+            tail: 0.0,
+            k_tail: 0.0,
+            noise: Noise(Noise::SEED),
+            filter: Svf::new(),
+        }
     }
 
-    /// Slider A is the band, 1 to 3 kHz (2 kHz at the middle). Slider B is the tail, 50 to
-    /// 300 ms to fall 60 dB. The time since the trigger keeps its length in seconds across a
-    /// rate change, so the bursts stay 10 ms apart.
+    /// Slider A is the band, 700 Hz to 2.2 kHz (1.45 kHz at the middle). Slider B is the tail,
+    /// 50 to 300 ms to fall 60 dB, as before D148 (⚠ the prototype played 60 to 400: the ruling
+    /// keeps slider B's meaning). The time since the trigger keeps its length in seconds across
+    /// a rate change, so the bursts keep their times.
     #[inline(never)]
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
@@ -1031,15 +1052,28 @@ impl Clap {
             self.t = (self.t as u64 * rate.max(1) as u64 / self.rate as u64) as u32;
         }
         self.rate = rate.max(1);
-        self.gap = frames(Self::GAP_US, rate);
+        // The first burst on the trigger's own frame: `frames` is never under 1.
+        for (at, us) in self.at.iter_mut().zip(Self::AT_US).skip(1) {
+            *at = frames(us, rate);
+        }
         self.k_burst = fall_60db(Self::BURST_US, rate);
         self.k_tail = fall_60db(span(50_000, 300_000, b), rate);
-        self.filter.tune(span(1_000_000, 3_000_000, a), Self::FILTER_K, rate);
+        self.centre = span(700_000, 2_200_000, a);
+        if self.bursts != 0 {
+            self.retune_band(self.bursts as usize - 1);
+        }
+    }
+
+    /// The band at burst `n`'s centre. Out of line in `Svf::tune`: four times a hit.
+    #[inline]
+    fn retune_band(&mut self, n: usize) {
+        self.filter.tune(self.centre * Self::SHIFT[n % 4] / 100, Self::FILTER_K, self.rate);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
         self.ab = ab;
         self.t = 0;
+        self.bursts = 0;
         self.tune(rate);
         self.burst = 0.0;
         self.tail = 0.0;
@@ -1059,16 +1093,20 @@ impl Clap {
             return 0.0;
         }
         let t = self.t;
-        if t == 0 || t == self.gap || t == 2 * self.gap {
+        // At or past its frame: after a rate change the time can step over it.
+        let n = self.bursts as usize;
+        if n < 4 && t >= self.at[n % 4] {
+            self.retune_band(n);
             self.burst = 1.0;
-        }
-        if t == 2 * self.gap {
-            self.tail = Self::TAIL_LEVEL;
+            if n == 3 {
+                self.tail = Self::TAIL_LEVEL;
+            }
+            self.bursts += 1;
         }
         let env = step_env(&mut self.burst, self.k_burst) + step_env(&mut self.tail, self.k_tail);
         let s = self.filter.next(self.noise.next(), Pass::Band) * env * Self::GAIN;
         self.t = t + 1;
-        if t > 2 * self.gap && self.burst == 0.0 && self.tail == 0.0 {
+        if self.bursts == 4 && self.burst == 0.0 && self.tail == 0.0 {
             self.t = u32::MAX;
             self.filter.clear();
         }
