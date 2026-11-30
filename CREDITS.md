@@ -19,7 +19,10 @@ each fact was checked.
   guide text beyond short quoted phrases in `docs/REFERENCES.md`.
 - What we take: the idea of a pocket-sized sixteen-step instrument, and its workflow (the key
   names, the combinations, the order of doing things), described in our own words in
-  `docs/WORKFLOW.md`. The effects are tuned by measuring Kenny's own PO-12; the recordings
+  `docs/WORKFLOW.md`. The workflow we follow is the PO-12's guide,
+  <https://teenage.engineering/guides/po-12>: nothing of it is in the repository beyond short
+  quoted phrases in `docs/REFERENCES.md` (R23, R48, R86, R102, R132), and the sounds are our
+  own. The effects are tuned by measuring Kenny's own PO-12; the recordings
   and their reports are kept outside the repository.
 - Pocket Instruments is not affiliated with or endorsed by Teenage Engineering. Their names
   are used only to describe. Buy the real ones.

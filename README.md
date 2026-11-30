@@ -66,7 +66,10 @@ At the same time, I love the freedom of modular synths. So I wanted both. Then s
   have fun with it on a phone, in a browser, and in a Linux terminal / TUI.
 - **A place to learn and practise.** The workflow stays close to the hardware: the same keys,
   the same combinations, the same order of doing things. What you learn here carries straight
-  over to the real thing.
+  over to the real thing. The workflow we follow is the one in Teenage Engineering's own
+  [PO-12 guide](https://teenage.engineering/guides/po-12), told again in our own words in
+  [docs/WORKFLOW.md](docs/WORKFLOW.md), with every place we differ listed there. Nothing of the
+  guide is in this repository, and the sounds are our own.
 
 ### Buy the real ones
 
@@ -129,7 +132,7 @@ a cable from us into their filter." In Rack, integration is a cable, not shared 
 
 | Project | What we take |
 |---|---|
-| [Teenage Engineering's pocket operators](https://teenage.engineering/products/po) | The idea and the workflow. No material of theirs |
+| [Teenage Engineering's pocket operators](https://teenage.engineering/products/po) | The idea, and the workflow of the [PO-12's guide](https://teenage.engineering/guides/po-12). No material of theirs |
 | [VCV Rack](https://vcvrack.com/) | The host the plugin is built for |
 | [Surge XT for Rack](https://github.com/surge-synthesizer/surge-rack) (Surge Synth Team) | Ideas: how modulation shows on a control, how modules connect to neighbours. No code, no artwork |
 | [sst-rackhelpers](https://github.com/surge-synthesizer/sst-rackhelpers) (Surge Synth Team, MIT) | A helper library for connecting to neighbouring modules. Decided, not adopted yet |
