@@ -1,109 +1,140 @@
 # Releasing
 
-**Status: proposed (D150), for Kenny to rule (O43).** Nothing below is built yet but what
-`.github/workflows/release.yml` already does (D132): on a `v*` tag it builds, checks and attests
-the four `.vcvplugin` files and `Showcase.vcv` and makes a GitHub pre-release. The rest (the
-terminal program, `SHA256SUMS`, `CHANGELOG.md`, notes made from it, the shared install words,
-the version check on `term/Cargo.toml`) is the build that D150 asks for.
+**Status: decided (D150, accepted in D152) and built.** A `v*` tag pushed by the maintainer runs
+`.github/workflows/release.yml`, which builds, checks and attests every file and makes a
+GitHub pre-release. No release has been cut yet. ⚠ Untried until the first tag: the publishing
+half (attesting, `gh release create`); every step before it runs on each dry run.
 
 Only the maintainer pushes a release tag.
 
-## Before the tag
+## What a release holds
 
-- [ ] `main` is green: the test, Rack plugin and pages workflows on the commit to be tagged.
-- [ ] Every change a player would notice since the last release has its line in
-      `CHANGELOG.md`, under Unreleased.
-- [ ] Every decision those lines describe is built and ruled, or its ⚠ is in the line.
-- [ ] The maintainer has played that commit: the page on a phone, the plugin in Rack from the
-      latest green Rack run's files (its menu's `Build <commit>` is the commit), the terminal
-      from `make term`.
-- [ ] The version is chosen: `2.MINOR.REVISION`, MINOR up for anything a player hears, sees or
-      does differently, REVISION for fixes only; `-alpha.<n>` on the tag while it is a test
-      build.
+| File | Made by | Checked by |
+|---|---|---|
+| `pocket-instruments-<version>-<platform>.vcvplugin`, for `lin-x64`, `win-x64`, `mac-x64`, `mac-arm64` | `rack.yml`, called as it is, each on its own platform (Linux in the Ubuntu 16.04 image) | `rack/check-dist.sh` on that platform (P5) |
+| `Showcase.vcv` | `make -C rack showcase`, from `rack/patch/showcase.json` at the tag | its generator's `--check` against `ported.json` |
+| `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt` | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23) | `make term-test` in that image; then on `ubuntu-latest`: `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, and `--help` and `--version` run |
+| `SHA256SUMS` | `.github/release.sh files`, over the six files above | `sha256sum -c` as it is written |
 
-## The commit before the tag (a pull request like any other)
+Every file has an attestation (`actions/attest@v4`, R89, R124). `<version>` is the one version,
+without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 item 1).
 
-- [ ] `rack/plugin.json` `version` and `term/Cargo.toml` `version` are the new number, without
-      the suffix; `term/Cargo.lock` follows.
-- [ ] `CHANGELOG.md`: the Unreleased lines move under `## [<version with suffix>] - <YYYY-MM-DD>`;
-      Unreleased is left empty; the compare links at the foot gain the new tag.
-- [ ] The install words in `README.md` still match `.github/release-notes.md` (`make test`
-      checks).
+**What the workflow refuses** (`.github/release.sh`; each refusal is planted and shown by
+`.github/release-test.sh`, which `make test` and every dry run run):
 
-## The tag
+- a tag that is not `v<version>` or `v<version>-<suffix>`, where `<version>` is the number
+  `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` all carry (`2.MINOR.REVISION`);
+- a tag with no section in `CHANGELOG.md`, or an empty one;
+- any set of files but the six above;
+- `README.md`'s install words differing from `.github/release-notes.md`'s.
+
+The first two stop the run before anything is built.
+
+**A dry run** is any pull request that touches the release's files (the workflow, its notes and
+scripts, the terminal's build, the Linux image), or a run by hand (Actions, Release, "Run
+workflow"). It runs every job with the tag `v<version>-dry-run` and `CHANGELOG.md`'s
+Unreleased section, shows every refusal, and stops before attesting: it publishes nothing.
+
+## Cutting `v2.0.0-alpha.1`
+
+In order. Each step is a command or a click.
+
+### 1. Before the tag
+
+- [ ] Wait for the two pull requests still due before the first release, and check each added
+      its `CHANGELOG.md` line under Unreleased: the Amen Break's closer (D151), and Copy and
+      Paste beat link in Rack with `:link` and `:open` in the terminal (D145's rest).
+- [ ] `main` is green: open <https://github.com/kinggs/pocket-instruments/actions> and check
+      the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
+- [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must
+      end green; its summary lists the six files with their checksums, the terminal's glibc
+      floor and the notes as they will read.
+- [ ] Play that commit:
+      - the page, on a phone: <https://kinggs.github.io/pocket-instruments/web/rhythm.html>;
+        the line under the credits names the commit;
+      - the plugin in Rack, from the Linux file of that dry run (its page, "Artifacts",
+        `pocket-instruments-lin-x64`), put in Rack's `plugins-lin-x64` folder; restart Rack;
+        the module's menu starts `Build <commit>`; open `Showcase.vcv` from the same run;
+      - the terminal program from the same run (`pocket-instruments-terminal`): unpack it,
+        run `./pocket-instruments --version` and play.
+- [ ] Every line under Unreleased is true of what you played; any decision it describes that
+      is not ruled carries its ⚠ in the line.
+
+### 2. The commit before the tag (a pull request like any other)
+
+- [ ] The version: `2.MINOR.REVISION`, MINOR up for anything a player hears, sees or does
+      differently, REVISION for fixes only. The first is `2.0.0`, which `rack/plugin.json`,
+      `term/Cargo.toml` and `term/Cargo.lock` already carry; a later one changes all three
+      (`make term` updates the lock).
+- [ ] `CHANGELOG.md`: a new line `## [2.0.0-alpha.1] - <the day's date, YYYY-MM-DD>` under
+      `## [Unreleased]`, so that the lines move under it and Unreleased is left empty; drop
+      Unreleased's sentence "Nothing has been released yet…"; at the foot, the two links:
+
+      ```
+      [Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v2.0.0-alpha.1...HEAD
+      [2.0.0-alpha.1]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.1
+      ```
+
+- [ ] `make test` passes (it checks the versions and the install words), CI is green, and the
+      pull request is merged.
+
+### 3. The tag
+
+On `main`, at the merged commit:
 
 ```
+git switch main
+git pull --ff-only
+git log -1 --oneline
 git tag -a v2.0.0-alpha.1 -m "Pocket Instruments 2.0.0-alpha.1 (test build)"
 git push origin v2.0.0-alpha.1
 ```
 
-The workflow refuses a tag whose number is not in both version files, and one with no section
-in `CHANGELOG.md`.
+Then watch the run: Actions, Release, the run named for the tag. About 20 minutes.
 
-## After
+If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
+and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again.
 
-- [ ] The release page holds: four `.vcvplugin`, `Showcase.vcv`,
-      `pocket-instruments-<version>-lin-x64.tar.gz`, `SHA256SUMS`.
-- [ ] One file checked by hand: `gh attestation verify <file> -R kinggs/pocket-instruments`,
-      and `sha256sum -c SHA256SUMS`.
+### 4. After
+
+- [ ] The release page (<https://github.com/kinggs/pocket-instruments/releases>) holds, as a
+      pre-release named `Pocket Instruments 2.0.0-alpha.1 (test build)`: the four
+      `.vcvplugin`, `Showcase.vcv`, `pocket-instruments-2.0.0-lin-x64.tar.gz`, `SHA256SUMS`.
+- [ ] One file checked by hand, in the folder the files were downloaded to:
+
+      ```
+      gh attestation verify pocket-instruments-2.0.0-lin-x64.vcvplugin -R kinggs/pocket-instruments
+      sha256sum -c --ignore-missing SHA256SUMS
+      ```
+
 - [ ] The Linux x64 plugin installed in Rack from the release itself (not the run's artifact),
       and the terminal program unpacked and started.
-- [ ] A line in the issue or decision that asked for the release, with its link.
+- [ ] A line in issue 74 with the release's link.
 
 ## The changelog
 
 `CHANGELOG.md` at the root, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)'s form
-(R122):
-
-```
-# Changelog
-
-Every change a player would notice. Newest first. The version is the Rack plugin's
-(MAJOR is Rack's, 2); it is not Semantic Versioning in full.
-
-## [Unreleased]
-
-## [2.0.0-alpha.1] - 2026-12-..
-
-### Added
-- Rhythm opens on the Amen Break, in four patterns (D142, #172).
-
-### Changed
-- ...
-
-[Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v2.0.0-alpha.1...HEAD
-[2.0.0-alpha.1]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.1
-```
-
-The groups are Added, Changed, Removed and Fixed, with Deprecated and Security when needed.
-Each line is a player's sentence and ends with its decision and pull request. The release
-notes are that version's section, between the fixed words of `.github/release-notes.md`.
+(R122): Unreleased at the top, one section a version, newest first; the groups Added, Changed,
+Removed and Fixed, with Deprecated and Security when needed. Each line is a player's sentence and
+ends with its decision and pull request. **A pull request that changes what a player hears,
+sees or does adds its line to Unreleased** (`CONTRIBUTING.md`; the template asks). The release
+notes are the tag's section, after the fixed words of `.github/release-notes.md` and before
+the line naming the commit and the run.
 
 ## The install words
 
-Held once in `.github/release-notes.md` and copied into `README.md` between two marker
-comments. Each a stand-in for the maintainer's eye ⚠.
+Three lines a route (the page; Rack; the terminal ready-made; the terminal from source), held
+once in `.github/release-notes.md` between the markers `<!-- install words: … -->` and
+`<!-- /install words -->`, and copied into `README.md` between the same two. `make test` fails if
+they differ. Each a stand-in for the maintainer's eye ⚠. Rack's user folder on each platform is
+VCV's manual's (R134); that macOS may refuse an unsigned download is said and not tried (issue 83).
 
-**On the page (nothing to install).**
-1. Open <https://kinggs.github.io/pocket-instruments/web/rhythm.html> on a phone or a computer.
-2. Press play. It opens on the Amen Break.
-3. Share sends a link that carries the whole beat, all its patterns.
+## The page
 
-**In VCV Rack 2.**
-1. Download the `.vcvplugin` for your computer (`win-x64`, `lin-x64`, `mac-arm64` for Apple
-   silicon, `mac-x64` for Intel) and `Showcase.vcv`.
-2. In Rack, `Help > Open user folder`; put the file, as it is, in `plugins-<your platform>`.
-3. Restart Rack, then open `Showcase.vcv`.
-
-**In a Linux terminal, ready-made (x64).**
-1. Download `pocket-instruments-<version>-lin-x64.tar.gz` and unpack it.
-2. Run `./pocket-instruments` (it needs ALSA, as most desktops have).
-3. `./pocket-instruments --help` lists the keys.
-
-**In a terminal, from source (Linux).**
-1. `git clone https://github.com/kinggs/pocket-instruments` and, inside it, `mise install`.
-2. `make term` (it needs ALSA's headers: `alsa-lib` or `libasound2-dev`).
-3. Run `term/target/release/pocket-instruments`.
+The page is not part of a release. It deploys from `main` on every push (`pages.yml`) and says
+under its credits which commit it is and the last tag it follows, from `git describe`:
+`This page: main, v2.0.0-alpha.1 + 12, 1a2b3c4.` (`web/version.txt`, written at deploy; a
+clone has none, and shows no line). ⚠ Where the line sits is for Kenny's eye.
 
 ## What a release says it has not tested
 
