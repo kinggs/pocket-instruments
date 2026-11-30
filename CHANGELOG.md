@@ -42,6 +42,12 @@ Nothing has been released yet: these are the lines for the first test build, `2.
 - The beat link: Share on the page sends a link that carries the whole beat, all its
   patterns; opening one asks before it replaces your beat, and keeps yours as Your last beat
   (D143 to D145, D147, #185).
+- The beat link in Rack and the terminal: Copy and Paste beat link in the Rhythm module's
+  menu, `:link` and `:open <link>` in the terminal; every host makes the same link for the
+  same beat (D145, D147, #193).
+- The page has an icon of its own, the weave's diamond, a stand-in for Kenny's eye (#195).
+- The page and the README link and credit the PO-12's guide, whose workflow Rhythm follows
+  (#189).
 - PLAY in, in Rack: one button starts and stops several Rhythm modules in step, from the top
   of the chain (D138, #151).
 - The reference patch, `Showcase.vcv`: two Rhythm modules on one clock, the bank's Amen Break
@@ -63,7 +69,11 @@ Nothing has been released yet: these are the lines for the first test build, `2.
   and less harsh than before (D149, #190).
 - In the terminal, finer slider steps, and with bpm held one press is one swing step or one
   bpm (D126, #125).
+- ⚠ NOT YET MERGED (#194): the Amen Break, the bank's first beat and the reference patch's
+  drums, becomes the "closer" Kenny chose by ear (D151). Its pull request rewrites this line.
 
 ### Fixed
 
 - Letting go of bpm steps the tempo preset only after a press, not after a hold (D130, #128).
+- ⚠ NOT YET MERGED (issue 196): on an outside clock, swing restarts with play, so the same
+  steps swing every time (D153). Its pull request rewrites this line.

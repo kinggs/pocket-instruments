@@ -24,7 +24,8 @@ without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 ite
 
 - a tag that is not `v<version>` or `v<version>-<suffix>`, where `<version>` is the number
   `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` all carry (`2.MINOR.REVISION`);
-- a tag with no section in `CHANGELOG.md`, or an empty one;
+- a tag with no section in `CHANGELOG.md`, an empty one, or one with a line still marked
+  `NOT YET MERGED`;
 - any set of files but the six above;
 - `README.md`'s install words differing from `.github/release-notes.md`'s.
 
@@ -41,9 +42,10 @@ In order. Each step is a command or a click.
 
 ### 1. Before the tag
 
-- [ ] Wait for the two pull requests still due before the first release, and check each added
-      its `CHANGELOG.md` line under Unreleased: the Amen Break's closer (D151), and Copy and
-      Paste beat link in Rack with `:link` and `:open` in the terminal (D145's rest).
+- [ ] Wait for the two pull requests still due before the first release: the Amen Break's
+      closer (D151, #194) and the swing restarting with play on an outside clock (D153, issue
+      196). Each has a line under Unreleased marked `⚠ NOT YET MERGED`, which its pull request
+      rewrites. The workflow refuses a release whose section still holds one.
 - [ ] `main` is green: open <https://github.com/kinggs/pocket-instruments/actions> and check
       the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
 - [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must

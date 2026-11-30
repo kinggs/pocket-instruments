@@ -76,6 +76,8 @@ awk '/^name = "pocket-instruments"$/ { print; getline; print "version = \"0.0.1\
 refused "a stale term/Cargo.lock" "term/Cargo.lock says 0.0.1" run versions
 fresh
 refused "a tag with no changelog section" "has no section \"## [$v-alpha.2]\"" run notes "$v-alpha.2" "$scratch/notes.md"
+{ echo; echo "## [$v-alpha.7] - 2026-12-29"; echo; echo "- ⚠ NOT YET MERGED (#1): a planted line."; } >> "$scratch/root/CHANGELOG.md"
+refused "a line for a pull request not merged" "still has a line marked NOT YET MERGED" run notes "$v-alpha.7" "$scratch/notes.md"
 { echo; echo "## [$v-alpha.8] - 2026-12-30"; echo; } >> "$scratch/root/CHANGELOG.md"
 refused "an empty changelog section" "section [$v-alpha.8] is empty" run notes "$v-alpha.8" "$scratch/notes.md"
 fresh

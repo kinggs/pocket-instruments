@@ -61,6 +61,11 @@ notes)
         on { print }
         END { exit found ? 0 : 3 }' "$root/CHANGELOG.md") || refuse "CHANGELOG.md has no section \"## [$sec]\": write what changed before the tag (D150 item 5)"
     printf '%s\n' "$body" | grep -q '[^[:space:]]' || refuse "CHANGELOG.md's section [$sec] is empty: write what changed before the tag (D150 item 5)"
+    # A line kept for a pull request not merged yet is written "NOT YET MERGED"; a release's own
+    # section may not hold one (Unreleased, on a dry run, may).
+    if [ "$sec" != Unreleased ] && printf '%s\n' "$body" | grep -q 'NOT YET MERGED'; then
+        refuse "CHANGELOG.md's section [$sec] still has a line marked NOT YET MERGED: merge it or take it out"
+    fi
     {
         cat "$root/.github/release-notes.md"
         echo
