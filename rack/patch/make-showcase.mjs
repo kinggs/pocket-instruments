@@ -162,6 +162,11 @@ const KENNY_LANES = [
 // before the chain turns round, echoing into bar 1. Both steps have a snare in the file (bar 2's
 // `....x..a.a..x..a`, bar 4's `.a..x..a.a....x.`) and are not his lanes' steps. ⚠ Where, is a best
 // guess for Kenny's ear. Until 2026-11-30 (PR #173) the throw was step 13 of bars 1 and 2.
+// Since D151 (2026-11-30) the file is the closer candidate: the rows are `....b..c.c..b..d` and
+// `.c..b..c.c....b.`, so both throws still sit on snares, the backbeats `b`. Every lane above is
+// on the hit it was placed on; three now also take the new pedal hat (key 4, steps 1, 5, 9 and
+// 13): the throw on step 13 of bar 2, the shuffle on step 13 of bar 3 (it sounds as key 16) and
+// the low sample rate on step 5 of bar 4. ⚠ Not moved: Kenny's lanes, for his ear.
 const DRUM_DELAY = [
   ["delay throw on step 13 of bar 2", 1, [12], 4],
   ["delay throw on step 15 of bar 4", 3, [14], 4],

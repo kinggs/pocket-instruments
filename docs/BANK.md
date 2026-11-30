@@ -331,6 +331,14 @@ The tempo: "I prefer the slower one. We're not going for authenticity here." The
 about 117 bpm; the snapshot's tempo stays the file's 136, which the modules do not play to while
 CLOCK is patched, and the generator still stops if the file's tempo is not 136.
 
+**And D151 (2026-11-30).** DRUMS's steps now come from the Amen as adopted (the closer
+candidate), read from the file as before; Kenny's lanes and the drum delay are unchanged on top.
+Written back, DRUMS still differs from the file by those four `fx` lines. Each lane is still on
+the hit it was placed on (the throws on the backbeat snares, `b`, of step 13 of bar 2 and step
+15 of bar 4; the crush on bar 1's ghost on step 8); three now also take the new pedal hat on
+key 4: the throw on step 13 of bar 2, the shuffle on step 13 of bar 3 (there it sounds as key
+16, the bass) and the low sample rate on step 5 of bar 4. ⚠ Not moved: for Kenny's ear.
+
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if
   the bank's file says another tempo, rather than following it, so a change to the bank's tempo
