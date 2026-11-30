@@ -119,12 +119,14 @@
 //     share sheet, gives the beat's name, words that say the link is the whole beat and all its
 //     patterns, and a link at the page's own address that the check's own pib_link_read reads
 //     back to the stored Amen byte for byte; a sheet closed says nothing; with no sheet the
-//     clipboard gets the same link and the page says "Link copied: Amen Break, 4 patterns (<n>
-//     characters)"; with the clipboard refused the link is in a field, selected. Then that link,
+//     clipboard gets the same link and the page says "Link copied: the whole beat, Amen Break,
+//     all 4 patterns (<n> characters)."; with the clipboard refused the link is in a field,
+//     selected. The words are docs/LINK.md's, "The whole beat, in words" (D147; held to them
+//     after the merge that brought D147 in). Then that link,
 //     Share's own, in a fresh profile (a second launch): nothing stored, so it opens without a
 //     prompt, is stored, leaves the address, and plays beat-amen-break's views and trace; over a
-//     stored beat it asks (the name, "4 patterns, chain 1 2 3 4, 136 bpm", the credit, the whole
-//     beat), changes nothing until answered; Keep mine keeps it and clears the address; Save
+//     stored beat it asks ("Open a whole beat from a link?", the name, "All 4 patterns, chain 1 2
+//     3 4, 136 bpm", the credit, "It replaces your whole beat, all its patterns."), changes nothing until answered; Keep mine keeps it and clears the address; Save
 //     yours first saves the file byte for byte and the prompt stays; Open it loads the link's
 //     beat and keeps the player's as Your last beat, in the storage too; the same link after the
 //     beat has played is already open; and each designed refusal (damaged, cut, newer form,
@@ -387,16 +389,16 @@ function judge(phases) {
   // Share (issue 7; D145 item 1, D147): the link Share makes is the Amen's, at the page's address.
   const SH = p.share?.share || {};
   const shareChecks = {
-    "Share: a 28 px tile 8 px left of the ?, labelled for a screen reader": SH.tile?.w === 28 && SH.tile?.h === 28 && SH.tile?.gap === 8 && SH.tile?.top === 0 && SH.tile?.label === "Share this beat as a link",
+    "Share: a 28 px tile 8 px left of the ?, labelled for a screen reader": SH.tile?.w === 28 && SH.tile?.h === 28 && SH.tile?.gap === 8 && SH.tile?.top === 0 && SH.tile?.label === "Share this whole beat as a link: all its patterns",
     "Share: the share sheet gets the beat's name, words that say it is the whole beat, all its patterns, and a link at the page's own address": SH.loaded === 0 && SH.isAmen === true &&
-      SH.sheet?.title === "Amen Break" && SH.sheet?.text === "A beat for Pocket Instruments' Rhythm: Amen Break, the whole beat, all 4 of its patterns." && SH.sheet?.page === true && SH.sheet?.notice === false &&
-      SH.sheet?.said === "Shared Amen Break: the link carries the whole beat, all 4 of its patterns.",
+      SH.sheet?.title === "Amen Break" && SH.sheet?.text === "A whole beat for Pocket Instruments' Rhythm: Amen Break, all 4 patterns" && SH.sheet?.page === true && SH.sheet?.notice === false &&
+      SH.sheet?.said === "Shared: the whole beat, Amen Break, all 4 patterns.",
     "Share: its link reads back, by the check's own pib_link_read, to the Amen's snapshot byte for byte": SH.sheet?.opens === true,
     "Share: a sheet closed without sharing says nothing more": SH.closed?.said === "" && SH.closed?.notice === false,
     "Share: with no share sheet, the clipboard, and the page says so": SH.clip?.shown === true && SH.clip.same === true && SH.clip.field === false && SH.clip.closed === true &&
-      SH.clip.text === `Link copied: Amen Break, 4 patterns (${SH.sheet?.length} characters). It carries the whole beat, all 4 of its patterns.`,
+      SH.clip.text === `Link copied: the whole beat, Amen Break, all 4 patterns (${SH.sheet?.length} characters).`,
     "Share: with the clipboard refused, the link in a field, selected; esc closes it": SH.field?.shown === true && SH.field.same === true && SH.field.visible === true && SH.field.selected === true && SH.field.closed === true &&
-      SH.field.text === "Copy this link: it carries Amen Break, the whole beat, all 4 of its patterns.",
+      SH.field.text === "Copy this link: the whole beat, Amen Break, all 4 patterns.",
   };
   for (const [name, ok] of Object.entries(shareChecks)) if (!ok) bad.push(`${name}: ${JSON.stringify(SH)}`);
   const p6 = one.p6 || {};
@@ -435,19 +437,19 @@ function judgeLinks(phases, link) {
   for (const r of phases) if (r.defaultOpened) bad.push(`phase ${r.phase}: opened on the bank's first beat, not the link's`);
   const F = p.linkfirst?.linkfirst || {}, A = p.linkask?.linkask || {};
   const frag = link.slice(link.indexOf("#"));
-  const whole = "the whole beat, all 4 of its patterns";
+  const whole = "the whole beat, Amen Break, all 4 patterns";
   const checks = {
     "a new player is not asked: the link's beat opens in place of the bank's, and is stored": F.loaded === 0 && F.isAmen === true && F.asked === false && F.stored === true &&
-      F.said === `Opened from a link: Amen Break, ${whole}. The bank is in the Beat section.`,
+      F.said === `Opened from a link: ${whole}.`,
     "the link leaves the address once opened": F.seen === frag && F.hash === "",
-    "over a beat of the player's own, the prompt: the beat's name, patterns, chain, tempo, credit, and that the link is the whole beat": A.loaded === 0 && A.asked === true &&
-      A.prompt?.name === "Amen Break" && A.prompt.what === "4 patterns, chain 1 2 3 4, 136 bpm" && A.prompt.credit.length > 0 && A.prompt.ownHidden === true &&
-      A.prompt.whole === `The link carries ${whole}, with its chain, tempo and sounds. Opening it replaces your beat, every pattern of it, not one.`,
+    "over a beat of the player's own, the prompt: its title, the beat's name, all its patterns, chain, tempo, credit, and that it replaces the whole beat": A.loaded === 0 && A.asked === true &&
+      A.prompt?.name === "Amen Break" && A.prompt.what === "All 4 patterns, chain 1 2 3 4, 136 bpm" && A.prompt.head === "Open a whole beat from a link?" && A.prompt.credit.length > 0 && A.prompt.ownHidden === true &&
+      A.prompt.whole === "It replaces your whole beat, all its patterns.",
     "until answered nothing changes, and the link stays in the address": A.whileAsked?.hash === true && A.whileAsked.mine === true,
     "Keep mine: nothing changes, and the link leaves the address": A.keep?.said === "Kept yours: the link's beat was not opened." && A.keep.hidden === true && A.keep.mine === true && A.keep.hash === "" && A.keep.last === null,
     "the link again, by the address: asked again; Save yours as a file first saves it, and the prompt stays": A.again === true && A.save?.name === "four-and-a-fill.beat" && A.save.same === true && A.save.stays === true && A.save.said === "Saved four-and-a-fill.beat.",
     "Open it: the link's beat, the player's kept as Your last beat, in the storage too; the link leaves the address": A.open?.loaded === true && A.open.hidden === true && A.open.hash === "" &&
-      A.open.last === true && A.open.lastStored === true && A.open.lastShown === true && A.open.said === `Opened from a link: Amen Break, ${whole}. Your last beat is kept.`,
+      A.open.last === true && A.open.lastStored === true && A.open.lastShown === true && A.open.said === `Opened from a link: ${whole}.`,
     "the same beat again, after it has played: already open, not asked": A.same?.said === "This beat is already open: Amen Break." && A.same.asked === false && A.same.hash === "" && A.same.playedSame === true,
   };
   const shown = { linkfirst: { ...F, trace: undefined, wantTrace: undefined, views: undefined, wantViews: undefined, seen: F.seen?.slice(0, 40) }, linkask: { ...A, refused: undefined } };

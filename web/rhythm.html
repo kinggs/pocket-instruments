@@ -241,7 +241,7 @@
       <!-- D145 item 1: the platform's own share picture, drawn here in Loom's square line (no
            icon set's file): three joined squares, or on Apple's systems a box with an arrow out
            of it. The script shows the one for the platform. -->
-      <button class="sharemark" id="sharemark" aria-label="Share this beat as a link" title="Share this beat, all its patterns, as a link">
+      <button class="sharemark" id="sharemark" aria-label="Share this whole beat as a link: all its patterns" title="Share this whole beat as a link: all its patterns">
         <svg id="shareDots" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M14.5 4.5 5.5 10l9 5.5"/><rect x="12.5" y="2.5" width="4" height="4" fill="currentColor" stroke="none"/><rect x="3" y="8" width="4" height="4" fill="currentColor" stroke="none"/><rect x="12.5" y="13.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>
         <svg id="shareBox" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" hidden><path d="M7 8H4v10h12V8h-3"/><path d="M10 2v10"/><path d="M6.5 5.5 10 2l3.5 3.5"/></svg>
       </button>
@@ -288,14 +288,15 @@
 
 <!-- Opening a link (D144; docs/LINK.md, "Opening a link never replaces work silently"): asked
      when the page holds a beat that is not the link's. D147 (Kenny, 2026-11-30): the words say
-     the link is the whole beat, all its patterns. ⚠ The words and the look are stand-ins. -->
+     the link is the whole beat, all its patterns: the words are docs/LINK.md's, "The whole beat, in
+     words". ⚠ The words and the look are stand-ins. -->
 <div class="helper sheetlike" id="linkAsk" role="dialog" aria-modal="true" aria-labelledby="linkAskHead" hidden>
-  <div class="hhead"><b id="linkAskHead">Open a beat from a link?</b></div>
+  <div class="hhead"><b id="linkAskHead">Open a whole beat from a link?</b></div>
   <p class="askname" id="linkAskName"></p>
   <p id="linkAskWhat"></p>
   <p class="askcredit" id="linkAskCredit"></p>
   <p id="linkAskOwn" hidden></p>
-  <p id="linkAskWhole"></p>
+  <p>It replaces your whole beat, all its patterns.</p>
   <p>Yours is kept: <b>Your last beat</b>, in the Beat section, brings it back.</p>
   <div class="two"><button id="linkOpen">Open it</button><button id="linkKeep">Keep mine</button></div>
   <button class="plain" id="linkSave">Save yours as a file first</button>
@@ -1183,16 +1184,19 @@ function beatInfo(snap) {
   const c = snap.subarray(144, 272), end = c.indexOf(0);
   const credit = new TextDecoder().decode(c.subarray(0, end < 0 ? 128 : end)).trim();
   const patterns = n === 0 ? "no pattern written" : n === 1 ? "1 pattern" : `${n} patterns`;
-  // D147: the whole beat, all its patterns.
-  const whole = n === 1 ? "the whole beat, its one pattern" : n === 0 ? "the whole beat" : `the whole beat, all ${n} of its patterns`;
-  return { name: beatName(snap), n, patterns, chain, bpm: v.getUint32(16, true) / 1000, credit, whole };
+  // D147, docs/LINK.md "The whole beat, in words": "the whole beat, <name>, all <n> patterns", and
+  // "its one pattern" for one. (No pattern written, the build's reading ⚠: "no pattern written".)
+  const name = beatName(snap) || "a beat with no name";
+  const all = n === 1 ? "its one pattern" : n === 0 ? "no pattern written" : `all ${n} patterns`;
+  const head = n === 1 ? "Its one pattern" : n === 0 ? "No pattern written" : `All ${n} patterns`;
+  return { name: beatName(snap), n, patterns, chain, bpm: v.getUint32(16, true) / 1000, credit, all, head, whole: `the whole beat, ${name}, ${all}` };
 }
 const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // A new player (D142's: nothing stored): the link's beat in place of the bank's first, not asked.
 async function openLinkNew(got) {
   rhythm.linkSeen = location.hash;
   const i = beatInfo(got.snap);
-  await loadSnap(got.snap, "the link's beat", (name) => [`Opened from a link: ${name || "a beat"}, ${i.whole}. The bank is in the Beat section.`, ownWords(got.own)].filter(Boolean).join(" "));
+  await loadSnap(got.snap, "the link's beat", (name) => [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "));
   clearLink();
 }
 let pendingLink = null;
@@ -1212,13 +1216,12 @@ async function offerLink(link) {
   }
   pendingLink = got;
   $("linkAskName").textContent = i.name || "A beat with no name";
-  $("linkAskWhat").textContent = `${i.patterns}, chain ${i.chain}, ${i.bpm} bpm`;
+  $("linkAskWhat").textContent = `${i.head}, chain ${i.chain}, ${i.bpm} bpm`;
   $("linkAskCredit").textContent = i.credit;
   $("linkAskCredit").hidden = !i.credit;
   const own = ownWords(got.own);
   $("linkAskOwn").textContent = own;
   $("linkAskOwn").hidden = !own;
-  $("linkAskWhole").textContent = `The link carries ${i.whole}, with its chain, tempo and sounds. Opening it replaces your beat, every pattern of it, not one.`;
   $("linkAskSaid").textContent = "";
   releaseAll();
   $("linkAsk").hidden = false;
@@ -1246,7 +1249,7 @@ $("linkOpen").addEventListener("click", async () => {
   clearLink();
   const i = beatInfo(got.snap);
   // As a load from the bank (D141): the beat in play goes to Your last beat.
-  await replaceWith(got.snap, "the link's beat", (name) => [`Opened from a link: ${name || "a beat"}, ${i.whole}. Your last beat is kept.`, ownWords(got.own)].filter(Boolean).join(" "));
+  await replaceWith(got.snap, "the link's beat", (name) => [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "));
 });
 
 // A sheet of words over the instrument: a share's, or why a link was refused. null closes it.
@@ -1284,8 +1287,8 @@ async function share() {
   rhythm.shared = url;
   if (navigator.share) {
     try {
-      await navigator.share({ title: i.name || "Rhythm", text: `A beat for Pocket Instruments' Rhythm: ${name}, ${i.whole}.`, url });
-      return beatSay(`Shared ${name}: the link carries ${i.whole}.${long}`);
+      await navigator.share({ title: i.name || "Rhythm", text: `A whole beat for Pocket Instruments' Rhythm: ${name}, ${i.all}`, url });
+      return beatSay(`Shared: ${i.whole}.${long}`);
     } catch (e) {
       if (e && e.name === "AbortError") return; // the sheet closed: nothing more is said
       // Refused for another reason (no touch to allow it, say): the clipboard instead.
@@ -1294,9 +1297,9 @@ async function share() {
   try {
     if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
     await navigator.clipboard.writeText(url);
-    return notice("Link copied", `Link copied: ${name}, ${i.patterns} (${url.length} characters). It carries ${i.whole}.${long}`);
+    return notice("Link copied", `Link copied: ${i.whole} (${url.length} characters).${long}`);
   } catch {
-    notice("Copy this link", `Copy this link: it carries ${name}, ${i.whole}.${long}`, url);
+    notice("Copy this link", `Copy this link: ${i.whole}.${long}`, url);
   }
 }
 $("sharemark").addEventListener("click", share);

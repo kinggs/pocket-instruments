@@ -1421,7 +1421,7 @@ async function phaseLinkAsk() {
   for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
   A.loaded = r.latest.loaded;
   A.asked = await opened("linkAsk");
-  A.prompt = { name: byId("linkAskName").textContent, what: byId("linkAskWhat").textContent, credit: byId("linkAskCredit").textContent, whole: byId("linkAskWhole").textContent, ownHidden: byId("linkAskOwn").hidden };
+  A.prompt = { name: byId("linkAskName").textContent, what: byId("linkAskWhat").textContent, credit: byId("linkAskCredit").textContent, whole: [...byId("linkAsk").querySelectorAll("p")].map((x) => x.textContent).find((t) => t.startsWith("It replaces")), head: byId("linkAskHead").textContent, ownHidden: byId("linkAskOwn").hidden };
   A.whileAsked = { hash: location.hash === link, mine: same(await savedNow(), mine) };
   // Keep mine: nothing changes, and the link leaves the address.
   byId("beatMsg").textContent = "";
