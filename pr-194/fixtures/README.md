@@ -961,3 +961,49 @@ same bytes, pair by pair. No other scenario holds effect 3 in its lane (`render-
 2, 6, 13 and 5), and none moved: the other 408 files are the same bytes, as D149 expected. The
 old files are not kept: Kenny's ear and `core/src/tests/bus.rs`'s effect 3 tests are the
 measure of the new sound, not their bytes.
+
+## Four swing fixtures, worked by hand (D153, 2026-11-30; issue 196; in `designed/` until the core is built)
+
+Worked from `docs/ENGINE.md` §5, "the swing starts with play", before any core ran them. Format
+1, so both runs, every rate and block size, and the three hosts. 120 bpm, swing 24 of 96, seed 1,
+track 0 on steps 0 to 7 and track 1 on step 0 in each. A step's tick 0 is `96 g` (`g` the grid
+step since the last reset); a swung step fires at `96 g + 24`. Since D153 a step is swung when it
+is an odd number of steps after the step a start (or a reset) landed on.
+
+**Format 2, not 1 (corrected after the move up, before any code):** written as format 1, the
+first run on the old core stopped every one at the harness's format 1 check that a step leaves
+on every grid step's frame ("a format 1 fixture plays from step 0"), not at the trace. These
+start stopped, so they are format 2 with no views, as format 2 allows; only the `format` line
+changed, no command and no trace line. Run again on the old core, `swing-play-after-even-count`
+passed, and the other three failed at their traces, as worked. Format 2 means the Rack Probe and
+the P4 page, which play format 1 only, do not play them: Rust, C++ and Node do.
+
+- **swing-play-after-odd-count.** Play on run step 3, before that step's edge on the edges run
+  (the same frame: the fixture harness sends commands before the `CLOCK`). Step 0 is grid step
+  3, tick 288, unswung, with track 1; steps 1, 3, 5, 7 at 408, 600, 792, 984; steps 2, 4, 6 at
+  480, 672, 864; `1056 step 8` ends it. 18 lines. Before D153 step 0 came at 312 and step 1 at
+  384.
+- **swing-play-after-even-count.** Play on run step 2: step 0 at 192 unswung, odd steps late,
+  as before D153 (it passes on the old core: a guard). A second `play 1` on run step 5, while
+  playing, moves nothing: step 3 (grid step 5) is still late, 504. 19 lines.
+- **swing-stop-start-mid-bar.** Play from 0, stop on run step 5 (before its tick, so step 4 at
+  384 is the last), play on run step 7. The restart's step 0 is grid step 7, tick 672, unswung;
+  steps 1, 3, 5 at 792, 984, 1176. 26 lines. Before D153 it came at 696.
+- **swing-reset-after-odd-start.** Play on run step 3, as the first; a reset on run step 9
+  while playing. Before it, six steps as the first fixture's (13 lines, to `792 trig 0 5`).
+  After it ticks restart at 0 and the swing is as before D153: `0 step 0`, odd steps at 120,
+  312, 504, to `576 trig 0 6`, 15 lines. 28 lines.
+
+The frame-level cases a fixture cannot place (a start a frame either side of an edge, `CLOCK`
+before `PLAY` on one frame, one edge a beat, two engines on one clock, `PLAY 1` alone on the
+table) are `core/src/tests/rules.rs`'s `swing_*` tests, worked the same way.
+
+**What moves among the fixtures before D153:** nothing, by reading them before the core
+changed. Every `play 1` from stopped lands on an even grid step (run step 0, 2, 4, 6, 8, 24 or
+84) or with swing 0 (`patterns-copy-and-clear`'s run step 7); the beat fixtures play from run
+step 0. The build checks this against the report kept from before it.
+
+**Built (issue 196):** the four passed at the first run in Rust, C++ and Node, as worked. With
+their sections taken out, `target/report-rust.txt` is the report from before the change byte
+for byte (28 340 lines); all 420 `target/render-*.f32` are the same bytes. No existing trace,
+view or render moved.
