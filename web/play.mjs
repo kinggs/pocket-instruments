@@ -115,6 +115,21 @@
 //     brings it back; Empty is pi_init's beat; a beat stored wins over the default; a bank whose
 //     first beat does not read leaves the page empty and says why; and no other phase opens on
 //     the bank (D142 item 5: under ?auto the page starts empty).
+//   - the link (issue 7; D143 to D145, D147, written before the page first ran it): Share, with a
+//     share sheet, gives the beat's name, words that say the link is the whole beat and all its
+//     patterns, and a link at the page's own address that the check's own pib_link_read reads
+//     back to the stored Amen byte for byte; a sheet closed says nothing; with no sheet the
+//     clipboard gets the same link and the page says "Link copied: Amen Break, 4 patterns (<n>
+//     characters)"; with the clipboard refused the link is in a field, selected. Then that link,
+//     Share's own, in a fresh profile (a second launch): nothing stored, so it opens without a
+//     prompt, is stored, leaves the address, and plays beat-amen-break's views and trace; over a
+//     stored beat it asks (the name, "4 patterns, chain 1 2 3 4, 136 bpm", the credit, the whole
+//     beat), changes nothing until answered; Keep mine keeps it and clears the address; Save
+//     yours first saves the file byte for byte and the prompt stays; Open it loads the link's
+//     beat and keeps the player's as Your last beat, in the storage too; the same link after the
+//     beat has played is already open; and each designed refusal (damaged, cut, newer form,
+//     newer beat, another instrument, too long, a bomb) says why, changes nothing and stays in
+//     the address.
 // Each line fails once on a planted fault (PLAN.md, Session 12's Handover).
 //
 // SPDX-License-Identifier: MIT
@@ -167,21 +182,21 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = `http://127.0.0.1:${server.address().port}/web/rhythm.html?auto=1`;
 
 const REDUCED = !!process.env.PI_REDUCED; // the browser's own prefers-reduced-motion, on
-function launch(name, profile) {
+function launch(name, profile, at = url) {
   if (name === "chromium")
     return spawn("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
-      ...(REDUCED ? ["--force-prefers-reduced-motion"] : []), `--user-data-dir=${profile}`, url], { stdio: "ignore" });
+      ...(REDUCED ? ["--force-prefers-reduced-motion"] : []), `--user-data-dir=${profile}`, at], { stdio: "ignore" });
   writeFileSync(join(profile, "user.js"),
     'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n' +
     (REDUCED ? 'user_pref("ui.prefersReducedMotion", 1);\n' : ""));
-  return spawn("firefox", ["--headless", "--no-remote", "--profile", profile, url], { stdio: "ignore" });
+  return spawn("firefox", ["--headless", "--no-remote", "--profile", profile, at], { stdio: "ignore" });
 }
 
 function judge(phases) {
   const bad = [];
   const p = Object.fromEntries(phases.map((r) => [r.phase, r]));
   for (const r of phases) for (const f of r.failed) bad.push(`phase ${r.phase}: ${f}`);
-  for (const name of ["1", "reload", "bpm", "latch", "keep", "punch", "shuffle", "written", "fxlatch", "keys", "still", "pchoose", "pchain", "pcopy", "pchange", "pshift", "old", "beat", "first", "kept", "badbank"]) if (!p[name]) bad.push(`phase ${name} never reported`);
+  for (const name of ["1", "reload", "bpm", "latch", "keep", "punch", "shuffle", "written", "fxlatch", "keys", "still", "pchoose", "pchain", "pcopy", "pchange", "pshift", "old", "beat", "first", "kept", "badbank", "share"]) if (!p[name]) bad.push(`phase ${name} never reported`);
   // Each phase reports under its own name: p.reload.reload, p.bpm.bpm. (A first draft read
   // p.bpm.last, and undefined equalled undefined: the bpm line passed with nothing checked.)
   const one = p["1"] || {}, reload = p.reload?.reload || {}, bpm = p.bpm?.bpm || {};
@@ -369,6 +384,21 @@ function judge(phases) {
     bad.push(`the default's trace (beat-amen-break): ${F.trace?.length} lines, not ${F.wantTrace?.length}; first difference at line ${at + 1}: "${F.trace?.[at]}" for "${F.wantTrace?.[at]}"`);
   }
   for (const r of phases) if (r.defaultOpened !== (r.phase === "first")) bad.push(`phase ${r.phase}: opened on the bank's first beat: ${r.defaultOpened} (D142 item 5: only a person's first start does)`);
+  // Share (issue 7; D145 item 1, D147): the link Share makes is the Amen's, at the page's address.
+  const SH = p.share?.share || {};
+  const shareChecks = {
+    "Share: a 28 px tile 8 px left of the ?, labelled for a screen reader": SH.tile?.w === 28 && SH.tile?.h === 28 && SH.tile?.gap === 8 && SH.tile?.top === 0 && SH.tile?.label === "Share this beat as a link",
+    "Share: the share sheet gets the beat's name, words that say it is the whole beat, all its patterns, and a link at the page's own address": SH.loaded === 0 && SH.isAmen === true &&
+      SH.sheet?.title === "Amen Break" && SH.sheet?.text === "A beat for Pocket Instruments' Rhythm: Amen Break, the whole beat, all 4 of its patterns." && SH.sheet?.page === true && SH.sheet?.notice === false &&
+      SH.sheet?.said === "Shared Amen Break: the link carries the whole beat, all 4 of its patterns.",
+    "Share: its link reads back, by the check's own pib_link_read, to the Amen's snapshot byte for byte": SH.sheet?.opens === true,
+    "Share: a sheet closed without sharing says nothing more": SH.closed?.said === "" && SH.closed?.notice === false,
+    "Share: with no share sheet, the clipboard, and the page says so": SH.clip?.shown === true && SH.clip.same === true && SH.clip.field === false && SH.clip.closed === true &&
+      SH.clip.text === `Link copied: Amen Break, 4 patterns (${SH.sheet?.length} characters). It carries the whole beat, all 4 of its patterns.`,
+    "Share: with the clipboard refused, the link in a field, selected; esc closes it": SH.field?.shown === true && SH.field.same === true && SH.field.visible === true && SH.field.selected === true && SH.field.closed === true &&
+      SH.field.text === "Copy this link: it carries Amen Break, the whole beat, all 4 of its patterns.",
+  };
+  for (const [name, ok] of Object.entries(shareChecks)) if (!ok) bad.push(`${name}: ${JSON.stringify(SH)}`);
   const p6 = one.p6 || {};
   const label = p6.hex && new RegExp(`^# straight-sixteenths .* snapshot ${p6.hex}$`, "m").test(report);
   if (!p6.playing) bad.push("P6: it was not playing while the keys went in");
@@ -378,6 +408,65 @@ function judge(phases) {
   return { bad, drawn, p6, pw, whites, woven, S, D };
 }
 
+// One launch in a throwaway profile, at `at`, until the page says it is done: its phases in
+// `results`, and whether it finished within two minutes.
+async function runIn(name, at) {
+  results = [];
+  const profile = mkdtempSync(join(tmpdir(), `pi-play-${name}-`));
+  const done = new Promise((r) => (finished = r));
+  const child = launch(name, profile, at);
+  const ok = await Promise.race([done.then(() => true), new Promise((r) => setTimeout(() => r(false), 120000))]);
+  finished = null;
+  child.kill();
+  await new Promise((r) => setTimeout(r, 500));
+  rmSync(profile, { recursive: true, force: true });
+  return ok;
+}
+
+// The link's second launch (issue 7; D144, D147): Share's own link in a fresh profile, so nothing
+// is stored: "linkfirst" opens it without asking and plays beat-amen-break; then "linkask", a beat
+// of the player's own stored, is asked, and every answer and refusal holds.
+function judgeLinks(phases, link) {
+  const bad = [];
+  const p = Object.fromEntries(phases.map((r) => [r.phase, r]));
+  for (const r of phases) for (const f of r.failed) bad.push(`phase ${r.phase}: ${f}`);
+  for (const r of phases) for (const d of [...(r.drawn?.bad || []), ...(r.weave?.bad || []), ...(r.core?.bad || [])]) bad.push(`phase ${r.phase}: a drawing: ${d}`);
+  for (const name of ["linkfirst", "linkask"]) if (!p[name]) bad.push(`phase ${name} never reported`);
+  for (const r of phases) if (r.defaultOpened) bad.push(`phase ${r.phase}: opened on the bank's first beat, not the link's`);
+  const F = p.linkfirst?.linkfirst || {}, A = p.linkask?.linkask || {};
+  const frag = link.slice(link.indexOf("#"));
+  const whole = "the whole beat, all 4 of its patterns";
+  const checks = {
+    "a new player is not asked: the link's beat opens in place of the bank's, and is stored": F.loaded === 0 && F.isAmen === true && F.asked === false && F.stored === true &&
+      F.said === `Opened from a link: Amen Break, ${whole}. The bank is in the Beat section.`,
+    "the link leaves the address once opened": F.seen === frag && F.hash === "",
+    "over a beat of the player's own, the prompt: the beat's name, patterns, chain, tempo, credit, and that the link is the whole beat": A.loaded === 0 && A.asked === true &&
+      A.prompt?.name === "Amen Break" && A.prompt.what === "4 patterns, chain 1 2 3 4, 136 bpm" && A.prompt.credit.length > 0 && A.prompt.ownHidden === true &&
+      A.prompt.whole === `The link carries ${whole}, with its chain, tempo and sounds. Opening it replaces your beat, every pattern of it, not one.`,
+    "until answered nothing changes, and the link stays in the address": A.whileAsked?.hash === true && A.whileAsked.mine === true,
+    "Keep mine: nothing changes, and the link leaves the address": A.keep?.said === "Kept yours: the link's beat was not opened." && A.keep.hidden === true && A.keep.mine === true && A.keep.hash === "" && A.keep.last === null,
+    "the link again, by the address: asked again; Save yours as a file first saves it, and the prompt stays": A.again === true && A.save?.name === "four-and-a-fill.beat" && A.save.same === true && A.save.stays === true && A.save.said === "Saved four-and-a-fill.beat.",
+    "Open it: the link's beat, the player's kept as Your last beat, in the storage too; the link leaves the address": A.open?.loaded === true && A.open.hidden === true && A.open.hash === "" &&
+      A.open.last === true && A.open.lastStored === true && A.open.lastShown === true && A.open.said === `Opened from a link: Amen Break, ${whole}. Your last beat is kept.`,
+    "the same beat again, after it has played: already open, not asked": A.same?.said === "This beat is already open: Amen Break." && A.same.asked === false && A.same.hash === "" && A.same.playedSame === true,
+  };
+  const shown = { linkfirst: { ...F, trace: undefined, wantTrace: undefined, views: undefined, wantViews: undefined, seen: F.seen?.slice(0, 40) }, linkask: { ...A, refused: undefined } };
+  for (const [name, ok] of Object.entries(checks)) if (!ok) bad.push(`${name}: ${JSON.stringify(shown)}`);
+  for (const name of ["damaged", "cut", "newer-form", "newer-beat", "sampler", "too-long", "bomb"]) {
+    const R = A.refused?.[name] || {};
+    if (!(!!R.want && R.said === R.want && R.unchanged === true && R.stays === true && R.asked === false && R.notice === true))
+      bad.push(`a refused link (${name}) says why, changes nothing and stays in the address: ${JSON.stringify(R)}`);
+  }
+  if (!F.wantViews?.length || F.views?.join("\n") !== F.wantViews.join("\n"))
+    bad.push(`the link's beat's views (beat-amen-break):\n${(F.wantViews || []).map((w, i) => `     got  ${F.views?.[i]}\n     want ${w}`).join("\n")}`);
+  if (!F.wantTrace?.length || F.trace?.join("\n") !== F.wantTrace.join("\n")) {
+    const at = (F.trace || []).findIndex((l, i) => l !== F.wantTrace?.[i]);
+    bad.push(`the link's beat's trace (beat-amen-break): ${F.trace?.length} lines, not ${F.wantTrace?.length}; first difference at line ${at + 1}: "${F.trace?.[at]}" for "${F.wantTrace?.[at]}"`);
+  }
+  console.log(`  the link: Share's (${link.length} characters) opened in a fresh profile: ${F.trace?.length ?? 0} trace lines of beat-amen-break; then asked over a stored beat, ${Object.keys(A.refused || {}).length} refusals`);
+  return bad;
+}
+
 let ran = 0, failed = 0;
 for (const name of browsers) {
   if (spawnSync("sh", ["-c", `command -v ${name}`]).status !== 0) {
@@ -385,17 +474,20 @@ for (const name of browsers) {
     continue;
   }
   ran++;
-  results = [];
-  const profile = mkdtempSync(join(tmpdir(), `pi-play-${name}-`));
-  const done = new Promise((r) => (finished = r));
-  const child = launch(name, profile);
-  const ok = await Promise.race([done.then(() => true), new Promise((r) => setTimeout(() => r(false), 120000))]);
-  finished = null;
-  child.kill();
-  await new Promise((r) => setTimeout(r, 500));
-  rmSync(profile, { recursive: true, force: true });
+  const ok = await runIn(name, url);
   const { bad, drawn, p6, pw, whites, woven, S, D } = judge(results);
   if (!ok) bad.unshift("the page did not finish within two minutes");
+  // Issue 7: the link Share made, opened in a fresh profile (a new player), then over a beat.
+  const main = results;
+  const link = main.find((r) => r.phase === "share")?.share?.link;
+  if (!link) bad.push("Share made no link to open");
+  else {
+    const linkOk = await runIn(name, link.replace("#", "?auto=linkfirst#"));
+    if (!linkOk) bad.push("the link's page did not finish within two minutes");
+    bad.push(...judgeLinks(results, link));
+    if (process.env.PI_DEBUG) console.log(JSON.stringify(results.map((r) => ({ ...r, trace: undefined, wantTrace: undefined })), null, 1));
+    results = main;
+  }
   if (bad.length) failed++;
   if (process.env.PI_DEBUG) console.log(JSON.stringify(results.map((r) => ({ ...r, trace: undefined })), null, 1));
   const one = results.find((r) => r.phase === "1");
