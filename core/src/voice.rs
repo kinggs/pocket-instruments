@@ -199,11 +199,24 @@ impl Svf {
     /// the damping, 1 / Q.
     #[inline(never)]
     fn tune(&mut self, millihertz: u64, k: f32, rate: u32) {
+        self.set(Svf::g(millihertz, rate), k);
+    }
+
+    /// tan(pi fc / rate), the filter's `g`, for a corner in thousandths of a hertz, held below
+    /// 0.45 of the rate. Below a few kHz it is close to proportional to the corner, so a corner
+    /// that moves is a `g` that moves (D148: the bass's falling corner).
+    #[inline(never)]
+    fn g(millihertz: u64, rate: u32) -> f32 {
         let top = rate.max(1) as u64 * 450;
         // Half the phase step is a turn's fraction for pi fc / rate. A quarter turn on is
         // its cosine.
         let half = inc(millihertz.min(top), rate) / 2;
-        let g = sine(half) / sine(half.wrapping_add(1 << 30));
+        sine(half) / sine(half.wrapping_add(1 << 30))
+    }
+
+    /// The coefficients from `g` and the damping: one division. Every frame for a moving corner.
+    #[inline]
+    fn set(&mut self, g: f32, k: f32) {
         self.k = k;
         self.a1 = 1.0 / (1.0 + g * (g + k));
         self.a2 = g * self.a1;
@@ -1400,7 +1413,8 @@ impl Tone {
     }
 }
 
-/// Key 16: a square two octaves below the tone's note, low-passed two octaves above its pitch.
+/// Key 16: a square two octaves below the tone's note, through a resonant low-pass whose corner
+/// falls from 16 to 2 times its pitch after the hit, then soft clip (D148, "the pluck").
 #[derive(Clone, Copy)]
 pub struct Bass {
     ab: [u16; 2],
@@ -1408,16 +1422,36 @@ pub struct Bass {
     inc: u32,
     env: f32,
     k: f32,
+    /// D148: how far the corner still has to fall, 1 at the trigger falling by e in a quarter of
+    /// B's length, cut to 0 at -80 dB like an envelope; and its fall a frame. A share, not a
+    /// corner, so a rate change keeps where the corner is in hertz.
+    sweep: f32,
+    k_sweep: f32,
+    /// The filter's `g` at the corner's end (2× the pitch) and from there to its start (16×); and
+    /// the `g` the filter has now. `g` is close to proportional to the corner this low, so a
+    /// share of the way in `g` is that share of the way in hertz (`VOICES-PASS.md`, the rules).
+    g_end: f32,
+    g_span: f32,
+    g: f32,
     filter: Svf,
 }
 
 impl Bass {
-    const LEVEL: f32 = 0.7;
-    /// The low-pass, Q 0.7.
-    const K: f32 = 1.4;
+    /// D148: the corner from 16× the pitch towards 2×, by e in a quarter of B's length; Q 2.
+    const START: u64 = 16;
+    const END: u64 = 2;
+    const SWEEP_SHARE: u64 = 4;
+    const K: f32 = 0.5;
+    /// D148: ⚠ the prototype's, where `VOICES-PASS.md` gives no number: the filter's output
+    /// into soft clip at a drive of 1.5, then times 0.8 and 1.084 (its match to the old peak),
+    /// the envelope from 0.8 (0.7 before, and no clip). The prototype has the 0.8 twice, on the
+    /// envelope and after the clip; both are kept, as Kenny heard it.
+    const DRIVE: f32 = 1.5;
+    const LEVEL: f32 = 0.8 * 1.084;
+    const ENV: f32 = 0.8;
 
     pub const fn new() -> Self {
-        Bass { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0, filter: Svf::new() }
+        Bass { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0, sweep: 0.0, k_sweep: 0.0, g_end: 0.0, g_span: 0.0, g: 0.0, filter: Svf::new() }
     }
 
     /// Slider A is the note. Slider B is the length, 50 to 500 ms to fall 60 dB.
@@ -1425,16 +1459,22 @@ impl Bass {
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let pitch = note(a, 2);
+        let length = span(50_000, 500_000, b);
         self.inc = inc(pitch, rate);
-        self.k = fall_60db(span(50_000, 500_000, b), rate);
-        self.filter.tune(4 * pitch, Self::K, rate);
+        self.k = fall_60db(length, rate);
+        self.k_sweep = fall(frames(length / Self::SWEEP_SHARE, rate) as f32);
+        self.g_end = Svf::g(Self::END * pitch, rate);
+        self.g_span = Svf::g(Self::START * pitch, rate) - self.g_end;
+        self.g = self.g_end + self.g_span * self.sweep;
+        self.filter.set(self.g, Self::K);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
         self.ab = ab;
+        self.sweep = 1.0;
         self.tune(rate);
         self.phase = 0;
-        self.env = Self::LEVEL;
+        self.env = Self::ENV;
         self.filter.clear();
     }
 
@@ -1450,8 +1490,14 @@ impl Bass {
             return 0.0;
         }
         let square = if self.phase < 1 << 31 { 1.0 } else { -1.0 };
+        // The corner moves while it is not at its end: one division a frame. The frame after the
+        // sweep is cut it lands on `g_end` exactly (`+ span × 0`), and from then on is left.
+        if self.g != self.g_end {
+            self.g = self.g_end + self.g_span * step_env(&mut self.sweep, self.k_sweep);
+            self.filter.set(self.g, Self::K);
+        }
         let raw = self.filter.next(square, Pass::Low);
-        let s = raw * step_env(&mut self.env, self.k);
+        let s = soft_clip(Self::DRIVE * raw) * Self::LEVEL * step_env(&mut self.env, self.k);
         self.phase = self.phase.wrapping_add(self.inc);
         if self.env == 0.0 {
             self.filter.clear();
