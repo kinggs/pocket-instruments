@@ -660,7 +660,7 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
     let w = g.w;
     g.fill(0, y, w, 1, Tok::Ground);
     if let Overlay::Command(t) = &s.host.overlay {
-        // A line longer than the footer (a pasted link: the Amen's is 480 characters) shows its
+        // A line longer than the footer (a pasted link: the Amen's is 542 characters since D151, 480 before) shows its
         // end, after an ellipsis, so the cursor and the last characters typed stay in sight.
         let room = w.saturating_sub(3);
         let n = t.chars().count();

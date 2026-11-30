@@ -4,6 +4,12 @@
 and nothing is built: `beats/amen-break.beat` is unchanged. Three candidate files are in
 `fixtures/designed/`, to be heard. No engine code changes.
 
+**Ruled 2026-11-30: D151.** Kenny chose the closer candidate by ear ("sounds the best by far");
+bold is not adopted in any form. `amen-2-closer.beat` is now `beats/amen-break.beat`, byte for
+byte, and its designed copy is gone; subtle and bold stay in `fixtures/designed/` as the record
+of what was heard. Edit 8 (the code kick and snare) is not adopted: after the sample
+audition of issue 11 Kenny keeps today's samples on keys 1 and 2 (D151 item 6). The rest of this file is the proposal as it stood.
+
 Kenny, 2026-11-30: "for the Amen break. Can you see if there is any documented subtle things we
 can do with A and B sliders on our Amen break to make it 'pop' a bit more? And / or be more like
 the original. Remember that the Amen Break is also a showcase for us."
@@ -144,8 +150,8 @@ Ranked by what each should do for "pop" against how far it moves from what the s
 In `fixtures/designed/`, because the bank test requires every file in `beats/` to be listed in
 `beats/bank.txt`, and no harness reads `fixtures/designed/`. Every one checks
 (`node beat/beat.mjs check`) and is in canonical form (`pack` writes it back byte for byte).
-When Kenny rules, the chosen one replaces `beats/amen-break.beat` in its own pull request and the
-rest are deleted.
+When Kenny rules, the chosen one replaces `beats/amen-break.beat` in its own pull request ~~and the
+rest are deleted~~ (D151 keeps subtle and bold as the record).
 
 | File | Edits | Peak, samples | Peak, code kick and snare |
 |---|---|---|---|

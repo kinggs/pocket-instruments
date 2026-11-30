@@ -2,32 +2,40 @@ pocket-instruments beat 1
 name Amen Break
 credit Written out by Pocket Instruments contributors, 2026, after the break in Amen, Brother (The Winstons, 1969; drums G. C. Coleman)
 tempo 136
+swing 9
 seed 1
 sound 1 sample
 sound 2 sample
-value a 32768 13107
-value b 32768 36044
-value c 32768 22937
-value d 32768 52000
+sound 3 b 36044
+sound 4 a 65535 b 0
+value a 32768 16384
+value b 35500 32768
+value c 30040 3277
+value d 32768 19661
+value e 32768 52000
 chain 1 2 3 4
 
 pattern 1
-1  kick   x.x.......xx....
-2  snare  ....x..a.a..x..a
-3  hat    b.c.b.c.b.c.b.c.
+1  kick    x.x.......ax....
+2  snare   ....b..c.c..b..d
+3  hat     x.x.x.x.x.x.x.x.
+4  openhat x...x...x...x...
 
 pattern 2
-1  kick   x.x.......xx....
-2  snare  ....x..a.a..x..a
-3  hat    b.c.b.c.b.c.b.c.
+1  kick    x.x.......ax....
+2  snare   ....b..c.c..b..d
+3  hat     x.x.x.x.x.x.x.x.
+4  openhat x...x...x...x...
 
 pattern 3
-1  kick   x.x.......x.....
-2  snare  ....x..a.a....x.
-3  hat    b.c.b.c.b.c.b.c.
+1  kick    x.x.......x.....
+2  snare   ....b..c.c....b.
+3  hat     x.x.x.x.x.x.x.x.
+4  openhat x...x...x...x...
 
 pattern 4
-1  kick   ..xx......x.....
-2  snare  .a..x..a.a....x.
-3  hat    b.c.b.c.b...b.c.
-7  cymbal ..........d.....
+1  kick    ..xx......x.....
+2  snare   .c..b..c.c....b.
+3  hat     x.x.x.x.x...x.x.
+4  openhat x...x...x...x...
+7  cymbal  ..........e.....

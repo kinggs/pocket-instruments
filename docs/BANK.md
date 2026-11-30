@@ -24,7 +24,7 @@ product. The Amen Break is a well-known rhythm written out on our own sounds (be
 
 | Menu | File | Name | Tempo | Swing | Patterns; chain | What it is for |
 |---|---|---|---|---|---|---|
-| 1 | `amen-break.beat` | Amen Break | 136 | 0 | 4; `1 2 3 4` | The headline and the default (D142). Kick and snare on their samples, the ride on the closed hat, one crash; ghost snares short |
+| 1 | `amen-break.beat` | Amen Break | 136 | ~~0~~ 9 (D151) | 4; `1 2 3 4` | The headline and the default (D142). Kick and snare on their samples, the ride on the closed hat, one crash; ghost snares short. Since D151 the closer candidate (`docs/AMEN.md`): ghosts shorter and lower, backbeats up, the ride constant, a pedal hat on key 4 |
 | 2 | `floor.beat` | Floor | 124 | 8 | 1 | Four on the floor: kick on every beat, clap on 2 and 4, open hat between, closed hats around it, four of them at 60% (shows `prob`) |
 | 3 | `boom-bap.beat` | Boom Bap | 90 | 18 | 1 | A slow swung kick, snare and hat, a lower, longer kick (`sound 1 a b`), one rim click kept short |
 | 4 | `two-step.beat` | Two Step | 132 | 20 | 1 | A skipping kick (its last at 50%), clap on 2 and 4, sticks between, hats on the off-beats, heavy swing |
@@ -50,6 +50,7 @@ to read that folder.
 | File | Text | Snapshot | Chain played | Tail | Peak |
 |---|---|---|---|---|---|
 | `amen-break.beat` | 714 bytes | 5 732 | 7.059 s | 0.989 s | 0.819 (−1.7 dBFS) |
+| `amen-break.beat` since D151, measured 2026-11-30 with `node beat/beat.mjs render` (the same 48 kHz, the chain once) | 902 | 5 732 | 7.059 s | 0.978 s | 0.992 (−0.1 dBFS) ⚠ |
 | `floor.beat` | 272 | 1 640 | 1.935 s | 0.889 s | 0.361 (−8.9 dBFS) |
 | `boom-bap.beat` | 288 | 1 640 | 2.667 s | 0.976 s | 0.489 (−6.2 dBFS) |
 | `two-step.beat` | 256 | 1 640 | 1.818 s | 0.904 s | 0.423 (−7.5 dBFS) |
@@ -159,7 +160,40 @@ length (`docs/VOICES.md`). So:
 
 **Proposed 2026-11-30 (`docs/AMEN.md`, not ruled):** slider values, swing and a pedal hat to make
 it pop and sit closer to the sources, with three candidate files in `fixtures/designed/` for
-Kenny's ear. This file is unchanged until he rules.
+Kenny's ear. ~~This file is unchanged until he rules.~~
+
+**Ruled 2026-11-30 (D151): the closer candidate is the Amen.** Kenny: "target/amen-compare/2-closer.wav
+sounds the best by far. Bold creates this 'too short a delay' or 'cut off' / dull sound that
+it's hard to put my finger on. But this has significantly levelled up our patch!" So
+`beats/amen-break.beat` is `docs/AMEN.md`'s edits 1 to 7, and the rows and grids above are the
+file before D151, kept as the record. The default now swings (`swing 9`), overruling "No
+swing" above for the default; it still has no lane. Bar 4's crash is as before. Kick and
+snare stay on today's samples: after the sample audition (issue 11) Kenny keeps them (D151
+item 6). The rows now:
+
+```
+            step  1234 5678 9012 3456
+pattern 1   kick  x.x. .... ..ax ....      a: the first of the double shorter
+(bar 1)     snare .... b..c .c.. b..d      b: backbeat, a semitone up; c: ghost, shorter, a semitone down; d: between
+            hat   x.x. x.x. x.x. x.x.      the ride constant (sound 3 b 36044)
+            openhat x... x... x... x...    the pedal hat on every beat (sound 4 a 65535 b 0)
+
+pattern 2   the same as pattern 1
+
+pattern 3   kick  x.x. .... ..x. ....
+(bar 3)     snare .... b..c .c.. ..b.
+            hat   x.x. x.x. x.x. x.x.
+            openhat x... x... x... x...
+
+pattern 4   kick  ..xx .... ..x. ....
+(bar 4)     snare .c.. b..c .c.. ..b.
+            hat   x.x. x.x. x... x.x.
+            openhat x... x... x... x...
+            cymbal.... .... ..e. ....      e: B 52 000, as d was
+```
+
+The peak, 0.992, is under the bank test's 1 with little room: ⚠ a further edit to the Amen can
+fail it.
 
 **What is relied on to ship it, said plainly and not ruled here:** a four-bar drum rhythm,
 commonly described in public notation, written out step by step on our own synthesised voices
@@ -297,6 +331,35 @@ both on snares in the file and on none of his steps ⚠ (where, a best guess for
 The tempo: "I prefer the slower one. We're not going for authenticity here." The LFO stays at
 about 117 bpm; the snapshot's tempo stays the file's 136, which the modules do not play to while
 CLOCK is patched, and the generator still stops if the file's tempo is not 136.
+
+**And D151 (2026-11-30).** DRUMS's steps now come from the Amen as adopted (the closer
+candidate), read from the file as before; Kenny's lanes and the drum delay are unchanged on top.
+Written back, DRUMS still differs from the file by those four `fx` lines. Each lane is still on
+the hit it was placed on (the throws on the backbeat snares, `b`, of step 13 of bar 2 and step
+15 of bar 4; the crush on bar 1's ghost on step 8); three now also take the new pedal hat on
+key 4: the throw on step 13 of bar 2, the shuffle on step 13 of bar 3 (there it sounds as key
+16, the bass) and the low sample rate on step 5 of bar 4. ⚠ Not moved: for Kenny's ear.
+
+⚠ **The swing on the patch's clock is open (O44).** Tried in a headless Rack (a throwaway user
+folder; the patch as generated, a slow LFO on Push in place of a finger, VCV Recorders on the
+clock and on both modules' SOUNDS TRIG): the swing applies, 577 to 579 frames at 48 kHz (12.0
+ms, 9/96 of the LFO's 128.2 ms step), and MELODY stays on the same edges. But with no RESET
+wired, which steps swing follows the parity of the edges a module has counted since the patch
+loaded: of eight starts without RESET (two runs), two swung steps 2, 4 … 16 as written and six
+swung steps 1, 3 … 15, each as the parity of its start's edge fell. With Push's TRIG into both
+RESET ins, all four starts swung as written. ~~Kenny rules which.~~
+
+**Applied in the patch, 2026-11-30: option (a).** On Kenny's own words of the same day
+("Alternatively we could send the 'trigger' input from Play to the resets? So that it always
+resets when we play. Fewer modules?"), the play Push's TRIG now goes into both RESET ins,
+blue as a trigger, with no module added. PR #184's test showed PLAY alone restarts the pattern
+but played no swing. ⚠ O44 stays open: Kenny still rules it, and the patch's cables help only
+this patch. The real fix for any player with an outside clock and a swung beat is option (d),
+an engine change that starts play on edges on an even grid step.
+
+**Since D153 (2026-11-30, #198)** that engine change is built: a start begins the swing with
+step 1 on every clock (`ENGINE.md` §5). The patch's RESET cables are now belt and braces:
+harmless, no longer needed for the swing. Whether they stay is Kenny's (O44, `ENGINE.md` §19).
 
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if

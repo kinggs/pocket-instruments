@@ -170,7 +170,8 @@ escaping. A beat at the worst size may be too long for a link; issue 7 says what
 **Designed 2026-11-30 (D143, proposed): `docs/LINK.md`.** The link carries this text as a zlib
 stream in base64url, compressed by the beat crate itself rather than the browser's
 `CompressionStream`, so Rack and the terminal make the same link. Every beat makes one: the
-worst measured is 17 574 characters, the Amen 480.
+worst measured is 17 574 characters, the Amen 480 (542 since D151 made it the closer
+candidate: `docs/LINK.md`, "Lengths").
 
 ## A worked example: "Four and a fill"
 
