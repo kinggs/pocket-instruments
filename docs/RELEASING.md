@@ -33,8 +33,11 @@ The first two stop the run before anything is built.
 
 **A dry run** is any pull request that touches the release's files (the workflow, its notes and
 scripts, the terminal's build, the Linux image), or a run by hand (Actions, Release, "Run
-workflow"). It runs every job with the tag `v<version>-dry-run` and `CHANGELOG.md`'s
-Unreleased section, shows every refusal, and stops before attesting: it publishes nothing.
+workflow"). It runs every job with the tag `v<version>-dry-run`, shows every refusal, and stops
+before attesting: it publishes nothing. Its notes come from `CHANGELOG.md`'s Unreleased if it has
+a line, and otherwise from the newest released section (`release.sh dry-section`): between
+releases a dry run shows what the next one will say; just after the commit of step 2 below, it
+rehearses the notes the tag will publish. A changelog with neither is refused.
 
 ## Cutting `v2.0.0-alpha.1`
 
@@ -42,10 +45,8 @@ In order. Each step is a command or a click.
 
 ### 1. Before the tag
 
-- [ ] Wait for the two pull requests still due before the first release: the Amen Break's
-      closer (D151, #194) and the swing restarting with play on an outside clock (D153, issue
-      196). Each has a line under Unreleased marked `⚠ NOT YET MERGED`, which its pull request
-      rewrites. The workflow refuses a release whose section still holds one.
+- [ ] No line under Unreleased is still marked `⚠ NOT YET MERGED` (for alpha.1, the lines of
+      #194 and #198, both merged). The workflow refuses a release whose section still holds one.
 - [ ] `main` is green: open <https://github.com/kinggs/pocket-instruments/actions> and check
       the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
 - [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must
@@ -77,8 +78,14 @@ In order. Each step is a command or a click.
       [2.0.0-alpha.1]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.1
       ```
 
-- [ ] `make test` passes (it checks the versions and the install words), CI is green, and the
-      pull request is merged.
+- [ ] `make test` passes (it checks the versions, the install words and the refusals, with
+      Unreleased empty), and CI is green.
+- [ ] A dry run of this branch (Actions, Release, "Run workflow", the branch): with Unreleased
+      empty it reads `[2.0.0-alpha.1]`, so its summary shows the notes exactly as the tag will
+      publish them. Read them.
+- [ ] Merge the pull request only when ready to tag. The merged commit differs from the one
+      played in step 1 by `CHANGELOG.md` alone: `git diff --stat <played commit> origin/main`
+      names no other file.
 
 ### 3. The tag
 

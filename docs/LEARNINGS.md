@@ -1990,3 +1990,12 @@ above; these are what only the chain showed.
   libpi_core.a>` into a second throwaway user folder gives the same patch on the old core. The
   same recorders and the same reading gave 6 starts of 11 wrong on the old core and 0 of 33 on
   the new, so the measure was shown able to fail before it was trusted to pass.
+
+## 2026-11-30 — the release checklist's own step, run for the first time (D150, #201)
+
+- **A checklist step nobody ran end to end broke the gate it relied on.** `docs/RELEASING.md`'s
+  step 2 empties Unreleased; the release checks had only ever run with Unreleased full, and
+  `.github/release-test.sh` read the real `CHANGELOG.md`, so the commit before the first tag
+  turned `make test` red, and every dry run with it. Planted-fault tests now build their own
+  changelog in each state (full; just after a release; empty), and only one check reads the real
+  file. A test of a procedure should walk the procedure's states, not today's file.
