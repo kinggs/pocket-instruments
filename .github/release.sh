@@ -8,6 +8,9 @@
 #                                     changelog section it needs (the tag without its v)
 #   release.sh notes <section> <out>  the release notes: .github/release-notes.md's fixed words,
 #                                     then CHANGELOG.md's section; refused if it has none
+#   release.sh dry-section            the section a dry run's notes are made from: Unreleased if
+#                                     it has a line, else the newest released one (just after a
+#                                     release, that release's); refused if neither
 #   release.sh files <dir>            exactly the release's files in <dir>; writes SHA256SUMS
 #   release.sh words                  README.md's install words are .github/release-notes.md's
 #
@@ -19,7 +22,7 @@ set -eu
 root=${RELEASE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 
 refuse() { echo "release: $*" >&2; exit 1; }
-usage() { echo "usage: release.sh versions | tag <tag> | notes <section> <out> | files <dir> | words" >&2; exit 2; }
+usage() { echo "usage: release.sh versions | tag <tag> | notes <section> <out> | dry-section | files <dir> | words" >&2; exit 2; }
 
 versions() {
     plugin=$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$root/rack/plugin.json")
@@ -73,6 +76,18 @@ notes)
         echo
         printf '%s\n' "$body" | sed -e '/[^[:space:]]/,$!d' | awk '{ a[NR] = $0 } /[^[:space:]]/ { last = NR } END { for (i = 1; i <= last; i++) print a[i] }'
     } > "$out"
+    ;;
+dry-section)
+    [ $# -eq 1 ] || usage
+    # A dry run's notes: Unreleased if it has a line; otherwise, just after a release, the newest
+    # released section, so the dry run rehearses that release's notes. Refused if neither.
+    awk '
+        /^## \[Unreleased\]/ { inu = 1; next }
+        /^## \[/ { if (inu && !lines) { s = $0; sub(/^## \[/, "", s); sub(/\].*$/, "", s); print s; found = 1; exit } inu = 0 }
+        /^\[[^]]*\]: / { inu = 0 }
+        inu && /[^[:space:]]/ { lines = 1 }
+        END { if (found) exit 0; if (lines) { print "Unreleased"; exit 0 } exit 3 }' "$root/CHANGELOG.md" ||
+        refuse "CHANGELOG.md has nothing for a dry run: Unreleased is empty and no version is released below it"
     ;;
 files)
     [ $# -eq 2 ] || usage
