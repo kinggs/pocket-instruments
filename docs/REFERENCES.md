@@ -340,6 +340,15 @@ checked in the raw page ⚠. R88 and R89 (2026-11-27) are read again here, not r
 | R123 | **VCV's manual, "Manifest", read again** (R88 holds): "The version of your plugin should follow the form `MAJOR.MINOR.REVISION`."; "Do not include the "v" prefix—this is added automatically where appropriate."; "The `MAJOR` version should match the version of Rack your plugin is built for, e.g. 2." Nothing on a pre-release suffix. `changelogUrl`, optional: "Link to the changelog of the plugin." | <https://vcvrack.com/manual/Manifest> |
 | R124 | **GitHub's artifact attestations, read again** (R89 holds): a binary is checked with `gh attestation verify PATH/TO/YOUR/BUILD/ARTIFACT-BINARY -R ORGANIZATION_NAME/REPOSITORY_NAME`; generating one needs `id-token: write`, `contents: read` and `attestations: write`. The page read does not say which plans or repositories may verify (R89's README of `actions/attest` says public repositories on every plan) | <https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations> |
 
+## For the reference patch's cable colours
+
+Read 2026-11-30 through Kenny's quotation of it only: the page refused a plain fetch (HTTP 403),
+so the quote is his paste, not checked in the page ⚠.
+
+| # | Fact | Source |
+|---|---|---|
+| R125 | **A cabling convention for VCV Rack.** "There isn't a universal convention for color coding the various kinds of signals used in modular synthesis. Omri Cohen likes Red for Audio, Blue for Clk/Trg/Gate, Yellow for V/Oct, and Green for Modulation." A convention, not material: the reference patch's cables follow it (`rack/patch/make-showcase.mjs`), with Rack 2.6.6's own default cable colours as the values (`src/settings.cpp`, `resetCables()`: red `#f3374b`, yellow `#ffb437`, green `#00b56e`, blue `#3695ef`) | <https://soundand.design/cabling-conventions-in-vcv-rack-a-user-interface-note-a13e7453d957>; <https://github.com/VCVRack/Rack/blob/v2.6.6/src/settings.cpp> |
+
 ## Not yet checked
 
 - EUIPO and UK registered designs and trade marks for Teenage Engineering AB.
