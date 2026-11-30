@@ -1981,7 +1981,8 @@ reading of Session 22's reports.
 - **Loud, on purpose.** Effect 2 can put the bus at ±1 and effect 7 lifts 1.8 kHz by 15 dB:
   "some of theirs is rather intense" (Kenny). Each host bends what passes its ceiling,
   as now (D48).
-- **Effect 3 on silence** is a steady +1/8 in the mix before the volume, ramped in and out
+- **(Overruled by D149, 2026-11-30, once built: effect 3 rounds and rests on zero, so silence
+  stays silent. Kept as the reading it was.)** **Effect 3 on silence** is a steady +1/8 in the mix before the volume, ramped in and out
   over the 2 ms: a soft thump as it starts and ends, and a tail that buzzes at ±1/8 until
   its voice ends. Both are the hardware's (R69). ⚠ Kenny's ear: the quiet reading is
   `floor(4 × bus) / 4`, which rests on zero.
@@ -2619,24 +2620,30 @@ build does. Neither was ruled then; Kenny accepted both on 2026-11-26 (D109 item
   rate is under 46 875), which the `%` the model and the build share gives right at 8 000 and
   100 Hz.
 
-### §18, effect 3, proposed 2026-11-30: tamed (D149, for Kenny to pick, O42). Nothing here is built
+### §18, effect 3, ruled 2026-11-30: rounded, resting on zero (D149, option B). Nothing here is built yet
 
 Kenny: "Perhaps just tame the bitcrusher a little. It really stands out to my ear. The rest
 are fine." Effect 3 today is `(floor(4.6 × bus) + 0.5) / 4.6` (Session 26, above), written
 `crush(bus)` here. Measured on one Amen bar it is +0.7 dB RMS over dry but +4.7 dB above 4 kHz
 (D149 has the table): harshness, not level. One of these takes its place in `bus.rs`, the
-floor by a cast and a compare as now:
+floor by a cast and a compare as now. **Kenny chose B** ("Ok, lets go for B. I don't know how
+it compares to the hardware, but my ear prefers it."); the others are what was heard and not
+chosen:
 
 | | `wet` | Rest on silence |
 |---|---|---|
-| **A. Half dry** (recommended) | `bus + 0.5 × (crush(bus) − bus)` | +0.25 / 4.6 |
-| B. Rests on zero | `floor(4.6 × bus + 0.5) / 4.6` | 0 |
+| A. Half dry | `bus + 0.5 × (crush(bus) − bus)` | +0.25 / 4.6 |
+| **B. Rests on zero (ruled)** | `floor(4.6 × bus + 0.5) / 4.6` | 0 |
 | C. Twelve levels | `(floor(12 × bus) + 0.5) / 12` | +0.5 / 12 |
 | A and B together | `bus + 0.5 × (floor(4.6 × bus + 0.5) / 4.6 − bus)` | 0 |
 
 Everything else in §18 stands: the 2 ms ramp, idle as today's path, the track channels
-untouched. The 0.5 of A is a first value for the ear. No trace, view or snapshot byte moves;
-effect 3's renders and the tests that pin its levels and its rest do, worked again by hand
+untouched. In `bus.rs`'s terms: `y = CRUSH_LEVELS × x + 0.5`, the floor of `y` as now, and
+`wet = t / CRUSH_LEVELS`; `CRUSH_LEVELS` stays 4.6. Levels are whole steps of 1 / 4.6, zero
+among them, so effect 3 on silence is silence. **This overrules the hardware reading** of
+Session 26 (R69) that it rests half a step off zero: the "steady +1/8 ... a tail that buzzes"
+bullet above no longer holds once built. No trace, view or snapshot byte moves;
+`render-fx-3` and the tests that pin effect 3's levels and its rest do, worked again by hand
 first (D149).
 
 ## 19. Sound in: the returns and the effects loop (ABI 9; designed in Session 15; D68; built in Session 18)

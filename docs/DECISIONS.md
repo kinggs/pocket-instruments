@@ -3838,8 +3838,12 @@ the PO-12's takes (§18). Whether P8 should say in a line that sound is ours and
 claim, and whether the effects keep their hardware-matched numbers (D149 already moves one),
 is for Kenny ⚠.
 
-### D149 — Tame the bit crush: proposed, three ways for Kenny's ear
-**2026-11-30 · proposed, for Kenny to rule (O42) · answers Kenny's "Perhaps just tame the bitcrusher a little. It really stands out to my ear. The rest are fine." (2026-11-30) · `docs/ENGINE.md` §18, "Effect 3, proposed 2026-11-30" · one line of `core/src/bus.rs` would change · nothing built**
+### D149 — Effect 3 rounds to the nearest level and rests on zero: Kenny's ear picks option B, a departure from the hardware reading
+**2026-11-30 · decided (Kenny, by ear on the renders in `target/crush-compare/`) · answers Kenny's "Perhaps just tame the bitcrusher a little. It really stands out to my ear. The rest are fine." (2026-11-30) · overrules §18's Session 26 reading that effect 3 rests half a step off zero (R69, D92's item 7 as built) · `docs/ENGINE.md` §18, "effect 3, ruled 2026-11-30" · one expression of `core/src/bus.rs` changes · nothing built**
+
+Proposed the same day with three options and A recommended; Kenny listened to all five files
+and chose B: "Ok, lets go for B. I don't know how it compares to the hardware, but my ear
+prefers it."
 
 **Effect 3 today** is `(floor(4.6 × bus) + 0.5) / 4.6` (`core/src/bus.rs`, `CRUSH_LEVELS`;
 §18, Session 26), not the `trunc(12 × bus) / 12` of §18's first table, which was retuned on
@@ -3856,38 +3860,61 @@ others are a prototype, not the core's bits. "Edge" is the RMS of a one-pole hig
 | | Formula (`+ − × ÷`, casts, a compare) | RMS | Peak | Edge > 4 kHz | Error |
 |---|---|---|---|---|---|
 | Today | `(floor(4.6 × bus) + 0.5) / 4.6` | +0.7 dB | −0.6 dB | **+4.7 dB** | −8.4 dB |
-| **A. Half dry** (recommended) | `bus + 0.5 × (today − bus)` | +0.2 dB | −0.3 dB | +1.9 dB | −14.4 dB |
-| B. Rests on zero | `floor(4.6 × bus + 0.5) / 4.6` | +0.2 dB | +0.5 dB | +2.1 dB | −11.7 dB |
+| A. Half dry | `bus + 0.5 × (today − bus)` | +0.2 dB | −0.3 dB | +1.9 dB | −14.4 dB |
+| **B. Rests on zero** (chosen) | `floor(4.6 × bus + 0.5) / 4.6` | +0.2 dB | +0.5 dB | +2.1 dB | −11.7 dB |
 | C. Twelve levels | `(floor(12 × bus) + 0.5) / 12` | 0.0 dB | −0.3 dB | +1.0 dB | −17.3 dB |
 | A and B together | `bus + 0.5 × (floor(4.6 × bus + 0.5) / 4.6 − bus)` | 0.0 dB | +0.3 dB | +0.5 dB | −17.7 dB |
 
 All against dry. So it is not level that stands out (+0.7 dB RMS) but the edge: 4.7 dB more
 above 4 kHz.
 
-1. **Recommended: A, half dry.** The same steps and the same rest, half as far from the dry
-   sound: still plainly a crush, "a little" tamer. One subtract, one multiply and one add a
-   frame while effect 3 runs; the mix (0.5) is one constant for the ear. The buzz on silence
-   halves to +0.054.
-2. **B** removes the buzz on silence (it rounds, so it rests on zero: the "quiet reading" §18
-   offered on 2026-11-24) and keeps the step. It undoes the one hardware reading Session 26
-   matched (the PO-12 rests half a step off zero, R69).
-3. **C** keeps the form and makes the steps finer: the gentlest of the three, and the furthest
-   from a crush.
-4. **A lower output gain** was weighed and not chosen: at −3 dB the edge is still +1.7 dB over
-   dry and the error the same, so it is quieter, not tamer.
+**The ruling.**
 
-**What moves, whichever is picked:** no trace, view or snapshot byte (an effect changes the
-sound, not the events, §11); no command, key or ABI field ⚠ (whether the ABI number moves for a
-change of sound is the build's to say, as Session 26's retune did); the renders with effect 3
-in them (`harness/render-fx-3.json`, and any other scenario that holds effect 3), in all three
-hosts at once; the core's tests that pin effect 3's levels and its rest (`core/src/tests/bus.rs`,
-the crush's levels and "effect 3 alone" on silence), worked again by hand from the new formula
-before the code; `web/pi_core.wasm`. Old beats keep their lanes and are crushed less. The build
-measures the cost on `make bench` (a guess: under 0.5 ns a frame while effect 3 runs ⚠).
+1. **Effect 3's `wet` is `floor(4.6 × bus + 0.5) / 4.6`:** the bus rounded to the nearest
+   level, levels at whole steps of 1 / 4.6, **zero on silence.** In the engine's own terms
+   (`core/src/bus.rs`, the effect 3 arm; `CRUSH_LEVELS` stays 4.6):
 
-Listening: `target/crush-compare/` in the maintainer's checkout (git-ignored, not committed):
-`0-today.wav`, `1-A-half-dry.wav`, `2-B-rests-on-zero.wav`, `3-C-twelve-levels.wav`, `4-A-and-B.wav`, each one bar dry, a gap, the same bar crushed,
-twice; `dry-bar.wav` alone; the script and the two `.beat` files beside them.
+   ```
+   y = CRUSH_LEVELS × x + 0.5
+   t = (y as i32) as f32;  if t > y { t −= 1 }     # floor by a cast and a compare, as now
+   wet = t / CRUSH_LEVELS
+   ```
+
+   Today's arm is `y = CRUSH_LEVELS × x`, then `(t + 0.5) / CRUSH_LEVELS`: the half step moves
+   from after the floor to before it. Same operations, same count: `+ − × ÷`, casts and a
+   compare. A value exactly half-way rounds up, as `floor(y + 0.5)` gives.
+2. **This departs from the hardware reading by Kenny's ear.** Session 26 tuned effect 3 to the
+   PO-12's take b, which rests half a step off zero (R69); §18's "Effect 3 on silence is a
+   steady +1/8 ... a soft thump as it starts and ends, and a tail that buzzes" goes. The step
+   (1 / 4.6, read from the same take) stays. Kenny's words: "I don't know how it compares to the
+   hardware". D148's "a little opinionated" stands behind it.
+3. **Not chosen, as heard:** A, half dry (`bus + 0.5 × (today − bus)`, the recommendation:
+   today's steps and rest, half as far from dry); C, twelve levels (`(floor(12 × bus) + 0.5) /
+   12`: finer steps, the gentlest); A and B together; a lower output gain (quieter, not tamer:
+   at −3 dB the edge is still +1.7 dB). The files stay in `target/crush-compare/` (git-ignored):
+   `0-today.wav`, `1-A-half-dry.wav`, `2-B-rests-on-zero.wav`, `3-C-twelve-levels.wav`,
+   `4-A-and-B.wav`, each one bar dry, a gap, the same bar crushed, twice.
+
+**What the build moves, and what it does not** (its brief):
+
+- **No trace, view or snapshot byte:** an effect changes the sound, not the events (§11). No
+  fixture's `expect` changes; no command, key or snapshot field. ⚠ Whether the ABI number
+  moves for a change of sound is the build's to say, as Session 26's retune did.
+- **Renders:** `harness/render-fx-3.json`'s output (`target/render-fx-3.f32`) moves, in all three
+  hosts at once, and they stay equal to each other. No other render scenario holds effect 3
+  (`render-loop` holds 4, 2, 6, 13 and 5); no bank beat and not the reference patch has effect 3
+  in its lane (searched 2026-11-30). The build keeps `sha256sum target/render-*.f32` from before
+  and shows only `render-fx-3` moved ⚠ (any fixture render with effect 3 in its lane would move
+  too; the build lists them from that comparison).
+- **Tests worked again by hand first,** in `core/src/tests/bus.rs`: the reference crush
+  (about line 352: `(t + 0.5) / 4.6` becomes the rounded form); "effect 3 alone" on silence (about
+  line 781: the difference `w × 0.5 / 4.6` becomes 0); the ramp on silence (about lines 812 to
+  829: `w × (0.5 / 4.6)` becomes exactly 0); the levels (about line 880: `steady(3, 0.0)` is 0, and
+  level k is `k / 4.6`, not `(k + 0.5) / 4.6`).
+- **`web/pi_core.wasm`** is rebuilt and committed (`make web`). `ENGINE.md` §18's silence bullet
+  is marked overruled with this decision's number.
+- **Cost:** the same operations as now; `make bench` before and after, as for any audio change.
+- Old beats keep their lanes; effect 3 sounds rounder and silent between hits.
 
 ### D150 — How releases are made: proposed
 **2026-11-30 · proposed, for Kenny to rule (O43) · answers Kenny's "Basically everything [page link, Rack files per platform, terminal from source, a ready-made terminal program]. So we need a simple 'build release' workflow, and need to think about the exact point where we do releases. With release docs to talk about changes. Basic open-source hygiene." (2026-11-30) · extends D132 (accepted, D136 ⚠) · `docs/RELEASING.md` · R88, R89, R122 to R124 · nothing built**
@@ -3902,7 +3929,7 @@ for: the terminal program, a changelog, notes made from it, and a point at which
    `CHANGELOG.md`'s Unreleased section says what changed; every decision the notes describe is
    built and ruled, or its ⚠ is in the notes; Kenny has played the build in Rack and on the
    page. **Kenny pushes the tag**, an annotated tag on `main`; nobody else does. **The first,
-   `v2.0.0-alpha.1`, waits for D148's five voices and Kenny's pick of O42**, since he ruled the
+   `v2.0.0-alpha.1`, waits for D148's five voices and D149's crush, built**, since he ruled the
    five "before the send".
 2. **One version number for everything,** the plugin's: `MAJOR.MINOR.REVISION` with the major
    2, as VCV requires (R88, R123). `rack/plugin.json` and `term/Cargo.toml` carry the same
@@ -3993,5 +4020,5 @@ plugin files (issue 83's, not this).
 | O39 | What D138 left open for Kenny (its items 4, 7 and 8; the jack, its place and the button were ruled the same day): PLAY in's one rule, a gate plays while high and a trigger under 10 ms toggles, with no menu; a finger on play wins; unpatching is not a stop; a cable patched while high starts a stopped module; and the warning about a clock that saves its running state. The build follows them until he rules | Kenny, in Rack once built. Recommended: accept as designed |
 | O40 | ~~What D140 to D142 propose for the agent's command, the bank and the default, most consequential first: (1) a new player on every host opens on the Amen Break, and what is relied on to ship it (a rhythm written out from public notation on our own sounds, credited, no recording; R97 notes who owned the track's copyright; no legal conclusion), with no licence word in its credit until ruled; (2) the command is `node beat/beat.mjs` over the committed `.wasm`, not a terminal subcommand; (3) what Rack takes is the `.beat` file through its beat menu, not a `.vcv`; (4) the bank lives in `beats/`, ordered by `beats/bank.txt` whose first line is the default, carried by each host and read by `pib_read` at run time; (5) which of the seven beats stay, by ear; (6) the empty instrument: Rack's Initialize stays empty, Empty on the page, `:new` in the terminal; (7) a load keeps the replaced beat once (page storage, Rack's undo, `rhythm.previous.beat`), and the terminal's words `:bank`, `:bank <n>`; (8) the Amen's readings: ghosts as short snares, the ride on the closed hat, the crash on the cymbal, tempo 136, and two effect 4 throws in the reference patch's four bars~~ | **Answered 2026-11-30: D147** (accepted as proposed; items 5 and 8 his ear may still overrule; `docs/BANK.md`'s seven built readings stay open). Was: Kenny, by ear for (5) and (8). Recommended: accept as proposed. The builds (issues 163, 164 and 165) follow the proposals until he rules |
 | O41 | ~~What D143 to D146 propose for the link and for issue 22, most consequential first: (1) opening a link on the page asks first when the player has a beat of their own, and opens the whole beat, keeping theirs as Your last beat; a new player is not asked (D144; the alternatives: the link's patterns into free patterns, or one chosen pattern); (2) the link is the beat file's text as a zlib stream in base64url in the fragment, `#beat=rhythm.1.`, with its own form number beside the beat's version, and one codec in the beat crate (D143); (3) every beat makes a link, with a warning over 2 000 characters (the bank's are 301 to 480, the worst 17 574), and the reader's caps (D143 item 5); (4) the Share control beside `?`, its picture by platform, the page's own address in its links; Copy and Paste beat link in Rack (the words: Kenny asked "Import Link"); `:link` and `:open` in the terminal; `pack --link` (D145); (5) issue 22: a transfer format is not Teenage Engineering material but what it carries can be; `libpo` only ever ported with credit, never linked; not now (D146); (6) the ⚠ readings: direction-changing characters in a name; Your last beat holding one beat~~ | **Answered 2026-11-30: D147** (accepted as proposed; the words say a link is the whole beat, all its patterns; item 6's readings and the page's own address stay open). Was: Kenny. Recommended: accept as proposed; build the link (`docs/LINK.md`) before the offline shell, install and landscape, which are separate issues |
-| O42 | Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4 | Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
-| O43 | How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and O42's pick; Kenny alone pushes the tag | Kenny. Recommended: accept as proposed; then the build issues in its pull request |
+| O42 | ~~Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4~~ | **Answered 2026-11-30: D149** (B, rests on zero, by ear). Was: Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
+| O43 | How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag | Kenny. Recommended: accept as proposed; then the build issues in its pull request |
