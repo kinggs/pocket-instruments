@@ -67,6 +67,26 @@ jobs:
           find site -mindepth 1 -maxdepth 1 ! -name .git ! -name 'pr-*' -exec rm -rf {} +
           git -C src archive origin/main | tar -x -C site
 
+      # The line the page shows under its credits (D150 item 7), in web/version.txt beside it:
+      # which copy, the last release tag it follows and how many commits past it, and the
+      # commit: "main, v2.0.0-alpha.1 + 12, 1a2b3c4"; on the tag, "main, v2.0.0-alpha.1,
+      # 1a2b3c4"; before any tag, "main, 1a2b3c4". The checkout has every tag (fetch-depth: 0).
+      - name: What the page says it is
+        run: |
+          describe() {
+            if d=$(git -C src describe --tags --long --abbrev=7 --match 'v*' "$1" 2>/dev/null); then
+              echo "$d" | sed -E 's/^(.*)-([0-9]+)-g([0-9a-f]+)$/\1 + \2, \3/; s/ \+ 0, /, /'
+            else
+              git -C src rev-parse --short=7 "$1"
+            fi
+          }
+          echo "main, $(describe origin/main)" > site/web/version.txt
+          echo "main: $(cat site/web/version.txt)"
+          if [ -n "$PR" ]; then
+            echo "PREVIEW_VERSION=pull request $PR, $(describe HEAD)" >> "$GITHUB_ENV"
+            echo "pull request $PR, $(describe HEAD)"
+          fi
+
       # GitHub keeps one waiting run per concurrency group: a newer run replaces it, even with
       # cancel-in-progress off. A replaced close run would leave its preview behind (pr-117 did,
       # 2026-11-27), so every run removes the preview of any pull request that is not open.
@@ -87,6 +107,7 @@ jobs:
           if [ "$ACTION" != closed ]; then
             mkdir "site/pr-$PR"
             git -C src archive HEAD index.html web samples fixtures beats | tar -x -C "site/pr-$PR" # beats: the bank (issue 164)
+            echo "$PREVIEW_VERSION" > "site/pr-$PR/web/version.txt"
           fi
 
       - name: Push
