@@ -56,6 +56,13 @@
 # emptied by Initialize. Every other module, here and in the first patch, has data and must not be
 # new: the self-test's modules start empty, as before. Then a third patch of a few seconds, with
 # PI_RHYTHM_BANK naming a broken bank: a module with no data starts empty and says why.
+# Since issue 7 (D145 item 2, D147): the beat link. In the second patch one more module
+# ("linkTest"), given harness/links.mjs's links (the fixture's Amen link and the page's, made by
+# web/pi_beat.wasm, the page's own copy; the own case; every designed refusal): it pastes each
+# Amen link as Paste beat link does, which must give the bank's Amen byte for byte; undoes it as
+# Edit, Undo does; copies it again as Copy beat link does, which must be the page's link byte for
+# byte; and every refusal changes nothing. The clipboard and the dialogs need Rack's UI, which a
+# headless Rack has not: they are not reached here. Needs Node, for harness/links.mjs.
 #
 #   selftest.sh [seconds] [sample rate]
 #
@@ -128,6 +135,11 @@ cat > "$user/autosave/patch.json" <<JSON
   $(wire 42 33 3 36 1),$(wire 43 36 0 37 6),$(wire 44 36 0 38 6),
   $(wire 45 30 3 39 0),$(wire 46 30 3 40 0),$(wire 47 36 1 39 6),$(wire 48 36 1 40 6)]}
 JSON
+# Issue 7: the links the link module is given, and the page's Amen link it must copy back.
+command -v node >/dev/null || { echo "selftest: no node, for harness/links.mjs (the page's links)"; exit 2; }
+linkdata=$(node "$here/../harness/links.mjs" --rack)
+pagelink=$(node "$here/../harness/links.mjs" | sed -n 's/^bank amen-break\.beat //p')
+[ -n "$linkdata" ] && [ -n "$pagelink" ] || { echo "selftest: harness/links.mjs gave no links"; exit 2; }
 # Issue 142's modules in a second patch, run after the first: in one patch of 52 modules, 2 runs
 # in 6 had every module on an LFO's edges lose its cable (issue 59's symptom, with the plugin
 # from before this change too); the first patch alone, 0 in 6. ⚠ Found since, by a scratch
@@ -146,7 +158,7 @@ cat > "$user/patch-b.json" <<JSON
  $(rhythm 47 '"fixture":"patterns-copy-and-clear"'),$(rhythm 48 '"fixture":"patterns-change-playing"'),
  $(rhythm 49 '"loop":"patterns"'),$(rhythm 50 '"loop":"reset"'),$(rhythm 51 '"loop":"save"'),
  $(rhythm 52 "\"snapshot\":\"$old4\""),
- $(fresh 57),$(fresh 58),$(rhythm 59 '"bankTest":true')],
+ $(fresh 57),$(fresh 58),$(rhythm 59 '"bankTest":true'),$(rhythm 60 "\"linkTest\":$linkdata")],
  "cables":[$(edge 49 45),$(edge 50 46),$(edge 51 47),$(edge 52 48),$(self 53 50 0 1),$(edge 60 54),$(edge 61 56)]}
 JSON
 # Issue 164: a broken bank, for a module with no data in a third, short patch.
@@ -259,6 +271,10 @@ done
 [ "$(echo "$rl" | grep -c 'rhythm bank (removed): module [0-9]*: new:')" = 3 ] || { echo "selftest: FAILED (a module with data was new, or a new one was not, at $rate Hz)"; exit 1; }
 echo "$rl" | grep -qE "rhythm bank test \(removed\): module 59: ([1-9][0-9]*) beats loaded as their files, 0 not; \1 undone to the beat before, 0 not; a broken bank changed nothing 1 times, 0 did \(.*line 2.*\); Initialize emptied it 1 times, 0 not" || { echo "selftest: FAILED (the bank, its undo, a broken bank or Initialize at $rate Hz)"; exit 1; }
 echo "$rl" | grep -qE "rhythm bank \(removed\): module 70: new: started empty: the bank's first beat did not open: amen-break\.beat: line 2.*; the module's beat is empty: yes" || { echo "selftest: FAILED (a broken bank's new module at $rate Hz)"; exit 1; }
+# Issue 7 (D145 item 2): the link through the module's own two calls, as Copy and Paste beat link.
+echo "$rl" | grep -qE "rhythm link test \(removed\): module 60: 2 links pasted as the bank's file, 0 not; 2 undone to the beat before, 0 not; 2 copied as the page's link, 0 not; 8 refused links changed nothing, 0 did; own named key 9: yes; the long warning over 2000 characters: yes; said \"the whole beat, [^\"]+, (all [0-9]+ patterns|its one pattern)\"\$" || { echo "selftest: FAILED (the beat link: paste, undo, copy, refusals at $rate Hz)"; exit 1; }
+[ "$(echo "$rl" | sed -n 's/^.*rhythm link (removed): module 60: copied //p')" = "$pagelink" ] || { echo "selftest: FAILED (Rack's link for the Amen is not the page's at $rate Hz)"; exit 1; }
+echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."
 echo "selftest: 24 Rhythm modules held to the three format 2 fixtures, the four format 3, the format 4 one and the four format 5 (patterns) on both clocks at $rate Hz, by their own parameters, FX GATES to each view's fx; one through RETURN; the instrument loaded a version 1 snapshot and a version 4 one, each into pattern 1."

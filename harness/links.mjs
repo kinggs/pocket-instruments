@@ -58,6 +58,25 @@ export function pageLinks(wasm = here("../web/pi_beat.wasm")) {
   return out;
 }
 
+// `--rack`: the "linkTest" data of rack/selftest.sh's link module (Rhythm.cpp, linkTester): the
+// fixture's Amen link, the page's, the `own` case, and every refused case with its code and
+// message, as JSON. Nothing here is retyped: all of it is read from the fixture or made now.
+export function rackData(wasm) {
+  const cases = linkCases(), page = pageLinks(wasm);
+  const at = (name) => cases.find((c) => c.name === name);
+  const text = readFileSync(here("../fixtures/beat-links.txt"), "utf8");
+  const refused = [];
+  for (const block of text.split(/\n(?=case )/)) {
+    const name = block.match(/^case (\S+)/)?.[1], code = block.match(/^refused (-?\d+)$/m)?.[1];
+    if (name && code) refused.push({ name, link: at(name).link, code: +code, msg: block.match(/^msg (.*)$/m)[1] });
+  }
+  return {
+    linkTest: { fixture: at("amen").link, page: page.find((l) => l.startsWith("case amen ")).slice("case amen ".length), own: at("own").link, refused },
+  };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  process.stdout.write(pageLinks(process.argv.includes("--built") ? BEAT_WASM : undefined).join("\n") + "\n");
+  const wasm = process.argv.includes("--built") ? BEAT_WASM : undefined;
+  if (process.argv.includes("--rack")) process.stdout.write(JSON.stringify(rackData(wasm).linkTest) + "\n");
+  else process.stdout.write(pageLinks(wasm).join("\n") + "\n");
 }
