@@ -858,3 +858,16 @@ The other 108 files, the nine scenarios that sound none of the seven (`blip`, `c
 `high-tom`, `low-tom`, `noise`, `sticks`, `synth-snare`, `tone`, `keep`), are the same bytes.
 The old files are not kept: the ear and `core/src/tests/sound.rs`, which says what each new
 voice must measurably be, are the measure of the new sound, not their bytes.
+
+## `beat-links.txt`, worked by hand (2026-11-30; issue 7, D143 proposed; in `designed/` until the codec was built)
+
+The beat link's cases: fifteen links and what `pib_link_read` gives for each, or its refusal.
+The format is the file's own header. The links were made by Node's zlib, not by the crate: a
+reader takes any valid zlib stream (`docs/LINK.md`, "The form"), and what `pib_link_write` itself
+gives is held by a round trip and by a stock inflater, not by fixed bytes.
+
+Moved up unchanged (a pure rename) by the build that wrote the codec. Read by
+`beat/src/tests/link.rs` (Rust, through the C ABI) and by `harness/beat.test.mjs` (Node, through
+`pi_beat.wasm`). Every case passed at the first run on both, against the cases as worked: no case
+and no code had to be changed to agree. The file's header still says "No harness reads this
+folder": it is the line it was written with, kept as it stood.
