@@ -123,6 +123,10 @@ what you heard. No test here can hear it for you.
 - One intent a commit. Say what changed in plain English: "Make the swing knob read in sixteenths".
 - Link the issue in the pull request: `Closes #12`.
 - Paste the last three lines of `make test` in the pull request.
+- A change a player would notice (what they hear, see or do) adds its line to `CHANGELOG.md`,
+  under Unreleased: one sentence in a player's words, in Added, Changed, Removed or Fixed,
+  ending with its decision and pull request (D150 item 4). The release notes are made from
+  those lines, so a change without one is missing from the release that carries it.
 - List anything you could not verify, marked ⚠.
 
 ## AI-assisted contributions

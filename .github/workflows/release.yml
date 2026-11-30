@@ -1,15 +1,25 @@
-# Pocket Instruments: a pre-release, made when a version tag is pushed (docs/DECISIONS.md D132).
-# The Rack workflow's four jobs build and check the four .vcvplugin files and the reference
-# patch, as on any run (rack.yml, called as it is). Then one job checks the files against
-# the tag, attests them and creates a GitHub pre-release with them attached.
+# Pocket Instruments: a pre-release, made when a version tag is pushed (docs/DECISIONS.md D132,
+# D150, accepted in D152; the checklist is docs/RELEASING.md).
 #
-# Kenny cuts one with an annotated tag on main, for example:
+#   check            the tag against the one version (rack/plugin.json, term/Cargo.toml), the
+#                    tag's section of CHANGELOG.md, the install words; on a dry run, every
+#                    refusal shown on the same logic (.github/release.sh, .github/release-test.sh)
+#   build            the Rack workflow's four jobs as they are (rack.yml, workflow_call): the four
+#                    .vcvplugin files, each checked on its own platform, and Showcase.vcv
+#   terminal         the terminal program for Linux x64, built and checked (`make term-test`) in
+#                    the Ubuntu 16.04 image the Rack job uses (term/ci-linux-release.sh)
+#   terminal-check   that tarball on a current Ubuntu: what it links (ldd), --help and --version
+#   release          exactly the release's files, SHA256SUMS, the notes made from CHANGELOG.md;
+#                    then, on a tag only, an attestation for every file and the pre-release
+#
+# Only Kenny pushes a tag, an annotated one on main:
 #   git tag -a v2.0.0-alpha.1 -m "Pocket Instruments 2.0.0-alpha.1 (test build)"
 #   git push origin v2.0.0-alpha.1
-# The tag must start with "v" and the version in rack/plugin.json (D132 item 1).
 #
-# A push without a tag makes no release. A pull request that changes this file, or a run by
-# hand, goes through every step up to attesting and stops there: a dry run.
+# A pull request that changes the release's files, or a run by hand, is a dry run: it builds
+# and checks everything as a tag would, with the tag v<version>-dry-run and CHANGELOG.md's
+# Unreleased section, shows every refusal, and stops before attesting. Nothing is published.
+# No secret but the run's own token; a fork's pull request gets a read-only one.
 name: Release
 
 on:
@@ -19,30 +29,174 @@ on:
     paths:
       - .github/workflows/release.yml
       - .github/release-notes.md
+      - .github/release.sh
+      - .github/release-test.sh
+      - term/ci-linux-release.sh
+      - term/build.rs
+      - term/Cargo.*
+      - rack/ci-linux*
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.tag.outputs.publish }}
+      tag: ${{ steps.tag.outputs.tag }}
+      section: ${{ steps.tag.outputs.section }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # A tag that is not v<version> or v<version>-<suffix> stops here, before any build, and
+      # so does one with no section in CHANGELOG.md (D150 items 2 and 5).
+      - name: The tag, the version, the notes, the install words
+        id: tag
+        env:
+          PUBLISH: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            tag=$GITHUB_REF_NAME
+            section=$(sh .github/release.sh tag "$tag")
+          else
+            tag="v$(sh .github/release.sh versions)-dry-run"
+            sh .github/release.sh tag "$tag" >/dev/null
+            section=Unreleased
+          fi
+          sh .github/release.sh notes "$section" notes.md
+          sh .github/release.sh words
+          { echo "publish=$PUBLISH"; echo "tag=$tag"; echo "section=$section"; } >> "$GITHUB_OUTPUT"
+          echo "Release $tag, version $(sh .github/release.sh versions), notes from CHANGELOG.md's [$section] (publish: $PUBLISH)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Every refusal, on the same logic (dry run)
+        if: steps.tag.outputs.publish != 'true'
+        run: |
+          set -o pipefail
+          { echo '```'; sh .github/release-test.sh; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: check
     uses: ./.github/workflows/rack.yml
     permissions:
       contents: read
       packages: write # the Linux job keeps its build image in GitHub's container registry
 
+  # After build, so the Linux image the Rack job pulls or builds is in the registry to pull.
+  terminal:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read # pull the Linux image
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux image (pulled, or built for this run)
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "image=$(sh rack/ci-linux-image.sh)" >> "$GITHUB_OUTPUT"
+
+      # term/tests/link.rs runs Node twice for the page's side (the page's links; the page's codec
+      # reading the Amen's back). Node does not run on the image's glibc 2.23, so the runner's
+      # Node answers both, from the committed web/pi_beat.wasm, and term/ci-linux-release.sh
+      # hands the answers to the test.
+      - name: The page's links, for the terminal's link tests
+        run: |
+          node --version
+          mkdir -p target
+          node harness/links.mjs > target/page-links.txt
+          amen=$(sed -n 's/^case amen \([^ ]*\)$/\1/p' target/page-links.txt)
+          node beat/beat.mjs pack "$amen" > target/page-pack-amen.txt
+          echo "$(wc -l < target/page-links.txt) links from harness/links.mjs; the Amen's packed, $(wc -c < target/page-pack-amen.txt) bytes"
+
+      - name: Build and check (in Ubuntu 16.04)
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD":/w "${{ steps.image.outputs.image }}" sh /w/term/ci-linux-release.sh "$TAG" "$GITHUB_SHA" 2>&1 | tee build.log
+          sudo chown -R "$(id -u):$(id -g)" .
+          {
+            echo "Terminal program, built in Ubuntu 16.04:"
+            echo '```'
+            grep -E '^(ldd|ALSA headers|rustc|The binary asks|pocket-instruments [0-9]|The terminal host:)' build.log
+            ls -l target/release-term/*.tar.gz
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pocket-instruments-terminal
+          path: target/release-term/*.tar.gz
+          if-no-files-found: error
+
+  # The program as a player gets it, on GitHub's current Ubuntu: what it links, and that it starts.
+  terminal-check:
+    needs: [check, terminal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pocket-instruments-terminal
+          path: dist
+
+      - name: ldd, --help and --version
+        run: |
+          set -eu
+          ldconfig -p > libs.txt
+          grep -q 'libasound\.so\.2 ' libs.txt || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libasound2t64; }
+          tar -xzf dist/*.tar.gz -C dist
+          dir=$(find dist -mindepth 1 -maxdepth 1 -type d)
+          ls -l "$dir"
+          for f in pocket-instruments LICENSE CREDITS.md cpal-LICENSE-Apache-2.0.txt; do
+            [ -f "$dir/$f" ] || { echo "The tarball has no $f"; exit 1; }
+          done
+          bin="$dir/pocket-instruments"
+          ldd "$bin" | tee ldd.txt
+          ! grep -q 'not found' ldd.txt || { echo "A library it needs is not on this Ubuntu"; exit 1; }
+          # glibc's own libraries (on 2.23, as built, pthread and dl are still apart from libc),
+          # libgcc's unwinder and ALSA's; nothing else (D150 item 3).
+          other=$(awk '{ print $1 }' ldd.txt | grep -Evx 'linux-vdso\.so\.1|/lib64/ld-linux-x86-64\.so\.2|lib(c|m|pthread|dl|rt|util)\.so\.[0-9]+|libgcc_s\.so\.1|libasound\.so\.2' || true)
+          [ -z "$other" ] || { echo "It links more than D150 item 3 allows: $other"; exit 1; }
+          "$bin" --help > help.txt
+          version=$("$bin" --version)
+          echo "$version"
+          case $version in "pocket-instruments ${TAG#v} (commit ${GITHUB_SHA::7},"*) ;; *) echo "--version does not say ${TAG#v} and ${GITHUB_SHA::7}"; exit 1 ;; esac
+          {
+            echo "Terminal program on $(. /etc/os-release && echo "$PRETTY_NAME"), $(ldd --version | sed -n 1p):"
+            echo '```'
+            cat ldd.txt
+            echo "--help: exit 0, $(wc -l < help.txt) lines"
+            echo "$version"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   release:
     name: pre-release
-    needs: build
+    needs: [check, build, terminal-check]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write # create the release
-      id-token: write # attest: the signing certificate (R89)
+      id-token: write # attest: the signing certificate (R89, R124)
       attestations: write # attest: keep the attestation
       artifact-metadata: write # attest: the storage record
     env:
-      PUBLISH: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+      PUBLISH: ${{ needs.check.outputs.publish }}
+      TAG: ${{ needs.check.outputs.tag }}
+      SECTION: ${{ needs.check.outputs.section }}
     steps:
       - uses: actions/checkout@v7
 
@@ -52,35 +206,29 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # Exactly the five files, named for the version in plugin.json, and a tag that starts
-      # with that version. Each .vcvplugin already passed rack/check-dist.sh on its own platform.
-      - name: Check the files against the tag
+      # Exactly the six files (four .vcvplugin, Showcase.vcv, the terminal program), named for
+      # the one version; then SHA256SUMS over them (D150 item 3).
+      - name: The files, and SHA256SUMS
         run: |
-          version=$(jq -r .version rack/plugin.json)
-          if [ "$PUBLISH" = true ]; then
-            tag=$GITHUB_REF_NAME
-            case $tag in
-            "v$version" | "v$version"-*) ;;
-            *) echo "The tag $tag does not start with v$version, the version in rack/plugin.json (D132 item 1)"; exit 1 ;;
-            esac
-          else
-            tag="v$version-dry-run"
-          fi
-          want=(Showcase.vcv)
-          for p in lin-x64 win-x64 mac-x64 mac-arm64; do want+=("pocket-instruments-$version-$p.vcvplugin"); done
-          expect=$(printf '%s\n' "${want[@]}" | sort | xargs)
-          have=$(cd dist && printf '%s\n' * | sort | xargs)
-          [ "$have" = "$expect" ] || { echo "Expected: $expect"; echo "Found: $have"; exit 1; }
-          echo "TAG=$tag" >> "$GITHUB_ENV"
-          { echo "Release $tag (publish: $PUBLISH):"; (cd dist && sha256sum -- *); } | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          { echo "Release $TAG (publish: $PUBLISH):"; echo '```'; sh .github/release.sh files dist; ls -l dist; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The refusal of a missing file, on this run's real files.
+      - name: A missing file is refused (dry run)
+        if: env.PUBLISH != 'true'
+        run: |
+          cp -r dist missing
+          rm missing/Showcase.vcv missing/SHA256SUMS
+          if sh .github/release.sh files missing; then echo "A release without Showcase.vcv was not refused"; exit 1; fi
+          echo "Refused, as it should be: this run's files without Showcase.vcv." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Release notes
         run: |
+          sh .github/release.sh notes "$SECTION" notes.md
           {
-            cat .github/release-notes.md
             echo
             echo "Built from commit $GITHUB_SHA by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-          } > notes.md
+          } >> notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Attest

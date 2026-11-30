@@ -1,5 +1,6 @@
 #!/bin/sh
-# What the Linux build needs on top of a bare Ubuntu 16.04: the compiler, jq, a zstd new
+# What the Linux builds need on top of a bare Ubuntu 16.04: the compiler, jq, ALSA's headers and
+# pkg-config for the terminal program a release carries (term/ci-linux-release.sh, D150), a zstd new
 # enough for a .vcvplugin, and the Rust that rust-toolchain.toml pins. Run as root.
 #
 #   ci-linux-setup.sh <a folder holding rust-toolchain.toml>
@@ -15,7 +16,7 @@ export DEBIAN_FRONTEND=noninteractive
 echo "ci-linux-setup: apt-get update"
 apt-get update -q
 echo "ci-linux-setup: apt-get install"
-apt-get install -yq --no-install-recommends build-essential curl ca-certificates jq >/dev/null
+apt-get install -yq --no-install-recommends build-essential curl ca-certificates jq libasound2-dev pkg-config >/dev/null
 rm -rf /var/lib/apt/lists/*
 echo "ci-linux-setup: zstd"
 # 16.04's zstd (0.5) is older than the .vcvplugin format; build a pinned release.
