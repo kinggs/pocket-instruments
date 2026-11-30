@@ -37,6 +37,12 @@
 //           stored: the bank's first beat, byte for byte, playing beat-amen-break; the Beats
 //           list, Your last beat and Empty. A beat stored wins. A broken bank: empty, and why.
 //           Every other phase must not open on the bank (D142 item 5).
+//   share   (issue 7; D145, D147) the Amen stored; Share by the share sheet, the clipboard and
+//           the field, its link read back by this file's own pi_beat.wasm.
+//   linkfirst, linkask   (issue 7; D144, D147) a second launch, a fresh profile, at the link
+//           Share made: a new player is not asked and it plays beat-amen-break; then over a
+//           stored beat, the prompt and each answer, the same beat, and the designed refusals.
+//           No other phase reads a link (docs/LINK.md: under ?auto only the checks that ask).
 // And in every phase, every drawing's lights while pattern is held or latched (§21: field
 // but the active key, stitch, bar and pressed as the view says; no frame, core or twill) and
 // the display's pattern line; and every drawing's weave: the cells read back off the canvas by their
@@ -1295,13 +1301,188 @@ async function phaseBadBank() {
   B.firstDisabled = document.querySelector('#beats button[data-bank="1"]')?.disabled === true;
 }
 
+// The beat link (docs/LINK.md; D143 to D145, D147; issue 7). "share": the Amen stored, Share
+// pressed three times: with a share sheet (stubbed: none exists headless, and none could be
+// driven), with only a clipboard (stubbed), and with a clipboard that refuses. The link is read
+// back by this file's own pi_beat.wasm. web/play.mjs then opens that link, Share's own, in a fresh
+// profile: "linkfirst", nothing stored, so it opens without asking and plays beat-amen-break;
+// then "linkask", a beat stored: the prompt, Keep mine, Save yours first, Open it, the same beat
+// again, and the designed refusals, each changing nothing.
+async function myLinks() {
+  const pib = (await WebAssembly.instantiate(await (await fetch("pi_beat.wasm")).arrayBuffer(), {})).instance.exports;
+  const base = pib.memory.grow(3) * 65536, snap = base + 98304, msg = snap + 22100, own = msg + 192, at = base + 2 * 65536;
+  return (s) => {
+    const bytes = new TextEncoder().encode(s);
+    const where = bytes.length > 65536 ? pib.memory.grow(Math.ceil(bytes.length / 65536)) * 65536 : at;
+    new Uint8Array(pib.memory.buffer, where, bytes.length).set(bytes);
+    const n = pib.pib_link_read(where, bytes.length, base, 98304, snap, 22100, own, msg, 192);
+    const mem = new Uint8Array(pib.memory.buffer);
+    return n < 0 ? { code: n, msg: new TextDecoder().decode(mem.subarray(msg, mem.indexOf(0, msg))) } : { snap: mem.slice(snap, snap + n) };
+  };
+}
+const byId = (id) => document.getElementById(id);
+async function opened(id, want = true) {
+  for (let i = 0; i < 500 && byId(id).hidden === want; i++) await sleep(10);
+  return !byId(id).hidden;
+}
+const clickId = (id) => byId(id).click();
+async function phaseShare() {
+  await r.ready;
+  await r.ctx.resume();
+  const S = (out.share = {});
+  const { snap: amen } = await bankFirst();
+  for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
+  S.loaded = r.latest.loaded;
+  S.isAmen = same(await savedNow(), amen);
+  const read = await myLinks();
+  const page = location.href.split(/[?#]/)[0];
+  const tile = byId("sharemark").getBoundingClientRect(), help = byId("helpmark").getBoundingClientRect();
+  S.tile = { w: tile.width, h: tile.height, gap: help.left - tile.right, top: tile.top - help.top, label: byId("sharemark").getAttribute("aria-label") };
+  // 1. The system's share sheet.
+  let data = null;
+  Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { data = d; } });
+  byId("beatMsg").textContent = "";
+  clickId("sharemark");
+  for (let i = 0; i < 500 && !data; i++) await sleep(10);
+  const back = data ? read(data.url) : {};
+  S.sheet = { title: data?.title, text: data?.text, page: data?.url?.startsWith(`${page}#beat=rhythm.1.`), opens: same(back.snap, amen), length: data?.url?.length,
+    said: await said((t) => t !== "", "the share's words"), notice: !byId("notice").hidden };
+  S.link = data?.url;
+  // Closed without sharing: nothing more is said.
+  Object.defineProperty(navigator, "share", { configurable: true, value: async () => { throw new DOMException("closed", "AbortError"); } });
+  byId("beatMsg").textContent = "";
+  clickId("sharemark");
+  await sleep(600);
+  S.closed = { said: beatMsg(), notice: !byId("notice").hidden };
+  // 2. No share sheet: the clipboard.
+  let clip = null;
+  Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { clip = t; } } });
+  clickId("sharemark");
+  S.clip = { shown: await opened("notice"), same: clip === S.link, text: byId("noticeText").textContent, field: !byId("shareField").hidden };
+  clickId("noticeClose");
+  S.clip.closed = byId("notice").hidden;
+  // 3. A clipboard that refuses: the link in a field, selected.
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new DOMException("refused", "NotAllowedError"); } } });
+  clickId("sharemark");
+  const f = byId("shareField");
+  S.field = { shown: await opened("notice"), same: f.value === S.link, visible: !f.hidden, selected: document.activeElement === f && f.selectionStart === 0 && f.selectionEnd === f.value.length,
+    text: byId("noticeText").textContent };
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true, cancelable: true }));
+  S.field.closed = byId("notice").hidden;
+}
+// A fixture's views and trace, played from the beat in the engine (as phaseFirst plays the default).
+async function playIt(fx) {
+  await settle();
+  const t = runSteps();
+  r.post({ mark: true });
+  r.send([2, 0, 0, 0], [5, 0, 0, 1]);
+  await t.at(fx.steps);
+  t.stop();
+  r.post({ trace: true });
+  const tr = traceLines((await next("trace")).trace);
+  r.send([5, 0, 0, 0]);
+  await settle((x) => !(x[24] & 1), "stopped");
+  const at0 = tr.length ? +tr[0].split(" ")[0] : 0;
+  return {
+    trace: tr.map((l) => l.replace(/^\d+/, (n) => String(+n - at0))).filter((l) => +l.split(" ")[0] < fx.steps * fx.ticks_per_step), wantTrace: fx.expect,
+    views: fx.views.map((x) => `${x.at} ${t.views[x.at] ? viewText(t.views[x.at], 5) : "no view"}`), wantViews: fx.views.map((x) => `${x.at} ${x.view}`),
+  };
+}
+async function phaseLinkFirst() {
+  let asked = false;
+  const watch = setInterval(() => { if (!byId("linkAsk").hidden) asked = true; }, 5);
+  await r.ready;
+  await r.ctx.resume();
+  const F = (out.linkfirst = {});
+  const { snap: amen } = await bankFirst();
+  for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
+  F.loaded = r.latest.loaded;
+  F.isAmen = same(await savedNow(), amen);
+  F.said = await said((t) => t !== "", "the link's words");
+  F.seen = r.linkSeen;
+  F.hash = location.hash;
+  let stored = null;
+  try { stored = localStorage.getItem(STORE_KEY); } catch {}
+  F.stored = !!stored && same(Uint8Array.from(atob(stored), (c) => c.charCodeAt(0)), amen);
+  Object.assign(F, await playIt(await (await fetch("../fixtures/beat-amen-break.json")).json()));
+  clearInterval(watch);
+  F.asked = asked;
+  sessionStorage.setItem("pi-link", r.linkSeen || "");
+}
+async function phaseLinkAsk() {
+  await r.ready;
+  await r.ctx.resume();
+  const A = (out.linkask = {});
+  const link = sessionStorage.getItem("pi-link");
+  const mine = await readBeat(new Uint8Array(await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer()));
+  const file = new Uint8Array(await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer());
+  const { snap: amen } = await bankFirst();
+  for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
+  A.loaded = r.latest.loaded;
+  A.asked = await opened("linkAsk");
+  A.prompt = { name: byId("linkAskName").textContent, what: byId("linkAskWhat").textContent, credit: byId("linkAskCredit").textContent, whole: [...byId("linkAsk").querySelectorAll("p")].map((x) => x.textContent).find((t) => t.startsWith("It replaces")), head: byId("linkAskHead").textContent, ownHidden: byId("linkAskOwn").hidden };
+  A.whileAsked = { hash: location.hash === link, mine: same(await savedNow(), mine) };
+  // Keep mine: nothing changes, and the link leaves the address.
+  byId("beatMsg").textContent = "";
+  clickId("linkKeep");
+  A.keep = { said: await said((t) => t !== "", "kept"), hidden: byId("linkAsk").hidden, mine: same(await savedNow(), mine), hash: location.hash, last: r.previous() };
+  // The same link again, by the address (hashchange): Save yours as a file first, and the prompt stays.
+  let saved = null;
+  r.onSave = (name, text) => { saved = { name, text }; };
+  location.hash = link;
+  A.again = await opened("linkAsk");
+  clickId("linkSave");
+  for (let i = 0; i < 500 && !saved; i++) await sleep(10);
+  A.save = { name: saved?.name, same: !!saved && same(saved.text, file), stays: !byId("linkAsk").hidden, said: byId("linkAskSaid").textContent };
+  // Open it: the link's beat, the one replaced kept as Your last beat.
+  byId("beatMsg").textContent = "";
+  clickId("linkOpen");
+  const loadedAmen = await waitBeat(amen, "the link's beat");
+  let last = null;
+  try { last = localStorage.getItem(PREVIOUS_KEY); } catch {}
+  A.open = { loaded: loadedAmen, said: await said((t) => t !== "", "opened"), hidden: byId("linkAsk").hidden, hash: location.hash, last: same(r.previous(), mine),
+    lastStored: !!last && same(Uint8Array.from(atob(last), (c) => c.charCodeAt(0)), mine), lastShown: !byId("beatLast").hidden };
+  // Played for a bar, then the same link: already open (LINK.md's ⚠: a beat that has played saves the same bytes).
+  r.send([5, 0, 0, 1]);
+  await settle((x) => x[24] & 1, "playing");
+  await sleep(1800);
+  r.send([5, 0, 0, 0]);
+  await settle((x) => !(x[24] & 1), "stopped");
+  byId("beatMsg").textContent = "";
+  location.hash = link;
+  A.same = { said: await said((t) => t !== "", "already open"), asked: !byId("linkAsk").hidden, hash: location.hash, playedSame: same(await savedNow(), amen) };
+  // The designed refusals: each says why, changes nothing, and stays in the address.
+  A.refused = {};
+  const cases = (await (await fetch("../fixtures/beat-links.txt")).text()).split("\n");
+  for (const name of ["damaged", "cut", "newer-form", "newer-beat", "sampler", "too-long", "bomb"]) {
+    const at = cases.indexOf(`case ${name}`);
+    const l = cases[at + 1].slice(5), msg = cases.slice(at).find((x) => x.startsWith("msg ")).slice(4);
+    const frag = l.slice(l.indexOf("#"));
+    byId("beatMsg").textContent = "";
+    location.hash = frag;
+    const s = await said((t) => t !== "", `the refusal of ${name}`);
+    A.refused[name] = { said: s, want: `This link's beat was not opened, and nothing changed: ${msg}.${/newer/.test(name) ? " Reload the page for the newest Pocket Instruments." : ""}`,
+      unchanged: same(await savedNow(), amen), stays: location.hash === frag, asked: !byId("linkAsk").hidden, notice: !byId("notice").hidden && byId("noticeText").textContent === s };
+    clickId("noticeClose");
+  }
+}
+
 const PREP = { old: async () => { localStorage.setItem("pocket-instruments/rhythm/beat", await oldBeat()); },
   first: async () => { localStorage.removeItem(STORE_KEY); localStorage.removeItem(PREVIOUS_KEY); },
   kept: async () => {
     const b = await readBeat(new Uint8Array(await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer()));
     localStorage.setItem(STORE_KEY, btoa(String.fromCharCode(...b)));
   },
-  "badbank&bank=/play-badbank/": async () => { localStorage.removeItem(STORE_KEY); localStorage.removeItem(PREVIOUS_KEY); } };
+  "badbank&bank=/play-badbank/": async () => { localStorage.removeItem(STORE_KEY); localStorage.removeItem(PREVIOUS_KEY); },
+  share: async () => { localStorage.setItem(STORE_KEY, btoa(String.fromCharCode(...(await bankFirst()).snap))); localStorage.removeItem(PREVIOUS_KEY); },
+  // The beat of the player's own, and the link linkfirst opened, back in the address: "#beat=...".
+  linkask: async () => {
+    const b = await readBeat(new Uint8Array(await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer()));
+    localStorage.setItem(STORE_KEY, btoa(String.fromCharCode(...b)));
+    localStorage.removeItem(PREVIOUS_KEY);
+    return sessionStorage.getItem("pi-link");
+  } };
 
 // D78 by a mouse, fx + key by the computer keys, and D69's switch. What each gesture sent is
 // read from the page's own messages (rhythm.onPost), as "type a b value".
@@ -1426,7 +1607,9 @@ const PHASES = { 1: [phase1, "reload"], reload: [phaseReload, "bpm"], bpm: [phas
   pchoose: [phasePatterns("patterns-choose-and-play", "pchoose"), "pchain"], pchain: [phasePatterns("patterns-chain", "pchain"), "pcopy"],
   pcopy: [phasePatterns("patterns-copy-and-clear", "pcopy"), "pchange"], pchange: [phasePatterns("patterns-change-playing", "pchange"), "pshift"],
   pshift: [phaseShift, "old"], old: [phaseOld, "beat"], beat: [phaseBeat, "first"],
-  first: [phaseFirst, "kept"], kept: [phaseKept, "badbank&bank=/play-badbank/"], badbank: [phaseBadBank, null] };
+  first: [phaseFirst, "kept"], kept: [phaseKept, "badbank&bank=/play-badbank/"], badbank: [phaseBadBank, "share"], share: [phaseShare, null],
+  // A second launch, in a fresh profile, at the link Share made (web/play.mjs).
+  linkfirst: [phaseLinkFirst, "linkask"], linkask: [phaseLinkAsk, null] };
 const [run, then] = PHASES[phase] || [async () => { throw new Error(`no phase ${phase}`); }, null];
 try {
   await run();
@@ -1438,6 +1621,8 @@ out.defaultOpened = r.defaultSnap !== null; // D142 item 5: under ?auto, only "f
 out.done = !then || out.failed.length > 0;
 await fetch("/result", { method: "POST", body: JSON.stringify(out) });
 if (!out.done) {
-  try { await PREP[then]?.(); } catch (e) { console.error(e); }
-  location.search = `?auto=${then}`;
+  // A PREP may give a fragment for the next address (a link); otherwise the next has none.
+  let hash = "";
+  try { hash = (await PREP[then]?.()) || ""; } catch (e) { console.error(e); }
+  location.href = `${location.pathname}?auto=${then}${typeof hash === "string" ? hash : ""}`;
 }
