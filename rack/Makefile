@@ -174,6 +174,9 @@ build/Sound.vcv: patch/sound.json
 # testing by hand, the showcase and screenshots. Open it in Rack and press play.
 .PHONY: showcase
 showcase: build/Showcase.vcv
-build/Showcase.vcv: patch/showcase.json
+# Before it packs, it holds showcase.json to ported.json, the record of the last patch Kenny tuned
+# in Rack and saved (patch/README.md): module for module, param for param, cable for cable.
+build/Showcase.vcv: patch/showcase.json patch/ported.json patch/diff-showcase.mjs patch/modules.mjs
+	node patch/diff-showcase.mjs --check patch/ported.json patch/showcase.json
 	@mkdir -p build
 	tar -C patch --transform 's/^showcase.json$$/patch.json/' -c showcase.json | zstd -q -f -o $@
