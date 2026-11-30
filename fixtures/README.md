@@ -834,6 +834,72 @@ read for it.
   | 63 | 4, 3 | `040c` (2 3 10) | `57d7`: snare `4292`, hat `5155`, cymbal `0400` | 14, 19, 31, 1 |
   | 64 | 1, 0, step 0 | `0c05` | `d7d5` | 15, 19, 32, 1 |
 
+**Superseded 2026-11-30 by D151:** the bank's file is now the closer candidate, and the trace
+and views above were worked again by hand for it (the next section). The working above is kept
+as the record of the file it was for.
+
+## `beat-amen-break` worked again for D151 (2026-11-30; the closer candidate)
+
+Worked by hand from `fixtures/designed/amen-2-closer.beat` (`docs/AMEN.md`), which D151 makes
+`beats/amen-break.beat` byte for byte, and `ENGINE.md` §4, §5, §14, §20 and §21, before the file
+moved and before any engine ran it. As before, a throwaway script laid the JSON out from the
+step lists typed below and §5's rule; it read no beat and ran no engine.
+
+- **What the file changes, read:** `swing 9` (the view's `swing=9`); the ride (key 3, track 2)
+  on every odd step of the row, `x`, with `sound 3 b 36044`; a pedal hat (key 4, track 3) on
+  steps 1, 5, 9 and 13 of every pattern, `sound 4 a 65535 b 0`; new letters on the kick and
+  snare. Tempo 136, seed 1, no probability, no lane, `sampled=0003`, `fxsounds=ffff`, chain
+  `1 2 3 4` and `used=000f`: as before.
+- **The steps, counted from 0.** Kick, snare and cymbal are on the same steps as before (only
+  their letters changed); the hat's steps are the same (only its letters went); the open hat
+  is new:
+
+  | Pattern | kick (0) | snare (1) | hat (2) | open hat (3) | cymbal (6) | hits |
+  |---|---|---|---|---|---|---|
+  | 1, 2 | 0 2 10 11 | 4 7 9 12 15 | 0 2 4 6 8 10 12 14 | 0 4 8 12 | | 4 + 5 + 8 + 4 = 21 |
+  | 3 | 0 2 10 | 4 7 9 14 | 0 2 4 6 8 10 12 14 | 0 4 8 12 | | 3 + 4 + 8 + 4 = 19 |
+  | 4 | 2 3 10 | 1 4 7 9 14 | 0 2 4 6 8 12 14 | 0 4 8 12 | 10 | 3 + 5 + 7 + 4 + 1 = 20 |
+
+- **The swing (§5).** `offset = swing` on an odd grid step, 0 on an even one; the step's hits
+  fire at tick `96 g + offset`, its `STEP` at `96 g`. The play edit at frame 0 makes tick 0
+  grid step 0 and pattern step 0, and every pattern is 16 long, so a pattern step's parity is
+  its grid step's: the row's even steps (2, 4, ... 16, counted from 1) are the odd grid steps.
+  The hat, the open hat and the cymbal are only on even steps counted from 0, so none of them
+  moves. Fourteen hits move, each 9 ticks after its step's line:
+
+  | Bar | Hits on odd steps (from 0) | Ticks |
+  |---|---|---|
+  | 1 | snare 7, 9, 15; kick 11 | 681, 873, 1449; 1065 |
+  | 2 | the same, + 1536 | 2217, 2409, 2985; 2601 |
+  | 3 | snare 7, 9 | 3753, 3945 |
+  | 4 | snare 1, 7, 9; kick 3 | 4713, 5289, 5481; 4905 |
+
+  The trace is in ticks, so it is the same at every rate and on both sources. In frames on the
+  table clock (§4: tick `k` on frame `ceil(k × 625 × rate / (136 000 × 4))`), 9 ticks are
+  10.340 ms: 455.997 frames at 44 100 Hz, 496.324 at 48 000 and 992.647 at 96 000. For example
+  bar 1's snare on step 7: tick 672 is frame 34 048, 37 059 or 74 118; tick 681 is 34 504,
+  37 556 or 75 111, so 456, 497 or 993 frames later. On the edges run tick 9 falls
+  `ceil(9 × period / 96)` frames after its step's edge (§4), and the second edge flushes the
+  first step's ticks: step 0 is never swung, so nothing is lost.
+- **The trace:** 65 step lines, as before, and 21 + 21 + 19 + 20 hits in the four bars, then
+  pattern 1's step 0 at tick 6144: kick, hat and open hat, 3. 84 hits: **149 lines** (132
+  before). Within a tick, the step line, then its hits in rising track; on an odd step the
+  hits are alone at their tick.
+- **The views,** write off, as before. The field (the kick's steps) and the stitch are the
+  same: the open hat's steps `1111` lie inside the hat's `5555`, so the stitch is unchanged
+  (`d7d5`, `57d5`, `57d7`). `swing=9`. `fires` gains track 3, the open hat: 4 a bar.
+  The kick, the chosen sound, keeps `a` only on step 10 of patterns 1 and 2, and its last hit
+  before each view is an `x` (step 11 before 15; step 10 of patterns 3 and 4 before 47 and 63;
+  step 0 at 64), so `ea=32768 eb=32768` stay its own. The view's `a b` are the kick's own
+  sliders, 32 768, as before: `sound 3` and `sound 4` are not the chosen sound's.
+
+  | `at` | fires (kick, snare, hat, open hat, cymbal) | was |
+  |---|---|---|
+  | 15 | 4, 5, 8, 4, 0 | 4, 5, 8, 0, 0 |
+  | 47 | 11, 14, 24, 12, 0 | 11, 14, 24, 0, 0 |
+  | 63 | 14, 19, 31, 16, 1 | 14, 19, 31, 0, 1 |
+  | 64 | 15, 19, 32, 17, 1 | 15, 19, 32, 0, 1 |
+
 ## The voices pass: render files rendered again (D148, 2026-11-30; issue 177, the build)
 
 No trace and no view moved: the report is the same bytes as before the build (548 runs,
@@ -871,6 +937,18 @@ Moved up unchanged (a pure rename) by the build that wrote the codec. Read by
 `pi_beat.wasm`). Every case passed at the first run on both, against the cases as worked: no case
 and no code had to be changed to agree. The file's header still says "No harness reads this
 folder": it is the line it was written with, kept as it stood.
+
+**Worked again for D151 (2026-11-30).** The Amen changed, so the eight cases whose link is made
+from its text were made again by the file's own recipe (Node 26's `zlib.deflateSync` at its
+default level, base64url without padding), from the closer file before it moved: `amen`,
+`newer-form`, `damaged`, `cut`, `sampler`, `wrapped`, `bare` and `elsewhere`. The recipe was
+first run on the file before D151 and gave the old eight links byte for byte, so it is the one
+they were made with. The results were worked again by hand and none moves: four patterns
+written, so `snapshot 5732` (276 + 4 × 1 364, §21); no `own` line in the file, so `own 0`; the
+refusals are refused before or at the text for the same reasons. `damaged` changes the new
+data's 204th character, `H`, to `A`; `cut` keeps 234 of its 468 characters. Node's own
+inflater says "incorrect data check" and "unexpected end of file" for the two, as before. Each
+case says so in a `#` line; the `amen` case keeps the link before D151 as a comment.
 
 ## Effect 3 rounded: `render-fx-3` rendered again (D149, 2026-11-30; issue 176, the build)
 
