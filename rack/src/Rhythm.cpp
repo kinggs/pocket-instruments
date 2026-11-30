@@ -192,6 +192,48 @@ BankBeat bankBeat(const std::string &dir, int n) {
     return b;
 }
 
+// ---- The beat link (docs/LINK.md, "Sharing"; D145 item 2, D147; issue 7). The beat crate's
+// pib_link_write and pib_link_read make and read every link, the calls the page runs in
+// pi_beat.wasm, so a beat gives the same link here as there. Rack's other threads only, never
+// process(): pib_link_write uses about 96 KiB of stack, and the buffers are on the heap. ----
+
+// The instrument's published page, in front of every link Rack writes (docs/LINK.md, "The form").
+const char *const PUBLISHED = "https://kinggs.github.io/pocket-instruments/web/rhythm.html";
+// Over this many characters a link is still given, with the length warning (docs/LINK.md).
+const size_t LINK_LONG = 2000;
+// D147's words for how much of a beat a link carries, as the page says them: "all 4 patterns",
+// "its one pattern", and the page's "no pattern written" for none.
+std::string allPatterns(const std::vector<uint8_t> &s) {
+    int n = s.size() >= 94 ? __builtin_popcount(unsigned(s[92] | s[93] << 8)) : 0;
+    return n == 0 ? "no pattern written" : n == 1 ? "its one pattern" : string::f("all %d patterns", n);
+}
+// "the whole beat, Amen Break, all 4 patterns" (docs/LINK.md, "The whole beat, in words").
+std::string wholeBeat(const std::vector<uint8_t> &s) {
+    std::string name = snapName(s);
+    return "the whole beat, " + (name.empty() ? std::string("a beat with no name") : name) + ", " + allPatterns(s);
+}
+// What Copy beat link says once the link is on the clipboard: nothing for a link of 2 000
+// characters or fewer (Rack shows nothing on success, as for Save); over that, the warning.
+// The first sentence is the page's after a copy ("Link copied: the whole beat, ..."), ⚠ a
+// stand-in, as every word here.
+std::string copyWords(const std::string &link, const std::string &whole) {
+    if (link.size() <= LINK_LONG) return "";
+    return string::f("Link copied: %s. This link is long (%zu characters). Some messengers cut long links: if it does not open, save the beat as a file and send that.",
+                     whole.c_str(), link.size());
+}
+// What Paste beat link says of a refusal (Open's dialog): pib_link_read's message, and for a
+// newer form or beat, "Update the plugin" (docs/LINK.md, "Versions").
+std::string refusedWords(const std::string &why, int32_t code) {
+    return "Not opened, and nothing changed: " + why + (code == PIB_ERR_NEWER ? ". Update the plugin." : "");
+}
+// The keys in `own`, as Open names them (D34).
+std::string ownWords(uint32_t own) {
+    std::string keys;
+    for (int k = 0; k < 16; k++)
+        if (own >> k & 1) keys += string::f("Key %d used its writer's own sample; playing the starter pack's.\n", k + 1);
+    return keys;
+}
+
 const char *const SOUND_NAMES[PI_TRACKS] = {"Bass drum", "Snare", "Closed hat", "Open hat", "Synth snare", "Sticks",
     "Cymbal", "Noise", "Clap", "Click", "Low tom", "High tom", "Cow bell", "Blip", "Tone", "Bass tone"};
 const char *const FN_NAMES[7] = {"sound", "pattern", "bpm", "function", "fx", "play", "write"};
@@ -613,6 +655,76 @@ struct Rhythm : Module {
         (!empty.empty() && s && std::vector<uint8_t>(s->b, s->b + s->len) == empty ? bankEmptied : bankEmptyNot)++;
     }
 
+    // The link's self-test (selftest.sh, a module whose data has "linkTest"; issue 7, D145 item 2),
+    // doing what Copy and Paste beat link do but for the clipboard and the dialogs, which need
+    // Rack's UI (a self-test thread has no APP). Its links come from selftest.sh, made by
+    // harness/links.mjs: the fixture's Amen link (Node's zlib) and the page's (web/pi_beat.wasm).
+    // Each pasted through openLink must become the bank's Amen, pib_read of its file byte for byte;
+    // what Edit, Undo does (the data kept, through dataFromJson) must bring the beat before back;
+    // pasted again and copied through linkBeat, the link must be the page's byte for byte. Every
+    // designed refusal must change nothing, keep nothing and say the crate's words; a key in `own`
+    // is named; over 2 000 characters the copy warns.
+    struct LinkCase {
+        std::string name, link, msg;
+        int32_t code;
+    };
+    std::string linkPage, linkFixture, linkOwn;
+    std::vector<LinkCase> linkRefusals;
+    std::atomic<uint32_t> linkPasted{0}, linkPasteNot{0}, linkUndone{0}, linkUndoNot{0}, linkCopied{0}, linkCopyNot{0}, linkRefusedHeld{0}, linkRefusedNot{0};
+    std::atomic<bool> linkOwnNamed{false}, linkLongWarned{false}, linkTested{false};
+    std::string linkCopiedText, linkSaid, linkWhy;
+    void linkTester() {
+        for (int ms = 0; ms < 5000 && !testerStop.load() && !(lastRate.load() && published.load()); ms++)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        std::string dir = bankFolder();
+        std::vector<uint8_t> want;
+        std::vector<std::string> order = bankOrder(dir);
+        for (size_t i = 0; i < order.size(); i++)
+            if (order[i] == "amen-break.beat") want = bankBeat(dir, int(i) + 1).snap;
+        for (const std::string &l : {linkFixture, linkPage}) {
+            std::vector<uint8_t> before = settled();
+            json_t *oldJ = nullptr;
+            uint32_t own = 0;
+            int32_t code = 0;
+            std::string said, why = openLink(l, own, said, code, &oldJ);
+            (why.empty() && !want.empty() && settled() == want ? linkPasted : linkPasteNot)++;
+            if (why.empty()) linkSaid = said;
+            else linkWhy = why;
+            if (oldJ) { // Edit, Undo: the module's data from before, as the menu's ModuleChange keeps it
+                dataFromJson(oldJ);
+                json_decref(oldJ);
+            }
+            (settled() == before ? linkUndone : linkUndoNot)++;
+            openLink(l, own, said, code); // and Redo
+            settled();
+            std::string copied, whole;
+            std::string w = linkBeat(copied, whole);
+            (w.empty() && copied == linkPage ? linkCopied : linkCopyNot)++;
+            linkCopiedText = copied;
+        }
+        std::string said, refusedSaid;
+        for (const LinkCase &c : linkRefusals) {
+            std::vector<uint8_t> before = settled();
+            uint32_t asked = loadsAsked, own = 7;
+            int32_t code = 0;
+            json_t *kept = nullptr;
+            std::string why = openLink(c.link, own, said, code, &kept);
+            std::string words = refusedWords(why, code);
+            bool newerWords = (code == PIB_ERR_NEWER) == (words.find("Update the plugin.") != std::string::npos);
+            bool held = why == c.msg && code == c.code && !kept && loadsAsked == asked && settled() == before && newerWords;
+            (held ? linkRefusedHeld : linkRefusedNot)++;
+            if (!held) refusedSaid += c.name + ": \"" + why + "\" (" + std::to_string(code) + "); ";
+            if (kept) json_decref(kept);
+        }
+        if (!refusedSaid.empty()) linkWhy += refusedSaid;
+        uint32_t own = 0;
+        int32_t code = 0;
+        openLink(linkOwn, own, said, code);
+        linkOwnNamed = own == 1u << 8 && ownWords(own) == "Key 9 used its writer's own sample; playing the starter pack's.\n";
+        linkLongWarned = copyWords(std::string(LINK_LONG, 'x'), "w").empty() && copyWords(std::string(LINK_LONG + 1, 'x'), "w").find("This link is long (2001 characters).") != std::string::npos;
+        linkTested = true;
+    }
+
     // As the Probe: res/samples/ in the plugin, in tracks.txt's order (D50).
     void loadPack() {
         std::ifstream list(asset::plugin(pluginInstance, "res/samples/tracks.txt"));
@@ -688,6 +800,15 @@ struct Rhythm : Module {
                  "a broken bank changed nothing %u times, %u did (%s); Initialize emptied it %u times, %u not",
                  when, (long long)id, bankSame.load(), bankNot.load(), bankUndone.load(), bankUndoNot.load(), bankBrokenHeld.load(), bankBrokenNot.load(),
                  bankWhy, bankEmptied.load(), bankEmptyNot.load());
+        if (linkTested.load()) { // issue 7: the link through the module's own two calls
+            INFO("Pocket Instruments rhythm link test (%s): module %lld: %u links pasted as the bank's file, %u not; %u undone to the beat before, %u not; "
+                 "%u copied as the page's link, %u not; %u refused links changed nothing, %u did; own named key 9: %s; the long warning over 2000 "
+                 "characters: %s; said \"%s\"%s%s",
+                 when, (long long)id, linkPasted.load(), linkPasteNot.load(), linkUndone.load(), linkUndoNot.load(), linkCopied.load(), linkCopyNot.load(),
+                 linkRefusedHeld.load(), linkRefusedNot.load(), linkOwnNamed.load() ? "yes" : "no", linkLongWarned.load() ? "yes" : "no", linkSaid.c_str(),
+                 linkWhy.empty() ? "" : "; not as wanted: ", linkWhy.c_str());
+            INFO("Pocket Instruments rhythm link (%s): module %lld: copied %s", when, (long long)id, linkCopiedText.c_str());
+        }
         if (playTested.load()) // D138: selftest.sh compares these between modules run from one signal
             INFO("Pocket Instruments rhythm play (%s): module %lld: rate %u Hz, %u starts, %u steps, sum %016llx", when, (long long)id,
                  lastRate.load(), playStarts.load(), playSteps.load(), (unsigned long long)playSum.load());
@@ -1756,6 +1877,41 @@ struct Rhythm : Module {
         }
         return why;
     }
+    // Copy beat link's half off the UI (D145 item 2): the beat as it is now (currentSnapshot, so
+    // the save the audio thread owes is asked for first, as Save does), pib_link_write, the
+    // published address in front. "" and the link, and `whole` D147's words for it; or why not.
+    // Never the audio thread: pib_link_write uses about 96 KiB of stack.
+    std::string linkBeat(std::string &link, std::string &whole) {
+        std::vector<uint8_t> snap = currentSnapshot();
+        if (snap.empty()) return "there is no beat yet: the module has not run";
+        std::vector<uint8_t> work(PIB_TEXT_MAX), out(PIB_LINK_MAX);
+        int32_t n = pib_link_write(snap.data(), uint32_t(snap.size()), 0, work.data(), uint32_t(work.size()), out.data(), uint32_t(out.size()));
+        if (n == PIB_ERR_LONG) return "this beat is too long for a link: save it as a file";
+        if (n == PIB_ERR_SNAPSHOT) return "the beat is still the patch's old snapshot, not yet saved again by the engine: try again in a moment";
+        if (n < 0) return string::f("the link could not be written (%d)", int(n));
+        link = std::string(PUBLISHED) + "#" + std::string(out.begin(), out.begin() + n);
+        whole = wholeBeat(snap);
+        return "";
+    }
+    // Paste beat link's half off the UI: the text through pib_link_read, then the same load as the
+    // bank's and Open's (queueLoad). "" if it was asked for, `said` D147's words for it and `own`
+    // its keys (D34); else why not, `code` pib_link_read's, and then nothing changed. `kept`, if
+    // given, gets the module's data as it was before the load, for Rack's undo history (pasteLink
+    // in the widget), as loadFromBank keeps it. A refusal keeps nothing.
+    std::string openLink(const std::string &text, uint32_t &own, std::string &said, int32_t &code, json_t **kept = nullptr) {
+        std::vector<uint8_t> work(PIB_TEXT_MAX), snap(PIB_SNAPSHOT_MAX);
+        char msg[PIB_MSG_MAX] = {};
+        own = 0;
+        code = pib_link_read((const uint8_t *)text.data(), uint32_t(std::min<size_t>(text.size(), UINT32_MAX)), work.data(), uint32_t(work.size()), snap.data(),
+                             uint32_t(snap.size()), &own, (uint8_t *)msg, sizeof msg);
+        if (code < 0) return msg[0] ? std::string(msg) : string::f("not a beat link (%d)", int(code));
+        snap.resize(size_t(code));
+        json_t *before = kept ? dataToJson() : nullptr;
+        queueLoad(snap);
+        if (kept) *kept = before;
+        said = wholeBeat(snap);
+        return "";
+    }
     // Save: the beat as it is now (currentSnapshot, so the last move is in it), as text. "" and
     // the text, or why not. Rack plays no sample a player loaded, so `own` is always none.
     std::string saveBeat(std::vector<uint8_t> &text) {
@@ -1812,6 +1968,20 @@ struct Rhythm : Module {
                 if (json_is_string(j) && std::string(LOOP_NAMES[i]) == json_string_value(j)) loopWanted = i;
         if (loopWanted.load() == LOOP_SAVE && !tester.joinable()) tester = std::thread([this] { saveTester(); });
         if (json_is_true(json_object_get(root, "bankTest")) && !tester.joinable()) tester = std::thread([this] { bankTester(); });
+        json_t *lt = json_object_get(root, "linkTest");
+        if (json_is_object(lt) && !tester.joinable()) {
+            auto str = [&](const char *k) { const char *s = json_string_value(json_object_get(lt, k)); return std::string(s ? s : ""); };
+            linkPage = str("page");
+            linkFixture = str("fixture");
+            linkOwn = str("own");
+            size_t i;
+            json_t *c;
+            json_array_foreach(json_object_get(lt, "refused"), i, c) {
+                const char *n = json_string_value(json_object_get(c, "name")), *l = json_string_value(json_object_get(c, "link")), *m = json_string_value(json_object_get(c, "msg"));
+                linkRefusals.push_back({n ? n : "", l ? l : "", m ? m : "", int32_t(json_integer_value(json_object_get(c, "code")))});
+            }
+            tester = std::thread([this] { linkTester(); });
+        }
         if (json_t *j = json_object_get(root, "fixture"))
             for (size_t i = 0; i < FIXTURES.size(); i++)
                 if (json_is_string(j) && FIXTURES[i].name == std::string(json_string_value(j))) fixtureWanted = int(i);
@@ -2753,6 +2923,51 @@ struct RhythmWidget : ModuleWidget {
         APP->history->push(h);
     }
 
+    // The beat link (docs/LINK.md, "Sharing"; D145 item 2, D147): Copy and Paste beat link, on
+    // Rack's UI thread, through GLFW's clipboard, as Rack's own text fields copy and paste
+    // (glfwSetClipboardString, glfwGetClipboardString on APP->window->win). The link itself is
+    // made and read by the module's linkBeat and openLink, which the self-test runs without a UI.
+    // ⚠ The clipboard and the dialogs are not reachable headless: for Kenny to try.
+    void copyLink(Rhythm *m) {
+        std::string link, whole;
+        std::string why = m->linkBeat(link, whole);
+        if (!why.empty()) {
+            osdialog_message(OSDIALOG_WARNING, OSDIALOG_OK, ("Not copied: " + why).c_str());
+            return;
+        }
+        glfwSetClipboardString(APP->window->win, link.c_str());
+        std::string said = copyWords(link, whole);
+        if (!said.empty()) osdialog_message(OSDIALOG_INFO, OSDIALOG_OK, said.c_str());
+    }
+    // A good link loads as a bank pick does, with a history::ModuleChange holding the module's
+    // data from before, so Edit, Undo (Ctrl+Z) brings the old beat back (as bankLoad, above).
+    void pasteLink(Rhythm *m) {
+        const char *clip = glfwGetClipboardString(APP->window->win);
+        std::string text = clip ? clip : "";
+        if (text.empty()) {
+            osdialog_message(OSDIALOG_WARNING, OSDIALOG_OK, refusedWords("the clipboard holds no text: copy a beat link first", 0).c_str());
+            return;
+        }
+        json_t *oldJ = toJson(), *kept = nullptr;
+        uint32_t own = 0;
+        int32_t code = 0;
+        std::string said;
+        std::string why = m->openLink(text, own, said, code, &kept);
+        if (!why.empty()) {
+            json_decref(oldJ);
+            osdialog_message(OSDIALOG_WARNING, OSDIALOG_OK, refusedWords(why, code).c_str());
+            return;
+        }
+        json_object_set_new(oldJ, "data", kept); // the beat the paste replaced, as the module kept it
+        history::ModuleChange *h = new history::ModuleChange;
+        h->name = "Paste beat link (all patterns)"; // docs/LINK.md's words ⚠, not tried in Rack's Edit menu
+        h->moduleId = m->id;
+        h->oldModuleJ = oldJ;
+        h->newModuleJ = toJson();
+        APP->history->push(h);
+        if (own) osdialog_message(OSDIALOG_INFO, OSDIALOG_OK, ownWords(own).c_str());
+    }
+
     void appendContextMenu(Menu *menu) override {
         Rhythm *m = getModule<Rhythm>();
         if (!m) return;
@@ -2761,6 +2976,10 @@ struct RhythmWidget : ModuleWidget {
         // Issue 142: the beat as a text file (docs/BEAT.md). Opening one replaces the beat.
         menu->addChild(createMenuItem("Open beat file...", "", [=]() { openBeatDialog(m); }));
         menu->addChild(createMenuItem("Save beat file...", "", [=]() { saveBeatDialog(m); }));
+        // Issue 7 (D145 item 2, D147): the beat as a link, beside Open and Save. "all patterns" in
+        // the right-hand text says a link is the whole beat. The words are stand-ins ⚠.
+        menu->addChild(createMenuItem("Copy beat link", "all patterns", [=]() { copyLink(m); }));
+        menu->addChild(createMenuItem("Paste beat link", "all patterns", [=]() { pasteLink(m); }));
         // Issue 164 (D141, D142, proposed): the bank, read when the submenu opens. Words only, a
         // stand-in until Kenny rules a look. Initialize, above, gives the empty beat, as before.
         menu->addChild(createSubmenuItem("Beat", "", [=](Menu *sub) {

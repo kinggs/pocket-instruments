@@ -660,8 +660,13 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
     let w = g.w;
     g.fill(0, y, w, 1, Tok::Ground);
     if let Overlay::Command(t) = &s.host.overlay {
+        // A line longer than the footer (a pasted link: the Amen's is 480 characters) shows its
+        // end, after an ellipsis, so the cursor and the last characters typed stay in sight.
+        let room = w.saturating_sub(3);
+        let n = t.chars().count();
+        let shown: String = if n > room { std::iter::once('…').chain(t.chars().skip(n + 1 - room)).collect() } else { t.clone() };
         let x = g.text(1, y, ":", Tok::Ecru, Tok::Ground);
-        let x = g.text(x, y, t, Tok::Ecru, Tok::Ground);
+        let x = g.text(x, y, &shown, Tok::Ecru, Tok::Ground);
         g.put(x, y, Cell::text(' ', Tok::Ground, Tok::Ecru));
         return;
     }
@@ -767,6 +772,64 @@ fn helper(g: &mut Grid, y0: usize, h: usize) {
     g.text(w.saturating_sub(16), y0, "esc or ? closes", Tok::Lilac, Tok::Display);
 }
 
+/// `:link`: the beat's link over the display (docs/LINK.md, "Sharing"; D145 item 3, D147), wrapped
+/// to the width, a row at a time from the second column, nothing else on its rows, so the
+/// terminal's own selection copies it (`pib_link_read` drops the line ends a selection adds).
+/// A link longer than the rows hold is not shown in part: the words say so and where it went.
+/// Words only, a stand-in until Kenny rules a look ⚠.
+fn link(g: &mut Grid, l: &crate::link::Shown, y0: usize, h: usize) {
+    let w = g.w;
+    g.fill(0, y0, w, h, Tok::Display);
+    let heading: String = l.heading.chars().take(w.saturating_sub(2)).collect();
+    g.text(1, y0, &heading, Tok::Ochre, Tok::Display);
+    let help = "esc closes";
+    if heading.chars().count() + help.len() + 3 <= w {
+        g.text(w - help.len() - 1, y0, help, Tok::Lilac, Tok::Display);
+    }
+    let width = w.saturating_sub(2).max(1);
+    let chars: Vec<char> = l.link.chars().collect();
+    let rows: Vec<String> = chars.chunks(width).map(|c| c.iter().collect()).collect();
+    let mut words = Vec::new();
+    let fits = rows.len() + 2 <= h; // the heading, a blank row, then the link's rows
+    let mut y = y0 + 2;
+    if fits {
+        for r in &rows {
+            g.text(1, y, r, Tok::Ecru, Tok::Display);
+            y += 1;
+        }
+        y += 1;
+    } else {
+        words.push(format!("This link is {} characters, more than this screen shows. It was offered to the terminal's clipboard; or :w FILE saves the beat as a file.", chars.len()));
+    }
+    words.extend(crate::link::long_warning(&l.link));
+    for line in words.iter().flat_map(|t| wrap(t, width)) {
+        if y >= y0 + h {
+            break;
+        }
+        g.text(1, y, &line, Tok::Lilac, Tok::Display);
+        y += 1;
+    }
+}
+
+/// Words wrapped at spaces to `width` cells.
+fn wrap(t: &str, width: usize) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut line = String::new();
+    for word in t.split(' ') {
+        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+            out.push(std::mem::take(&mut line));
+        }
+        if !line.is_empty() {
+            line.push(' ');
+        }
+        line.push_str(word);
+    }
+    if !line.is_empty() {
+        out.push(line);
+    }
+    out
+}
+
 /// `:bank`: the bank's beats, numbered (docs/BANK.md; D141, proposed). Words only, a stand-in
 /// until Kenny rules a look: a title, one beat a line, and how to load one.
 fn bank(g: &mut Grid, lines: &[String], y0: usize, h: usize) {
@@ -825,6 +888,7 @@ pub fn main_screen(s: &Scene) -> Grid {
         Overlay::Helper => helper(&mut g, 1, 22),
         Overlay::Sheet => sheet(&mut g, s, 1, 22),
         Overlay::Bank(ref l) => bank(&mut g, l, 1, 22),
+        Overlay::Link(ref l) => link(&mut g, l, 1, 22),
         _ => {
             g.fill(0, 1, 80, 10, Tok::Ground);
             g.fill(1, 1, 78, 10, Tok::Display);
@@ -867,6 +931,7 @@ pub fn pocket_screen(s: &Scene) -> Grid {
         Overlay::Helper => helper(&mut g, 1, 8),
         Overlay::Sheet => sheet(&mut g, s, 1, 8),
         Overlay::Bank(ref l) => bank(&mut g, l, 1, 8),
+        Overlay::Link(ref l) => link(&mut g, l, 1, 8),
         _ => {
             g.fill(0, 1, 48, 1, Tok::Display);
             marks(&mut g, s, None, 1, 1, 1, 2);

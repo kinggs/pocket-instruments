@@ -4,11 +4,11 @@
 use pi_term::audio::{self, Shared};
 use pi_term::ffi::*;
 use pi_term::host::{Action, Host, Mode, Overlay};
-use pi_term::input::{Input, KITTY_FLAGS, Reader};
+use pi_term::input::{Event, Input, KITTY_FLAGS, Reader};
 use pi_term::menu::{self, Choice, Intro, Menu};
 use pi_term::settings::{self, Settings};
 use pi_term::bank::{self, Bank};
-use pi_term::{beat, screen};
+use pi_term::{beat, link, screen};
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -22,7 +22,7 @@ struct Term {
     out: std::io::Stdout,
     rx: mpsc::Receiver<Vec<u8>>,
     reader: Reader,
-    pending: Vec<Input>,
+    pending: Vec<Event>,
     mode: Mode,
     why: &'static str,
     painter: screen::Painter,
@@ -31,7 +31,7 @@ struct Term {
 impl Term {
     fn take_input(&mut self) {
         while let Ok(bytes) = self.rx.try_recv() {
-            self.pending.extend(self.reader.feed(&bytes));
+            self.pending.extend(self.reader.feed_events(&bytes));
         }
     }
     fn draw(&mut self, grid: screen::Grid) {
@@ -52,7 +52,7 @@ enum Left {
 /// Puts the terminal back however we leave.
 fn restore() {
     let mut out = std::io::stdout();
-    let _ = out.write_all(b"\x1b[<u\x1b[?1004l\x1b[0m\x1b[?25h");
+    let _ = out.write_all(b"\x1b[<u\x1b[?1004l\x1b[?2004l\x1b[0m\x1b[?25h");
     let _ = crossterm::execute!(out, crossterm::terminal::LeaveAlternateScreen);
     let _ = crossterm::terminal::disable_raw_mode();
 }
@@ -95,8 +95,9 @@ fn main() {
     let mut out = std::io::stdout();
     let _ = crossterm::execute!(out, crossterm::terminal::EnterAlternateScreen);
     // Ask whether the kitty keyboard protocol is on (its query, then the device attributes),
-    // hide the cursor, and ask for focus in and out.
-    let _ = out.write_all(b"\x1b[?u\x1b[c\x1b[?25l\x1b[?1004h");
+    // hide the cursor, and ask for focus in and out, and for pastes bracketed (a link pasted on
+    // the `:` line arrives whole, its line ends not read as enter: docs/LINK.md, `:open`).
+    let _ = out.write_all(b"\x1b[?u\x1b[c\x1b[?25l\x1b[?1004h\x1b[?2004h");
     let _ = out.flush();
 
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
@@ -117,10 +118,10 @@ fn main() {
     let deadline = Instant::now() + Duration::from_millis(500);
     'ask: while let Some(left) = deadline.checked_duration_since(Instant::now()) {
         let Ok(bytes) = rx.recv_timeout(left) else { break };
-        for i in reader.feed(&bytes) {
+        for i in reader.feed_events(&bytes) {
             match i {
-                Input::Flags(_) => protocol = true,
-                Input::DeviceAttributes => break 'ask,
+                Event::Input(Input::Flags(_)) => protocol = true,
+                Event::Input(Input::DeviceAttributes) => break 'ask,
                 other => early.push(other),
             }
         }
@@ -154,7 +155,7 @@ fn main() {
             'menu: loop {
                 t.take_input();
                 for i in std::mem::take(&mut t.pending) {
-                    let Input::Key(e) = i else { continue };
+                    let Event::Input(Input::Key(e)) = i else { continue };
                     match m.key(e) {
                         Choice::Stay => {}
                         Choice::Quit => break 'menu,
@@ -268,8 +269,9 @@ fn rhythm(t: &mut Term, s: &Settings, from_menu: bool, report: &mut Vec<String>)
         host.view = shared.view();
         for i in std::mem::take(&mut t.pending) {
             match i {
-                Input::Key(e) => host.key(e),
-                Input::FocusOut if !keep_on_blur => host.focus_lost(),
+                Event::Input(Input::Key(e)) => host.key(e),
+                Event::Input(Input::FocusOut) if !keep_on_blur => host.focus_lost(),
+                Event::Paste(p) => host.paste(&p.0),
                 _ => {}
             }
             for c in host.take_cmds() {
@@ -311,6 +313,28 @@ fn rhythm(t: &mut Term, s: &Settings, from_menu: bool, report: &mut Vec<String>)
                 // `:bank <n>` and `:new` load through the same load `:e` uses, after the beat
                 // here is kept in rhythm.previous.beat (`:e` opens it again).
                 Action::Bank(None) => host.overlay = Overlay::Bank(bank_.menu()),
+                // The link (docs/LINK.md, "Sharing"; D145 item 3, D147). `:link` shows it over the
+                // display and offers it to the terminal's clipboard by OSC 52 ⚠; `:open <link>`
+                // loads as `:bank <n>` does, after the beat here is kept in rhythm.previous.beat.
+                Action::Link => match link::share(&shared) {
+                    Ok(shown) => {
+                        let _ = t.out.write_all(link::osc52(&shown.link).as_bytes());
+                        let _ = t.out.flush();
+                        host.overlay = Overlay::Link(shown);
+                    }
+                    Err(e) => message = Some((format!("no link: {e}"), Instant::now() + Duration::from_secs(6))),
+                },
+                Action::OpenLink(l) => {
+                    let said = link::open(&shared, beat_path.as_deref(), &l);
+                    if said.starts_with("opened") {
+                        host.hand = [None, None];
+                    }
+                    // The footer has 78 cells: a longer line is said again after leaving, whole.
+                    if said.chars().count() > 78 {
+                        report.push(said.clone());
+                    }
+                    message = Some((said, Instant::now() + Duration::from_secs(6)));
+                }
                 Action::Bank(Some(_)) | Action::New => {
                     let got = match &a {
                         Action::Bank(Some(n)) => bank_.read(*n).map(|(file, r)| (bank::name_of(&r.snapshot), file, r.snapshot)),

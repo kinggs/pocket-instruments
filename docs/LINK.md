@@ -6,8 +6,9 @@ plainly: a link carries the whole beat, all its patterns, when it is shared and 
 opened ("The whole beat, in words", below). Nothing is built. The cases a build must pass are in
 `fixtures/designed/beat-links.txt`, worked by hand before any code. **Since 2026-11-30 the
 codec, the page and the agent's command are built** (issue 7's first build): the cases moved up,
-unchanged, to `fixtures/beat-links.txt`. Rack's Copy and Paste beat link and the terminal's
-`:link` and `:open` are the next build.
+unchanged, to `fixtures/beat-links.txt`. **Rack's Copy and Paste beat link and the terminal's
+`:link` and `:open` are built too** (issue 7's second build; "Built in Rack and the terminal",
+below).
 
 Kenny, 2026-11-30: "The one thing I'm a little worried about is that it accidentally overrides
 patches / patterns you are working on today. Perhaps just a prompt on which pattern you would
@@ -343,6 +344,76 @@ is issue 178's design; this file says what it does.
 - **A link in place of a file** for `check`, `render` and `pack`: an argument that holds `#beat=`
   or starts `beat=` is read by `pib_link_read`. `check '<link>'` says what the link holds;
   `pack '<link>' -o x.beat` writes it as a file.
+
+## Built in Rack and the terminal (issue 7's second build, 2026-11-30)
+
+The build decides nothing; where this file is silent its reading is marked ⚠, for Kenny.
+
+**The same link on every host.** `harness/links.mjs` prints the page's link (`web/pi_beat.wasm`,
+the copy the page runs, the published address in front) for every case of
+`fixtures/beat-links.txt` that opens and every beat of the bank. Rack's self-test and the
+terminal's tests hold their own links to those lines byte for byte; no link's bytes are written
+into a test.
+
+**Rack** (`rack/src/Rhythm.cpp`):
+
+- **Copy beat link** and **Paste beat link** sit in the module's menu right under Open and Save
+  beat file, each with "all patterns" as its right-hand text. ⚠ This file says "the Beat menu,
+  beside Open and Save"; Open and Save are in the module's menu and "Beat" is the bank's
+  submenu, so the two lines went beside Open and Save.
+- **Where each call runs.** The menu's two actions run on Rack's UI thread: GLFW's clipboard
+  (`glfwSetClipboardString`, `glfwGetClipboardString` on `APP->window->win`, as Rack's own text
+  fields use them), the dialogs and `history::ModuleChange`. They call the module's `linkBeat`
+  and `openLink`, which hold no UI and run on whatever thread calls them (the UI's, or the
+  self-test's): `currentSnapshot` (the save the audio thread owes asked for first, as Save
+  does), `pib_link_write` (its 96 KiB of stack on that thread; its buffers on the heap) or
+  `pib_link_read`, and the ordinary queued load (`queueLoad`), which the audio thread takes
+  between frames. `process()` is not changed: no clipboard, no allocation, no link call in it.
+- **Copy** says nothing for a link of 2 000 characters or fewer (as Save says nothing); over
+  that, a dialog: "Link copied: the whole beat, <name>, all <n> patterns. This link is long (<n>
+  characters). Some messengers cut long links: ..." ⚠ (the first sentence is the page's after a
+  copy). A beat too long for a link: "Not copied: this beat is too long for a link: save it as
+  a file".
+- **Paste** loads as a bank pick: the module's data from before goes into the undo history
+  ("Paste beat link (all patterns)"). A refusal is Open's dialog, "Not opened, and nothing
+  changed: <the message>", with ". Update the plugin." after a newer form or beat. An empty
+  clipboard: "the clipboard holds no text: copy a beat link first" ⚠. Keys in `own` are named as
+  Open names them.
+- **The self-test** (`rack/selftest.sh`, module 60, "linkTest"), at three rates: the fixture's
+  Amen link and the page's pasted through `openLink` each give the bank's Amen byte for byte;
+  what Edit, Undo does (the kept data through `dataFromJson`) brings the beat before back; pasted
+  again and copied through `linkBeat`, the link is the page's byte for byte; the eight designed
+  refusals change nothing, keep nothing and say the crate's words (the two newer ones with
+  "Update the plugin."); the `own` case names key 9; the long warning starts after 2 000
+  characters. **Not reachable headless:** the clipboard, the dialogs, the menu and Rack's own
+  undo, which need Rack's window (a self-test thread has no `APP`).
+
+**The terminal** (`term/src/link.rs`, `host.rs`, `input.rs`, `screen.rs`):
+
+- **`:link`** shows "The whole beat as a link: <name>, all <n> patterns" over the display and
+  the link under it, wrapped to the width a row at a time with nothing else on its rows, so a
+  terminal's selection copies it (the line ends and margins it adds are dropped by the reader).
+  A link longer than the rows hold (more than 1 560 characters at 80 by 24; the Amen's 480 at 48
+  by 10) is not shown in part: the words say so, that it went to the clipboard, and `:w FILE`
+  ⚠. Over 2 000 characters the length warning is added. Esc closes. The link is also written as
+  OSC 52 (`ESC ] 52 ; c ; <base64> BEL`) ⚠: tmux with `set-clipboard on` took it; no other
+  terminal was tried.
+- **`:open <link>`** (and `:e <link>`: the two are one command, so an argument holding `#beat=`
+  or starting `beat=` is a link, else a file as before ⚠) loads through `bank::replace`, as
+  `:bank <n>`: the beat here goes to `rhythm.previous.beat` first; if it cannot be kept, nothing
+  is loaded. The footer: "opened from a link: the whole beat, <name>, all <n> patterns (yours is
+  rhythm.previous.beat)". A refusal: "not opened, and nothing changed: <the message>"; nothing is
+  written. ⚠ D147's line is 94 characters and the footer 78: it is cut there, and said again
+  whole on the terminal after leaving, as a long refusal of a beat file is. ⚠ No "update" words
+  after a newer link (this file names them for the page and Rack only; the crate's message says
+  "A newer Pocket Instruments opens it").
+- **A link pasted on the `:` line arrives whole:** the host asks for bracketed paste (`CSI ?
+  2004 h`) and types a paste into the command line with its line ends dropped; a 480-character
+  paste fits, and the line shows its end after `…` while it is longer than the footer. Outside
+  the command line a paste does nothing (it never plays keys). ⚠ A terminal without bracketed
+  paste sends a pasted line end as enter.
+- `--help`'s last line names `e FILE|LINK` and `link`; to fit 78 characters "ctrl+q quits" became
+  "^q quit" ⚠.
 
 ## The whole beat, in words (D147)
 
