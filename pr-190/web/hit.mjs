@@ -19,7 +19,10 @@
 //   - a function key is 84 px wide in the top row and 62 in the bottom, its word 20 px; each
 //     answers at its centre and 2 px inside its corners;
 //   - a slider's column is 48 px; its cap 48 by 44 px, and a press on the cap's centre and 2 px
-//     inside its corners lands in that slider.
+//     inside its corners lands in that slider;
+//   - (issue 7, D145) Share's tile is 28 px square at (316, 10), 8 px left of the ?'s at (352, 10);
+//     a press at its 44 by 44 px target's centre and 2 px inside its corners (x 308 to 352, y 10
+//     to 54) is Share; just right of it, the ?; left of it and under it, nothing.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
 //
 // SPDX-License-Identifier: MIT
@@ -76,6 +79,8 @@ const m = await run(`
   const at = (x, y) => {
     const el = document.elementFromPoint(x, y);
     const k = el?.closest(".k"), f = el?.closest(".f"), s = el?.closest(".sl");
+    if (el?.closest("#sharemark")) return "share";
+    if (el?.closest("#helpmark")) return "help";
     return k ? "key " + (keys.indexOf(k) + 1) : f ? "fn " + fkeys.indexOf(f) : s ? s.id : "nothing";
   };
   return {
@@ -83,6 +88,7 @@ const m = await run(`
     keys: keys.map((el) => ({ ...box(el), font: parseFloat(getComputedStyle(el).fontSize) })),
     fkeys: fkeys.map((el) => ({ ...box(el), font: parseFloat(getComputedStyle(el).fontSize), word: el.textContent.trim() })),
     sliders: sliders.map((el) => ({ ...box(el), id: el.id, cap: box(el.querySelector(".cap")) })),
+    share: box(document.getElementById("sharemark")), help: box(document.getElementById("helpmark")),
     at: (() => { window.__at = at; return true; })(),
   };`);
 const at = (pts) => run(`return ${JSON.stringify(pts)}.map(([x, y]) => window.__at(x, y));`);
@@ -137,6 +143,15 @@ m.sliders.forEach((s) => {
     points.push([px, py]); want.push(s.id);
   }
 });
+// Share (issue 7, D145 item 1; a stand-in until issue 178 places it): the display's padding box
+// runs from x 10 to 380 and from y 10 (the edge 8 px, its border 2), so the ? is 28 px square at
+// (352, 10) and Share's tile 28 px square at (316, 10), 8 px left of it. Share answers over 44 by
+// 44 px, x 308 to 352 and y 10 to 54: its centre and 2 px inside its corners. Just past its right
+// edge is the ?; past its left and under it, nothing.
+hold(`the ? at (${m.help.x}, ${m.help.y}) ${m.help.w} by ${m.help.h}, not (352, 10) 28 by 28`, near(m.help.x, 352) && near(m.help.y, 10) && near(m.help.w, 28) && near(m.help.h, 28));
+hold(`Share's tile at (${m.share.x}, ${m.share.y}) ${m.share.w} by ${m.share.h}, not (316, 10) 28 by 28`, near(m.share.x, 316) && near(m.share.y, 10) && near(m.share.w, 28) && near(m.share.h, 28));
+for (const [px, py] of [[330, 32], [310, 12], [350, 12], [310, 52], [350, 52]]) { points.push([px, py]); want.push("share"); }
+for (const [px, py, w] of [[354, 12, "help"], [366, 24, "help"], [306, 30, "nothing"], [330, 56, "nothing"]]) { points.push([px, py]); want.push(w); }
 const got = await at(points);
 points.forEach(([x, y], i) => hold(`a press at (${x}, ${y}) reached ${got[i]}, not ${want[i]}`, got[i] === want[i]));
 if (process.argv[2]) {
