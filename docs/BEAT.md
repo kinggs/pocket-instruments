@@ -358,7 +358,7 @@ node beat/beat.mjs pack <file.beat> [-o <out.beat>]
 |---|---|
 | 0 | every file read by `pib_read` and loaded by `pi_load` (and, for `render` and `pack`, written) |
 | 1 | a file is refused: by `pib_read` (its message), or by `pi_load` (its code) |
-| 2 | the command misused, a file that cannot be read or written, or `--link` (issue 7, not built) |
+| 2 | the command misused, a file that cannot be read or written, or `--link` (issue 7, not built). Since the link was built (2026-11-30, D145 item 4): `--link` prints the link, and a beat too long for one exits 1 (`docs/LINK.md`, "The agent's command") |
 
 **check** reads each file with `pib_read`, loads the snapshot into a fresh engine (`pi_init`,
 then `pi_load`) and saves it again with `pi_save`. One line a file, on standard output:
@@ -408,7 +408,9 @@ sample; playing the starter pack's`.
 or to `-o`. That one text is everything the command hands on:
 
 - **To the link (issue 7):** the canonical text, as UTF-8 bytes, after a check passes. Issue 7
-  designs the link's form; until it is built, `--link` exits 2 and says so.
+  designs the link's form; until it is built, `--link` exits 2 and says so. Built 2026-11-30
+  (D143, D145 item 4): `pack <file> --link` prints the link, and a link stands in for a file
+  for `check`, `render` and `pack` (`docs/LINK.md`, "The agent's command").
 - **To Rack:** the `.beat` file itself, which the Rhythm module's beat menu opens (issue 142),
   as the page's Open does (issue 141) and the terminal's `:e` (issue 143). One file, three
   hosts. Not a `.vcv` patch (D140 item 4 says why).

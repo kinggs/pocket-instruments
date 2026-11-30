@@ -128,7 +128,8 @@ test("refusals and misuse: the exit codes and the messages", () => {
     [["render", BEATS + "floor.beat", "--times", "0"], "render: --times is 1 to 16"],
     [["render", BEATS + "floor.beat", "-o"], "render: -o needs a value"],
     [["render", BEATS + "floor.beat", "--trace", "--trace"], "render: --trace given twice"],
-    [["pack", BEATS + "floor.beat", "--link"], "pack --link: the link is issue 7's, not built yet"],
+    [["pack", BEATS + "floor.beat", "--link", "--link"], "pack: --link given twice"],
+    [["check", BEATS + "floor.beat", "--link"], "check: unknown flag --link"],
   ];
   for (const [args, msg] of misuse) {
     r = beat(...args);
@@ -244,4 +245,65 @@ test("render: without --trace the grid of every bar the chain plays, --times pas
   // Bar 4, the fill: docs/BEAT.md's worked example, step 15's 70% firing on seed 1's first draw.
   const fill = r.out.split("bar 4 (pattern 2)\n")[1].split("bar 5")[0];
   assert.equal(fill, "   1 kick     |x...|x...|x.x.|....|\n   2 snare    |....|....|....|xxxx|\n   3 hat      |..x.|..x.|....|....|\n");
+});
+
+// The beat link (docs/LINK.md, "The agent's command"; D145 item 4): `pack --link`, and a link in
+// place of a file for check, render and pack.
+const designedLinks = () => {
+  const out = {};
+  let name = null;
+  for (const l of readFileSync(FIXTURES + "beat-links.txt", "utf8").split("\n")) {
+    if (l.startsWith("case ")) name = l.slice(5);
+    else if (l.startsWith("link ") && name !== "wrapped") out[name] = l.slice(5);
+    else if (l.startsWith("msg ")) out[`${name} msg`] = l.slice(4);
+  }
+  return out;
+};
+
+test("pack --link: every bank file gives one line, its link at the published address, that reads back to the file", () => {
+  for (const name of bank) {
+    const r = beat("pack", BEATS + name, "--link");
+    assert.equal(r.code, 0, r.err);
+    assert.match(r.out, /^https:\/\/kinggs\.github\.io\/pocket-instruments\/web\/rhythm\.html#beat=rhythm\.1\.[A-Za-z0-9_-]+\n$/, `${name}: ${r.out}`);
+    const link = r.out.trimEnd();
+    assert.ok(link.length < 2000, `${name}: ${link.length} characters`);
+    // check says what the link holds: the file's own line, but for what it is called.
+    const c = beat("check", link), f = beat("check", BEATS + name);
+    assert.equal(c.code, 0, c.out);
+    assert.equal(c.out, f.out.replace(`${BEATS}${name}:`, "the link:"), `${name}: check of its link`);
+    // pack '<link>' -o x.beat writes the file back, byte for byte; the fragment alone does too.
+    const back = join(scratch, `back-${name}`);
+    assert.equal(beat("pack", link, "-o", back).code, 0);
+    assert.deepEqual(readFileSync(back), readFileSync(BEATS + name), `${name}: the link packs back to the file`);
+    assert.deepEqual(beat("pack", link.slice(link.indexOf("#") + 1)).outBytes, readFileSync(BEATS + name), `${name}: beat=... alone`);
+    // --link -o writes the link's line to the file.
+    assert.equal(beat("pack", BEATS + name, "--link", "-o", back).code, 0);
+    assert.equal(readFileSync(back, "utf8"), r.out);
+  }
+});
+
+test("a link in place of a file: render gives the file's WAV, named for the beat; a refused link exits 1 with the crate's words", () => {
+  const link = beat("pack", BEATS + "amen-break.beat", "--link").out.trimEnd();
+  const a = beat("render", BEATS + "amen-break.beat", "-o", join(scratch, "file.wav"));
+  const b = beat("render", link, "-o", join(scratch, "link.wav"));
+  assert.equal(b.code, 0, b.err);
+  assert.ok(readFileSync(join(scratch, "file.wav")).equals(readFileSync(join(scratch, "link.wav"))), "the same WAV from the link as from the file");
+  assert.equal(b.out.split("\n").slice(1).join("\n"), a.out.split("\n").slice(1).join("\n"), "the same grids");
+  const named = beat("render", link);
+  assert.equal(named.code, 0, named.err);
+  assert.ok(named.out.split("\n")[0].includes("amen-break.wav:"), named.out.split("\n")[0]);
+  // The links worked by hand, made by Node's zlib: the one that opens, and the refusals.
+  const d = designedLinks();
+  const ok = beat("check", d.amen);
+  assert.equal(ok.code, 0, ok.out);
+  assert.ok(ok.out.startsWith('the link: ok. "Amen Break", 136 bpm, chain 1 2 3 4'), ok.out);
+  for (const name of ["newer-form", "newer-beat", "damaged", "cut", "sampler", "too-long", "bomb"]) {
+    const r = beat("check", d[name]);
+    assert.deepEqual([r.code, r.out], [1, `the link: ${d[`${name} msg`]}\n`], name);
+    const p = beat("pack", d[name]);
+    assert.deepEqual([p.code, p.out, p.err], [1, "", `the link: ${d[`${name} msg`]}\n`], `pack ${name}`);
+  }
+  // "#keys" holds no "#beat=": to the command it is a file's path, as any other argument.
+  const n = beat("check", d["not-a-beat"]);
+  assert.equal(n.code, 2, n.out);
 });
