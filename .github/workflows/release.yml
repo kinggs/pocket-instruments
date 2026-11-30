@@ -105,6 +105,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: echo "image=$(sh rack/ci-linux-image.sh)" >> "$GITHUB_OUTPUT"
 
+      # term/tests/link.rs runs Node twice for the page's side (the page's links; the page's codec
+      # reading the Amen's back). Node does not run on the image's glibc 2.23, so the runner's
+      # Node answers both, from the committed web/pi_beat.wasm, and term/ci-linux-release.sh
+      # hands the answers to the test.
+      - name: The page's links, for the terminal's link tests
+        run: |
+          node --version
+          mkdir -p target
+          node harness/links.mjs > target/page-links.txt
+          amen=$(sed -n 's/^case amen \([^ ]*\)$/\1/p' target/page-links.txt)
+          node beat/beat.mjs pack "$amen" > target/page-pack-amen.txt
+          echo "$(wc -l < target/page-links.txt) links from harness/links.mjs; the Amen's packed, $(wc -c < target/page-pack-amen.txt) bytes"
+
       - name: Build and check (in Ubuntu 16.04)
         run: |
           set -o pipefail

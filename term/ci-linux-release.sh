@@ -28,6 +28,33 @@ case $libc in *" 2.23") ;; *) echo "ci-linux-release: glibc is not 2.23"; exit 1
 version=$(sh .github/release.sh versions)
 sh .github/release.sh tag "$tag" >/dev/null
 
+# term/tests/link.rs holds the terminal's links to the page's by running Node twice: `node
+# harness/links.mjs` (the page's links) and `node beat/beat.mjs pack <the page's "case amen"
+# link>` (the page's codec reading it back). Node is not in this image, and none current runs
+# on glibc 2.23, so the workflow runs those two commands on the runner first, on the committed
+# web/pi_beat.wasm (target/page-links.txt, target/page-pack-amen.txt), and here a stand-in
+# named node answers exactly those two calls with those bytes. Any other use of node fails, and
+# so does the test if the terminal's link is not the page's.
+if ! command -v node >/dev/null; then
+    links="$PWD/target/page-links.txt" pack="$PWD/target/page-pack-amen.txt"
+    [ -s "$links" ] && [ -s "$pack" ] || { echo "ci-linux-release: no Node here, and not the page's links made outside"; exit 1; }
+    amen=$(sed -n 's/^case amen \([^ ]*\)$/\1/p' "$links")
+    [ -n "$amen" ] || { echo "ci-linux-release: no \"case amen\" link in target/page-links.txt"; exit 1; }
+    mkdir -p /tmp/pi-node
+    cat > /tmp/pi-node/node <<EOF
+#!/bin/sh
+case "\$1" in
+*/harness/links.mjs) [ \$# -eq 1 ] && exec cat "$links" ;;
+*/beat/beat.mjs) [ \$# -eq 3 ] && [ "\$2" = pack ] && [ "\$3" = "$amen" ] && exec cat "$pack" ;;
+esac
+echo "node: not in this image; only two answers made on the runner are here (term/ci-linux-release.sh)" >&2
+exit 127
+EOF
+    chmod +x /tmp/pi-node/node
+    export PATH="/tmp/pi-node:$PATH"
+    echo "Node: two answers from the runner's Node, $(wc -l < "$links") page links and the Amen's pack"
+fi
+
 # make term-test compares against the core's own report, which `make test` writes; here the
 # core's tests write it alone (the rest of `make test` needs a C++17 compiler and Node).
 make build

@@ -13,7 +13,7 @@ Only the maintainer pushes a release tag.
 |---|---|---|
 | `pocket-instruments-<version>-<platform>.vcvplugin`, for `lin-x64`, `win-x64`, `mac-x64`, `mac-arm64` | `rack.yml`, called as it is, each on its own platform (Linux in the Ubuntu 16.04 image) | `rack/check-dist.sh` on that platform (P5) |
 | `Showcase.vcv` | `make -C rack showcase`, from `rack/patch/showcase.json` at the tag | its generator's `--check` against `ported.json` |
-| `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt` | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23) | `make term-test` in that image; then on `ubuntu-latest`: `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, and `--help` and `--version` run |
+| `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt` | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23) | `make term-test` in that image (the link tests' two calls to Node, which cannot run there, answered from the runner's Node on the committed `web/pi_beat.wasm`); then on `ubuntu-latest`: `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, and `--help` and `--version` run |
 | `SHA256SUMS` | `.github/release.sh files`, over the six files above | `sha256sum -c` as it is written |
 
 Every file has an attestation (`actions/attest@v4`, R89, R124). `<version>` is the one version,
