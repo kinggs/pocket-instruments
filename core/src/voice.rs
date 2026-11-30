@@ -535,59 +535,70 @@ impl Snare {
 
 // ---- keys 3 and 4: the hats ----
 
-/// What each of the three is, apart from its slider values: a table, not fields of each voice
+/// What each of the two is, apart from its slider values: a table, not fields of each voice
 /// (Session 41, D105 item 5, Antigravity's: the engine 120 bytes smaller). `Hat::kind` names
-/// its row.
+/// its row. The cymbal was a third row until D148 gave it two bands (`Cymbal`).
 struct HatSpec {
     /// Slider B's range, 60 dB in this many microseconds.
     length_us: (u64, u64),
-    /// Slider A's range: the high-pass's corner, in thousandths of a hertz.
+    /// Slider A's range: the band-pass's corner, in thousandths of a hertz.
     corner: (u64, u64),
-    /// The filter's damping, 1 / Q.
-    filter_k: f32,
-    /// The squares summed run to +-6; this brings the filtered hat near full scale.
+    /// D148: the closed hat's second stage: below half, it falls 60 dB in this share of B's
+    /// time (a third: three times as fast). 1 for one stage.
+    late: u64,
+    /// The bent metal brought near full scale (D148): 0.4 × 3.2, the prototype's gain on the
+    /// bend, times its match to the old peak (⚠ the 3.2 and both matches are the prototype's).
     level: f32,
 }
 
-const HAT_SPECS: [HatSpec; 3] = [
+const HAT_SPECS: [HatSpec; 2] = [
     // Key 3, the closed hat: 10 to 60 ms; the hats' corner, 5 to 10 kHz (7.5 at the middle);
-    // a little resonance at the corner (Q 1.4) for a ring.
-    HatSpec { length_us: (10_000, 60_000), corner: (5_000_000, 10_000_000), filter_k: 0.7, level: 0.4 },
-    // Key 4, the open hat: 100 to 500 ms, the same corner and ring.
-    HatSpec { length_us: (100_000, 500_000), corner: (5_000_000, 10_000_000), filter_k: 0.7, level: 0.4 },
-    // Key 7, the cymbal: 200 to 1200 ms; the corner lower, 3 to 7 kHz, and no ring (Q 0.7), so
-    // more of the squares' body comes through: a wider band. Quieter, since more passes.
-    HatSpec { length_us: (200_000, 1_200_000), corner: (3_000_000, 7_000_000), filter_k: 1.4, level: 0.3 },
+    // two stages; matched by 0.830.
+    HatSpec { length_us: (10_000, 60_000), corner: (5_000_000, 10_000_000), late: 3, level: 0.4 * 3.2 * 0.830 },
+    // Key 4, the open hat: 100 to 500 ms, the same corner, one stage; matched by 1.223.
+    HatSpec { length_us: (100_000, 500_000), corner: (5_000_000, 10_000_000), late: 1, level: 0.4 * 3.2 * 1.223 },
 ];
 
-/// Six detuned squares through a high-pass (VOICES.md: one source for both hats, and the
-/// cymbal's). The two hats are two of these, apart: each sounds on its own and neither cuts
-/// the other off. The cymbal (key 7) is a third, with a lower, wider band and a long tail.
+/// The six squares, in thousandths of a hertz: our own uneven set, none a simple ratio of
+/// another, so they beat against each other like metal. The hats' and the cymbal's.
+const METAL: [u64; 6] = [263_000, 333_000, 401_000, 487_000, 571_000, 827_000];
+/// Half the squares start low, so their sum starts at 0: a sum starting at 6 is a step a
+/// filter passes, a loud tick louder than the hat.
+const METAL_START: [u32; 6] = [0, 1 << 31, 0, 1 << 31, 0, 1 << 31];
+
+/// Six detuned squares (VOICES.md: one source for both hats, and the cymbal's), since D148 the
+/// 808's order (R105; Plaits, R111): a band-pass at A's corner (Q 2), the swing bend at the
+/// envelope, then a high-pass at 0.6 of the corner. The two hats are two of these, apart: each
+/// sounds on its own and neither cuts the other off. The closed hat falls in two stages.
 #[derive(Clone, Copy)]
 pub struct Hat {
     ab: [u16; 2],
-    /// Its row of `HAT_SPECS`: 0 closed, 1 open, 2 the cymbal.
+    /// Its row of `HAT_SPECS`: 0 closed, 1 open.
     kind: u8,
     phase: [u32; 6],
     inc: [u32; 6],
     env: f32,
     k: f32,
-    filter: Svf,
+    /// D148: the fall once the envelope is below half; `k` for one stage.
+    k_late: f32,
+    band: Svf,
+    high: Svf,
 }
 
 impl Hat {
-    /// The six squares, in thousandths of a hertz: our own uneven set, none a simple ratio
-    /// of another, so they beat against each other like metal.
-    const PITCHES: [u64; 6] = [263_000, 333_000, 401_000, 487_000, 571_000, 827_000];
-    /// Half the squares start low, so their sum starts at 0: a sum starting at 6 is a step
-    /// the high-pass passes whole, a loud tick louder than the hat.
-    const START: [u32; 6] = [0, 1 << 31, 0, 1 << 31, 0, 1 << 31];
+    /// D148: the band-pass's damping, Q 2; the high-pass's, Q 0.7 (⚠ the prototype's: the
+    /// proposal names no Q for it), at 6 / 10 of the corner.
+    const BAND_K: f32 = 0.5;
+    const HIGH_K: f32 = 1.4;
+    const HIGH_OF_CORNER: (u64, u64) = (6, 10);
+    /// Below this the closed hat takes its second stage.
+    const HALF: f32 = 0.5;
 
     const fn new(kind: u8) -> Self {
-        Hat { ab: [PARAM_DEFAULT; 2], kind, phase: [0; 6], inc: [0; 6], env: 0.0, k: 0.0, filter: Svf::new() }
+        Hat { ab: [PARAM_DEFAULT; 2], kind, phase: [0; 6], inc: [0; 6], env: 0.0, k: 0.0, k_late: 0.0, band: Svf::new(), high: Svf::new() }
     }
 
-    /// Key 3: 10 to 60 ms.
+    /// Key 3: 10 to 60 ms, in two stages.
     pub const fn closed() -> Self {
         Hat::new(0)
     }
@@ -597,35 +608,36 @@ impl Hat {
         Hat::new(1)
     }
 
-    /// Key 7: 200 to 1200 ms, a lower, wider band, quieter (`HAT_SPECS`).
-    pub const fn cymbal() -> Self {
-        Hat::new(2)
-    }
-
-    /// Its row of the table (`% 3`: no bounds check, and `kind` is only ever 0 to 2).
+    /// Its row of the table (`% 2`: no bounds check, and `kind` is only ever 0 or 1).
     #[inline]
     fn spec(&self) -> &'static HatSpec {
-        &HAT_SPECS[self.kind as usize % 3]
+        &HAT_SPECS[self.kind as usize % 2]
     }
 
-    /// Slider A is the filter's corner. Slider B is the length, to fall 60 dB.
+    /// Slider A is the band's corner. Slider B is the length, to fall 60 dB (the closed hat's
+    /// first stage).
     #[inline(never)]
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let spec = self.spec();
-        for (i, p) in Self::PITCHES.iter().enumerate() {
+        for (i, p) in METAL.iter().enumerate() {
             self.inc[i] = inc(*p, rate);
         }
-        self.k = fall_60db(span(spec.length_us.0, spec.length_us.1, b), rate);
-        self.filter.tune(span(spec.corner.0, spec.corner.1, a), spec.filter_k, rate);
+        let length = span(spec.length_us.0, spec.length_us.1, b);
+        self.k = fall_60db(length, rate);
+        self.k_late = fall_60db(length / spec.late, rate);
+        let corner = span(spec.corner.0, spec.corner.1, a);
+        self.band.tune(corner, Self::BAND_K, rate);
+        self.high.tune(corner * Self::HIGH_OF_CORNER.0 / Self::HIGH_OF_CORNER.1, Self::HIGH_K, rate);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
         self.ab = ab;
         self.tune(rate);
-        self.phase = Self::START;
-        self.env = self.spec().level;
-        self.filter.clear();
+        self.phase = METAL_START;
+        self.env = 1.0;
+        self.band.clear();
+        self.high.clear();
     }
 
     /// Silent: `next` returns 0 and changes nothing, its first test word for word.
@@ -639,10 +651,119 @@ impl Hat {
         if self.env == 0.0 {
             return 0.0;
         }
-        let sum = squares(&mut self.phase, &self.inc);
-        let s = self.filter.next(sum, Pass::High) * step_env(&mut self.env, self.k);
+        // The squares' sum, -6 ..= 6, as -1 ..= 1.
+        let metal = self.band.next(squares(&mut self.phase, &self.inc) * (1.0 / 6.0), Pass::Band);
+        let k = if self.env < Self::HALF { self.k_late } else { self.k };
+        let bent = swing(2.0 * metal) * step_env(&mut self.env, k);
+        let s = self.high.next(bent, Pass::High) * self.spec().level;
         if self.env == 0.0 {
-            self.filter.clear();
+            self.band.clear();
+            self.high.clear();
+        }
+        s
+    }
+}
+
+// ---- key 7: the cymbal ----
+
+/// D148, "crash then wash": the hats' six squares in two bands with two envelopes, each through
+/// the swing bend, then a high-pass at 2 kHz after both. A low band-pass (2.4 to 4.4 kHz by A)
+/// with B's long fall, and a high band (5.5 to 9 kHz by A) that falls in a quarter of B's time:
+/// bright at the hit, darker as it rings (the 808's cymbal splits its metal so, R105, R104).
+#[derive(Clone, Copy)]
+pub struct Cymbal {
+    ab: [u16; 2],
+    phase: [u32; 6],
+    inc: [u32; 6],
+    low: f32,
+    k_low: f32,
+    high: f32,
+    k_high: f32,
+    low_band: Svf,
+    high_band: Svf,
+    after: Svf,
+}
+
+impl Cymbal {
+    /// ⚠ The prototype's, where `VOICES-PASS.md` gives no number: the low band's Q 1.5, the high
+    /// band a high-pass (the proposal says "a high band") at Q 1, the high-pass after both Q 0.7,
+    /// each band's envelope from 0.8, and the whole times 0.9 and 1.238, its match to the old peak.
+    const LOW_K: f32 = 0.67;
+    const HIGH_K: f32 = 1.0;
+    const AFTER_MHZ: u64 = 2_000_000;
+    const AFTER_K: f32 = 1.4;
+    const BAND_LEVEL: f32 = 0.8;
+    const LEVEL: f32 = 0.9 * 1.238;
+    /// The high band falls 60 dB in this share of B's time.
+    const HIGH_SHARE: u64 = 4;
+
+    pub const fn new() -> Self {
+        Cymbal {
+            ab: [PARAM_DEFAULT; 2],
+            phase: [0; 6],
+            inc: [0; 6],
+            low: 0.0,
+            k_low: 0.0,
+            high: 0.0,
+            k_high: 0.0,
+            low_band: Svf::new(),
+            high_band: Svf::new(),
+            after: Svf::new(),
+        }
+    }
+
+    /// Slider A moves both bands. Slider B is the length, 200 to 1200 ms for the low band to
+    /// fall 60 dB; the high band takes a quarter of it.
+    #[inline(never)]
+    fn tune(&mut self, rate: u32) {
+        let [a, b] = self.ab;
+        for (i, p) in METAL.iter().enumerate() {
+            self.inc[i] = inc(*p, rate);
+        }
+        let length = span(200_000, 1_200_000, b);
+        self.k_low = fall_60db(length, rate);
+        self.k_high = fall_60db(length / Self::HIGH_SHARE, rate);
+        self.low_band.tune(span(2_400_000, 4_400_000, a), Self::LOW_K, rate);
+        self.high_band.tune(span(5_500_000, 9_000_000, a), Self::HIGH_K, rate);
+        self.after.tune(Self::AFTER_MHZ, Self::AFTER_K, rate);
+    }
+
+    fn trigger(&mut self, ab: [u16; 2], rate: u32) {
+        self.ab = ab;
+        self.tune(rate);
+        self.phase = METAL_START;
+        self.low = Self::BAND_LEVEL;
+        self.high = Self::BAND_LEVEL;
+        self.low_band.clear();
+        self.high_band.clear();
+        self.after.clear();
+    }
+
+    /// Silent: `next` returns 0 and changes nothing, its first test word for word. The high band
+    /// falls four times as fast from the same level, so it is silent before the low one is.
+    #[inline]
+    fn silent(&self) -> bool {
+        self.low == 0.0 && self.high == 0.0
+    }
+
+    #[inline]
+    fn next(&mut self) -> f32 {
+        if self.low == 0.0 && self.high == 0.0 {
+            return 0.0;
+        }
+        let metal = squares(&mut self.phase, &self.inc) * (1.0 / 6.0);
+        let low = swing(2.0 * self.low_band.next(metal, Pass::Band)) * step_env(&mut self.low, self.k_low);
+        // Once the high band is cut it adds nothing, and its filter is not run.
+        let high = if self.high != 0.0 {
+            swing(2.0 * self.high_band.next(metal, Pass::High)) * step_env(&mut self.high, self.k_high)
+        } else {
+            0.0
+        };
+        let s = self.after.next(low + high, Pass::High) * Self::LEVEL;
+        if self.low == 0.0 && self.high == 0.0 {
+            self.low_band.clear();
+            self.high_band.clear();
+            self.after.clear();
         }
         s
     }
@@ -1456,7 +1577,7 @@ pub struct Voices {
     open_hat: Hat,
     synth_snare: SynthSnare,
     sticks: Sticks,
-    cymbal: Hat,
+    cymbal: Cymbal,
     wash: Wash,
     clap: Clap,
     click: Click,
@@ -1527,7 +1648,7 @@ impl Voices {
             open_hat: Hat::open(),
             synth_snare: SynthSnare::new(),
             sticks: Sticks::new(),
-            cymbal: Hat::cymbal(),
+            cymbal: Cymbal::new(),
             wash: Wash::new(),
             clap: Clap::new(),
             click: Click::new(),

@@ -344,8 +344,13 @@ fn voice_switched_while_the_code_voice_and_the_sample_both_ring_is_the_same_bits
     }
     c.extend([(30_000, cmd(CMD_VOICE, 11, 0, 1)), (31_000, cmd(CMD_VOICE, 3, 0, 1)), (31_500, fire(3)), (31_500, fire(11))]);
     c.sort_by_key(|x| x.0);
+    // Long enough for every sound to stop, so the quiet path runs too. Worked again for D148:
+    // the cymbal (track 6, B at the top: 1.2 s to fall 60 dB) last hit as code at frame 1 700
+    // now starts its low band at 0.8 (0.3 before), so its -80 dB cut is ln 8 000 / ln 1 000 ×
+    // 1.2 s = 1.56 s later, frame 151 500 at 96 kHz, past the 150 000 this ran for (the old
+    // cymbal stopped near 135 000). 200 000 frames leaves 48 500 of quiet.
     for (rate, channels) in [(48_000, 17), (96_000, LOOP)] {
-        let quiet = held(rate, channels, 150_000, &c, |f, h| {
+        let quiet = held(rate, channels, 200_000, &c, |f, h| {
             if f == 0 {
                 set_sample(h, 14, Some(a));
                 set_sample(h, 6, Some(a));
