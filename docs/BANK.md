@@ -168,7 +168,8 @@ it's hard to put my finger on. But this has significantly levelled up our patch!
 `beats/amen-break.beat` is `docs/AMEN.md`'s edits 1 to 7, and the rows and grids above are the
 file before D151, kept as the record. The default now swings (`swing 9`), overruling "No
 swing" above for the default; it still has no lane. Bar 4's crash is as before. Kick and
-snare stay on their samples until Kenny rules the sample audition (issue 11). The rows now:
+snare stay on today's samples: after the sample audition (issue 11) Kenny keeps them (D151
+item 6). The rows now:
 
 ```
             step  1234 5678 9012 3456

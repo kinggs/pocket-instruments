@@ -4004,9 +4004,12 @@ it's hard to put my finger on. But this has significantly levelled up our patch!
    patch's DRUMS, whose steps now come from this file with Kenny's lanes of 2026-11-30
    unchanged on top.
 
-**Still open:** the samples or the code kick and snare on keys 1 and 2 (`docs/AMEN.md` edit 8,
-the `-code` renders). Kenny is waiting for the sample audition of issue 11 (pull request 188)
-before ruling it. Until then `sound 1 sample` and `sound 2 sample` stay, as closer has them.
+6. **Kick and snare stay on today's samples** (`sound 1 sample`, `sound 2 sample`, as closer
+   has them): `docs/AMEN.md` edit 8, the code kick and snare, is not adopted. Kenny waited for
+   the sample audition of issue 11 (pull request 188) and, having heard it, keeps today's
+   samples on keys 1 and 2: "I actually prefer the 'today' sounds" (2026-11-30, relayed).
+
+**Still open:** where the reference patch's swing lands on its external clock (O44).
 
 ### D152 — Kenny accepts how releases are made (O43) as proposed
 **2026-11-30 · decided (Kenny, relayed by the coordinating session) · answers O43 · D150 stops being a proposal and is decided as written · `docs/RELEASING.md` · nothing built by this entry**
