@@ -592,6 +592,13 @@ build, the clap's band centre, and the test was wrong, not the core (`LEARNINGS.
 2026-11-30). Cost, as a pointer: `bench all` 36.1 → 50.8 ns a frame, more than the guess of
 5 to 10 ⚠ (`ENGINE.md` §11, "The voices pass"); not counted on a phone.
 
+**Effect 3 rounded, 2026-11-30 (D149, issue 176).** The crush's half step moved before its
+floor, the same `+ − × ÷`, casts and compare: `render-fx-3`'s twelve files are new bytes and
+still the same natively and from the `.wasm`, pair by pair, at three rates on both clocks;
+the other 408 render files and the report did not move (`fixtures/README.md`, "Effect 3
+rounded"). The tests were worked again by hand and failed on the old core before the build
+(`ENGINE.md` §18, "effect 3, ruled 2026-11-30", "Built"). Cost: `fx 3` 22.9 → 22.9 ns a frame.
+
 ### P8 — It feels like the real thing
 
 **Claim:** the workflow is recognisably the hardware's.
