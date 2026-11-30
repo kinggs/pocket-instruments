@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "name": "swing-reset-after-odd-start",
   "about": "D153 (issue 196): a reset is what it was. 120 bpm, swing 24, track 0 on steps 0 to 7, track 1 on step 0. Play on run step 3 (odd: step 0 unswung, steps 1, 3, 5 late, as in swing-play-after-odd-count), then a reset on run step 9 while playing. Ticks restart at 0; the reset's step 0 is grid step 0, unswung, and steps 1, 3 and 5 after it are late, exactly as before D153. Before D153 the first half swung steps 0, 2 and 4 instead.",
   "ticks_per_step": 96,

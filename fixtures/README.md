@@ -892,6 +892,14 @@ track 0 on steps 0 to 7 and track 1 on step 0 in each. A step's tick 0 is `96 g`
 step since the last reset); a swung step fires at `96 g + 24`. Since D153 a step is swung when it
 is an odd number of steps after the step a start (or a reset) landed on.
 
+**Format 2, not 1 (corrected after the move up, before any code):** written as format 1, the
+first run on the old core stopped every one at the harness's format 1 check that a step leaves
+on every grid step's frame ("a format 1 fixture plays from step 0"), not at the trace. These
+start stopped, so they are format 2 with no views, as format 2 allows; only the `format` line
+changed, no command and no trace line. Run again on the old core, `swing-play-after-even-count`
+passed, and the other three failed at their traces, as worked. Format 2 means the Rack Probe and
+the P4 page, which play format 1 only, do not play them: Rust, C++ and Node do.
+
 - **swing-play-after-odd-count.** Play on run step 3, before that step's edge on the edges run
   (the same frame: the fixture harness sends commands before the `CLOCK`). Step 0 is grid step
   3, tick 288, unswung, with track 1; steps 1, 3, 5, 7 at 408, 600, 792, 984; steps 2, 4, 6 at

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "name": "swing-play-after-even-count",
   "about": "D153 (issue 196): the guard beside swing-play-after-odd-count. The same pattern and swing 24, play on run step 2, after an even count: step 0 on grid step 2, unswung, the odd steps 24 ticks late, as before D153. A second play on run step 5, while playing, is no start: nothing moves (step 3, on grid step 5, stays late).",
   "ticks_per_step": 96,
