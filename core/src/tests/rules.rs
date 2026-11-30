@@ -336,6 +336,138 @@ fn switching_source_keeps_the_tick_count() {
     assert_eq!(steps(&ev), [(0, 0, 0), (6000, 96, 1), (9500, 192, 2), (15_999, 288, 3), (21_999, 384, 4)]);
 }
 
+// ---- the swing starts with play (§5, D153; issue 196) ----
+//
+// What a fixture cannot place: a start a frame either side of an edge, `CLOCK` before `PLAY`
+// on one frame, one edge a beat, two engines on one clock. Edges every 1000 frames, swing 48:
+// a swung trigger is tick 48 of its step, 500 frames after its edge. Worked by hand from §5
+// before the code.
+
+/// Track 0 on every step, swing 48, on one edge a step, stopped: the test says when to play.
+fn edges_stopped(source: u32) -> Vec<(u64, Cmd)> {
+    let mut c = vec![(0, cmd(CMD_SOURCE, 0, 0, source))];
+    c.extend((0..16).map(|s| (0, cmd(CMD_STEP, 0, s, 1))));
+    c.push((0, cmd(CMD_SWING, 0, 0, 48)));
+    c
+}
+
+const PLAY_ON: Cmd = Cmd { frame: 0, kind: CMD_PLAY, a: 0, b: 0, slot: 0, value: 1 };
+
+#[test]
+fn swing_play_a_frame_before_an_odd_edge_starts_unswung() {
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(1);
+    cmds.push((999, PLAY_ON)); // one edge counted (grid step 0); step 0 is grid step 1
+    edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
+    let ev = h.run(5001, 128, &cmds);
+    assert_eq!(trigs(&ev), [(1000, 96, 0), (2500, 240, 1), (3000, 288, 2), (4500, 432, 3), (5000, 480, 4)]);
+}
+
+#[test]
+fn swing_play_on_the_frame_of_an_odd_edge_before_it_starts_unswung() {
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(1);
+    cmds.push((1000, PLAY_ON)); // before that frame's CLOCK, as Rack sends it (§19)
+    edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
+    let ev = h.run(5001, 128, &cmds);
+    assert_eq!(trigs(&ev), [(1000, 96, 0), (2500, 240, 1), (3000, 288, 2), (4500, 432, 3), (5000, 480, 4)]);
+}
+
+#[test]
+fn swing_play_after_the_clock_on_its_frame_starts_unswung_on_the_next_edge() {
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(1);
+    edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
+    // After the CLOCK of frame 2000 (grid step 2, passed stopped): step 0 is the next edge,
+    // grid step 3, odd.
+    let at = cmds.iter().position(|c| c.0 == 2000).unwrap() + 1;
+    cmds.insert(at, (2000, PLAY_ON));
+    let ev = h.run(5001, 128, &cmds);
+    assert_eq!(steps(&ev), [(3000, 288, 0), (4000, 384, 1), (5000, 480, 2)]);
+    assert_eq!(trigs(&ev), [(3000, 288, 0), (4500, 432, 1), (5000, 480, 2)]);
+}
+
+#[test]
+fn swing_play_a_frame_after_an_edge_starts_unswung_on_the_next() {
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(1);
+    cmds.push((2001, PLAY_ON));
+    edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
+    let ev = h.run(5001, 128, &cmds);
+    assert_eq!(trigs(&ev), [(3000, 288, 0), (4500, 432, 1), (5000, 480, 2)]);
+}
+
+#[test]
+fn swing_play_while_playing_moves_nothing() {
+    let run = |extra: &[(u64, Cmd)]| {
+        let mut h = Host::new(SR, 1);
+        let mut cmds = edges_stopped(1);
+        cmds.push((0, PLAY_ON));
+        cmds.extend_from_slice(extra);
+        edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
+        h.run(5001, 128, &cmds)
+    };
+    let plain = run(&[]);
+    assert_eq!(trigs(&plain), [(0, 0, 0), (1500, 144, 1), (2000, 192, 2), (3500, 336, 3), (4000, 384, 4)]);
+    // A second PLAY 1 before an odd edge, on it, and after it: no start, no new phase.
+    for at in [999, 1000, 1001, 2999, 3000] {
+        assert_eq!(run(&[(at, PLAY_ON)]), plain, "PLAY 1 at frame {at} while playing");
+    }
+}
+
+#[test]
+fn swing_play_alone_on_the_table_starts_unswung_on_an_odd_step() {
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(0);
+    cmds.push((6000, PLAY_ON)); // grid step 1's frame, before its tick (§3)
+    let ev = h.run(15_001, 128, &cmds);
+    assert_eq!(trigs(&ev), [(6000, 96, 0), (15_000, 240, 1)]);
+}
+
+#[test]
+fn swing_on_one_edge_a_beat_a_start_is_always_on_an_even_step() {
+    // A beat every 4000 frames, so a step is 1000 and tick 48 of a step is 500 frames in.
+    // Play a frame after the first beat's edge (counted: grid steps 0 to 3): step 0 waits for
+    // the next beat, grid step 4. Before D153 and after it the same.
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(2);
+    cmds.push((4001, PLAY_ON));
+    edges(&mut cmds, &[0, 4000, 8000, 12_000]);
+    let ev = h.run(10_001, 128, &cmds);
+    assert_eq!(trigs(&ev), [(8000, 768, 0), (9500, 912, 1), (10_000, 960, 2)]);
+}
+
+#[test]
+fn swing_two_engines_started_together_swing_together_whatever_they_counted() {
+    // One clock; the second engine was patched a step later, so it has counted one edge
+    // fewer. One signal starts both on the edge at 3000: before D153 one swung its step 0.
+    let start = |first: u64| {
+        let mut h = Host::new(SR, 1);
+        let mut cmds = edges_stopped(1);
+        cmds.push((2500, PLAY_ON));
+        let at: Vec<u64> = [0, 1000, 2000, 3000, 4000, 5000].into_iter().filter(|f| *f >= first).collect();
+        edges(&mut cmds, &at);
+        trigs(&h.run(5001, 128, &cmds)).into_iter().map(|(f, _, s)| (f, s)).collect::<Vec<_>>()
+    };
+    let (one, two) = (start(0), start(1000));
+    assert_eq!(one, [(3000, 0), (4500, 1), (5000, 2)]);
+    assert_eq!(two, one);
+}
+
+#[test]
+fn swing_a_reset_after_an_odd_start_restarts_the_grid_as_before() {
+    // Started on grid step 1 (step 0 unswung, step 1 late), then a reset while playing: the
+    // next edge is grid step 0, step 0 unswung and step 1 late, as before D153. The reset
+    // forgot the period, so step 0's ticks are flushed by the edge at 5000 (§4).
+    let mut h = Host::new(SR, 1);
+    let mut cmds = edges_stopped(1);
+    cmds.push((999, PLAY_ON));
+    cmds.push((3700, cmd(CMD_RESET, 0, 0, 0)));
+    edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000, 6000]);
+    let ev = h.run(6001, 128, &cmds);
+    assert_eq!(trigs(&ev), [(1000, 96, 0), (2500, 240, 1), (3000, 288, 2), (4000, 0, 0), (5500, 144, 1), (6000, 192, 2)]);
+}
+
 // ---- the snapshot (§8) ----
 
 fn busy() -> Host {
