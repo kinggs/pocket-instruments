@@ -272,10 +272,23 @@ is `pib_read`'s. No step of the beat is written in the generator. Written back a
 (`pib_write`), DRUMS's snapshot differs from `beats/amen-break.beat` by two lines, `fx 13=4`
 under patterns 1 and 2.
 
+**Ported (2026-11-30): Kenny's lanes in place of the throw.** Kenny tuned the patch in Rack and,
+having cleared DRUMS's effects by accident, entered his own: effect 3 (bit crush) on step 8 of
+pattern 1, effect 13 (note shuffle) on steps 10 to 13 of pattern 3, effect 1 (low sample rate)
+on steps 5 to 7 of pattern 4, and no effect 4. Asked, he ruled them in: "In terms of the patch,
+we still do some delay throwing yes? If so, then I'm happy with mine. If I somehow removed it,
+let me know. We want to show everything off." So the one change on top of the file is now those
+lanes (`KENNY_LANES` in the generator), not the throw; the rule holds: the file, plus a stated
+lane table, and every other byte checked. The throw is kept beside it (`THROW`) for his ear.
+Written back with `pib_write`, DRUMS differs from the file by three lines: `fx 8=3` under
+pattern 1, `fx 10=13 11=13 12=13 13=13` under pattern 3, `fx 5=1 6=1 7=1` under pattern 4.
+
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if
   the bank's file says another tempo, rather than following it, so a change to the bank's tempo
-  is seen and ruled, not carried silently into the patch.
+  is seen and ruled, not carried silently into the patch. **Since 2026-11-30** the LFO is
+  Kenny's, by ear in Rack: about 117 bpm. The generator still stops if the file's tempo is not
+  136, and the snapshot keeps the file's 136; only Rack's clock moved (`rack/patch/README.md`).
 - **Tried in a headless Rack** (a throwaway user folder; the patch as built, plus a Split, four
   VCV Recorders started by the patch's own Push, and a slow LFO holding Push down in place of a
   finger): 225 clock edges, about 25 s. Both Rhythm modules logged 1 start, 225 steps and the same
