@@ -4,7 +4,10 @@
 D146). **Ruled by Kenny the same day (D147): accepted as proposed,** with one thing to say
 plainly: a link carries the whole beat, all its patterns, when it is shared and when it is
 opened ("The whole beat, in words", below). Nothing is built. The cases a build must pass are in
-`fixtures/designed/beat-links.txt`, worked by hand before any code.
+`fixtures/designed/beat-links.txt`, worked by hand before any code. **Since 2026-11-30 the
+codec, the page and the agent's command are built** (issue 7's first build): the cases moved up,
+unchanged, to `fixtures/beat-links.txt`. Rack's Copy and Paste beat link and the terminal's
+`:link` and `:open` are the next build.
 
 Kenny, 2026-11-30: "The one thing I'm a little worried about is that it accidentally overrides
 patches / patterns you are working on today. Perhaps just a prompt on which pattern you would
