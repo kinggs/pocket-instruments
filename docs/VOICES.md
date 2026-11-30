@@ -98,9 +98,9 @@ Every one is held to the same bytes natively and in WebAssembly by a scenario in
   `docs/VOICES-PASS.md` in their recommended forms: keys 1, 2, 3 with 4 and 7, 9 and 16.
   Every drive, Q, time and level is a first setting for Kenny's ear, as every number in this
   table is. The new tools, `+ − × ÷` only: soft clip, x (27 + x²) / (27 + 9 x²) held at ±1
-  past ±3 (the (3,2) Padé form of tanh, as Mutable Instruments' `SoftLimit`, R112); the 808
+  past ±3 (the (3,2) Padé form of tanh, as Mutable Instruments' `SoftLimit`, R120); the 808
   swing bend, the positive half × 4 and the negative × 0.1, then x / (1 + |x|) (Plaits'
-  `SwingVCA`, R111; R105); and the bass's moving corner, the filter's `g` a share of the way
+  `SwingVCA`, R119; R113); and the bass's moving corner, the filter's `g` a share of the way
   between two corners, one division a frame while it moves. **Peaks:** each new voice is
   scaled to its old peak (the "× 0.933" and the rest), as the prototype Kenny heard was; at
   the same peak the kick is about 80 % louder in RMS. **⚠ marks a number

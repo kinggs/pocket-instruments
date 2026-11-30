@@ -112,7 +112,7 @@ fn step_env(env: &mut f32, k: f32) -> f32 {
 }
 
 /// Soft clip (D148): x (27 + x²) / (27 + 9 x²), held at ±1 past ±3, where it meets ±1. The
-/// (3,2) Padé form of tanh, one division (as Mutable Instruments' `SoftLimit`, R112). Odd and
+/// (3,2) Padé form of tanh, one division (as Mutable Instruments' `SoftLimit`, R120). Odd and
 /// rising, so it never moves a zero crossing. The kick's body and the bass after its filter.
 #[inline]
 fn soft_clip(x: f32) -> f32 {
@@ -125,7 +125,7 @@ fn soft_clip(x: f32) -> f32 {
     }
 }
 
-/// The 808's swing-type VCA as a bend (D148; Plaits' `SwingVCA`, R111; the 808's, R105): the
+/// The 808's swing-type VCA as a bend (D148; Plaits' `SwingVCA`, R119; the 808's, R113): the
 /// positive half × 4, the negative × 0.1, then x / (1 + |x|), one division. The hats' and the
 /// cymbal's metal leans one way through it.
 #[inline]
@@ -580,7 +580,7 @@ const METAL: [u64; 6] = [263_000, 333_000, 401_000, 487_000, 571_000, 827_000];
 const METAL_START: [u32; 6] = [0, 1 << 31, 0, 1 << 31, 0, 1 << 31];
 
 /// Six detuned squares (VOICES.md: one source for both hats, and the cymbal's), since D148 the
-/// 808's order (R105; Plaits, R111): a band-pass at A's corner (Q 2), the swing bend at the
+/// 808's order (R113; Plaits, R119): a band-pass at A's corner (Q 2), the swing bend at the
 /// envelope, then a high-pass at 0.6 of the corner. The two hats are two of these, apart: each
 /// sounds on its own and neither cuts the other off. The closed hat falls in two stages.
 #[derive(Clone, Copy)]
@@ -682,7 +682,7 @@ impl Hat {
 /// D148, "crash then wash": the hats' six squares in two bands with two envelopes, each through
 /// the swing bend, then a high-pass at 2 kHz after both. A low band-pass (2.4 to 4.4 kHz by A)
 /// with B's long fall, and a high band (5.5 to 9 kHz by A) that falls in a quarter of B's time:
-/// bright at the hit, darker as it rings (the 808's cymbal splits its metal so, R105, R104).
+/// bright at the hit, darker as it rings (the 808's cymbal splits its metal so, R113, R112).
 #[derive(Clone, Copy)]
 pub struct Cymbal {
     ab: [u16; 2],
