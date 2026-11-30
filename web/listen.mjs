@@ -23,6 +23,10 @@
 //   - the nine sound effects reach the engine (Session 17, ENGINE.md section 18; effect 4, the delay, with a line lent since Session 26; 14, the feedback, in the same line since Session 28): over a bar of
 //     the minimum beat, the dry beat sounds (its loudest sample over 0.05), and each of the
 //     nine sounds too and gives a loudest sample that is not the dry beat's.
+//   - issue 11's candidates (samples/candidates/, added 2026-11-30 before this line first ran):
+//     every one in list.txt loads, decoded at 44.1 kHz to exactly the frames list.txt gives,
+//     at full scale; and a pick reaches the engine: key 9 on candidate A peaks near 0.5, as
+//     any sample does, and not at today's sample's loudest.
 // (Added in Session 8 with the samples: the three lines on samples and code. The last added
 // in Session 17, before the page had the effects.)
 //
@@ -38,7 +42,7 @@ const root = fileURLToPath(new URL("..", import.meta.url)); // pocket-instrument
 const serveOnly = process.argv[2] === "--serve";
 const asked = serveOnly ? [] : process.argv.slice(2);
 const browsers = asked.length ? asked : ["chromium", "firefox"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain" }; // .beat: the bank (issue 164)
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain", ".flac": "audio/flac" }; // .beat: the bank (issue 164); .flac: samples/ and issue 11's candidates
 
 let waiting = null;
 const server = createServer((req, res) => {
@@ -101,6 +105,11 @@ function judge(r) {
       else if (p.toFixed(4) === dry.toFixed(4)) bad.push(`effect ${e}: loudest ${p}, the dry beat's: not heard`);
     }
   }
+  const c = r.cands || {};
+  if (!(c.count > 0)) bad.push("no candidates loaded (samples/candidates/list.txt)");
+  else if (c.exact !== c.count) bad.push(`${c.count - c.exact} of ${c.count} candidates did not decode to their own frames at full scale`);
+  if (!(c.picked >= 0.4 && c.picked <= 0.55)) bad.push(`key 9 on candidate A: loudest ${c.picked}, not near 0.5`);
+  else if (c.picked.toFixed(4) === c.today?.toFixed(4)) bad.push(`key 9 on candidate A: loudest ${c.picked}, today's sample's: the pick did not reach the engine`);
   return bad;
 }
 
@@ -129,6 +138,7 @@ for (const name of browsers) {
   console.log(`  loudest per key: ${result.peaks.map((p) => p.toFixed(3)).join(" ")}`);
   console.log(`  as samples:      ${result.samplePeaks.map((p) => p.toFixed(3)).join(" ")}`);
   console.log(`  bass drum: ${result.kick.short} reports at B 0 %, ${result.kick.long} at 100 %; ${result.samples} samples`);
+  console.log(`  candidates: ${result.cands?.exact} of ${result.cands?.count} exact; key 9 today ${result.cands?.today}, on candidate A ${result.cands?.picked}`);
   console.log(`  effects, loudest over a bar (0 is dry): ${(result.fx || []).map(([e, p]) => `${e}: ${p.toFixed(4)}`).join(", ")}`);
   for (const b of bad) console.log(`  ${b}`);
 }

@@ -39,6 +39,12 @@
   .fx button { text-align: left; }
   .fx button[aria-pressed="true"] { background: #e8c547; border-color: #e8c547; color: #111; }
   a { color: #e8c547; }
+  .cands { display: grid; gap: 8px; }
+  .cands button { text-align: left; min-height: 56px; }
+  .cands button small { display: block; font-size: 14px; color: #bbb; }
+  .cands button[aria-pressed="true"] { background: #e8c547; border-color: #e8c547; color: #111; }
+  .cands button[aria-pressed="true"] small { color: #111; }
+  #picks { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -71,6 +77,12 @@
     <button id="pair">Code, then sample</button>
   </div>
   <p>A slider move takes effect on the next hit, as on the instrument; let go and the key plays.</p>
+  <h2>Which sample</h2>
+  <p>Today's, or a candidate to replace it (issue 11): each prepared as a swap would ship it
+  and played through the engine, at the level any sample gets. Tap one to hear it and pick it;
+  the beat below plays your picks. Each says where it comes from; the whole list is <a href="../samples/candidates/list.txt">samples/candidates/list.txt</a>.</p>
+  <div class="cands" id="cands"></div>
+  <p id="picks"></p>
 </div>
 
 <div class="row">
@@ -145,6 +157,7 @@ try {
 async function samples() {
   const list = (await (await fetch("../samples/tracks.txt")).text()).trim().split("\n");
   if (list.length !== 16) throw new Error("samples/tracks.txt does not name sixteen samples");
+  today = list;
   return Promise.all(list.map(async (name) => {
     const r = await fetch(`../samples/raw/${name}.s16`);
     if (!r.ok) throw new Error(`${name}.s16: ${r.status}`);
@@ -153,19 +166,93 @@ async function samples() {
   }));
 }
 
+// Issue 11: candidates to replace a key's sample, from samples/candidates/list.txt (key, name,
+// frames, origin, why). Each is a FLAC of exactly the 16-bit samples a swap would give the
+// engine (samples/candidates/make-candidates.py); decoded at its own 44.1 kHz, nothing is
+// resampled, so the engine is handed those samples and nothing else.
+const CANDS = NAMES.map(() => []);        // per key: { name, frames, origin, why, data }
+const PICKS = "pocket-instruments/listen/picks";
+let picks = NAMES.map(() => null);       // per key: a candidate's name, or null for today's
+let wasm = null, pack = null, gain = null, today = [];
+async function candidates() {
+  const r = await fetch("../samples/candidates/list.txt");
+  if (!r.ok) throw new Error(`candidates/list.txt: ${r.status}`);
+  const rows = (await r.text()).trim().split("\n").map((l) => l.split("\t"));
+  const decoder = new OfflineAudioContext(1, 1, 44100);
+  await Promise.all(rows.map(async ([key, name, frames, origin, why]) => {
+    const f = await fetch(`../samples/candidates/${name}.flac`);
+    if (!f.ok) throw new Error(`${name}.flac: ${f.status}`);
+    const buf = await decoder.decodeAudioData(await f.arrayBuffer());
+    const x = buf.getChannelData(0), s16 = new Int16Array(x.length);
+    for (let i = 0; i < x.length; i++) s16[i] = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32768)));
+    CANDS[key - 1].push({ name, frames: +frames, origin, why, rate: buf.sampleRate, data: s16.buffer });
+  }));
+  CANDS.forEach((c) => c.sort((a, b) => (a.name < b.name ? -1 : 1)));
+  try {
+    const kept = !auto && JSON.parse(localStorage.getItem(PICKS) || "null");
+    if (Array.isArray(kept) && kept.length === 16) picks = kept.map((n, i) => (CANDS[i].some((c) => c.name === n) ? n : null));
+  } catch {}
+}
+const pickOf = (i) => CANDS[i].find((c) => c.name === picks[i]);
+
 // The engine: one, in an AudioWorklet, taking commands by message (web/worklet.js, playing).
+// Built again when a pick changes, with each key's picked sample, its voice and its sliders.
 async function start() {
-  const [wasm, pack] = await Promise.all([fetch("pi_core.wasm").then((r) => r.arrayBuffer()), samples()]);
+  const got = candidates().catch((e) => failed.push(String(e)));
+  [wasm, pack] = await Promise.all([fetch("pi_core.wasm").then((r) => r.arrayBuffer()), samples()]);
+  await got;
+  sampled.forEach((_, i) => label(i));
+  showCands();
   await ctx.audioWorklet.addModule("worklet.js");
+  // Under ?auto the engine still runs, into a gain of zero: nothing is heard.
+  gain = new GainNode(ctx, { gain: auto ? 0 : 1 });
+  gain.connect(ctx.destination);
+  build();
+}
+function build() {
+  if (node) { node.port.postMessage({ stop: true }); node.disconnect(); }
   const cmds = [[0, CMD.tempo, 0, 0, 120000], ...sampled.map((s, t) => [0, CMD.voice, t, 0, s ? 1 : 0])];
+  params.forEach(([a, b], t) => cmds.push([0, CMD.sound, t, 0, a], [0, CMD.sound, t, 1, b]));
+  const chosenSamples = pack.map((p, t) => (pickOf(t) ? pickOf(t).data.slice(0) : p.slice(0)));
   node = new AudioWorkletNode(ctx, "pi-engine", {
     numberOfInputs: 0, outputChannelCount: [1],
-    processorOptions: { wasm, seed: 1, cmds, every: 8, samples: pack, delay: true },
+    processorOptions: { wasm, seed: 1, cmds, every: 8, samples: chosenSamples, delay: true },
   });
-  // Under ?auto the engine still runs, into a gain of zero: nothing is heard.
-  node.connect(new GainNode(ctx, { gain: auto ? 0 : 1 })).connect(ctx.destination);
+  node.connect(gain);
   node.port.onmessage = (m) => listeners.forEach((f) => f(m.data));
 }
+function letter(i, name) { return String.fromCharCode(65 + CANDS[i].findIndex((c) => c.name === name)); }
+function showCands() {
+  const box = $("cands");
+  box.textContent = "";
+  const add = (name, head, small) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<b></b><small></small>`;
+    b.querySelector("b").textContent = head;
+    b.querySelector("small").textContent = small;
+    b.setAttribute("aria-pressed", picks[chosen] === name);
+    b.addEventListener("pointerdown", () => { wake(); pick(chosen, name); });
+    box.appendChild(b);
+  };
+  add(null, `Today: ${today[chosen] || ""}`, "the starter pack's, from Sonic Pi's CC0 set (samples/README.md)");
+  CANDS[chosen].forEach((c) => add(c.name, `${letter(chosen, c.name)}: ${c.origin.split(";")[0]}`, `${c.why} · ${Math.round((c.frames / 44100) * 1000)} ms · CC0`));
+  if (!CANDS[chosen].length) box.lastChild.querySelector("small").textContent += ". No candidate for this key in the sources the sampler credits";
+  const list = picks.map((n, i) => (n ? `${i + 1} ${letter(i, n)} (${n})` : null)).filter(Boolean);
+  $("picks").textContent = list.length ? `Your picks: ${list.join(", ")}; every other key today's.` : "Your picks: today's sample on every key.";
+}
+// Pick a key's sample, switch the key to its sample, build the engine with it, and play it.
+function pick(i, name) {
+  picks[i] = name;
+  try { if (!auto) localStorage.setItem(PICKS, JSON.stringify(picks)); } catch {}
+  sampled[i] = true;
+  keys[i].classList.add("sampled");
+  try { if (!auto) localStorage.setItem(STORE, sampled.map((s) => (s ? "s" : "c")).join("")); } catch {}
+  label(i);
+  if (node) build();
+  choose(i);
+  setTimeout(() => fire(i), 30);
+}
+function label(i) { keys[i].querySelector("i").textContent = sampled[i] ? (picks[i] ? `sample ${letter(i, picks[i])}` : "sample") : "code"; }
 const send = (...cmds) => node && node.port.postMessage({ cmds });
 
 function flash(i) {
@@ -187,7 +274,7 @@ function setVoice(i, sample) {
   sampled[i] = sample;
   send([CMD.voice, i, 0, sample ? 1 : 0]);
   keys[i].classList.toggle("sampled", sample);
-  keys[i].querySelector("i").textContent = sample ? "sample" : "code";
+  label(i);
   try { if (!auto) localStorage.setItem(STORE, sampled.map((s) => (s ? "s" : "c")).join("")); } catch {}
   if (i === chosen) choose(i);
 }
@@ -201,6 +288,7 @@ function choose(i) {
   $("a").value = params[i][0];
   $("b").value = params[i][1];
   showValues();
+  showCands();
 }
 function showValues() {
   const [a, b] = sampled[chosen] ? ["up or down an octave in semitones; middle as recorded", `plays ${SLIDERS[chosen][1].replace(/^the \w+, /, "")}, then fades`] : SLIDERS[chosen];
@@ -297,10 +385,10 @@ EFFECTS.forEach(([effect, name]) => {
 $("whole").addEventListener("pointerdown", () => setHalf(false));
 $("half").addEventListener("pointerdown", () => setHalf(true));
 $("fxStop").addEventListener("pointerdown", () => { fxButtons.forEach((b) => b.setAttribute("aria-pressed", false)); stop(); });
-sampled.forEach((s, i) => { keys[i].classList.toggle("sampled", s); keys[i].querySelector("i").textContent = s ? "sample" : "code"; });
+const failed = [];
+sampled.forEach((s, i) => { keys[i].classList.toggle("sampled", s); label(i); });
 choose(0);
 
-const failed = [];
 await start().catch((e) => failed.push(String(e)));
 $("status").textContent = node ? "Ready." : `The engine did not start: ${failed[0]}`;
 
@@ -353,6 +441,19 @@ if (auto) {
       out.fx.push([effect, Math.max(0, ...reports.slice(from).map((r) => r.peak))]);
     }
     stop();
+    // Issue 11: every candidate decoded at 44.1 kHz to the frames list.txt gives, at full
+    // scale; and a pick reaches the engine: key 9 on its sample, today's, then candidate A.
+    const all = CANDS.flat();
+    out.cands = { count: all.length, exact: all.filter((c) => c.rate === 44100 && c.data.byteLength === 2 * c.frames &&
+      Math.max(...new Int16Array(c.data).map(Math.abs)) >= 32767).length };
+    if (CANDS[8].length) {
+      setVoice(8, true);
+      out.cands.today = (await hit(8)).peak;
+      pick(8, CANDS[8][0].name);
+      await sleep(300);
+      reports.length = 0;
+      out.cands.picked = (await hit(8)).peak;
+    }
   } catch (e) {
     out.failed.push(String(e));
   }
