@@ -3975,6 +3975,24 @@ for macOS or Windows now (not built or tried); Homebrew, AUR or `cargo install` 
 (more places to keep current; `cargo install --path term` from a clone stands); signing the
 plugin files (issue 83's, not this).
 
+### D152 — Kenny accepts how releases are made (O43) as proposed
+**2026-11-30 · decided (Kenny, relayed by the coordinating session) · answers O43 · D150 stops being a proposal and is decided as written · `docs/RELEASING.md` · nothing built by this entry**
+
+Asked to rule on O43 with its recommended answer, accept as proposed, Kenny: "accept on
+release proposal". So D150's eight items are decided as written: one version number for the
+plugin and the terminal, the suffix on the tag only; a release holding the four `.vcvplugin`
+files, `Showcase.vcv`, the Linux x64 terminal program built in the Ubuntu 16.04 image,
+`SHA256SUMS` and an attestation for every file; `CHANGELOG.md` in Keep a Changelog's form and
+the notes made from it; the install words held once; the page's version as `main`, showing
+its commit; the first pre-release after D148's five and D149's crush are built; and Kenny
+alone pushes the tag.
+
+The ⚠ D150 carries stay until tried: the 16.04 image's glibc and whether ALSA's headers and
+the pinned Rust build there; where the page shows its commit, for Kenny's eye; the install
+words, a stand-in for his eye. D150 is not rewritten (this file is append only): where its
+header says "proposed", this decision is what says it is accepted. (D151 is taken by another
+pull request, open as this is written.)
+
 ## Open
 
 | ID | Question | Needs |
@@ -4021,4 +4039,4 @@ plugin files (issue 83's, not this).
 | O40 | ~~What D140 to D142 propose for the agent's command, the bank and the default, most consequential first: (1) a new player on every host opens on the Amen Break, and what is relied on to ship it (a rhythm written out from public notation on our own sounds, credited, no recording; R97 notes who owned the track's copyright; no legal conclusion), with no licence word in its credit until ruled; (2) the command is `node beat/beat.mjs` over the committed `.wasm`, not a terminal subcommand; (3) what Rack takes is the `.beat` file through its beat menu, not a `.vcv`; (4) the bank lives in `beats/`, ordered by `beats/bank.txt` whose first line is the default, carried by each host and read by `pib_read` at run time; (5) which of the seven beats stay, by ear; (6) the empty instrument: Rack's Initialize stays empty, Empty on the page, `:new` in the terminal; (7) a load keeps the replaced beat once (page storage, Rack's undo, `rhythm.previous.beat`), and the terminal's words `:bank`, `:bank <n>`; (8) the Amen's readings: ghosts as short snares, the ride on the closed hat, the crash on the cymbal, tempo 136, and two effect 4 throws in the reference patch's four bars~~ | **Answered 2026-11-30: D147** (accepted as proposed; items 5 and 8 his ear may still overrule; `docs/BANK.md`'s seven built readings stay open). Was: Kenny, by ear for (5) and (8). Recommended: accept as proposed. The builds (issues 163, 164 and 165) follow the proposals until he rules |
 | O41 | ~~What D143 to D146 propose for the link and for issue 22, most consequential first: (1) opening a link on the page asks first when the player has a beat of their own, and opens the whole beat, keeping theirs as Your last beat; a new player is not asked (D144; the alternatives: the link's patterns into free patterns, or one chosen pattern); (2) the link is the beat file's text as a zlib stream in base64url in the fragment, `#beat=rhythm.1.`, with its own form number beside the beat's version, and one codec in the beat crate (D143); (3) every beat makes a link, with a warning over 2 000 characters (the bank's are 301 to 480, the worst 17 574), and the reader's caps (D143 item 5); (4) the Share control beside `?`, its picture by platform, the page's own address in its links; Copy and Paste beat link in Rack (the words: Kenny asked "Import Link"); `:link` and `:open` in the terminal; `pack --link` (D145); (5) issue 22: a transfer format is not Teenage Engineering material but what it carries can be; `libpo` only ever ported with credit, never linked; not now (D146); (6) the ⚠ readings: direction-changing characters in a name; Your last beat holding one beat~~ | **Answered 2026-11-30: D147** (accepted as proposed; the words say a link is the whole beat, all its patterns; item 6's readings and the page's own address stay open). Was: Kenny. Recommended: accept as proposed; build the link (`docs/LINK.md`) before the offline shell, install and landscape, which are separate issues |
 | O42 | ~~Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4~~ | **Answered 2026-11-30: D149** (B, rests on zero, by ear). Was: Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
-| O43 | How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag | Kenny. Recommended: accept as proposed; then the build issues in its pull request |
+| O43 | ~~How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag~~ | **Answered 2026-11-30: D152** (accepted as proposed). Was: Kenny. Recommended: accept as proposed; then the build issues in its pull request |
