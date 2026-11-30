@@ -511,7 +511,9 @@ function clock(clocked) {
 // pushBoolean for both), and Rhythm.cpp sends RESET before the play press in that frame, so
 // each start counts the grid from 0 and swings steps 2, 4 ... 16 as written. ⚠ O44 stays open
 // for Kenny; the engine change (O44's option d) is the fix for any player with an outside
-// clock and swing, who has no such cable.
+// clock and swing, who has no such cable. Since D153 (#198) that engine change is built: a
+// start begins the swing with step 1 on every clock, so these two cables are belt and braces,
+// harmless and no longer needed for the swing. Kenny rules whether they stay (O44).
 function startTogether(drums, melodic) {
   const RESET_IN = 1, PLAY_IN = 6, TRIG_OUT = 0, GATE = 1;
   return {

@@ -357,6 +357,10 @@ but played no swing. ⚠ O44 stays open: Kenny still rules it, and the patch's c
 this patch. The real fix for any player with an outside clock and a swung beat is option (d),
 an engine change that starts play on edges on an even grid step.
 
+**Since D153 (2026-11-30, #198)** that engine change is built: a start begins the swing with
+step 1 on every clock (`ENGINE.md` §5). The patch's RESET cables are now belt and braces:
+harmless, no longer needed for the swing. Whether they stay is Kenny's (O44, `ENGINE.md` §19).
+
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if
   the bank's file says another tempo, rather than following it, so a change to the bank's tempo

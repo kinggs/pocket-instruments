@@ -72,8 +72,7 @@ Nothing has been released yet: these are the lines for the first test build, `2.
 - The Amen Break, the bank's first beat and the reference patch's drums, is the "closer"
   Kenny chose by ear: ghost snares shorter and lower, backbeats up, the ride constant, a pedal
   hat on every beat and a light swing; kick and snare stay on their samples. In the reference
-  patch the play button also resets both modules, so the swing falls where it is written
-  (D151, O44, #194).
+  patch the play button also resets both modules (D151, O44, #194).
 
 ### Fixed
 

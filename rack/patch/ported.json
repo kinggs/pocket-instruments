@@ -1506,7 +1506,7 @@
    ]
   },
   {
-   "what": "The play Push's TRIG into both RESET ins, no module added (O44, option a). Needed since D151: DRUMS swings, and swing's odd and even steps go by the grid's parity, the edges counted since the patch loaded (ENGINE.md §5, D24). With PLAY in alone, six of eight headless starts swung the beat instead of the off-steps. PR #184's test showed PLAY alone restarts the pattern; it played no swing. ⚠ O44 stays open for Kenny; the engine change (option d) is the fix for any player with an outside clock and swing",
+   "what": "The play Push's TRIG into both RESET ins, no module added (O44, option a). Needed since D151: DRUMS swings, and swing's odd and even steps go by the grid's parity, the edges counted since the patch loaded (ENGINE.md §5, D24). With PLAY in alone, six of eight headless starts swung the beat instead of the off-steps. PR #184's test showed PLAY alone restarts the pattern; it played no swing. ⚠ O44 stays open for Kenny; the engine change (option d) is the fix for any player with an outside clock and swing. Since D153 (#198) it is built, so these cables are belt and braces: harmless, no longer needed for the swing; Kenny rules whether they stay",
    "kenny": "Alternatively we could send the 'trigger' input from Play to the resets? So that it always resets when we play. Fewer modules?",
    "changes": [
     "cable 6:0>2:1",
