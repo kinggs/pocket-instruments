@@ -26,9 +26,18 @@ fresh() {
         "pocket-instruments-$v-win-x64.vcvplugin" "pocket-instruments-$v-mac-x64.vcvplugin" "pocket-instruments-$v-mac-arm64.vcvplugin"; do
         echo "$f" > "$scratch/dist/$f"
     done
-    # A released section after Unreleased, as the commit before a tag has it (at the foot, so
-    # Unreleased keeps whatever the real file says).
-    { echo; echo "## [$v-alpha.9] - 2026-12-31"; echo; echo "### Fixed"; echo; echo "- A planted line."; } >> "$scratch/root/CHANGELOG.md"
+    # A changelog of its own, so no check here hangs on what the real file's Unreleased holds
+    # today (empty just after a release, full between releases): a line under Unreleased, and a
+    # released section below it.
+    {
+        echo "# Changelog"; echo; echo "## [Unreleased]"; echo; echo "### Added"; echo; echo "- A planted unreleased line."
+        echo; echo "## [$v-alpha.9] - 2026-12-31"; echo; echo "### Fixed"; echo; echo "- A planted line."
+    } > "$scratch/root/CHANGELOG.md"
+}
+# The state just after a release: Unreleased left empty, its lines moved under the version.
+released() {
+    awk '/^## \[Unreleased\]/ { print; print ""; skip = 1; next } /^## \[/ { skip = 0 } !skip { print }' \
+        "$scratch/root/CHANGELOG.md" > "$scratch/c" && mv "$scratch/c" "$scratch/root/CHANGELOG.md"
 }
 run() { RELEASE_ROOT="$scratch/root" sh "$here/release.sh" "$@"; }
 pass() { # <what> <command...>
@@ -52,10 +61,33 @@ pass "the tag v$v-alpha.1" run tag "v$v-alpha.1"
 pass "the notes for the released section" run notes "$v-alpha.9" "$scratch/notes.md"
 grep -qx -- "- A planted line." "$scratch/notes.md" || { echo "release-test: the notes do not hold the section"; exit 1; }
 grep -qx "## What changed in $v-alpha.9" "$scratch/notes.md" || { echo "release-test: the notes have no heading for the section"; exit 1; }
-pass "the notes for Unreleased" run notes Unreleased "$scratch/notes.md"
+pass "the notes for Unreleased, with a line" run notes Unreleased "$scratch/notes.md"
+grep -qx -- "- A planted unreleased line." "$scratch/notes.md" || { echo "release-test: the notes do not hold Unreleased"; exit 1; }
+pass "a dry run's section, Unreleased with a line" run dry-section
+[ "$(cat "$scratch/out")" = Unreleased ] || { echo "release-test: a dry run with a line under Unreleased reads $(cat "$scratch/out")"; exit 1; }
 pass "the release's files" run files "$scratch/dist"
 [ "$(wc -l < "$scratch/dist/SHA256SUMS")" -eq 6 ] || { echo "release-test: SHA256SUMS does not hold six files"; exit 1; }
 pass "the install words" run words
+
+echo "release-test: just after a release (Unreleased empty, the version below it)"
+fresh
+released
+refused "the notes for an empty Unreleased" "section [Unreleased] is empty" run notes Unreleased "$scratch/notes.md"
+pass "a dry run's section, just after a release" run dry-section
+[ "$(cat "$scratch/out")" = "$v-alpha.9" ] || { echo "release-test: a dry run just after a release reads $(cat "$scratch/out"), not $v-alpha.9"; exit 1; }
+pass "the tag of that release" run tag "v$v-alpha.9"
+pass "the notes of that release" run notes "$v-alpha.9" "$scratch/notes.md"
+grep -qx -- "- A planted line." "$scratch/notes.md" || { echo "release-test: the released notes do not hold the section"; exit 1; }
+pass "the release's files, just after a release" run files "$scratch/dist"
+pass "the install words, just after a release" run words
+printf '# Changelog\n\n## [Unreleased]\n\n' > "$scratch/root/CHANGELOG.md"
+refused "a dry run with nothing to rehearse" "nothing for a dry run" run dry-section
+
+echo "release-test: the real CHANGELOG.md, as it is"
+pass "a dry run's section of the real file" env RELEASE_ROOT="$repo" sh "$here/release.sh" dry-section
+real=$(cat "$scratch/out")
+pass "a dry run's notes from the real file ($real)" env RELEASE_ROOT="$repo" sh "$here/release.sh" notes "$real" "$scratch/notes.md"
+echo "  a dry run today reads CHANGELOG.md's [$real]"
 
 echo "release-test: one fault at a time"
 fresh

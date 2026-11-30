@@ -20,8 +20,10 @@
 #   git push origin v2.0.0-alpha.1
 #
 # A pull request that changes the release's files, or a run by hand, is a dry run: it builds
-# and checks everything as a tag would, with the tag v<version>-dry-run and CHANGELOG.md's
-# Unreleased section, shows every refusal, and stops before attesting. Nothing is published.
+# and checks everything as a tag would, with the tag v<version>-dry-run and the notes from
+# CHANGELOG.md's Unreleased if it has a line, otherwise from the newest released section, so a
+# dry run just after a release rehearses that release's notes (`release.sh dry-section`). It
+# shows every refusal and stops before attesting. Nothing is published.
 # No secret but the run's own token; a fork's pull request gets a read-only one.
 name: Release
 
@@ -69,7 +71,7 @@ jobs:
           else
             tag="v$(sh .github/release.sh versions)-dry-run"
             sh .github/release.sh tag "$tag" >/dev/null
-            section=Unreleased
+            section=$(sh .github/release.sh dry-section)
           fi
           sh .github/release.sh notes "$section" notes.md
           sh .github/release.sh words

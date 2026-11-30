@@ -11,7 +11,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
-Nothing has been released yet: these are the lines for the first test build, `2.0.0-alpha.1`.
+## [2.0.0-alpha.1] - 2026-11-30
+
+The first test build.
 
 ### Added
 
@@ -80,3 +82,6 @@ Nothing has been released yet: these are the lines for the first test build, `2.
 - Swing starts with play: the first step after a start is never swung, so a swung beat
   sounds the same every time it is started, on an outside clock (Rack's CLOCK and PLAY in,
   with no RESET needed) as on its own (D153, #198).
+
+[Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v2.0.0-alpha.1...HEAD
+[2.0.0-alpha.1]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.1
