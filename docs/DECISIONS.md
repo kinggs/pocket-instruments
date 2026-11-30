@@ -3633,6 +3633,127 @@ Not chosen:
 - **Loading the default when a saved beat is refused:** a refused beat may be a newer version
   from a newer build; replacing it would lose it at the next save.
 
+### D143 — The beat link: the beat file's text, as a zlib stream in base64url, in the fragment, `#beat=rhythm.1.`; one codec in the beat crate; every beat makes a link
+**2026-11-30 · proposed, for Kenny to rule (O41) · designs issue 7's first box (D19, D110 item 8, D131 item 2, D134 item 6, D140 item 4) · `docs/LINK.md` · no file of the engine changes; nothing built · the cases are `fixtures/designed/beat-links.txt`**
+
+Issue 7: "A design and a decision say how a beat is packed into a link, how long a link may be,
+and what an old link does in a newer build."
+
+1. **The payload is the beat file's canonical text** (`pib_write`'s), the one thing every carrier
+   moves: a file, a link, the clipboard, later a QR code or sound (D146). Not the snapshot: the
+   text has its own version and a reader that says which line is wrong.
+2. **The form:** `<the page>#beat=<instrument>.<form>.<data>`: `rhythm`, form `1`, and the data
+   a zlib stream (RFC 1950) of the text in base64url without padding. **In the fragment,** which
+   the browser keeps to itself (R108): no server sees a beat, a static or offline page reads it,
+   and the page's test query stays apart. **zlib, not raw deflate,** for its Adler-32: a link cut
+   or changed is refused, not played wrong.
+3. **Two versions, each its own:** the link's form (how the bytes are packed) and the beat's
+   (what they say, `BEAT.md`). An older link opens in a newer build, always. A newer form is
+   refused before decoding; a newer beat inside form 1 by `pib_read`. Both are `PIB_ERR_NEWER`,
+   so a host can say "reload" or "update"; nothing changes.
+4. **One codec, in `beat/`:** `pib_link_read` (link to snapshot and `own`, by `pib_read`) and
+   `pib_link_write` (snapshot to `beat=rhythm.1.<data>`), pure functions on the caller's buffers.
+   The same link on every host; the page needs nothing new; Rack and the terminal have no
+   `CompressionStream`. The reader takes any valid zlib stream. ⚠ The inflate and the encoder
+   are written for the crate or ported with credit (D67 item 3); the build says which and what
+   the `.wasm` grows by.
+5. **Lengths, measured** (`docs/LINK.md`): the bank's links are 301 to 480 characters (the Amen
+   480); a busy sixteen-pattern beat about 2 010; every sound on every step of sixteen patterns
+   5 613; the worst beat there can be 17 574. **Every beat makes a link;** over 2 000 characters
+   the host warns that messengers may cut it and offers the file. **The reader's caps:** 32 768
+   characters of data, checked first; 98 304 bytes of text, where decoding stops.
+6. **Untrusted input:** the caps above, then the zlib check, then `pib_read`. Nothing is
+   fetched, nothing is shown as HTML, nothing plays by itself. ⚠ Direction-changing characters in
+   a name are not refused (for Kenny).
+7. **The refusals' words** are `docs/LINK.md`'s, in a new code `PIB_ERR_LINK` (−5), and
+   `PIB_ERR_LONG` (−6) for a writer whose data would pass the cap.
+
+Not chosen: a query; the text uncompressed (the Amen 1 016 characters, a busy beat 6 772); the
+snapshot (no smaller as a rule: shorter for six bank beats, longer for the Amen and busy beats); raw deflate (no check); the browser's compressor (none in
+Rack or the terminal, and links that differ by host); a short-link service (a server, and links
+that die with it).
+
+### D144 — Opening a link never replaces work silently: the whole beat, after a prompt, keeping the player's as Your last beat; a new player is not asked
+**2026-11-30 · proposed, for Kenny to rule (O41) · answers Kenny's "it accidentally overrides patches / patterns you are working on today. Perhaps just a prompt on which pattern you would like to load the linked pattern in" (2026-11-30) · follows D141 item 6, D142 item 1 · `docs/LINK.md`, "Opening a link never replaces work silently" · nothing built**
+
+1. **A link opens as the whole beat,** as the bank and Open do: its patterns, chain, tempo and
+   sounds, so it plays as its maker heard it. "Into a pattern" fits only a one-pattern beat; a
+   beat of four (the Amen) is four slots, a chain and the sounds they were written for.
+2. **On the page, the player is asked** when the page holds a beat of theirs that is not the
+   link's: "Open a beat from a link?", the beat's name, patterns, chain, tempo and credit, "Yours
+   is kept: Your last beat, in the Beat section, brings it back", **Open it**, **Keep mine**, and
+   "Save yours as a file first". Until answered nothing changes. Then the page takes `#beat=` out
+   of its address, so a reload does not ask again; a refused link stays, so a reload after an
+   update tries again.
+3. **A new player (D142's "new") is not asked:** the link's beat opens in place of the bank's
+   first, and the page says so. **The same beat** already in play: "already open", nothing done.
+4. **In Rack and the terminal** a link comes in only by the player's own command with the link
+   in hand (Paste beat link; `:open <link>`), which is the asking, as a bank pick is. The replaced
+   beat is kept as for the bank: Rack's undo, `rhythm.previous.beat`.
+5. ⚠ **Your last beat holds one beat,** so a link opened after a bank load keeps the bank's beat
+   as the last. The prompt's "Save yours as a file first" is the way out; a history is not
+   designed.
+
+Not chosen, and why (`docs/LINK.md` has the table): **adding the link's patterns to the
+player's free patterns** (it plays at the player's tempo and sliders, loses its chain, fails when
+too few are free, and needs a new merging call; a fair later step if playing asks for it); **into
+one chosen pattern** (one bar of the beat, a pattern replaced, and a second rule for every other
+link); **no prompt, undo only** (Kenny's worry).
+
+### D145 — Sharing: a Share control beside `?` on the page; Copy and Paste beat link in Rack's Beat menu; `:link` and `:open` in the terminal; `pack --link` for an agent
+**2026-11-30 · proposed, for Kenny to rule (O41) · answers Kenny's "a simple 'share' button next to the ? ... With a standard share icon" and "How would we load these into Rack? 'Import Link'?" (2026-11-30) · the place of the control is issue 178's · `docs/LINK.md`, "Sharing" · nothing built**
+
+1. **The page's Share control,** beside `?`, with the platform's own share picture drawn in Loom's
+   line (box and arrow on Apple's systems, three joined dots elsewhere) ⚠ (the look, and one
+   picture or two, are issue 178's and Kenny's). A press: a fresh snapshot, `pib_link_write`, the
+   page's own address in front; `navigator.share` where it exists (R104), else the clipboard
+   (R105) with "Link copied: <name>, <n> patterns (<n> characters)", else the link shown
+   selected. ⚠ The page's own address, not the published one: for Kenny.
+2. **Rack:** **Copy beat link** and **Paste beat link** in the Rhythm module's Beat menu, through
+   the system clipboard. A paste loads as a bank pick, with a `history::ModuleChange`, so Ctrl+Z
+   brings the old beat back; a refusal is Open's dialog and changes nothing. ⚠ The words for
+   Kenny ("Import Link" was his question).
+3. **The terminal:** `:link` shows the link over the display (and offers it by OSC 52 ⚠);
+   `:open <link>` opens one, keeping the replaced beat in `rhythm.previous.beat`.
+4. **The agent's command:** `pack <file> --link` prints the link (D140 item 4's exit 2 ends);
+   `check`, `render` and `pack` take a link in place of a file.
+5. **D34 on a link:** for a key in `own`, sharing says "Key 9 plays your own sample; the link
+   carries the starter pack's there", and opening says what Open says today.
+
+Not chosen: a key combination on the instrument for sharing (the PO-12 has none, D146 item 4); a
+download as the page's share (Save already is one); a `.vcv` for Rack (D140 item 4's reasons).
+
+### D146 — Issue 22 answered, as a proposal: a transfer format is not Teenage Engineering material, what it carries can be; `libpo` only ever ported with credit, never linked; not now, as the PO-12 sends nothing; one payload, many carriers
+**2026-11-30 · proposed, for Kenny to rule (O41) · answers issue 22's first question (README rule 6, D67 item 3, D110 item 8, D137) · R91, R101, R102 · `docs/LINK.md`, "Issue 22" · no code of `libpo` enters the repository · nothing built**
+
+`libpo` was read at source (R101): Eric Lewis, MIT, 2.1.0, about 10 000 lines of C99; the
+PO-32, PO-33/133 and PO-35/137 backups both ways, as modem audio, packets and records. Its formats
+were found from recordings, device read-backs, the maker's downloadable packs, and, for the
+PO-32's patterns, a read of Microtonic's script and program image (Sonic Charge's software). The
+maker's guides (R102): the PO-32, PO-33 and PO-35 send sound and pattern data between units and
+to a recorder; the PO-33's receiver erases "all samples and patterns"; the PO-12 sends nothing.
+
+1. **A transfer format (a framing, a modem, a record layout) is not, by itself, Teenage
+   Engineering material** under README rule 6 and D137: R91's list is samples, sound files, style
+   data, accompaniment patterns, phrase data, audio loops and image data. **What a transfer
+   carries can be:** factory samples, built-in patterns and the maker's packs never enter the
+   repository, as fixtures, captures or recordings. ⚠ Our reading, not a legal one (D131 item 7).
+   ⚠ Sonic Charge's terms for Microtonic were not read.
+2. **D67 item 3 allows `libpo` only as code ported with credit, a few lines at a time,** into the
+   host-side code of the instrument that needs it; never linked, never vendored whole, never in
+   the core. Its MIT notice goes with any line ported, and a row in `CREDITS.md`.
+3. **Not now:** Rhythm follows the PO-12 (D22), which sends nothing. The question returns with
+   Sampler (D111), whose hardware does. Issue 22 stays in Later, with this as its answer.
+4. **Sharing lives in the host, not on the sixteen keys:** no unit's transfer gesture is given to
+   Rhythm's link.
+5. **One payload, many carriers** (`docs/LINK.md`): the beat file. A sound carrier between our
+   own hosts would play the link's zlib stream through a modem of our own; a carrier to a real
+   unit would translate the beat into that unit's records. The link reserves nothing either needs.
+
+Not chosen: `libpo` linked into a host (against D67 item 3); a decision that formats worked out
+from hardware are the maker's material (no line of R91 says so, and it would bar any later
+interchange); a hardware transfer for Rhythm (no PO-12 counterpart).
+
 ## Open
 
 | ID | Question | Needs |
@@ -3677,3 +3798,4 @@ Not chosen:
 | O38 | ~~Patterns as designed (D133 to D135)? Above all: the sixteen in the engine and every host's room at 32 KiB (D133 item 1); the beat file read and written by one crate beside the core (D134 item 2); snapshot version 5 variable in length (D133 item 4); the view at 88 bytes (D133 item 5); the length each pattern's (D133 item 3); Shift keeping a latched pattern and latching write (D135); write mode put back after a copy (D133 item 6); the terminal's saved beat as text (D134 item 5). And the two lights R90 did not show: during a chain, and an empty chosen pattern~~ | **Answered 2026-11-27: D136** (all eight as recommended; the two lights at their defaults, ⚠). Was: Kenny. Recommended: accept as designed; the two lights at their defaults until Kenny's PO-12 shows them |
 | O39 | What D138 left open for Kenny (its items 4, 7 and 8; the jack, its place and the button were ruled the same day): PLAY in's one rule, a gate plays while high and a trigger under 10 ms toggles, with no menu; a finger on play wins; unpatching is not a stop; a cable patched while high starts a stopped module; and the warning about a clock that saves its running state. The build follows them until he rules | Kenny, in Rack once built. Recommended: accept as designed |
 | O40 | What D140 to D142 propose for the agent's command, the bank and the default, most consequential first: (1) a new player on every host opens on the Amen Break, and what is relied on to ship it (a rhythm written out from public notation on our own sounds, credited, no recording; R97 notes who owned the track's copyright; no legal conclusion), with no licence word in its credit until ruled; (2) the command is `node beat/beat.mjs` over the committed `.wasm`, not a terminal subcommand; (3) what Rack takes is the `.beat` file through its beat menu, not a `.vcv`; (4) the bank lives in `beats/`, ordered by `beats/bank.txt` whose first line is the default, carried by each host and read by `pib_read` at run time; (5) which of the seven beats stay, by ear; (6) the empty instrument: Rack's Initialize stays empty, Empty on the page, `:new` in the terminal; (7) a load keeps the replaced beat once (page storage, Rack's undo, `rhythm.previous.beat`), and the terminal's words `:bank`, `:bank <n>`; (8) the Amen's readings: ghosts as short snares, the ride on the closed hat, the crash on the cymbal, tempo 136, and two effect 4 throws in the reference patch's four bars | Kenny, by ear for (5) and (8). Recommended: accept as proposed. The builds (issues 163, 164 and 165) follow the proposals until he rules |
+| O41 | What D143 to D146 propose for the link and for issue 22, most consequential first: (1) opening a link on the page asks first when the player has a beat of their own, and opens the whole beat, keeping theirs as Your last beat; a new player is not asked (D144; the alternatives: the link's patterns into free patterns, or one chosen pattern); (2) the link is the beat file's text as a zlib stream in base64url in the fragment, `#beat=rhythm.1.`, with its own form number beside the beat's version, and one codec in the beat crate (D143); (3) every beat makes a link, with a warning over 2 000 characters (the bank's are 301 to 480, the worst 17 574), and the reader's caps (D143 item 5); (4) the Share control beside `?`, its picture by platform, the page's own address in its links; Copy and Paste beat link in Rack (the words: Kenny asked "Import Link"); `:link` and `:open` in the terminal; `pack --link` (D145); (5) issue 22: a transfer format is not Teenage Engineering material but what it carries can be; `libpo` only ever ported with credit, never linked; not now (D146); (6) the ⚠ readings: direction-changing characters in a name; Your last beat holding one beat | Kenny. Recommended: accept as proposed; build the link (`docs/LINK.md`) before the offline shell, install and landscape, which are separate issues |
