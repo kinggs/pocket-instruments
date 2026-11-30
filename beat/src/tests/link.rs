@@ -218,7 +218,7 @@ fn every_bank_beat_and_the_worst_make_a_link_that_reads_back_and_its_lengths_are
     // The design's lengths (docs/LINK.md, "Lengths"): Node's zlib at its default level. Beside
     // them, this encoder's. Not a bar: LINK.md says the build measures its own and reports it.
     let designed = [
-        ("amen-break.beat", 420),
+        ("amen-break.beat", 482), // 420 as designed, before D151 made it the closer candidate (LINK.md)
         ("floor.beat", 256),
         ("boom-bap.beat", 266),
         ("two-step.beat", 242),

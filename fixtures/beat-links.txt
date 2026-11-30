@@ -28,11 +28,13 @@
 # "#" lines inside a case say how it was made.
 
 case amen
-link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
+link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW86oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZr83gFrefjv
 opens
 text beats/amen-break.beat
 snapshot 5732
 own 0
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate); the link before D151, for the file it was made from:
+# https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
 
 case empty
 link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJwryE_OTi3RzcwrLikqzU3NKylWSEpNLFEw5AIAjIkJlw
@@ -62,9 +64,10 @@ own 65535
 # the text is beat/src/tests/size.rs's worst(), written by pib_write with own 0xffff
 
 case newer-form
-link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.2.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
+link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.2.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW86oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZr83gFrefjv
 refused -3
 msg this link is form 2; this build reads form 1. A newer Pocket Instruments opens it
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate)
 
 case newer-beat
 link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJwryE_OTi3RzcwrLikqzU3NKylWSEpNLFEw4gIAjIsJmA
@@ -72,21 +75,24 @@ refused -3
 msg in the link's beat, line 1: this is beat 2; this build reads beat 1
 
 case damaged
-link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQAdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
+link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXA76gz7lwk6nqPXGkRX1v3jJWIRA0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW86oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZr83gFrefjv
 refused -5
 msg the link is damaged: it does not decode. Copy all of it again
-# one character of amen's data changed (the 204th, Y to A): zlib's Adler-32 check fails
+# one character of amen's data changed (the 204th, Y to A, before D151): zlib's Adler-32 check fails
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate); its 204th character is H, changed to A
 
 case cut
-link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQ
+link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA0PHP
 refused -5
 msg the link is damaged: it does not decode. Copy all of it again
 # amen's data cut to its first half: the stream ends early
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate); 468 characters of data cut to 234
 
 case sampler
-link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=sampler.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
+link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=sampler.1.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW86oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZr83gFrefjv
 refused -5
 msg this link is for sampler, not rhythm
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate)
 
 case not-a-beat
 link https://kinggs.github.io/pocket-instruments/web/rhythm.html#keys
@@ -107,31 +113,35 @@ msg the link's beat is longer than a beat file can be (98304 bytes)
 
 case wrapped
 link https://kinggs.github.io/pocket-instruments/web/rhythm.html#beat=rhythm.1.eJ
-y1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9
-bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCk
-gNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8Yxohr
-GnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA1
-1rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45d
-G9Bux-qEwP-RP1UfgN3O_Gsw
+zFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLa
+WL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeU
+oUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA
+0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW8
+6oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6
+GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZ
+r83gFrefjv
 
 opens
 text beats/amen-break.beat
 snapshot 5732
 own 0
 # amen's link with a line end after every 76 characters, as a mail program wraps it
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate)
 
 case bare
-link beat=rhythm.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
+link beat=rhythm.1.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW86oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZr83gFrefjv
 opens
 text beats/amen-break.beat
 snapshot 5732
 own 0
 # the fragment alone, as an agent may pass it
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate)
 
 case elsewhere
-link http://127.0.0.1:8417/web/rhythm.html?auto=1#beat=rhythm.1.eJy1kEFPwyAUx-98iv9Rk0laqJ2LJ_VgvHkw2ZnSZ9q0hQao2b69b12nOyxmFx8Q4Afvxwujtx2lu9bFFKaBXIqoyCTkwpmB8MQIz4FMJ2yguk3YhjYlhn5KqPZ4n_PxdpZvvUuhrabkQ1xBZapcwXwmCkgNoTrI0LpZvWK3Zxpw88Fn20MZ3nFWvik3j6hZGfEq8cLd9zQYdysSDaNHrksRiWouNPrJ8YxohrGnZatO2y_TTwQDrdblA6fl2Xph1cJ0mRXFwuzClNro0716YfcqyzJhG8PF5_yARiHEaPg3AgORA11rOwA7uZPH2M0LoYDoTCBghlIabvMsNNDwd3NU0srz8etW_-jWl93yD_dhdZW7OHOf6r3kNle45dG9Bux-qEwP-RP1UfgN3O_Gsw
+link http://127.0.0.1:8417/web/rhythm.html?auto=1#beat=rhythm.1.eJzFkTFPwzAQhXf_ijeCVCInTlwqJmBAbAxInR3noFEbO7IdKP-eS5OKIoFAYsBOdL7v9O6dk97bLaWL1sUUho5ciqjJJOTCmY5wzQg3gcxW2EBNm7AObUoM_ZBQv-HhoMf9id56l0JbD8mHuEAhC72AeUoUkDaEemyG1h1aL7i3Zxpw9si19TiGd6zKV3p1hYZbRtxluOXH76gz7lwk6nqPXGkRX1v3jJWIRA0PHP3gOCKart_RnBafU4UaSsuynPMSBrqqVMVcihezG4iJKpb6ErlWl-XMWFVVUk6VmVkoKcsDW86oOUpXWuczo5lVhZRS2I3hu-c8l0IpRG_4YwYGIge2rd2C1z7bZ9Myh4MogOhMIK6NeZ1llvcYG6GADf-vo-50ixLwPbmxPjY6fT-si_-zVl9bT_E76_H0d-vy1JqL-2-t7W-ss5-tl4B962qzm64zLZr83gFrefjv
 opens
 text beats/amen-break.beat
 snapshot 5732
 own 0
 # another address and a query before the #: only what follows the # is read
+# D151 (2026-11-30): made again by the same recipe from the Amen as adopted (the closer candidate)
