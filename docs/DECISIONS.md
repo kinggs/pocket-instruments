@@ -3975,6 +3975,39 @@ for macOS or Windows now (not built or tried); Homebrew, AUR or `cargo install` 
 (more places to keep current; `cargo install --path term` from a clone stands); signing the
 plugin files (issue 83's, not this).
 
+### D151 — The Amen Break is the closer candidate: `amen-2-closer.beat` becomes `beats/amen-break.beat`; bold is not adopted
+**2026-11-30 · decided (Kenny, by ear on the renders in `target/amen-compare/`) · answers `docs/AMEN.md` (pull request 187, part of issue 134) · changes D141's Amen and D142's default beat in what they play, not in where they live · `docs/BANK.md`, "The Amen Break"; `docs/AMEN.md` · no engine code changes**
+
+Kenny listened to the comparison files on 2026-11-30: "target/amen-compare/2-closer.wav
+sounds the best by far. Bold creates this 'too short a delay' or 'cut off' / dull sound that
+it's hard to put my finger on. But this has significantly levelled up our patch!"
+
+1. **The candidate.** `fixtures/designed/amen-2-closer.beat`, `docs/AMEN.md`'s edits 1 to 7,
+   becomes `beats/amen-break.beat`, byte for byte: ghosts shorter and a semitone lower (`c`),
+   backbeats a semitone up and whole (`b`), step 16 of bars 1 and 2 between the two (`d`), the
+   first kick of the double shorter (`a`), the ride constant (`sound 3 b 36044`, `x` on every
+   odd step), a pedal hat on every beat (key 4, `sound 4 a 65535 b 0`). The header the bank
+   requires stays: name "Amen Break", the credit line as it was, tempo 136, first in
+   `beats/bank.txt`. The designed copy is removed, being the same bytes as the bank's file;
+   subtle and bold stay in `fixtures/designed/` as the record of what was heard.
+2. **`swing 9` in the default beat.** The default beat now swings: 9 ticks of a step's 96, the
+   even steps (2, 4, ... 16) 10.3 ms late at 136 bpm. `docs/BANK.md`'s "No swing, no effects
+   lane" for the default is overruled for swing; the default still has no lane.
+3. **Bar 4's crash as closer has it:** the cymbal (key 7) on step 11, B 52 000 (`e` in the
+   file, `d` before), the ride resting under it.
+4. **Bold is not adopted in any form,** neither as the Amen nor as a second bank beat
+   (`docs/AMEN.md` edit 9 asked "perhaps a second bank beat").
+5. **What moves with it,** each worked again by hand before the file moved
+   (`fixtures/README.md`, "`beat-amen-break` worked again for D151"): the fixture's trace and
+   views, `beat/expected/amen-break.txt`, the link cases of the Amen in
+   `fixtures/beat-links.txt` and the lengths `docs/LINK.md` measured, and the reference
+   patch's DRUMS, whose steps now come from this file with Kenny's lanes of 2026-11-30
+   unchanged on top.
+
+**Still open:** the samples or the code kick and snare on keys 1 and 2 (`docs/AMEN.md` edit 8,
+the `-code` renders). Kenny is waiting for the sample audition of issue 11 (pull request 188)
+before ruling it. Until then `sound 1 sample` and `sound 2 sample` stay, as closer has them.
+
 ### D152 — Kenny accepts how releases are made (O43) as proposed
 **2026-11-30 · decided (Kenny, relayed by the coordinating session) · answers O43 · D150 stops being a proposal and is decided as written · `docs/RELEASING.md` · nothing built by this entry**
 
