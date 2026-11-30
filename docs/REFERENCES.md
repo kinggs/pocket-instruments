@@ -329,6 +329,17 @@ Sound, November 2001), an introduction to pitched membranes (timpani), with no c
 Roland 808 Cowbell Worked" (2022-05-12), with no numbers
 (<https://hackaday.com/2022/05/12/how-the-roland-808-cowbell-worked>).
 
+## For how releases are made (D150)
+
+Read 2026-11-30, each page through a summarising fetch: the quotes are the fetch's, not
+checked in the raw page ⚠. R88 and R89 (2026-11-27) are read again here, not replaced.
+
+| # | Fact | Source |
+|---|---|---|
+| R122 | **Keep a Changelog 1.1.0.** Its principles: "Changelogs are _for humans_, not machines."; "There should be an entry for every single version."; "The same types of changes should be grouped."; "Versions and sections should be linkable."; "The latest version comes first."; "The release date of each version is displayed."; "Mention whether you follow Semantic Versioning." The groups: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. An `Unreleased` section at the top, moved into a new version's section at release. Dates as YYYY-MM-DD. ⚠ Semantic Versioning's own rules (pre-release suffixes, ordering) were not read | <https://keepachangelog.com/en/1.1.0/> |
+| R123 | **VCV's manual, "Manifest", read again** (R88 holds): "The version of your plugin should follow the form `MAJOR.MINOR.REVISION`."; "Do not include the "v" prefix—this is added automatically where appropriate."; "The `MAJOR` version should match the version of Rack your plugin is built for, e.g. 2." Nothing on a pre-release suffix. `changelogUrl`, optional: "Link to the changelog of the plugin." | <https://vcvrack.com/manual/Manifest> |
+| R124 | **GitHub's artifact attestations, read again** (R89 holds): a binary is checked with `gh attestation verify PATH/TO/YOUR/BUILD/ARTIFACT-BINARY -R ORGANIZATION_NAME/REPOSITORY_NAME`; generating one needs `id-token: write`, `contents: read` and `attestations: write`. The page read does not say which plans or repositories may verify (R89's README of `actions/attest` says public repositories on every plan) | <https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations> |
+
 ## Not yet checked
 
 - EUIPO and UK registered designs and trade marks for Teenage Engineering AB.
