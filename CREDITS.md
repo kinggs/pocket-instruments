@@ -95,7 +95,7 @@ Their own dependencies are listed by `cargo tree --manifest-path term/Cargo.toml
 |---|---|---|---|---|
 | [Pocket Operations](https://shittyrecording.studio/) | Paul Wenzel | ⚠ Unread. A bookseller's listing says CC BY; the author's own page was not readable when we tried | Nothing | A pattern book we admire. We want its patterns loadable, fully attributed and linked. Nothing of it enters the repository until its licence is read or its author says yes. ⚠ The note to the author is drafted; we do not know that it has been sent |
 | [VCSL](https://github.com/sgossner/VCSL) | Versilian Studios | CC0 | Nothing | To be auditioned by ear for the starter pack, beside ours. Nothing used yet |
-| [libpo](https://github.com/ericlewis/libpo) | Eric Lewis | MIT | Nothing | Being read: beats to and from a PO-32 or PO-33 as sound. Whether our own rules let us use it is that work's first question |
+| [libpo](https://github.com/ericlewis/libpo) | Eric Lewis | MIT | Nothing | Read at source 2026-11-30 (R101): backups of the PO-32, PO-33/133 and PO-35/137 as sound, both ways. D146 proposes: only ever ported with credit, never linked, and not now (the PO-12 sends nothing) |
 
 ## Read for ideas, nothing copied
 

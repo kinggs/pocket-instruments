@@ -140,7 +140,7 @@ a cable from us into their filter." In Rack, integration is a cable, not shared 
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (OFL 1.1) | The typeface, with its licence in `design/fonts/` |
 | [Pocket Operations](https://shittyrecording.studio/) (Paul Wenzel) | A pattern book we admire. Nothing of it is in the repository. ⚠ Its licence is unread; a note to the author is drafted, not known to be sent |
 | [VCSL](https://github.com/sgossner/VCSL) (Versilian Studios, CC0) | Samples to audition for the starter pack. Nothing used yet |
-| [libpo](https://github.com/ericlewis/libpo) (Eric Lewis, MIT) | Being read. Nothing used yet |
+| [libpo](https://github.com/ericlewis/libpo) (Eric Lewis, MIT) | Read 2026-11-30 (R101, D146, proposed). Nothing used |
 
 ## The design
 

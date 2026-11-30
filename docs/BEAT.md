@@ -167,6 +167,11 @@ so a link can carry it compressed in its fragment (a browser has `CompressionStr
 even as text. The characters are chosen so that nothing but the spaces and line ends needs
 escaping. A beat at the worst size may be too long for a link; issue 7 says what then.
 
+**Designed 2026-11-30 (D143, proposed): `docs/LINK.md`.** The link carries this text as a zlib
+stream in base64url, compressed by the beat crate itself rather than the browser's
+`CompressionStream`, so Rack and the terminal make the same link. Every beat makes one: the
+worst measured is 17 574 characters, the Amen 480.
+
 ## A worked example: "Four and a fill"
 
 The file is `fixtures/designed/beat-four-and-a-fill.beat`, byte for byte. A real beat of our

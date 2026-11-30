@@ -35,6 +35,7 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/ENGINE.md` | The engine's specification | By a decision; the header and fixtures change with it |
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with the snapshot (D134; designed, not built) | By a decision, with its own version number |
 | `docs/BANK.md` | The bank of beats, and the beat a new player opens on (D141, D142; proposed, not built) | By a decision |
+| `docs/LINK.md` | The link that carries a beat, sharing on each host, and issue 22's carriers (D143 to D146; proposed, not built) | By a decision |
 | `docs/DECISIONS.md` | Every decision and why. The Open table is at its end | Append only. A decision is superseded, not rewritten |
 | `docs/PROOFS.md` | What must be proven, the pass bar, the result | Bar before the run, result after |
 | `docs/REFERENCES.md` | Outside facts, with source and date | Re-check an old entry before leaning on it |
