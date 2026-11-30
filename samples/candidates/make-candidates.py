@@ -9,7 +9,7 @@ sixteen rows of samples/README.md are untouched until Kenny rules a key.
   VCSL:        https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/<path>
   VSCO 2 CE:   https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/<path>
 with <path> as in CANDIDATES below. Both repositories are CC0 1.0 by their LICENSE files
-(docs/REFERENCES.md, R132 and R133). Nothing here is taken from the sampler at ko-ii-133.vercel.app:
+(docs/REFERENCES.md, R134 and R135). Nothing here is taken from the sampler at ko-ii-133.vercel.app:
 it pointed the way, and its own processed and synthesized files stay on its site. Needs ffmpeg.
 
 Each candidate becomes <name>.flac here: mono (the sum of the sides, as samples/make-raw.py

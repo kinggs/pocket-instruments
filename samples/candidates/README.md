@@ -12,9 +12,9 @@ copied out.
 ## Where they come from
 
 Kenny heard them first on "Ringside", a sampler that draws Teenage Engineering's EP-133 in a
-browser (`docs/REFERENCES.md`, R134). Its credits name its sources: VCSL and VSCO 2 Community
+browser (`docs/REFERENCES.md`, R136). Its credits name its sources: VCSL and VSCO 2 Community
 Edition, both Versilian Studios', both CC0 1.0 by the licence files in their repositories
-(R132, R133). **Every file here is made from those originals, fetched from Versilian's
+(R134, R135). **Every file here is made from those originals, fetched from Versilian's
 repositories at a pinned commit, and from nothing of the sampler's.** The sampler's own work
 stays on its site: its "processed" and "synthesized" sounds are its author's, its CC0 sentence
 is on a web page with no author named and no licence file ⚠, and a page drawn after a Teenage
@@ -36,7 +36,7 @@ What that means key by key:
 
 ## The list
 
-All CC0 1.0 (R132; key 16 R133). Mono, 16-bit, 44.1 kHz, peak at full scale: what
+All CC0 1.0 (R134; key 16 R135). Mono, 16-bit, 44.1 kHz, peak at full scale: what
 `samples/make-raw.py` makes of them is exactly their own samples (checked for all 24).
 "The sampler's" names the sound on that site that starts from the same file.
 
@@ -98,7 +98,7 @@ replace the row in `samples/README.md`. The rows it would need, drafted:
 
 (and the same shape for any other key, its checksum from the list above:
 `sha256sum samples/candidates/*.flac`). `samples/README.md`'s header would then say the pack
-is from two sources, its Licence section would name VCSL's (R132) beside Sonic Pi's, and its
+is from two sources, its Licence section would name VCSL's (R134) beside Sonic Pi's, and its
 column "Freesound author" would become "Author". In `CREDITS.md`, a row in "In the repository":
 
 ```
