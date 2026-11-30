@@ -41,6 +41,7 @@ Kenny's brief for it: dark, high contrast, easy to read with weak eyes.
 | `tui/` | The design session of 2026-11-26, eight Claude Design boards kept as their source: the terminal host (`Main`, `Sound`, `Pocket`, `States`), the keys (`Keyboard`, `Helper`), a key's lights on every host (`Lights`) and Rack's layout B at 27 HP (`Panel`). **Pictures of intent:** none was rendered and checked by the session that drew it, and none opens from this folder as the `loom/` pictures do (`tui/README.md` says what each is and why) |
 | `panel.svg` | The static Rack panel, flat, in mm. Made by `make_panel.py` |
 | `make_panel.py` | Draws `panel.svg`, prints the widget positions, and (`--check`) holds every jack's label, plate and stitches clear of its neighbour's |
+| `make_favicon.py` | Draws the site's favicon from a 16 by 16 grid into `web/` (`favicon.svg`, `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png`); `--sheet <dir>` the three options side by side; `--check` holds the SVG, as `rsvg-convert` draws it, to the grid. See "Favicon" |
 | `rack-face-unlit-100.png` | The Rhythm module as Rack draws it, from Rack's own screenshot mode at 100% zoom (360 px wide: what a player sees without zooming). Nothing lit: no module runs in that mode. Taken in Session 18, with the two jack rows; again in Session 24, with FX SEND's and FX RETURN's stitches |
 | `rack-face-unlit-200.png` | The same at 200%, to judge the lettering and the plates |
 | `rack-face-lit-100.png`, `rack-face-lit-200.png` | The same from a scratch build whose face was filled by hand (never shipped): playing on step 5 with write on, steps 1, 5, 7, 9, 11 and 13 lit, key 10 pressed, the stitch on key 3, the bar on key 1, fx latched (D78: its face lit like play and write), and each slider's second mark at 20000 and 50000. Taken again in Session 19 with effect 3 heard (the madder `fx 3` block above `write`) and the lane on steps 6, 7, 8 and 13 (four madder ticks over the step marks). Not taken again in Session 20: they show write on, which did not change. Taken again in Session 24 for FX SEND's and FX RETURN's stitches, with the same face (the weave's bytes left at 0, so the loom is bare) |
@@ -841,6 +842,32 @@ terminal reports key-up, a real hold works as on the other hosts (D119 item 5).
 - Nothing was tried in a terminal: only foot 1.28 was found on Kenny's machine, and it
   is believed, not tested, to support the protocol; tmux probably does not pass key-up
   through; sound out (PipeWire) was not looked at.
+
+## Favicon
+
+⚠ A stand-in until Kenny rules (Kenny, 2026-11-30: "I find it hard to find our tab on my
+machine. favicon!"). Proposed, not decided.
+
+**Option A, wired in:** the weave's diamond for a beat with all four steps set (rule 3 above:
+madder round ochre round ecru), on a rounded square of `loom/ground` so it holds on a dark tab
+bar. It is drawn on a 16 by 16 grid of whole cells, like the weave's: a square turned 45° built
+from cells, not an anti-aliased rotated shape. Each ring is two cells wide; the ecru middle is
+six across. At 32, 48 and 180 pixels every cell is 2, 3 and 11 pixels square, so no size
+blurs. The touch icon (180) is opaque: the ground fills its corners and a 2 pixel margin.
+
+Contrast, by arithmetic and not measured ⚠: madder on ground about 5.8:1; ground on a light
+tab bar (`#E3E3E3`, a stand-in) about 14:1; madder on a dark one (`#282828`) about 4.7:1.
+
+Two others are drawn for Kenny's eye, in `make_favicon.py`'s grids: **B**, the instrument from
+the front (a lilac display bar over four by four `loom/thread` keys, one ochre), and **C**, the
+diamond with no ground, ecru inside madder. At 16 pixels B's keys run together. To switch,
+`python3 design/make_favicon.py --option b` (or `c`) writes the same four files; no page changes.
+
+Every page the site serves names the four files with relative links (`web/`, `../web/` or none),
+so they serve from the live site and from a pull request's preview (`pr-<n>/`). No web app
+manifest: installing the page as an app is issue 7's, and will want `apple-touch-icon.png` and
+larger sizes (192 and 512) from the same grid. Nothing in it is anyone else's: it is our own
+weave, no lettering, no Teenage Engineering shape.
 
 ## Where this departs from the prompt
 
