@@ -2619,6 +2619,26 @@ build does. Neither was ruled then; Kenny accepted both on 2026-11-26 (D109 item
   rate is under 46 875), which the `%` the model and the build share gives right at 8 000 and
   100 Hz.
 
+### §18, effect 3, proposed 2026-11-30: tamed (D149, for Kenny to pick, O42). Nothing here is built
+
+Kenny: "Perhaps just tame the bitcrusher a little. It really stands out to my ear. The rest
+are fine." Effect 3 today is `(floor(4.6 × bus) + 0.5) / 4.6` (Session 26, above), written
+`crush(bus)` here. Measured on one Amen bar it is +0.7 dB RMS over dry but +4.7 dB above 4 kHz
+(D149 has the table): harshness, not level. One of these takes its place in `bus.rs`, the
+floor by a cast and a compare as now:
+
+| | `wet` | Rest on silence |
+|---|---|---|
+| **A. Half dry** (recommended) | `bus + 0.5 × (crush(bus) − bus)` | +0.25 / 4.6 |
+| B. Rests on zero | `floor(4.6 × bus + 0.5) / 4.6` | 0 |
+| C. Twelve levels | `(floor(12 × bus) + 0.5) / 12` | +0.5 / 12 |
+| A and B together | `bus + 0.5 × (floor(4.6 × bus + 0.5) / 4.6 − bus)` | 0 |
+
+Everything else in §18 stands: the 2 ms ramp, idle as today's path, the track channels
+untouched. The 0.5 of A is a first value for the ear. No trace, view or snapshot byte moves;
+effect 3's renders and the tests that pin its levels and its rest do, worked again by hand
+first (D149).
+
 ## 19. Sound in: the returns and the effects loop (ABI 9; designed in Session 15; D68; built in Session 18)
 
 For Rack. Until now a host only took sound from the core, and the Rhythm module rebuilt
