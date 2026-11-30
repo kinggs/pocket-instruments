@@ -56,6 +56,23 @@ The notice file is still named `stmlib-plaits-MIT.txt`. Two things it once cover
 
 Not affiliated with Émilie Gillet or Mutable Instruments.
 
+### Techniques the voices use, read and not copied (D148)
+
+The voices pass (`docs/VOICES-PASS.md`, built 2026-11-30) wrote these again from the idea, in
+the core's own `+ − × ÷` (`core/src/voice.rs`). No line of anyone's code is in the
+repository, so no notice is needed; they are credited because the ideas are theirs.
+
+| Technique | Where we read it | Author, licence | In our voices |
+|---|---|---|---|
+| A second, fast pitch sweep at a kick's attack, heard as punch, not pitch | Werner, Abel and Smith on the TR-808 bass drum (R106) | the paper's authors | The kick (key 1): 4× the base, by e in 1.5 ms |
+| Soft clip, x (27 + x²) / (27 + 9 x²), held at ±1 past ±3 | stmlib's `dsp/dsp.h`, `SoftLimit` and `SoftClip` (R112) | Émilie Gillet, MIT | The kick's body (key 1) and the bass after its filter (key 16) |
+| The swing-type VCA as a bend: the positive half × 4, the negative × 0.1, then x / (1 + \|x\|) | Plaits' `dsp/drums/hi_hat.h`, `SwingVCA` (R111); the TR-808's swing-type VCAs, as Werner, Abel and Smith model them (R105) | Émilie Gillet, MIT; the paper's authors | The hats (keys 3 and 4) and the cymbal (key 7) |
+| A hat as band-pass, bent VCA, high-pass, in that order; the closed hat's two-stage envelope | Plaits' `hi_hat.h` (R111); the 808's cymbal and hats (R105, R104) | Émilie Gillet, MIT; Werner, Abel and Smith; Gordon Reid | The hats; the cymbal's two bands with two envelopes |
+| A hold on a snare's noise before it falls; a fast pitch drop at the start | Plaits' `synthetic_snare_drum.h` (R111) | Émilie Gillet, MIT | The snare (key 2) |
+| A clap as uneven bursts of noise through one narrow resonance | US patent 4,397,210 (R109, expired); Jylhä and Erkut, DAFx-08 (R108) | Robert A. Finch, CBS Inc.; the paper's authors | The clap (key 9): four bursts at timings of our own |
+
+Not affiliated with any of them.
+
 ## Rhythms written out
 
 | Rhythm | Its makers | What is here | Where it was read |

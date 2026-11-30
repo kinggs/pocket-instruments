@@ -4,7 +4,9 @@
 in `core/src/voice.rs` as recipes: key 10 (P7), keys 1 to 4 (the minimum beat), and the
 other eleven (Session 7), all 2026-11-19. What each became is under **As built**. Since
 Session 8 (D50) any key can play its D35 sample instead, set per key, code by default: see
-**Tuning a sample**.
+**Tuning a sample**. Since D148 (2026-11-30; issue 177, `docs/VOICES-PASS.md`) keys 1, 2, 3,
+4, 7, 9 and 16 are the voices pass's five ranked changes, each in its recommended form;
+sliders A and B keep their meaning, and no other voice moved.
 
 Key *n* plays track *n*. The roles and their order follow the hardware, so that what a
 player learns here (which key is which drum) carries over (D22). The sounds are synthesised
@@ -55,22 +57,22 @@ Every one is held to the same bytes natively and in WebAssembly by a scenario in
 
 | Key | Built as | A | B | Fixed inside it |
 |---|---|---|---|---|
-| 1 | Sine, pitch from 3× the base falling by e every 20 ms; a click of white noise, 3 ms | base 40 to 90 Hz | 100 to 600 ms | body level 0.85, click 0.2 |
-| 2 | Two sines, the upper 11/6 of the lower (180 and 330 Hz at the middle), and white noise through a band-pass | lower sine 130 to 230 Hz | the noise, 50 to 250 ms | the body falls 60 dB in 120 ms; band 4.5 kHz, Q 1; body 0.35 a sine, noise 0.8 |
-| 3 | Six squares at 263, 333, 401, 487, 571 and 827 Hz, half starting low, through a two-pole high-pass | corner 5 to 10 kHz | 10 to 60 ms | Q 1.4; level 0.4 |
-| 4 | The same as 3, as a second voice of its own | corner 5 to 10 kHz | 100 to 500 ms | the same |
+| 1 | Sine, pitch base × (1 + 2 e^(−t/20 ms) + 4 e^(−t/1.5 ms)): 7× the base at the hit, two sweeps (D148); the body through soft clip; a click of white noise, 3 ms | base 40 to 90 Hz | 100 to 600 ms | drive 3.5 from an envelope of 1.0; body 0.85 and click 0.15 ⚠, both × 0.933 |
+| 2 | Two sines, the upper 11/6 of the lower (180 and 330 Hz at the middle), starting half as high again and falling to pitch by e in 5 ms (D148); white noise through a high-pass, held 8 ms before it falls | lower sine 130 to 230 Hz | the noise, 50 to 250 ms after its hold | the body falls 60 dB in 120 ms; high-pass 1.5 kHz, Q 0.7; body 0.45 a sine, noise 0.55 ⚠, both × 0.764 |
+| 3 | Six squares at 263, 333, 401, 487, 571 and 827 Hz, half starting low; a band-pass at the corner, the 808 swing bend at the envelope, a high-pass at 0.6 of the corner (D148); two stages: below half it falls three times as fast | corner 5 to 10 kHz | 10 to 60 ms (the first stage) | band Q 2, high-pass Q 0.7 ⚠; level 0.4 × 3.2 ⚠ × 0.830 |
+| 4 | The same as 3 in one stage, as a second voice of its own | corner 5 to 10 kHz | 100 to 500 ms | the same; level 0.4 × 3.2 ⚠ × 1.223 |
 | 5 | Sine falling from 2× its pitch (by e in 8 ms), plus white noise high-passed at 2 kHz with its own, shorter envelope | 200 to 460 Hz | the body, 20 to 150 ms; the noise a third of it | body 0.6, noise 0.5 |
 | 6 | Sine, with a click of white noise, 2 ms | 500 Hz to 1 kHz | 10 to 40 ms | body 0.75, click 0.25 |
-| 7 | The hats' six squares, high-passed lower and without the ring | corner 3 to 7 kHz | 200 to 1200 ms | Q 0.7; level 0.3 |
+| 7 | The hats' six squares in two bands (D148): a low band-pass with B's fall and a high band falling in a quarter of it, each through the swing bend, then a high-pass at 2 kHz | low band 2.4 to 4.4 kHz, high band 5.5 to 9 kHz | 200 to 1200 ms (the low band) | low Q 1.5 ⚠; the high band a high-pass, Q 1 ⚠; the 2 kHz high-pass Q 0.7 ⚠; each band from 0.8 ⚠; level 0.9 ⚠ × 1.238 |
 | 8 | White noise through a two-pole low-pass | corner 500 Hz to 8.5 kHz | 50 to 600 ms | Q 0.7; level 0.9 |
-| 9 | White noise through a band-pass; three bursts 10 ms apart, each 60 dB down in 10 ms; a tail from the third | band 1 to 3 kHz | the tail, 50 to 300 ms | Q 1.5; tail 0.6; gain 1.2 |
+| 9 | White noise through a band-pass; four bursts at 0, 7, 17 and 26 ms, each 60 dB down in 7 ms and at its own centre (+0, +9, −7, +4 %); a tail from the fourth (D148) | band 700 Hz to 2.2 kHz (1.45 at the middle) | the tail, 50 to 300 ms | Q 3; tail 0.5 ⚠; gain 2.2 ⚠ × 0.483 |
 | 10 | Sine (P7) | 500 Hz to 2 kHz | 5 to 40 ms | |
 | 11 | Sine falling from 1.5× its base (by e in 40 ms) | base 60 to 120 Hz | 150 to 600 ms | level 0.9 |
 | 12 | The same as 11 | base 120 to 250 Hz | 100 to 400 ms | the same |
 | 13 | Two squares, the upper 40/27 of the lower (540 and 800 Hz at the middle), through a band-pass an octave above the lower | lower 400 to 680 Hz | 30 to 300 ms | Q 1; level 0.45 |
 | 14 | Sine rising to an octave above its start (by e in 10 ms) | start 1 to 3 kHz | 20 to 100 ms | level 0.8 |
 | 15 | Triangle, from 0 and rising: no step at the start | A2 to A4 in 25 semitones, A3 (220 Hz) at the middle (D49) | 50 to 500 ms | level 0.8 |
-| 16 | Square two octaves below 15, low-passed two octaves above its own pitch | A0 to A2 in semitones, A1 (55 Hz) at the middle (D49) | 50 to 500 ms | Q 0.7; level 0.7 |
+| 16 | Square two octaves below 15, through a low-pass whose corner falls from 16× its pitch towards 2× by e in a quarter of B's length, then soft clip (D148) | A0 to A2 in semitones, A1 (55 Hz) at the middle (D49) | 50 to 500 ms | Q 2; drive 1.5 ⚠; the envelope from 0.8 and × 0.8 after the clip ⚠, × 1.084 |
 
 - **Noise** is a xorshift generator of each voice's own, restarted on every hit, so a hit
   depends only on its sliders and the rate. It never touches the sequencer's generator.
@@ -88,9 +90,26 @@ Every one is held to the same bytes natively and in WebAssembly by a scenario in
   build with one envelope for both sounded as long as it was bright, and its pitch could
   not be measured under the noise.
 - **The clap's three bursts and its tail overlap,** so its envelope reaches 1.6; the gain
-  keeps a hit under 1 at every rate (band-passed noise peaks differently at each).
+  keeps a hit under 1 at every rate (band-passed noise peaks differently at each). Since
+  D148 four bursts, the fourth and the tail overlapping at 1.5.
 - **All sixteen at once** peak at 1.7 with every slider moved (`harness/render-all.json`):
   past 1, as D48 allows; each host softens past its own ceiling.
+- **D148, the voices pass (2026-11-30).** Kenny ruled the five ranked changes of
+  `docs/VOICES-PASS.md` in their recommended forms: keys 1, 2, 3 with 4 and 7, 9 and 16.
+  Every drive, Q, time and level is a first setting for Kenny's ear, as every number in this
+  table is. The new tools, `+ − × ÷` only: soft clip, x (27 + x²) / (27 + 9 x²) held at ±1
+  past ±3 (the (3,2) Padé form of tanh, as Mutable Instruments' `SoftLimit`, R112); the 808
+  swing bend, the positive half × 4 and the negative × 0.1, then x / (1 + |x|) (Plaits'
+  `SwingVCA`, R111; R105); and the bass's moving corner, the filter's `g` a share of the way
+  between two corners, one division a frame while it moves. **Peaks:** each new voice is
+  scaled to its old peak (the "× 0.933" and the rest), as the prototype Kenny heard was; at
+  the same peak the kick is about 80 % louder in RMS. **⚠ marks a number
+  `VOICES-PASS.md` did not give,** taken from the prototype that made Kenny's comparison
+  files. Where the build differs from the prototype: the clap's tail keeps today's 50 to
+  300 ms (the prototype played 60 to 400; the ruling keeps slider B's meaning), and the
+  bass's first frame is at 16× itself (the prototype moved the corner once before it).
+  Not built, not ruled: the bolder alternatives, the bolder sliders, and every other voice.
+  `core/src/tests/sound.rs` holds what each change must measurably be.
 
 ## How close, and how we judge it
 
