@@ -111,6 +111,29 @@ fn step_env(env: &mut f32, k: f32) -> f32 {
     now
 }
 
+/// Soft clip (D148): x (27 + x²) / (27 + 9 x²), held at ±1 past ±3, where it meets ±1. The
+/// (3,2) Padé form of tanh, one division (as Mutable Instruments' `SoftLimit`, R112). Odd and
+/// rising, so it never moves a zero crossing. The kick's body and the bass after its filter.
+#[inline]
+fn soft_clip(x: f32) -> f32 {
+    if x < -3.0 {
+        -1.0
+    } else if x > 3.0 {
+        1.0
+    } else {
+        x * (27.0 + x * x) / (27.0 + 9.0 * x * x)
+    }
+}
+
+/// The 808's swing-type VCA as a bend (D148; Plaits' `SwingVCA`, R111; the 808's, R105): the
+/// positive half × 4, the negative × 0.1, then x / (1 + |x|), one division. The hats' and the
+/// cymbal's metal leans one way through it.
+#[inline]
+fn swing(x: f32) -> f32 {
+    let s = if x > 0.0 { x * 4.0 } else { x * 0.1 };
+    s / (1.0 + if s < 0.0 { -s } else { s })
+}
+
 /// `N` squares summed, each +1 while its phase's top bit is 0 and -1 once it is 1, at the
 /// phases as they are; then each phase advanced once. Counted in integers (Session 41, D105
 /// item 5, Antigravity's): the sum is `N - 2 × (top bits set)`, one of `-N ..= N` in twos,
@@ -258,21 +281,26 @@ impl Click {
 
 // ---- key 1: the bass drum ----
 
-/// A sine whose pitch falls fast from three times its base, and a click of noise at the start.
+/// A sine whose pitch falls fast from seven times its base by two sweeps, through soft clip,
+/// and a click of noise at the start (D148, "the punch").
 #[derive(Clone, Copy)]
 pub struct Kick {
     ab: [u16; 2],
     phase: u32,
-    /// The base pitch's phase step, as a float: the sweep multiplies it.
+    /// The base pitch's phase step, as a float: the sweeps multiply it.
     base: f32,
     /// `base as u32`, made with it in `tune`: the step once the sweep is 0, where `base ×
     /// (1 + 2 × 0)` is `base` (Session 41, D105 item 5, Antigravity's).
     base_inc: u32,
     env: f32,
     k: f32,
-    /// The sweep: 1 at the trigger, falling to 0. The pitch is base * (1 + 2 sweep).
+    /// The sweep: 1 at the trigger, falling to 0. The pitch is base × (1 + 2 sweep + 4 snap).
     sweep: f32,
     k_sweep: f32,
+    /// D148: the second, fast sweep on top, for the attack. 1 at the trigger; it is cut at
+    /// -80 dB long before the sweep is, so it is stepped only while the sweep is.
+    snap: f32,
+    k_snap: f32,
     click: f32,
     k_click: f32,
     noise: Noise,
@@ -281,11 +309,19 @@ pub struct Kick {
 impl Kick {
     /// How fast the pitch falls: by e in 20 ms.
     const SWEEP_US: u64 = 20_000;
+    /// D148: the fast sweep, 4× the base falling by e in 1.5 ms.
+    const SNAP_US: u64 = 1_500;
+    const SNAP_DEPTH: f32 = 4.0;
+    /// D148: the body into soft clip at this drive, its envelope from 1.0.
+    const DRIVE: f32 = 3.5;
     /// The click at the start: noise, 60 dB down in 3 ms.
     const CLICK_US: u64 = 3_000;
-    const CLICK_LEVEL: f32 = 0.2;
-    /// The body's level: room for the click on top.
-    const LEVEL: f32 = 0.85;
+    /// D148: the clip's output back to today's body level, 0.85, and click and body both
+    /// times 0.933, the prototype's match to the old peak (`VOICES-PASS.md`, "Hear it first").
+    /// ⚠ The click's 0.15 (0.2 before) is the prototype's: `VOICES-PASS.md` gives no number.
+    const MATCH: f32 = 0.933;
+    const CLICK_LEVEL: f32 = 0.15 * Self::MATCH;
+    const LEVEL: f32 = 0.85 * Self::MATCH;
 
     pub const fn new() -> Self {
         Kick {
@@ -297,6 +333,8 @@ impl Kick {
             k: 0.0,
             sweep: 0.0,
             k_sweep: 0.0,
+            snap: 0.0,
+            k_snap: 0.0,
             click: 0.0,
             k_click: 0.0,
             noise: Noise(Noise::SEED),
@@ -311,6 +349,7 @@ impl Kick {
         self.base_inc = self.base as u32;
         self.k = fall_60db(span(100_000, 600_000, b), rate);
         self.k_sweep = fall(frames(Self::SWEEP_US, rate) as f32);
+        self.k_snap = fall(frames(Self::SNAP_US, rate) as f32);
         self.k_click = fall_60db(Self::CLICK_US, rate);
     }
 
@@ -318,8 +357,9 @@ impl Kick {
         self.ab = ab;
         self.tune(rate);
         self.phase = 0;
-        self.env = Self::LEVEL;
+        self.env = 1.0;
         self.sweep = 1.0;
+        self.snap = 1.0;
         self.click = Self::CLICK_LEVEL;
         self.noise = Noise(Noise::SEED);
     }
@@ -335,15 +375,17 @@ impl Kick {
         if self.env == 0.0 {
             return 0.0;
         }
-        let mut s = sine(self.phase) * step_env(&mut self.env, self.k);
+        let mut s = soft_clip(Self::DRIVE * sine(self.phase) * step_env(&mut self.env, self.k)) * Self::LEVEL;
         if self.click != 0.0 {
             s += self.noise.next() * step_env(&mut self.click, self.k_click);
         }
         // Float to integer is exact truncation on both hosts; the step is well inside a u32.
         // The frame that takes the sweep to 0 still steps by its old value; from the next the
-        // step is `base_inc`, what `base × (1 + 2 × 0)` cast gives.
+        // step is `base_inc`, what `base × (1 + 2 × 0)` cast gives. The snap is 0 by then
+        // (its -80 dB cut is at 14 ms, the sweep's at 184), and `+ 4 × 0` leaves a sum alone.
         let step = if self.sweep != 0.0 {
-            (self.base * (1.0 + 2.0 * step_env(&mut self.sweep, self.k_sweep))) as u32
+            let snap = if self.snap != 0.0 { step_env(&mut self.snap, self.k_snap) } else { 0.0 };
+            (self.base * (1.0 + 2.0 * step_env(&mut self.sweep, self.k_sweep) + Self::SNAP_DEPTH * snap)) as u32
         } else {
             self.base_inc
         };
@@ -351,6 +393,7 @@ impl Kick {
         if self.env == 0.0 {
             self.click = 0.0;
             self.sweep = 0.0;
+            self.snap = 0.0;
         }
         s
     }
