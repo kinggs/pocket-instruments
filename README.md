@@ -9,7 +9,7 @@ VCV Rack modules and in a Linux terminal, from one shared engine.
 <p align="center">
   <img src="design/page-lights-playing.png" alt="Rhythm on a phone: sixteen keys lit as the beat plays, the display weaving, an effect heard" height="420">
   &nbsp;
-  <img src="design/rack-showcase.png" alt="Rhythm in VCV Rack, patched into Fundamental's ADSR, VCO, VCF, LFO, Delay and Scope" height="420">
+  <img src="design/rack-showcase.png" alt="Two Rhythm modules in VCV Rack playing the reference patch: drums above, a melody module below, one LFO as the clock, cables to Fundamental's Split, Merge, Delay and VCA Mix" height="420">
 </p>
 
 <p align="center">
