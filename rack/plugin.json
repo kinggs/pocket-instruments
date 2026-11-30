@@ -11,7 +11,7 @@
   "manualUrl": "",
   "sourceUrl": "https://github.com/kinggs/pocket-instruments",
   "donateUrl": "",
-  "changelogUrl": "",
+  "changelogUrl": "https://github.com/kinggs/pocket-instruments/blob/main/CHANGELOG.md",
   "modules": [
     {
       "slug": "Probe",

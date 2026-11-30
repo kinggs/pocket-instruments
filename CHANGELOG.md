@@ -1,0 +1,79 @@
+# Changelog
+
+Every change a player would notice: what they hear, see or do. Newest first, in the form of
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each line ends with its decision
+(`docs/DECISIONS.md`) and pull request.
+
+The version is the Rack plugin's, `2.MINOR.REVISION`, and the terminal program carries the
+same number. MAJOR is Rack's (2), so this is not Semantic Versioning in full: MINOR goes up for
+a release that adds or changes what a player hears or does, REVISION for fixes only. A test
+build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](docs/RELEASING.md).
+
+## [Unreleased]
+
+Nothing has been released yet: these are the lines for the first test build, `2.0.0-alpha.1`.
+
+### Added
+
+- Rhythm, a sixteen-step drum machine of sixteen sounds, played the way the PO-12's guide
+  describes: on a page in the browser, as a VCV Rack module and in a Linux terminal, from one
+  engine that gives the same sound on each (D1 to D111, `docs/history/PLAN.md`).
+- Fourteen punch-in effects, held on a key while the beat plays and recorded as you play
+  them: a quarter rate, distortion, bit crush, delay, four filters, four repeats, note
+  shuffle and feedback (D66, D67, D88 to D104).
+- Two sliders for each sound, pitch and length for the drums; each step keeps the slider
+  values it was written with (D74, D75).
+- A display that weaves the beat as cloth on a loom (D84).
+- In Rack, every sound's trigger, audio and slider voltages out and back in, and each effect
+  on its own channel of FX SEND and FX RETURN, so any effect can be ours or a Rack module's
+  (D76, D86, D87, D119).
+- A key's lights for the sounds in use and the chosen sound, the Shift latch, one-key
+  shortcuts and a keys helper on the page and in Rack (D112 to D122, #106 to #110).
+- The terminal program, `pocket-instruments`: a menu of instruments, an intro and a config
+  file; keys hold as on the hardware in a terminal that reports key-up (foot, kitty, Ghostty,
+  WezTerm) and tap elsewhere (D123, D125, D127, #118, #124).
+- Sixteen patterns, chained, copied and cleared, on the page, in Rack and in the terminal;
+  Shift keeps a latched pattern for a chain (D133, D135, D136, #153, #158, #159, #166).
+- The beat file: a whole beat as text. Open and save it on the page and from Rack's Beat
+  menu; the terminal keeps its beat as one, and still reads an old binary `rhythm.beat`
+  (D134, D136, #160, #162, #168, #171).
+- A bank of seven beats of our own, and a new player opens on the Amen Break, in four
+  patterns, written out on Rhythm's own sounds (D141, D142, D147, #172).
+- The beat link: Share on the page sends a link that carries the whole beat, all its
+  patterns; opening one asks before it replaces your beat, and keeps yours as Your last beat
+  (D143 to D145, D147, #185).
+- The beat link in Rack and the terminal: Copy and Paste beat link in the Rhythm module's
+  menu, `:link` and `:open <link>` in the terminal; every host makes the same link for the
+  same beat (D145, D147, #193).
+- The page has an icon of its own, the weave's diamond, a stand-in for Kenny's eye (#195).
+- The page and the README link and credit the PO-12's guide, whose workflow Rhythm follows
+  (#189).
+- PLAY in, in Rack: one button starts and stops several Rhythm modules in step, from the top
+  of the chain (D138, #151).
+- The reference patch, `Showcase.vcv`: two Rhythm modules on one clock, the bank's Amen Break
+  on the drums with Rack's own delay as effect 4, a lead and a bass on the melody, cables
+  coloured by what they carry (D138, #149, #156, #173, #182, #184).
+- The agent's command, `node beat/beat.mjs check`, `render` and `pack`, and `pack --link`
+  (D140, D145, D147, #170, #185).
+- Each release carries the terminal program ready-made for Linux x64 beside the four Rack
+  files, with `SHA256SUMS` and an attestation for every file; the page says which commit it
+  was built from, in its credits (D150, D152, #197).
+
+### Changed
+
+- Larger keys and less empty space, in Rack (27 HP, the wordmark under the display) and on
+  the page (D139, #174).
+- Five sounds remade, each a first setting for Kenny's ear: the kick (1), the hats and the
+  cymbal (3, 4, 7), the clap (9), the snare (2) and the bass (16) (D148, #183).
+- Effect 3, the bit crush, rounds to the nearest level and rests on zero: silent on silence,
+  and less harsh than before (D149, #190).
+- In the terminal, finer slider steps, and with bpm held one press is one swing step or one
+  bpm (D126, #125).
+- ⚠ NOT YET MERGED (#194): the Amen Break, the bank's first beat and the reference patch's
+  drums, becomes the "closer" Kenny chose by ear (D151). Its pull request rewrites this line.
+
+### Fixed
+
+- Letting go of bpm steps the tempo preset only after a press, not after a hold (D130, #128).
+- ⚠ NOT YET MERGED (issue 196): on an outside clock, swing restarts with play, so the same
+  steps swing every time (D153). Its pull request rewrites this line.

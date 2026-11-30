@@ -19,35 +19,47 @@ VCV Rack modules and in a Linux terminal, from one shared engine.
 <p align="center"><em>On a phone, in VCV Rack with the reference patch (<code>rack/patch/showcase.json</code>),
 and in a terminal (<code>pocket-instruments rhythm</code> in foot).</em></p>
 
-**Play it now:** <https://kinggs.github.io/pocket-instruments/web/rhythm.html> (made for a phone;
-a desktop browser works too).
+## Install it
 
-**In VCV Rack 2:** the plugin is not in the VCV Library. Test builds are on the
-[Releases page](https://github.com/kinggs/pocket-instruments/releases), as pre-releases. They
-are unsigned. To install one:
+The plugin is not in the VCV Library. Test builds are on the
+[Releases page](https://github.com/kinggs/pocket-instruments/releases), as pre-releases, unsigned.
+What each one changed is in [CHANGELOG.md](CHANGELOG.md).
 
-1. From the latest pre-release, download the `.vcvplugin` file for your computer: `win-x64`
-   for Windows, `lin-x64` for Linux, `mac-arm64` for a Mac with Apple silicon (M1 and later),
-   `mac-x64` for an Intel Mac. Download `Showcase.vcv` too.
-2. In Rack, choose `Help > Open user folder`. Put the `.vcvplugin` file, as it is, in the
-   folder there named `plugins-` and your platform (`plugins-win-x64`, `plugins-lin-x64`,
-   `plugins-mac-arm64` or `plugins-mac-x64`). VCV's manual:
-   [Installing](https://vcvrack.com/manual/Installing).
-3. Restart Rack. It unpacks and loads the plugin when it starts.
-4. Open `Showcase.vcv` in Rack and press HOLD on the button left of the LFO: both Rhythm modules play.
+<!-- install words: held once here, in .github/release-notes.md, and copied into README.md; `make test` fails if the two differ -->
+**On the page (nothing to install).**
+1. Open <https://kinggs.github.io/pocket-instruments/web/rhythm.html> on a phone or a computer.
+2. Press play. It opens on the Amen Break.
+3. Share sends a link that carries the whole beat, all its patterns.
 
-⚠ Not yet tried on a Mac: macOS may refuse an unsigned download
-([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)). Each file has a build
-attestation: `gh attestation verify <file> -R kinggs/pocket-instruments` checks that this
-repository's CI built it. Between releases, the latest green run of the
+**In VCV Rack 2.**
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `Showcase.vcv` and the `.vcvplugin` for your computer: `win-x64`, `lin-x64`, `mac-arm64` (Apple silicon) or `mac-x64` (Intel).
+2. In Rack, `Help > Open user folder` (`~/.local/share/Rack2/` on Linux, `C:\Users\<username>\AppData\Local\Rack2\` on Windows, `~/Library/Application Support/Rack2/` on macOS), and put the file, as it is, in `plugins-<your platform>`, such as `plugins-lin-x64`.
+3. Restart Rack, which unpacks and loads it; open `Showcase.vcv` and press HOLD on the button left of the LFO.
+
+⚠ On a Mac, macOS may refuse to load an unsigned download. Not yet tried: [issue 83](https://github.com/kinggs/pocket-instruments/issues/83).
+
+**In a Linux terminal, ready-made (x64).**
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `pocket-instruments-…-lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
+2. In the folder it makes, run `./pocket-instruments` (it needs ALSA, as most desktops have).
+3. `./pocket-instruments --help` lists the keys.
+
+**In a terminal, from source (Linux).**
+1. `git clone https://github.com/kinggs/pocket-instruments` and, inside it, `mise install`.
+2. `make term` (it needs ALSA's headers, `alsa-lib` or `libasound2-dev`, and `pkg-config`).
+3. Run `term/target/release/pocket-instruments`.
+<!-- /install words -->
+
+Each file in a release has a build attestation: `gh attestation verify <file> -R
+kinggs/pocket-instruments` checks that this repository's CI built it, and `SHA256SUMS` lists
+every file's checksum. Between releases, the latest green run of the
 [rack workflow](https://github.com/kinggs/pocket-instruments/actions/workflows/rack.yml) has
-the same files under "Artifacts" (sign in to GitHub). Or build it yourself (below).
+the plugin files under "Artifacts" (sign in to GitHub). VCV's manual:
+[Installing](https://vcvrack.com/manual/Installing).
 
-**In a Linux terminal:** ⚠ the releases do not carry it yet; build it from a clone with `make term`
-(below) and run `term/target/release/pocket-instruments`: it opens on a menu, and
-`pocket-instruments rhythm` goes straight in. In a terminal that reports key-up (foot, kitty,
-Ghostty, WezTerm) keys are held as on the hardware; elsewhere, tmux included, they tap.
-`pocket-instruments --help` lists every key and the config file's settings. [docs/TERMINAL.md](docs/TERMINAL.md) has the detail.
+The terminal program opens on a menu, and `pocket-instruments rhythm` goes straight in. In a
+terminal that reports key-up (foot, kitty, Ghostty, WezTerm) keys are held as on the hardware;
+elsewhere, tmux included, they tap. `pocket-instruments --help` lists every key and the config
+file's settings. [docs/TERMINAL.md](docs/TERMINAL.md) has the detail.
 
 ## Why this exists
 
@@ -88,6 +100,8 @@ What plays today, on the page, in the Rack module and in the terminal:
   sample if you choose that for a key.
 - **Writing a beat** the way the hardware does: choose a sound, write its steps, play, set
   the tempo, swing and volume, clear the pattern. Recording live is not built yet.
+- **Sixteen patterns,** chained, copied and cleared; a beat saved and opened as a text file,
+  a bank of beats of our own, and a link that carries a whole beat.
 - **Punch-in effects** (effects you hold a key to apply while the beat plays), recorded as
   you play them. Fourteen of the sixteen are built: a
   quarter-rate effect, distortion, bit crush, delay, four filters, four repeats, note shuffle
@@ -102,7 +116,6 @@ What plays today, on the page, in the Rack module and in the terminal:
 
 What does not yet:
 
-- **One pattern only.** Sixteen patterns, copy and chains are the next piece of work.
 - Much of the effect tuning is a first value, measured against one PO-12 and not yet judged by
   ear. The look is a stand-in until the maintainer, Kenny, rules
   on it.

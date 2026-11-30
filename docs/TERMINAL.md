@@ -36,6 +36,12 @@ R78 to R81:
   (`samples/raw/*.s16`, 508 KB, CC0). The only file it writes or reads is the beat (below).
 - **`--help` and `--version`.** The version prints the crate's version, the commit it was
   built from and the core's ABI number, which it checks against `PI_ABI_VERSION` at start.
+  Since D150 (accepted in D152) the crate's version is the plugin's (`rack/plugin.json`), and a
+  release build adds its tag's suffix: `pocket-instruments 2.0.0-alpha.1 (commit 1a2b3c4,
+  engine ABI 16)`. The release workflow passes the tag as `PI_RELEASE_TAG` (a tag of another
+  version stops the build) and the commit as `PI_COMMIT`, since its Ubuntu 16.04 image has no
+  git. Each release carries this program for Linux x64, built in that image
+  (`term/ci-linux-release.sh`, `docs/RELEASING.md`).
 
 Nothing is packaged, published or submitted by this design. It keeps the doors open: one
 binary, `cargo install --path term` works, no runtime files to install, no root.

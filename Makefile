@@ -17,7 +17,7 @@ CXX    ?= c++
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-p1 check-beat clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test
+.PHONY: build test check-toolchain check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test
 
 # Every native library starts each function on a 64-byte line (Session 29, LEARNINGS.md).
 # Unpinned, where pi_process happened to land moved the bench by up to 3 ns a frame between
@@ -75,7 +75,7 @@ LOOPS := $(patsubst harness/render-%.json,%,$(shell grep -l '"loops"' harness/re
 # .beat, the refusals and the exit codes, the bank rendered from the committed and the built
 # .wasm alike, the worked example against the harness's render and trace, the grids worked by
 # hand, pack giving the bank back. About 4 seconds.
-test: build check-p1 check-beat
+test: build check-p1 check-beat check-release
 	PI_REPORT=$(REPORT)-rust.txt PI_WEAVE=$(WEAVE)-rust.txt PI_BEAT=$(BEAT)-rust.txt cargo test -p pi-core --locked -q
 	cargo test -p pi-beat --locked -q
 	$(CXX) -std=c++17 -O2 -Wall -Wextra -Werror -Icore/include -Ibeat/include harness/harness.cpp $(NATIVE) $(BEAT_NATIVE) -o target/harness
@@ -221,6 +221,15 @@ check-beat:
 	  *) echo "beat: the beat crate's object needs $$sym"; exit 1;; esac; done; \
 	if cargo tree -p pi-beat --locked --edges normal --prefix none | tail -n +2 | grep -q .; then echo "beat: the beat crate has a dependency"; exit 1; fi; \
 	echo "beat: pi_beat.wasm is $$size bytes, libpi_beat.a $$(stat -c %s $(BEAT_NATIVE)). Its object needs only: $$wants"
+
+# How releases are made (D150, D152; docs/RELEASING.md), checked on every run: rack/plugin.json
+# and term/Cargo.toml carry one version; README.md's install words are .github/release-notes.md's;
+# and every refusal of the release workflow, planted one at a time in a scratch copy, is refused
+# for its reason by the same script the workflow runs (.github/release-test.sh). Needs only sh.
+check-release:
+	@echo "One version for the plugin and the terminal: $$(sh .github/release.sh versions)"
+	@sh .github/release.sh words && echo "The install words: README.md holds .github/release-notes.md's."
+	@sh .github/release-test.sh
 
 clean:
 	cargo clean
