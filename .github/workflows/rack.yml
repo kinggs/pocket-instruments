@@ -92,23 +92,16 @@ jobs:
       # Pulled if it exists; built and pushed once if not (that run pays for apt). The name
       # comes from this repository's, so the first run here builds it.
       # A pull request from a fork has a read-only token and cannot push: it builds the image
-      # and uses it for that run only.
+      # and uses it for that run only. rack/ci-linux-image.sh does it; the release's terminal
+      # job calls the same script.
       - name: Linux image (pulled, or built once)
         if: runner.os == 'Linux'
         id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(cat rack/ci-linux.Dockerfile rack/ci-linux-setup.sh rust-toolchain.toml | sha256sum | cut -c1-16)
-          image="ghcr.io/${GITHUB_REPOSITORY,,}/pi-rack-linux:$tag"
-          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          start=$(date +%s)
-          if docker pull -q "$image"; then
-            how=pulled
-          else
-            docker build -q -f rack/ci-linux.Dockerfile -t "$image" .
-            if docker push -q "$image"; then how="built and pushed"; else how="built, not pushed (no write access to the registry)"; fi
-          fi
+          image=$(sh rack/ci-linux-image.sh)
           echo "image=$image" >> "$GITHUB_OUTPUT"
-          echo "Linux image $how in $(( $(date +%s) - start )) s: $image" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build (Linux, in Ubuntu 16.04)
         if: runner.os == 'Linux'
