@@ -17,7 +17,7 @@
     0
    ],
    "data": {
-    "text": "POCKET INSTRUMENTS: RHYTHM\nTwo Rhythm modules, one clock.\nTO START: press HOLD on the\nbutton left of the LFO. Both\nplay from the top, in step.\nPress it again: both stop.\nA module's own PLAY key\nplays that one alone.\n\nDRUMS: the bank's Amen Break,\nfour bars, fx and Delay on\nset steps.\nMELODY: two voices built in\nRack, one row each below.\nPunch Delay: hold fx, press 4.\nOUT: VCA Mix > Audio 2.\n\nhttps://github.com/kinggs/\npocket-instruments\nNot affiliated with Teenage\nEngineering."
+    "text": "POCKET INSTRUMENTS: RHYTHM\nTwo Rhythm modules, one clock.\nTO START: press HOLD on the\nbutton left of the LFO. Both\nreset and play, in step.\nPress it again: both stop.\nA module's own PLAY key\nplays that one alone.\n\nDRUMS: the bank's Amen Break,\nfour bars, fx and Delay on\nset steps.\nMELODY: two voices built in\nRack, one row each below.\nPunch Delay: hold fx, press 4.\nOUT: VCA Mix > Audio 2.\n\nhttps://github.com/kinggs/\npocket-instruments\nNot affiliated with Teenage\nEngineering."
    }
   },
   {
@@ -1151,6 +1151,22 @@
   },
   {
    "id": 3,
+   "outputModuleId": 6,
+   "outputId": 0,
+   "inputModuleId": 2,
+   "inputId": 1,
+   "color": "#3695ef"
+  },
+  {
+   "id": 4,
+   "outputModuleId": 6,
+   "outputId": 0,
+   "inputModuleId": 10,
+   "inputId": 1,
+   "color": "#3695ef"
+  },
+  {
+   "id": 5,
    "outputModuleId": 5,
    "outputId": 3,
    "inputModuleId": 2,
@@ -1158,7 +1174,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 4,
+   "id": 6,
    "outputModuleId": 5,
    "outputId": 3,
    "inputModuleId": 10,
@@ -1166,7 +1182,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 5,
+   "id": 7,
    "outputModuleId": 5,
    "outputId": 3,
    "inputModuleId": 8,
@@ -1174,7 +1190,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 6,
+   "id": 8,
    "outputModuleId": 5,
    "outputId": 3,
    "inputModuleId": 16,
@@ -1182,7 +1198,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 7,
+   "id": 9,
    "outputModuleId": 2,
    "outputId": 2,
    "inputModuleId": 3,
@@ -1190,7 +1206,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 8,
+   "id": 10,
    "outputModuleId": 10,
    "outputId": 2,
    "inputModuleId": 3,
@@ -1198,7 +1214,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 9,
+   "id": 11,
    "outputModuleId": 3,
    "outputId": 0,
    "inputModuleId": 4,
@@ -1206,7 +1222,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 10,
+   "id": 12,
    "outputModuleId": 3,
    "outputId": 0,
    "inputModuleId": 4,
@@ -1214,7 +1230,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 11,
+   "id": 13,
    "outputModuleId": 10,
    "outputId": 0,
    "inputModuleId": 11,
@@ -1222,7 +1238,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 12,
+   "id": 14,
    "outputModuleId": 10,
    "outputId": 5,
    "inputModuleId": 12,
@@ -1230,7 +1246,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 13,
+   "id": 15,
    "outputModuleId": 10,
    "outputId": 6,
    "inputModuleId": 13,
@@ -1238,7 +1254,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 14,
+   "id": 16,
    "outputModuleId": 14,
    "outputId": 0,
    "inputModuleId": 10,
@@ -1246,7 +1262,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 15,
+   "id": 17,
    "outputModuleId": 2,
    "outputId": 4,
    "inputModuleId": 7,
@@ -1254,7 +1270,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 16,
+   "id": 18,
    "outputModuleId": 7,
    "outputId": 3,
    "inputModuleId": 8,
@@ -1262,7 +1278,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 17,
+   "id": 19,
    "outputModuleId": 8,
    "outputId": 1,
    "inputModuleId": 2,
@@ -1270,7 +1286,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 18,
+   "id": 20,
    "outputModuleId": 10,
    "outputId": 4,
    "inputModuleId": 15,
@@ -1278,7 +1294,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 19,
+   "id": 21,
    "outputModuleId": 15,
    "outputId": 3,
    "inputModuleId": 16,
@@ -1286,7 +1302,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 20,
+   "id": 22,
    "outputModuleId": 16,
    "outputId": 1,
    "inputModuleId": 10,
@@ -1294,7 +1310,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 21,
+   "id": 23,
    "outputModuleId": 11,
    "outputId": 14,
    "inputModuleId": 21,
@@ -1302,7 +1318,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 22,
+   "id": 24,
    "outputModuleId": 11,
    "outputId": 14,
    "inputModuleId": 26,
@@ -1310,7 +1326,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 23,
+   "id": 25,
    "outputModuleId": 21,
    "outputId": 0,
    "inputModuleId": 22,
@@ -1318,7 +1334,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 24,
+   "id": 26,
    "outputModuleId": 22,
    "outputId": 0,
    "inputModuleId": 23,
@@ -1326,7 +1342,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 25,
+   "id": 27,
    "outputModuleId": 23,
    "outputId": 0,
    "inputModuleId": 24,
@@ -1334,7 +1350,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 26,
+   "id": 28,
    "outputModuleId": 24,
    "outputId": 2,
    "inputModuleId": 25,
@@ -1342,7 +1358,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 27,
+   "id": 29,
    "outputModuleId": 23,
    "outputId": 0,
    "inputModuleId": 796295605632821,
@@ -1350,7 +1366,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 28,
+   "id": 30,
    "outputModuleId": 796295605632821,
    "outputId": 3,
    "inputModuleId": 25,
@@ -1358,7 +1374,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 29,
+   "id": 31,
    "outputModuleId": 12,
    "outputId": 14,
    "inputModuleId": 25,
@@ -1366,7 +1382,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 30,
+   "id": 32,
    "outputModuleId": 25,
    "outputId": 0,
    "inputModuleId": 27,
@@ -1374,7 +1390,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 31,
+   "id": 33,
    "outputModuleId": 26,
    "outputId": 0,
    "inputModuleId": 27,
@@ -1382,7 +1398,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 32,
+   "id": 34,
    "outputModuleId": 13,
    "outputId": 14,
    "inputModuleId": 26,
@@ -1390,7 +1406,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 33,
+   "id": 35,
    "outputModuleId": 27,
    "outputId": 0,
    "inputModuleId": 14,
@@ -1398,7 +1414,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 34,
+   "id": 36,
    "outputModuleId": 12,
    "outputId": 15,
    "inputModuleId": 31,
@@ -1406,7 +1422,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 35,
+   "id": 37,
    "outputModuleId": 31,
    "outputId": 0,
    "inputModuleId": 32,
@@ -1414,7 +1430,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 36,
+   "id": 38,
    "outputModuleId": 32,
    "outputId": 0,
    "inputModuleId": 33,
@@ -1422,7 +1438,7 @@
    "color": "#ffb437"
   },
   {
-   "id": 37,
+   "id": 39,
    "outputModuleId": 33,
    "outputId": 3,
    "inputModuleId": 34,
@@ -1430,7 +1446,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 38,
+   "id": 40,
    "outputModuleId": 13,
    "outputId": 15,
    "inputModuleId": 34,
@@ -1438,7 +1454,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 39,
+   "id": 41,
    "outputModuleId": 11,
    "outputId": 15,
    "inputModuleId": 35,
@@ -1446,7 +1462,7 @@
    "color": "#3695ef"
   },
   {
-   "id": 40,
+   "id": 42,
    "outputModuleId": 34,
    "outputId": 0,
    "inputModuleId": 36,
@@ -1454,7 +1470,7 @@
    "color": "#f3374b"
   },
   {
-   "id": 41,
+   "id": 43,
    "outputModuleId": 35,
    "outputId": 0,
    "inputModuleId": 36,
@@ -1462,7 +1478,7 @@
    "color": "#00b56e"
   },
   {
-   "id": 42,
+   "id": 44,
    "outputModuleId": 36,
    "outputId": 0,
    "inputModuleId": 14,

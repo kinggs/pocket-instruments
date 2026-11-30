@@ -347,7 +347,15 @@ ms, 9/96 of the LFO's 128.2 ms step), and MELODY stays on the same edges. But wi
 wired, which steps swing follows the parity of the edges a module has counted since the patch
 loaded: of eight starts without RESET (two runs), two swung steps 2, 4 … 16 as written and six
 swung steps 1, 3 … 15, each as the parity of its start's edge fell. With Push's TRIG into both
-RESET ins, all four starts swung as written. Kenny rules which.
+RESET ins, all four starts swung as written. ~~Kenny rules which.~~
+
+**Applied in the patch, 2026-11-30: option (a).** On Kenny's own words of the same day
+("Alternatively we could send the 'trigger' input from Play to the resets? So that it always
+resets when we play. Fewer modules?"), the play Push's TRIG now goes into both RESET ins,
+blue as a trigger, with no module added. PR #184's test showed PLAY alone restarts the pattern
+but played no swing. ⚠ O44 stays open: Kenny still rules it, and the patch's cables help only
+this patch. The real fix for any player with an outside clock and a swung beat is option (d),
+an engine change that starts play on edges on an even grid step.
 
 - ⚠ **The tempo** (the documents are silent): the patch's clock is its own LFO at 136 bpm, so
   the snapshot's tempo is not what Rack plays to. The generator keeps the LFO at 136 and stops if

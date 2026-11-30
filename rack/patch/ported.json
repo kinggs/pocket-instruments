@@ -14,7 +14,7 @@
   },
   {
    "key": "module 1 data.text",
-   "why": "the notes' words, corrected for the one play button and the drums' delay"
+   "why": "the notes' words, corrected for the one play button, the drums' delay and the button's reset"
   },
   {
    "key": "module 20 data.text",
@@ -1434,6 +1434,20 @@
    "color": "#3695ef"
   },
   {
+   "outputModuleId": 6,
+   "outputId": 0,
+   "inputModuleId": 2,
+   "inputId": 1,
+   "color": "#3695ef"
+  },
+  {
+   "outputModuleId": 6,
+   "outputId": 0,
+   "inputModuleId": 10,
+   "inputId": 1,
+   "color": "#3695ef"
+  },
+  {
    "outputModuleId": 15,
    "outputId": 3,
    "inputModuleId": 16,
@@ -1489,6 +1503,14 @@
    "kenny": "target/amen-compare/2-closer.wav sounds the best by far. Bold creates this 'too short a delay' or 'cut off' / dull sound that it's hard to put my finger on. But this has significantly levelled up our patch!",
    "changes": [
     "module 2 data.snapshot"
+   ]
+  },
+  {
+   "what": "The play Push's TRIG into both RESET ins, no module added (O44, option a). Needed since D151: DRUMS swings, and swing's odd and even steps go by the grid's parity, the edges counted since the patch loaded (ENGINE.md §5, D24). With PLAY in alone, six of eight headless starts swung the beat instead of the off-steps. PR #184's test showed PLAY alone restarts the pattern; it played no swing. ⚠ O44 stays open for Kenny; the engine change (option d) is the fix for any player with an outside clock and swing",
+   "kenny": "Alternatively we could send the 'trigger' input from Play to the resets? So that it always resets when we play. Fewer modules?",
+   "changes": [
+    "cable 6:0>2:1",
+    "cable 6:0>10:1"
    ]
   }
  ]

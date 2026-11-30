@@ -71,7 +71,7 @@ const PAGE = 65536;
 // LFO since Kenny's save of 2026-11-30.
 const PRESS = `TO START: press HOLD on the
 button left of the LFO. Both
-play from the top, in step.
+reset and play, in step.
 Press it again: both stop.
 A module's own PLAY key
 plays that one alone.`;
@@ -492,7 +492,7 @@ function clock(clocked) {
 // again stops both on the same frame. HOLD is written off (data.hold false), so the patch
 // opens stopped, as the modules do (Push.cpp saves and restores hold: a patch saved while
 // playing opens with the gate high).
-// No RESET is wired. Kenny's save of 2026-11-30 added a second Push, its TRIG into both RESET
+// ~~No RESET is wired.~~ (Until D151; see below.) Kenny's save of 2026-11-30 added a second Push, its TRIG into both RESET
 // ins ("feels important"); then he asked: "Alternatively we could send the 'trigger' input from
 // Play to the resets? So that it always resets when we play. Fewer modules?" Tried headless the
 // same day (rack/patch/README.md): PLAY in alone already starts a stopped module from step 1 of
@@ -501,17 +501,26 @@ function clock(clocked) {
 // steps on the same frames and ended on the same pattern, at 44.1, 48 and 96 kHz. So the second
 // Push went, and no cable into RESET was needed: one button, both start from the top together.
 // (Evidence for O39, not a ruling.)
-// ⚠ Since D151 DRUMS swings (swing 9), and swing goes by the grid's parity (ENGINE.md §5): with
-// no RESET, which steps swing depends on the edges each module has counted since the patch
-// loaded. Tried headless 2026-11-30: some starts swing the beat instead of the off-steps; with
-// Push's TRIG into both RESET ins every start swings as written. Open for Kenny: O44.
+// Since D151 DRUMS swings (swing 9), and swing goes by the grid's parity (ENGINE.md §5, D24):
+// with no RESET, which steps swing depends on the edges each module has counted since the patch
+// loaded. Tried headless 2026-11-30: six of eight starts swung the beat instead of the off-steps.
+// The test of PR #184 showed PLAY alone restarts the pattern, but it played no swing. So the
+// same Push's TRIG now goes into both RESET ins, as Kenny first asked ("Alternatively we could
+// send the 'trigger' input from Play to the resets? So that it always resets when we play.
+// Fewer modules?"): no module is added. TRIG rises on the frame GATE does (Push.cpp: one
+// pushBoolean for both), and Rhythm.cpp sends RESET before the play press in that frame, so
+// each start counts the grid from 0 and swings steps 2, 4 ... 16 as written. ⚠ O44 stays open
+// for Kenny; the engine change (O44's option d) is the fix for any player with an outside
+// clock and swing, who has no such cable.
 function startTogether(drums, melodic) {
-  const PLAY_IN = 6, GATE = 1;
+  const RESET_IN = 1, PLAY_IN = 6, TRIG_OUT = 0, GATE = 1;
   return {
     modules: [[6, "Fundamental", "Push", F, 16, 0, [], { hold: false }]],
     cables: [
       [6, GATE, drums, PLAY_IN, TRIG],   // Push's GATE: both PLAY ins
       [6, GATE, melodic, PLAY_IN, TRIG],
+      [6, TRIG_OUT, drums, RESET_IN, TRIG],   // Push's TRIG: both RESET ins (O44, option a)
+      [6, TRIG_OUT, melodic, RESET_IN, TRIG],
     ],
   };
 }
