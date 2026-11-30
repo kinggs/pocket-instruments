@@ -66,10 +66,11 @@ At the same time, I love the freedom of modular synths. So I wanted both. Then s
   have fun with it on a phone, in a browser, and in a Linux terminal / TUI.
 - **A place to learn and practise.** The workflow stays close to the hardware: the same keys,
   the same combinations, the same order of doing things. What you learn here carries straight
-  over to the real thing. The workflow we follow is the one in Teenage Engineering's own
-  [PO-12 guide](https://teenage.engineering/guides/po-12), told again in our own words in
-  [docs/WORKFLOW.md](docs/WORKFLOW.md), with every place we differ listed there. Nothing of the
-  guide is in this repository, and the sounds are our own.
+  over to the real thing. Rhythm follows the workflow of Teenage Engineering's PO-12, as
+  [its guide](https://teenage.engineering/guides/po-12) describes it, told again in our own
+  words in [docs/WORKFLOW.md](docs/WORKFLOW.md) with every place we differ listed there. The
+  sounds are our own, synthesised from scratch; a key can play a sample instead, and every
+  sample we ship is public domain (CC0). Nothing of the guide is in this repository.
 
 ### Buy the real ones
 
