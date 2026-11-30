@@ -28,6 +28,9 @@ pub enum Overlay {
     Command(String),
     /// `:bank`: the bank's beats, numbered (docs/BANK.md; D141, proposed). Esc closes.
     Bank(Vec<String>),
+    /// `:link`: the beat's link over the display, for the terminal's own selection to copy
+    /// (docs/LINK.md, "Sharing"; D145 item 3). Esc closes.
+    Link(crate::link::Shown),
 }
 
 /// Something for the program around the host to do.
@@ -45,6 +48,11 @@ pub enum Action {
     Bank(Option<usize>),
     /// `:new`: the empty beat, keeping the one it replaces.
     New,
+    /// `:link`: show the beat's link and offer it to the terminal's clipboard (D145 item 3).
+    Link,
+    /// `:open <link>` (or `:e <link>`): open a link's beat as `:bank <n>` opens one, keeping the
+    /// one it replaces. An argument that is not a link is a file, as before.
+    OpenLink(String),
 }
 
 /// Who holds a key down, as the page's `holders` sets: the keyboard, or a latch.
@@ -327,7 +335,7 @@ impl Host {
                 return;
             }
             Overlay::Sheet => return self.sheet_key(e),
-            Overlay::Bank(_) => {
+            Overlay::Bank(_) | Overlay::Link(_) => {
                 if e.kind == Kind::Press && e.key == Key::Esc {
                     self.overlay = Overlay::None;
                 }
@@ -473,8 +481,20 @@ impl Host {
         }
     }
 
-    /// The command line (D116 item 2, proposed ⚠): `w [file]`, `e <file>`, `q`; and since issue
-    /// 164 (D141, D142, proposed ⚠) `bank`, `bank <n>`, `new`.
+    /// Text pasted (the terminal's bracketed paste): on the command line it is typed in, its line
+    /// ends and tabs dropped, so a link a mail program wrapped arrives whole (docs/LINK.md,
+    /// "Reading a link", step 1, drops them as well). Anywhere else a paste is not a key and does
+    /// nothing.
+    pub fn paste(&mut self, text: &str) {
+        if let Overlay::Command(mut t) = self.overlay.clone() {
+            t.extend(text.chars().filter(|c| !c.is_control()));
+            self.overlay = Overlay::Command(t);
+        }
+    }
+
+    /// The command line (D116 item 2, proposed ⚠): `w [file]`, `e <file>`, `q`; since issue
+    /// 164 (D141, D142, proposed ⚠) `bank`, `bank <n>`, `new`; and since issue 7 (D145 item 3)
+    /// `link` and `open <link>`.
     fn command_key(&mut self, e: KeyEvent, mut text: String) {
         if e.kind == Kind::Release {
             return;
@@ -493,6 +513,7 @@ impl Host {
                         self.actions.push(Action::Quit);
                     }
                     "e" | "open" => match arg {
+                        Some(l) if crate::link::is_link(&l) => self.actions.push(Action::OpenLink(l)),
                         Some(f) => self.actions.push(Action::Open(f)),
                         None => self.actions.push(Action::Say("open what? :e <file>".into())),
                     },
@@ -502,8 +523,9 @@ impl Host {
                         Some(Err(_)) => self.actions.push(Action::Say("which beat? :bank lists them, :bank <n> loads one".into())),
                     },
                     "new" => self.actions.push(Action::New),
+                    "link" => self.actions.push(Action::Link),
                     "" => {}
-                    other => self.actions.push(Action::Say(format!("not a command: {other} (w, e, q, bank, new)"))),
+                    other => self.actions.push(Action::Say(format!("not a command: {other} (w, e, q, bank, new, link, open)"))),
                 }
             }
             Key::Backspace => {
