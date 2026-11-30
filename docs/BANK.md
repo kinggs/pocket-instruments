@@ -157,6 +157,10 @@ length (`docs/VOICES.md`). So:
   the default should sound the same on every host, and effect 4 is Rack's own delay in the
   reference patch but ours on the page.
 
+**Proposed 2026-11-30 (`docs/AMEN.md`, not ruled):** slider values, swing and a pedal hat to make
+it pop and sit closer to the sources, with three candidate files in `fixtures/designed/` for
+Kenny's ear. This file is unchanged until he rules.
+
 **What is relied on to ship it, said plainly and not ruled here:** a four-bar drum rhythm,
 commonly described in public notation, written out step by step on our own synthesised voices
 and CC0 starter samples, with no recording or sample of the record, and credited in the file,
