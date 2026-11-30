@@ -3993,6 +3993,50 @@ words, a stand-in for his eye. D150 is not rewritten (this file is append only):
 header says "proposed", this decision is what says it is accepted. (D151 is taken by another
 pull request, open as this is written.)
 
+### D153 — The swing starts with play: step 1 is always an unswung step, on an outside clock as on the instrument's own
+**2026-11-30 · ruled (Kenny, on issue 196's finding, through the coordinator) · answers issue 196's first question · amends D24 in where the grid's odd steps are counted from, not in what swings · `docs/ENGINE.md` §5, "the swing starts with play"; §19's "In step" annotated · one field and one exclusive or in `core/src/seq.rs`; no ABI, view, snapshot or command change**
+
+Building D151 (pull request 194) found that on CLOCK in, with no RESET cabled, 6 of 8 starts of
+the reference patch swung steps 1, 3 … 15 instead of 2, 4 … 16: the swing went by the parity
+of the edges each module had counted since the patch loaded (issue 196). The patch's
+workaround was to cable RESET, Kenny's idea. On the finding Kenny wrote: "I like your swing
+fix. But should we also reset the swing steps every time we stop and start on an individual
+instrument? Or am I missing something." He is right, and this is the ruling.
+
+1. **When play starts a stopped instrument, the swing starts with it.** The sequencer takes the
+   parity of the grid step the start lands on (`phase`) and swings the steps an odd number of
+   steps after it. Step 1 is unswung on every source, whatever was counted before.
+2. **What is not a start changes nothing:** `PLAY 1` while playing, a chain's wrap, a pattern
+   change, a length change, a `SOURCE` switch, a load. A module left running swings exactly
+   as before, step for step; two modules on one clock that have both been running stay in
+   step as they were.
+3. **`RESET` is what it was.** Its first step is grid step 0 and so unswung; nothing about it
+   changes.
+4. **Swing still follows the grid, not the pattern** (D24): an odd length still drifts across
+   it. Only where the grid is counted from moves: from the start or the reset, not the reset
+   alone.
+5. **Where it shows:** a start with swing on, on an odd grid step: on one edge a step after an
+   odd count of edges (the play key, Rack's PLAY in), and on the table clock for a host that
+   sends `PLAY 1` without `RESET`. The play key on the table sends `RESET` first, and one edge
+   a beat starts on a multiple of four steps, so neither moves.
+
+⚠ Ours, the least surprising reading where the ruling is silent (§5 says why): a module
+stopped and started while another keeps running on the same clock swings by its own start,
+so started on a step odd in the other's grid the two swing opposite steps; started together,
+or on the other's step 1, they agree.
+
+Not chosen: (a) only cabling RESET in the reference patch (fixes one patch, not a player's;
+O44 in pull request 194 keeps the patch's side); (b) starting a stopped module only on an
+even grid step (a start could wait a step for no audible reason, and two modules on one
+clock with counts of different parity would start a step apart); (c) a start that also
+resets the clock's tick count (on edges it would forget the period, as `RESET` does, and
+the first step would lose its interpolation; the tick numbers in a trace would restart,
+which a stop and start never did).
+
+Still open: what the PO-12 does when started on a sync pulse with swing on ⚠ (a take of
+Kenny's unit; issue 196's second question). Whether the reference patch keeps or gains RESET
+cables (O44, pull request 194): harmless after this, no longer needed.
+
 ## Open
 
 | ID | Question | Needs |

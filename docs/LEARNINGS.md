@@ -1975,3 +1975,18 @@ above; these are what only the chain showed.
 - **A measure read before another build moves under it.** D149's table was read before D148's
   voices merged; on the same bar with the new voices the old core reads +4.8 dB above 4 kHz,
   not +4.7, and a peak of −0.5 dB, not −0.6. Say which voices a sound's figures were read with.
+
+## 2026-11-30 — the swing starts with play (D153, issue 196)
+
+- **A format 1 fixture plays from run step 0.** The harness holds every grid step to a `STEP`
+  on its frame, so a fixture that starts stopped stops there, before its trace is read. Such a
+  fixture is format 2, and format 2 may have no views; Rack's `rhythm.jq` then needed
+  `(.views // [])`, or the plugin did not build. Run a new fixture once on the old core before
+  calling its failure the expected one: the first failure here was the format, not the swing.
+- **A bug that depends on a count is a parity, and parity hides in fixtures that start at 0.**
+  Every fixture before D153 started on an even grid step or without swing, so none could see
+  it; the reference patch found it because a person started it at any time.
+- **A control in Rack is cheap: link the old library.** `make -C rack install PI_LIB=<an older
+  libpi_core.a>` into a second throwaway user folder gives the same patch on the old core. The
+  same recorders and the same reading gave 6 starts of 11 wrong on the old core and 0 of 33 on
+  the new, so the measure was shown able to fail before it was trusted to pass.

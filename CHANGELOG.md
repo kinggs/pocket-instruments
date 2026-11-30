@@ -75,5 +75,6 @@ Nothing has been released yet: these are the lines for the first test build, `2.
 ### Fixed
 
 - Letting go of bpm steps the tempo preset only after a press, not after a hold (D130, #128).
-- ⚠ NOT YET MERGED (issue 196): on an outside clock, swing restarts with play, so the same
-  steps swing every time (D153). Its pull request rewrites this line.
+- Swing starts with play: the first step after a start is never swung, so a swung beat
+  sounds the same every time it is started, on an outside clock (Rack's CLOCK and PLAY in,
+  with no RESET needed) as on its own (D153, #198).
