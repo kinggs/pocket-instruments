@@ -3633,6 +3633,348 @@ Not chosen:
 - **Loading the default when a saved beat is refused:** a refused beat may be a newer version
   from a newer build; replacing it would lose it at the next save.
 
+### D143 — The beat link: the beat file's text, as a zlib stream in base64url, in the fragment, `#beat=rhythm.1.`; one codec in the beat crate; every beat makes a link
+**2026-11-30 · proposed, for Kenny to rule (O41) · designs issue 7's first box (D19, D110 item 8, D131 item 2, D134 item 6, D140 item 4) · `docs/LINK.md` · no file of the engine changes; nothing built · the cases are `fixtures/designed/beat-links.txt`**
+
+Issue 7: "A design and a decision say how a beat is packed into a link, how long a link may be,
+and what an old link does in a newer build."
+
+1. **The payload is the beat file's canonical text** (`pib_write`'s), the one thing every carrier
+   moves: a file, a link, the clipboard, later a QR code or sound (D146). Not the snapshot: the
+   text has its own version and a reader that says which line is wrong.
+2. **The form:** `<the page>#beat=<instrument>.<form>.<data>`: `rhythm`, form `1`, and the data
+   a zlib stream (RFC 1950) of the text in base64url without padding. **In the fragment,** which
+   the browser keeps to itself (R108): no server sees a beat, a static or offline page reads it,
+   and the page's test query stays apart. **zlib, not raw deflate,** for its Adler-32: a link cut
+   or changed is refused, not played wrong.
+3. **Two versions, each its own:** the link's form (how the bytes are packed) and the beat's
+   (what they say, `BEAT.md`). An older link opens in a newer build, always. A newer form is
+   refused before decoding; a newer beat inside form 1 by `pib_read`. Both are `PIB_ERR_NEWER`,
+   so a host can say "reload" or "update"; nothing changes.
+4. **One codec, in `beat/`:** `pib_link_read` (link to snapshot and `own`, by `pib_read`) and
+   `pib_link_write` (snapshot to `beat=rhythm.1.<data>`), pure functions on the caller's buffers.
+   The same link on every host; the page needs nothing new; Rack and the terminal have no
+   `CompressionStream`. The reader takes any valid zlib stream. ⚠ The inflate and the encoder
+   are written for the crate or ported with credit (D67 item 3); the build says which and what
+   the `.wasm` grows by.
+5. **Lengths, measured** (`docs/LINK.md`): the bank's links are 301 to 480 characters (the Amen
+   480); a busy sixteen-pattern beat about 2 010; every sound on every step of sixteen patterns
+   5 613; the worst beat there can be 17 574. **Every beat makes a link;** over 2 000 characters
+   the host warns that messengers may cut it and offers the file. **The reader's caps:** 32 768
+   characters of data, checked first; 98 304 bytes of text, where decoding stops.
+6. **Untrusted input:** the caps above, then the zlib check, then `pib_read`. Nothing is
+   fetched, nothing is shown as HTML, nothing plays by itself. ⚠ Direction-changing characters in
+   a name are not refused (for Kenny).
+7. **The refusals' words** are `docs/LINK.md`'s, in a new code `PIB_ERR_LINK` (−5), and
+   `PIB_ERR_LONG` (−6) for a writer whose data would pass the cap.
+
+Not chosen: a query; the text uncompressed (the Amen 1 016 characters, a busy beat 6 772); the
+snapshot (no smaller as a rule: shorter for six bank beats, longer for the Amen and busy beats); raw deflate (no check); the browser's compressor (none in
+Rack or the terminal, and links that differ by host); a short-link service (a server, and links
+that die with it).
+
+### D144 — Opening a link never replaces work silently: the whole beat, after a prompt, keeping the player's as Your last beat; a new player is not asked
+**2026-11-30 · proposed, for Kenny to rule (O41) · answers Kenny's "it accidentally overrides patches / patterns you are working on today. Perhaps just a prompt on which pattern you would like to load the linked pattern in" (2026-11-30) · follows D141 item 6, D142 item 1 · `docs/LINK.md`, "Opening a link never replaces work silently" · nothing built**
+
+1. **A link opens as the whole beat,** as the bank and Open do: its patterns, chain, tempo and
+   sounds, so it plays as its maker heard it. "Into a pattern" fits only a one-pattern beat; a
+   beat of four (the Amen) is four slots, a chain and the sounds they were written for.
+2. **On the page, the player is asked** when the page holds a beat of theirs that is not the
+   link's: "Open a beat from a link?", the beat's name, patterns, chain, tempo and credit, "Yours
+   is kept: Your last beat, in the Beat section, brings it back", **Open it**, **Keep mine**, and
+   "Save yours as a file first". Until answered nothing changes. Then the page takes `#beat=` out
+   of its address, so a reload does not ask again; a refused link stays, so a reload after an
+   update tries again.
+3. **A new player (D142's "new") is not asked:** the link's beat opens in place of the bank's
+   first, and the page says so. **The same beat** already in play: "already open", nothing done.
+4. **In Rack and the terminal** a link comes in only by the player's own command with the link
+   in hand (Paste beat link; `:open <link>`), which is the asking, as a bank pick is. The replaced
+   beat is kept as for the bank: Rack's undo, `rhythm.previous.beat`.
+5. ⚠ **Your last beat holds one beat,** so a link opened after a bank load keeps the bank's beat
+   as the last. The prompt's "Save yours as a file first" is the way out; a history is not
+   designed.
+
+Not chosen, and why (`docs/LINK.md` has the table): **adding the link's patterns to the
+player's free patterns** (it plays at the player's tempo and sliders, loses its chain, fails when
+too few are free, and needs a new merging call; a fair later step if playing asks for it); **into
+one chosen pattern** (one bar of the beat, a pattern replaced, and a second rule for every other
+link); **no prompt, undo only** (Kenny's worry).
+
+### D145 — Sharing: a Share control beside `?` on the page; Copy and Paste beat link in Rack's Beat menu; `:link` and `:open` in the terminal; `pack --link` for an agent
+**2026-11-30 · proposed, for Kenny to rule (O41) · answers Kenny's "a simple 'share' button next to the ? ... With a standard share icon" and "How would we load these into Rack? 'Import Link'?" (2026-11-30) · the place of the control is issue 178's · `docs/LINK.md`, "Sharing" · nothing built**
+
+1. **The page's Share control,** beside `?`, with the platform's own share picture drawn in Loom's
+   line (box and arrow on Apple's systems, three joined dots elsewhere) ⚠ (the look, and one
+   picture or two, are issue 178's and Kenny's). A press: a fresh snapshot, `pib_link_write`, the
+   page's own address in front; `navigator.share` where it exists (R104), else the clipboard
+   (R105) with "Link copied: <name>, <n> patterns (<n> characters)", else the link shown
+   selected. ⚠ The page's own address, not the published one: for Kenny.
+2. **Rack:** **Copy beat link** and **Paste beat link** in the Rhythm module's Beat menu, through
+   the system clipboard. A paste loads as a bank pick, with a `history::ModuleChange`, so Ctrl+Z
+   brings the old beat back; a refusal is Open's dialog and changes nothing. ⚠ The words for
+   Kenny ("Import Link" was his question).
+3. **The terminal:** `:link` shows the link over the display (and offers it by OSC 52 ⚠);
+   `:open <link>` opens one, keeping the replaced beat in `rhythm.previous.beat`.
+4. **The agent's command:** `pack <file> --link` prints the link (D140 item 4's exit 2 ends);
+   `check`, `render` and `pack` take a link in place of a file.
+5. **D34 on a link:** for a key in `own`, sharing says "Key 9 plays your own sample; the link
+   carries the starter pack's there", and opening says what Open says today.
+
+Not chosen: a key combination on the instrument for sharing (the PO-12 has none, D146 item 4); a
+download as the page's share (Save already is one); a `.vcv` for Rack (D140 item 4's reasons).
+
+### D146 — Issue 22 answered, as a proposal: a transfer format is not Teenage Engineering material, what it carries can be; `libpo` only ever ported with credit, never linked; not now, as the PO-12 sends nothing; one payload, many carriers
+**2026-11-30 · proposed, for Kenny to rule (O41) · answers issue 22's first question (README rule 6, D67 item 3, D110 item 8, D137) · R91, R101, R102 · `docs/LINK.md`, "Issue 22" · no code of `libpo` enters the repository · nothing built**
+
+`libpo` was read at source (R101): Eric Lewis, MIT, 2.1.0, about 10 000 lines of C99; the
+PO-32, PO-33/133 and PO-35/137 backups both ways, as modem audio, packets and records. Its formats
+were found from recordings, device read-backs, the maker's downloadable packs, and, for the
+PO-32's patterns, a read of Microtonic's script and program image (Sonic Charge's software). The
+maker's guides (R102): the PO-32, PO-33 and PO-35 send sound and pattern data between units and
+to a recorder; the PO-33's receiver erases "all samples and patterns"; the PO-12 sends nothing.
+
+1. **A transfer format (a framing, a modem, a record layout) is not, by itself, Teenage
+   Engineering material** under README rule 6 and D137: R91's list is samples, sound files, style
+   data, accompaniment patterns, phrase data, audio loops and image data. **What a transfer
+   carries can be:** factory samples, built-in patterns and the maker's packs never enter the
+   repository, as fixtures, captures or recordings. ⚠ Our reading, not a legal one (D131 item 7).
+   ⚠ Sonic Charge's terms for Microtonic were not read.
+2. **D67 item 3 allows `libpo` only as code ported with credit, a few lines at a time,** into the
+   host-side code of the instrument that needs it; never linked, never vendored whole, never in
+   the core. Its MIT notice goes with any line ported, and a row in `CREDITS.md`.
+3. **Not now:** Rhythm follows the PO-12 (D22), which sends nothing. The question returns with
+   Sampler (D111), whose hardware does. Issue 22 stays in Later, with this as its answer.
+4. **Sharing lives in the host, not on the sixteen keys:** no unit's transfer gesture is given to
+   Rhythm's link.
+5. **One payload, many carriers** (`docs/LINK.md`): the beat file. A sound carrier between our
+   own hosts would play the link's zlib stream through a modem of our own; a carrier to a real
+   unit would translate the beat into that unit's records. The link reserves nothing either needs.
+
+Not chosen: `libpo` linked into a host (against D67 item 3); a decision that formats worked out
+from hardware are the maker's material (no line of R91 says so, and it would bar any later
+interchange); a hardware transfer for Rhythm (no PO-12 counterpart).
+
+### D147 — Kenny accepts the agent's command, the bank and the default (O40) and the beat link (O41) as proposed; the words say a link is the whole beat, all its patterns
+**2026-11-30 · decided (Kenny, asked through the coordinator of the day's design work) · answers O40 and O41 · D140 to D146 stop being proposals and are decided as written · adds the link's words (`docs/LINK.md`, "The whole beat, in words") · nothing built by this decision**
+
+Kenny accepted O40 (D140 to D142: the agent's command `node beat/beat.mjs`, the bank in
+`beats/`, a new player opening on the four-pattern Amen Break) and O41 (D143 to D146: the
+beat link, opening it, sharing it, issue 22) as recommended. On the link, Kenny: "I agree with
+everything. The one thing to note (perhaps just in simple clear copy) is that the link involves
+all patterns. Both on the sharing and the importing part."
+
+1. **D140 to D142 are decided as written.** Within O40 that includes: the Amen Break as the
+   default, with no licence word in its credit (O40 item 1); the command over the committed
+   `.wasm`; the `.beat` file as what Rack takes; `beats/bank.txt`'s first line as the default;
+   Initialize, Empty and `:new` as the empty instrument; a load keeping the replaced beat once.
+   O40's items 5 (which of the seven beats stay) and 8 (the Amen's readings: ghosts as short
+   snares, the ride on the closed hat, the crash on the cymbal, 136 bpm, the reference patch's
+   two throws) were for his ear: accepted as they are, and his ear may still overrule any of
+   them, one line each.
+2. **D143 to D146 are decided as written,** with the words of D145 item 2: **Copy beat link**
+   and **Paste beat link** in Rack (Kenny had asked about "Import Link"; the proposal's words
+   stand).
+3. **A link says it is the whole beat, all its patterns,** where it is made and where it is
+   opened, on every host: the share sheet's text, the copy's message, the prompt's title and
+   lines, Rack's two menu lines, the terminal's `:link` and `:open`. The words are in
+   `docs/LINK.md`, "The whole beat, in words", and the prompt there. ⚠ Every word is a stand-in
+   for Kenny's eye. Nothing about what a link does changes: it already carried the whole beat
+   (D144 item 1); this says so.
+
+**Still open after this decision** (Kenny's reply named none of them, so each keeps its ⚠ and
+the build follows the written default until he rules):
+
+- From D143 to D146: links made on the page carry the page's own address, so a preview's links
+  point at the preview (D145 item 1); direction-changing characters (U+202E) in a beat's name
+  are not refused (D143 item 6); Your last beat holds one beat (D144 item 5); the Share
+  control's picture and place (issue 178).
+- Checks the builds owe, not rulings: GLFW's clipboard in Rack, OSC 52 and a 480-character
+  paste in the terminal, an unchanged beat saving to the same bytes after it has played, the
+  `.wasm`'s growth with the codec.
+- The seven readings in `docs/BANK.md`, "Built", all stay open: Empty and `:new` keep the beat
+  they replace; a load from the Beats list does not ask; Your last beat is a swap; the terminal
+  with no beat path opens on the default and saves nowhere; a terminal load whose replaced beat
+  cannot be written loads nothing; the config file names no other default; `:bank` shows its
+  list over the display.
+
+The link's build issues listed in pull request 180 (the codec, the page, Rack, the terminal,
+`pack --link`) are now unblocked; each carries item 3's words.
+
+### D148 — Kenny rules the voices pass in outline: the top five, in their recommended forms, are built before the pre-release; every number in them is a first setting for his ear
+**2026-11-30 · decided in outline (Kenny) · answers `docs/VOICES-PASS.md`'s first two questions (issue 177) · the build designs nothing new: it follows `docs/VOICES-PASS.md` · `docs/VOICES.md` and `docs/ENGINE.md` §11 change with the build's design pull request · nothing built**
+
+Asked how far the voices pass should go before the first pre-release, Kenny chose "Top five
+before the send". Earlier the same day, Kenny: "I don't want to try to match the pocket operator
+exactly, and would even prefer for it to be a little opinionated." Later the same day Kenny listened to the
+prototype comparison files of the pass (`target/voices-pass/` in his checkout: the old voice
+against the proposal, seven voices) and said: "Ok, I love the new sounds. Lets just go on
+them." That is his ear on the **prototypes**, ports in doubles, not on the built core: the built
+result is still his to hear (item 2).
+
+1. **The five ranked changes of `docs/VOICES-PASS.md`, "The five best buys", each in its
+   recommended form, are built before the pre-release:** key 1 (the punch: a fast sweep on
+   top, soft clip); keys 3, 4 and 7 (metal through a bent VCA; the two-stage closed hat; crash
+   then wash); key 9 (four uneven hands); key 2 (the crack and fuller wires); key 16 (the pluck:
+   a falling resonant low-pass, soft clip).
+2. **Every drive, Q, time and level inside them is a first setting.** Kenny's ear on the built
+   result rules them, one line each, as for every voice before (`docs/VOICES.md`).
+3. **Not ruled, and not built by this decision:** the bolder alternative of any voice; every
+   bolder slider proposal (key 1's B, key 9's B, key 14's A among them); the cow bell's pitches
+   (key 13: 540 and 800 Hz, 587 and 845 Hz, or ours); key 10 (whether P7's voice may move at
+   all); and the other voices' recommended changes ("Next, at almost no cost": keys 13 and 10).
+4. **What moves** is as `docs/VOICES-PASS.md` says: no snapshot, view or trace byte; the
+   renders of every changed voice, in all three hosts at once; the tests that pin a voice's
+   shape, worked again by hand. Old beats, the bank's and the Amen Break sound different. The
+   build measures the cost a frame (`make bench`), before and after.
+5. **A design pull request first** (`docs/VOICES.md`'s recipes and `docs/ENGINE.md` §11 for
+   the five), then the build, as for any change of sound.
+
+**An open question this leaves, not a ruling:** proof P8 ("It feels like the real thing",
+issue 52) claims the *workflow* is the hardware's (D22), and its pass bar lists differences in
+what a press does. A voice pass that is "a little opinionated" on purpose moves the sound
+further from the PO-12's. Read here: P8's claim is untouched, since it is about presses, not
+sounds. But its name may be read as covering sound, and Session 26 once tuned the effects to
+the PO-12's takes (§18). Whether P8 should say in a line that sound is ours and outside its
+claim, and whether the effects keep their hardware-matched numbers (D149 already moves one),
+is for Kenny ⚠.
+
+### D149 — Effect 3 rounds to the nearest level and rests on zero: Kenny's ear picks option B, a departure from the hardware reading
+**2026-11-30 · decided (Kenny, by ear on the renders in `target/crush-compare/`) · answers Kenny's "Perhaps just tame the bitcrusher a little. It really stands out to my ear. The rest are fine." (2026-11-30) · overrules §18's Session 26 reading that effect 3 rests half a step off zero (R69, D92's item 7 as built) · `docs/ENGINE.md` §18, "effect 3, ruled 2026-11-30" · one expression of `core/src/bus.rs` changes · nothing built**
+
+Proposed the same day with three options and A recommended; Kenny listened to all five files
+and chose B: "Ok, lets go for B. I don't know how it compares to the hardware, but my ear
+prefers it."
+
+**Effect 3 today** is `(floor(4.6 × bus) + 0.5) / 4.6` (`core/src/bus.rs`, `CRUSH_LEVELS`;
+§18, Session 26), not the `trunc(12 × bus) / 12` of §18's first table, which was retuned on
+2026-11-24 to the PO-12's take b. A step is 1 / 4.6 of a unit, about a quarter of the
+distortion's ceiling, and it rests half a step off zero (+0.109), so silence under it buzzes.
+
+**Measured 2026-11-30** on one bar of `beats/amen-break.beat`'s pattern 1 (136 bpm, volume 16,
+every sound on the bus), the core's dry render (`node beat/beat.mjs render`) put through each
+formula in a scratch script in doubles. The script's "today" matches the core's own render with
+effect 3 on all sixteen steps within 1.2 × 10⁻⁸, so the figures for today are the core's; the
+others are a prototype, not the core's bits. "Edge" is the RMS of a one-pole high-pass at
+4 kHz, a rough measure of harshness; "error" is the RMS of the crushed minus dry.
+
+| | Formula (`+ − × ÷`, casts, a compare) | RMS | Peak | Edge > 4 kHz | Error |
+|---|---|---|---|---|---|
+| Today | `(floor(4.6 × bus) + 0.5) / 4.6` | +0.7 dB | −0.6 dB | **+4.7 dB** | −8.4 dB |
+| A. Half dry | `bus + 0.5 × (today − bus)` | +0.2 dB | −0.3 dB | +1.9 dB | −14.4 dB |
+| **B. Rests on zero** (chosen) | `floor(4.6 × bus + 0.5) / 4.6` | +0.2 dB | +0.5 dB | +2.1 dB | −11.7 dB |
+| C. Twelve levels | `(floor(12 × bus) + 0.5) / 12` | 0.0 dB | −0.3 dB | +1.0 dB | −17.3 dB |
+| A and B together | `bus + 0.5 × (floor(4.6 × bus + 0.5) / 4.6 − bus)` | 0.0 dB | +0.3 dB | +0.5 dB | −17.7 dB |
+
+All against dry. So it is not level that stands out (+0.7 dB RMS) but the edge: 4.7 dB more
+above 4 kHz.
+
+**The ruling.**
+
+1. **Effect 3's `wet` is `floor(4.6 × bus + 0.5) / 4.6`:** the bus rounded to the nearest
+   level, levels at whole steps of 1 / 4.6, **zero on silence.** In the engine's own terms
+   (`core/src/bus.rs`, the effect 3 arm; `CRUSH_LEVELS` stays 4.6):
+
+   ```
+   y = CRUSH_LEVELS × x + 0.5
+   t = (y as i32) as f32;  if t > y { t −= 1 }     # floor by a cast and a compare, as now
+   wet = t / CRUSH_LEVELS
+   ```
+
+   Today's arm is `y = CRUSH_LEVELS × x`, then `(t + 0.5) / CRUSH_LEVELS`: the half step moves
+   from after the floor to before it. Same operations, same count: `+ − × ÷`, casts and a
+   compare. A value exactly half-way rounds up, as `floor(y + 0.5)` gives.
+2. **This departs from the hardware reading by Kenny's ear.** Session 26 tuned effect 3 to the
+   PO-12's take b, which rests half a step off zero (R69); §18's "Effect 3 on silence is a
+   steady +1/8 ... a soft thump as it starts and ends, and a tail that buzzes" goes. The step
+   (1 / 4.6, read from the same take) stays. Kenny's words: "I don't know how it compares to the
+   hardware". D148's "a little opinionated" stands behind it.
+3. **Not chosen, as heard:** A, half dry (`bus + 0.5 × (today − bus)`, the recommendation:
+   today's steps and rest, half as far from dry); C, twelve levels (`(floor(12 × bus) + 0.5) /
+   12`: finer steps, the gentlest); A and B together; a lower output gain (quieter, not tamer:
+   at −3 dB the edge is still +1.7 dB). The files stay in `target/crush-compare/` (git-ignored):
+   `0-today.wav`, `1-A-half-dry.wav`, `2-B-rests-on-zero.wav`, `3-C-twelve-levels.wav`,
+   `4-A-and-B.wav`, each one bar dry, a gap, the same bar crushed, twice.
+
+**What the build moves, and what it does not** (its brief):
+
+- **No trace, view or snapshot byte:** an effect changes the sound, not the events (§11). No
+  fixture's `expect` changes; no command, key or snapshot field. ⚠ Whether the ABI number
+  moves for a change of sound is the build's to say, as Session 26's retune did.
+- **Renders:** `harness/render-fx-3.json`'s output (`target/render-fx-3.f32`) moves, in all three
+  hosts at once, and they stay equal to each other. No other render scenario holds effect 3
+  (`render-loop` holds 4, 2, 6, 13 and 5); no bank beat and not the reference patch has effect 3
+  in its lane (searched 2026-11-30). The build keeps `sha256sum target/render-*.f32` from before
+  and shows only `render-fx-3` moved ⚠ (any fixture render with effect 3 in its lane would move
+  too; the build lists them from that comparison).
+- **Tests worked again by hand first,** in `core/src/tests/bus.rs`: the reference crush
+  (about line 352: `(t + 0.5) / 4.6` becomes the rounded form); "effect 3 alone" on silence (about
+  line 781: the difference `w × 0.5 / 4.6` becomes 0); the ramp on silence (about lines 812 to
+  829: `w × (0.5 / 4.6)` becomes exactly 0); the levels (about line 880: `steady(3, 0.0)` is 0, and
+  level k is `k / 4.6`, not `(k + 0.5) / 4.6`).
+- **`web/pi_core.wasm`** is rebuilt and committed (`make web`). `ENGINE.md` §18's silence bullet
+  is marked overruled with this decision's number.
+- **Cost:** the same operations as now; `make bench` before and after, as for any audio change.
+- Old beats keep their lanes; effect 3 sounds rounder and silent between hits.
+
+### D150 — How releases are made: proposed
+**2026-11-30 · proposed, for Kenny to rule (O43) · answers Kenny's "Basically everything [page link, Rack files per platform, terminal from source, a ready-made terminal program]. So we need a simple 'build release' workflow, and need to think about the exact point where we do releases. With release docs to talk about changes. Basic open-source hygiene." (2026-11-30) · extends D132 (accepted, D136 ⚠) · `docs/RELEASING.md` · R88, R89, R122 to R124 · nothing built**
+
+D132 made the first pre-release's shape and `.github/workflows/release.yml` builds it on a
+`v*` tag: the four `.vcvplugin` files and `Showcase.vcv`, attested, as a GitHub pre-release.
+No release has been cut yet (`gh release list` is empty, 2026-11-30). This adds what Kenny asked
+for: the terminal program, a changelog, notes made from it, and a point at which to cut.
+
+1. **When a release is cut.** Not on a calendar: when something a player would notice has
+   landed on `main` and been ruled. What must be true: `main` is green (test, Rack, pages);
+   `CHANGELOG.md`'s Unreleased section says what changed; every decision the notes describe is
+   built and ruled, or its ⚠ is in the notes; Kenny has played the build in Rack and on the
+   page. **Kenny pushes the tag**, an annotated tag on `main`; nobody else does. **The first,
+   `v2.0.0-alpha.1`, waits for D148's five voices and D149's crush, built**, since he ruled the
+   five "before the send".
+2. **One version number for everything,** the plugin's: `MAJOR.MINOR.REVISION` with the major
+   2, as VCV requires (R88, R123). `rack/plugin.json` and `term/Cargo.toml` carry the same
+   number; the workflow refuses a tag whose number either file does not carry. A pre-release
+   suffix (`-alpha.1`) is on the tag only, as D132 item 1 says, and in the terminal's
+   `--version` beside the commit. MINOR goes up for a release that adds or changes what a player
+   hears or does; REVISION for fixes only. ⚠ Not Semantic Versioning in full: MAJOR is fixed by
+   Rack, not by breaking changes; `CHANGELOG.md` says so (R122's "Mention whether you follow
+   Semantic Versioning"). `core/` and `beat/` stay `0.1.0`: they are not published.
+3. **What a release holds:** the four `.vcvplugin` files; `Showcase.vcv`; **the terminal program
+   for Linux x64 only,** `pocket-instruments-<version>-lin-x64.tar.gz` (the binary, `LICENSE`,
+   `CREDITS.md`, cpal's Apache-2.0 notice); `SHA256SUMS` over every file; an attestation for
+   every file (R89, R124). **Built** in the Ubuntu 16.04 image the Rack job already uses, so its
+   glibc floor is that image's (2.23 ⚠, not read) and it runs on older distributions than
+   GitHub's Ubuntu (D132 item 2's reason for leaving it out). **Checked** by `make term-test`
+   in the same image, then on `ubuntu-latest`: `ldd` names only libc, libm, libgcc and
+   `libasound.so.2`, and `pocket-instruments --help` exits 0. ⚠ **Untested, said in the notes:**
+   sound and keys on any machine but Kenny's; any distribution but the CI's; ALSA's headers and
+   the pinned Rust in the 16.04 image; macOS and Windows (not built, `docs/TERMINAL.md`).
+4. **`CHANGELOG.md`** at the root, in Keep a Changelog's form (R122): an Unreleased section at
+   the top; one section a version, `## [2.0.0-alpha.1] - 2026-12-..`, newest first; the groups
+   Added, Changed, Removed, Fixed (Deprecated and Security when needed); each line a player's
+   sentence with its decision and pull request (`Rhythm opens on the Amen Break (D142, #172)`).
+   **A pull request that changes what a player hears, sees or does adds its line to
+   Unreleased;** the template asks. `plugin.json` gains `changelogUrl` pointing at it (R123).
+5. **Release notes are made, not written:** the workflow takes `CHANGELOG.md`'s section for the
+   tag, refuses the tag if there is none, and puts it between the fixed words of
+   `.github/release-notes.md` (what this is; the install words; checking a file) and the commit
+   and run line it writes today.
+6. **The install words for each route,** three lines each, held once in
+   `.github/release-notes.md` and copied into `README.md` between two marker comments; `make
+   test` fails if the two differ. The words are in `docs/RELEASING.md`.
+7. **The page's version is `main`.** It deploys on every push to `main` (`pages.yml`), not from
+   a tag, so it is ahead of the last release most days. It shows its commit and the last tag it
+   follows (`v2.0.0-alpha.1 + 12, 1a2b3c4`, from `git describe`) in the sheet beside the credits
+   ⚠ (where, for Kenny's eye). The release notes call it "the page as it is today", not part
+   of the release.
+8. **`docs/RELEASING.md`** is the checklist (proposed, beside this decision).
+
+Not chosen: a version for each host (three numbers to explain for one instrument); a copy of
+the page frozen at each release (a site that grows, and links made on an old copy); a terminal
+for macOS or Windows now (not built or tried); Homebrew, AUR or `cargo install` from crates.io
+(more places to keep current; `cargo install --path term` from a clone stands); signing the
+plugin files (issue 83's, not this).
+
 ## Open
 
 | ID | Question | Needs |
@@ -3676,4 +4018,7 @@ Not chosen:
 | O37 | ~~The Rack plugin's slug: `PocketInstruments` as now, or `pocket-instruments` as the name is written everywhere else (D127 item 4)?~~ **Answered 2026-11-27: D128, `pocket-instruments`.** Once the VCV Library has it, it cannot change. Changing it means patches saved with the old slug no longer find the module; none is published | Kenny |
 | O38 | ~~Patterns as designed (D133 to D135)? Above all: the sixteen in the engine and every host's room at 32 KiB (D133 item 1); the beat file read and written by one crate beside the core (D134 item 2); snapshot version 5 variable in length (D133 item 4); the view at 88 bytes (D133 item 5); the length each pattern's (D133 item 3); Shift keeping a latched pattern and latching write (D135); write mode put back after a copy (D133 item 6); the terminal's saved beat as text (D134 item 5). And the two lights R90 did not show: during a chain, and an empty chosen pattern~~ | **Answered 2026-11-27: D136** (all eight as recommended; the two lights at their defaults, ⚠). Was: Kenny. Recommended: accept as designed; the two lights at their defaults until Kenny's PO-12 shows them |
 | O39 | What D138 left open for Kenny (its items 4, 7 and 8; the jack, its place and the button were ruled the same day): PLAY in's one rule, a gate plays while high and a trigger under 10 ms toggles, with no menu; a finger on play wins; unpatching is not a stop; a cable patched while high starts a stopped module; and the warning about a clock that saves its running state. The build follows them until he rules | Kenny, in Rack once built. Recommended: accept as designed |
-| O40 | What D140 to D142 propose for the agent's command, the bank and the default, most consequential first: (1) a new player on every host opens on the Amen Break, and what is relied on to ship it (a rhythm written out from public notation on our own sounds, credited, no recording; R97 notes who owned the track's copyright; no legal conclusion), with no licence word in its credit until ruled; (2) the command is `node beat/beat.mjs` over the committed `.wasm`, not a terminal subcommand; (3) what Rack takes is the `.beat` file through its beat menu, not a `.vcv`; (4) the bank lives in `beats/`, ordered by `beats/bank.txt` whose first line is the default, carried by each host and read by `pib_read` at run time; (5) which of the seven beats stay, by ear; (6) the empty instrument: Rack's Initialize stays empty, Empty on the page, `:new` in the terminal; (7) a load keeps the replaced beat once (page storage, Rack's undo, `rhythm.previous.beat`), and the terminal's words `:bank`, `:bank <n>`; (8) the Amen's readings: ghosts as short snares, the ride on the closed hat, the crash on the cymbal, tempo 136, and two effect 4 throws in the reference patch's four bars | Kenny, by ear for (5) and (8). Recommended: accept as proposed. The builds (issues 163, 164 and 165) follow the proposals until he rules |
+| O40 | ~~What D140 to D142 propose for the agent's command, the bank and the default, most consequential first: (1) a new player on every host opens on the Amen Break, and what is relied on to ship it (a rhythm written out from public notation on our own sounds, credited, no recording; R97 notes who owned the track's copyright; no legal conclusion), with no licence word in its credit until ruled; (2) the command is `node beat/beat.mjs` over the committed `.wasm`, not a terminal subcommand; (3) what Rack takes is the `.beat` file through its beat menu, not a `.vcv`; (4) the bank lives in `beats/`, ordered by `beats/bank.txt` whose first line is the default, carried by each host and read by `pib_read` at run time; (5) which of the seven beats stay, by ear; (6) the empty instrument: Rack's Initialize stays empty, Empty on the page, `:new` in the terminal; (7) a load keeps the replaced beat once (page storage, Rack's undo, `rhythm.previous.beat`), and the terminal's words `:bank`, `:bank <n>`; (8) the Amen's readings: ghosts as short snares, the ride on the closed hat, the crash on the cymbal, tempo 136, and two effect 4 throws in the reference patch's four bars~~ | **Answered 2026-11-30: D147** (accepted as proposed; items 5 and 8 his ear may still overrule; `docs/BANK.md`'s seven built readings stay open). Was: Kenny, by ear for (5) and (8). Recommended: accept as proposed. The builds (issues 163, 164 and 165) follow the proposals until he rules |
+| O41 | ~~What D143 to D146 propose for the link and for issue 22, most consequential first: (1) opening a link on the page asks first when the player has a beat of their own, and opens the whole beat, keeping theirs as Your last beat; a new player is not asked (D144; the alternatives: the link's patterns into free patterns, or one chosen pattern); (2) the link is the beat file's text as a zlib stream in base64url in the fragment, `#beat=rhythm.1.`, with its own form number beside the beat's version, and one codec in the beat crate (D143); (3) every beat makes a link, with a warning over 2 000 characters (the bank's are 301 to 480, the worst 17 574), and the reader's caps (D143 item 5); (4) the Share control beside `?`, its picture by platform, the page's own address in its links; Copy and Paste beat link in Rack (the words: Kenny asked "Import Link"); `:link` and `:open` in the terminal; `pack --link` (D145); (5) issue 22: a transfer format is not Teenage Engineering material but what it carries can be; `libpo` only ever ported with credit, never linked; not now (D146); (6) the ⚠ readings: direction-changing characters in a name; Your last beat holding one beat~~ | **Answered 2026-11-30: D147** (accepted as proposed; the words say a link is the whole beat, all its patterns; item 6's readings and the page's own address stay open). Was: Kenny. Recommended: accept as proposed; build the link (`docs/LINK.md`) before the offline shell, install and landscape, which are separate issues |
+| O42 | ~~Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4~~ | **Answered 2026-11-30: D149** (B, rests on zero, by ear). Was: Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
+| O43 | How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag | Kenny. Recommended: accept as proposed; then the build issues in its pull request |
