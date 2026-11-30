@@ -401,7 +401,9 @@ impl Kick {
 
 // ---- key 2: the snare ----
 
-/// Two sines a little under an octave apart for the body, and band-passed noise for the wires.
+/// Two sines a little under an octave apart for the body, starting half as high again and
+/// falling to their pitch (the crack), and high-passed noise for the wires, held for 8 ms before
+/// they fall (D148, "the crack").
 #[derive(Clone, Copy)]
 pub struct Snare {
     ab: [u16; 2],
@@ -409,8 +411,15 @@ pub struct Snare {
     inc: [u32; 2],
     body: f32,
     k_body: f32,
+    /// D148: 1 at the trigger, falling by e in 5 ms; the body's pitch is × (1 + 0.5 crack).
+    crack: f32,
+    k_crack: f32,
     wires: f32,
     k_wires: f32,
+    /// D148: frames the wires still hold at their level before B's fall starts; the rate they
+    /// are counted at, so a rate change keeps the hold's length in seconds.
+    hold: u32,
+    rate: u32,
     noise: Noise,
     filter: Svf,
 }
@@ -420,11 +429,19 @@ impl Snare {
     const UPPER: (u64, u64) = (11, 6);
     /// The body falls 60 dB in 120 ms whatever slider B says: B is the wires' length.
     const BODY_US: u64 = 120_000;
-    /// The band the noise is passed through: 4.5 kHz, a wide band (Q 1).
-    const BAND_MHZ: u64 = 4_500_000;
-    const BAND_K: f32 = 1.0;
-    const BODY_LEVEL: f32 = 0.35;
-    const WIRES_LEVEL: f32 = 0.8;
+    /// D148: the crack, half as high again at the start, by e in 5 ms.
+    const CRACK_US: u64 = 5_000;
+    const CRACK_DEPTH: f32 = 0.5;
+    /// D148: the wires hold for 8 ms, then fall by B.
+    const HOLD_US: u64 = 8_000;
+    /// D148: the wires through a high-pass at 1.5 kHz, Q 0.7 (the 4.5 kHz band-pass, Q 1, before).
+    const WIRES_MHZ: u64 = 1_500_000;
+    const WIRES_K: f32 = 1.4;
+    /// D148: ⚠ the body 0.45 and the wires 0.55 are the prototype's (`VOICES-PASS.md` gives no
+    /// levels; 0.35 and 0.8 before), each times 0.764, its match to the old peak.
+    const MATCH: f32 = 0.764;
+    const BODY_LEVEL: f32 = 0.45 * Self::MATCH;
+    const WIRES_LEVEL: f32 = 0.55 * Self::MATCH;
 
     pub const fn new() -> Self {
         Snare {
@@ -433,23 +450,31 @@ impl Snare {
             inc: [0; 2],
             body: 0.0,
             k_body: 0.0,
+            crack: 0.0,
+            k_crack: 0.0,
             wires: 0.0,
             k_wires: 0.0,
+            hold: 0,
+            rate: 1,
             noise: Noise(Noise::SEED),
             filter: Svf::new(),
         }
     }
 
     /// Slider A is the body's pitch, its lower sine from 130 to 230 Hz (180 at the middle).
-    /// Slider B is the noise's length, 50 to 250 ms to fall 60 dB.
+    /// Slider B is the noise's length, 50 to 250 ms to fall 60 dB after its hold.
     #[inline(never)]
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let low = span(130_000, 230_000, a);
         self.inc = [inc(low, rate), inc(low * Self::UPPER.0 / Self::UPPER.1, rate)];
         self.k_body = fall_60db(Self::BODY_US, rate);
+        self.k_crack = fall(frames(Self::CRACK_US, rate) as f32);
         self.k_wires = fall_60db(span(50_000, 250_000, b), rate);
-        self.filter.tune(Self::BAND_MHZ, Self::BAND_K, rate);
+        self.filter.tune(Self::WIRES_MHZ, Self::WIRES_K, rate);
+        // What is left of the hold stays the same in seconds (the clap's rule for its time).
+        self.hold = (self.hold as u64 * rate.max(1) as u64 / self.rate as u64) as u32;
+        self.rate = rate.max(1);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
@@ -457,7 +482,9 @@ impl Snare {
         self.tune(rate);
         self.phase = [0; 2];
         self.body = Self::BODY_LEVEL;
+        self.crack = 1.0;
         self.wires = Self::WIRES_LEVEL;
+        self.hold = frames(Self::HOLD_US, rate);
         self.noise = Noise(Noise::SEED);
         self.filter.clear();
     }
@@ -476,11 +503,28 @@ impl Snare {
         let mut s = 0.0;
         if self.body != 0.0 {
             s = (sine(self.phase[0]) + sine(self.phase[1])) * step_env(&mut self.body, self.k_body);
-            self.phase[0] = self.phase[0].wrapping_add(self.inc[0]);
-            self.phase[1] = self.phase[1].wrapping_add(self.inc[1]);
+            // The crack's steps as the kick's sweep makes its own: the float step truncated;
+            // once the crack is cut at -80 dB (46 ms) the exact `inc` of before.
+            let step = if self.crack != 0.0 {
+                let c = 1.0 + Self::CRACK_DEPTH * step_env(&mut self.crack, self.k_crack);
+                [(self.inc[0] as f32 * c) as u32, (self.inc[1] as f32 * c) as u32]
+            } else {
+                self.inc
+            };
+            self.phase[0] = self.phase[0].wrapping_add(step[0]);
+            self.phase[1] = self.phase[1].wrapping_add(step[1]);
+            if self.body == 0.0 {
+                self.crack = 0.0;
+            }
         }
         if self.wires != 0.0 {
-            s += self.filter.next(self.noise.next(), Pass::Band) * step_env(&mut self.wires, self.k_wires);
+            let level = if self.hold != 0 {
+                self.hold -= 1;
+                self.wires
+            } else {
+                step_env(&mut self.wires, self.k_wires)
+            };
+            s += self.filter.next(self.noise.next(), Pass::High) * level;
             if self.wires == 0.0 {
                 self.filter.clear();
             }
