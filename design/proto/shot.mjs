@@ -23,7 +23,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" }).end(readFileSync(path));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const chrome = launch("chromium", ["--headless=new", "--no-first-run", "--disable-gpu", "--mute-audio", "--remote-debugging-port=0",
+const chrome = launch("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu", "--mute-audio", "--remote-debugging-port=0",
   "--window-size=390,844", `--user-data-dir=${profileDir("pi-proto-")}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((res, rej) => {
   let err = "";
@@ -86,6 +86,76 @@ await shoot("cloths-2-slow.png", `only=cloths&freeze=1&style=2&${slow}`);
 await shoot("cloths-2-slow-grey.png", `only=cloths&freeze=1&style=2&${slow}&grey`);
 await shoot("cloths-3-slow.png", `only=cloths&freeze=1&style=3&${slow}`);
 await shoot("cloths-6-slow.png", `only=cloths&freeze=1&style=6&${slow}`);
+
+// ROUND TWO. Shot Silk at its 76th step: the cloth has begun to glide, and the bars in view
+// are patterns 2, 1 and 3 with their effects. Each picture is the gliding cloth and its twin.
+const two = (r2 = "", more = "") => `only=r2&beat=shot&freeze=76&size=large${r2 ? "&r2=" + r2 : ""}${more}`;
+await shoot("r2-base.png", two());
+await shoot("r2-base-grey.png", two("", "&grey"));
+await shoot("r2-base-phone.png", two().replace("large", "phone"));
+await shoot("r2-base-phone-grey.png", two("", "&grey").replace("large", "phone"));
+await shoot("r2-base-rack.png", two().replace("large", "rack"));
+await shoot("r2-start.png", two().replace("freeze=76", "freeze=22"));
+await shoot("r2-fade-beat.png", two("fade=4"));
+await shoot("r2-fade-two-bars.png", two("fade=32"));
+await shoot("r2-lens.png", two("lens=1"));
+await shoot("r2-beater-2.png", two("beater=2"));
+await shoot("r2-no-ticks.png", two("ticks=0"));
+await shoot("r2-fx-none.png", two("streak=0"));
+await shoot("r2-fx-streak-grey.png", two("", "&grey"));
+await shoot("r2-fx-texture.png", two("streak=0,texture=1"));
+await shoot("r2-fx-texture-grey.png", two("streak=0,texture=1", "&grey"));
+for (const bend of ["notch", "bulge", "skew"]) await shoot(`r2-fx-${bend}.png`, two(`streak=0,bend=${bend}`));
+await shoot("r2-fx-notch-grey.png", two("streak=0,bend=notch", "&grey"));
+await shoot("r2-fx-all.png", two("texture=1,bend=notch"));
+await shoot("r2-over.png", two("over=1,twin=terminal"));
+await shoot("r2-over-grey.png", two("over=1,twin=terminal", "&grey"));
+await shoot("r2-threads.png", two("threads=1,twin=terminal"));
+await shoot("r2-threads-grey.png", two("threads=1,twin=terminal", "&grey"));
+await shoot("r2-threads-phone.png", two("threads=1,twin=terminal").replace("large", "phone"));
+await shoot("r2-over-threads.png", two("over=1,threads=1,twin=terminal"));
+await shoot("r2-terminal.png", two("twin=terminal"));
+await shoot("r2-terminal-grey.png", two("twin=terminal", "&grey"));
+await shoot("r2-cloths.png", "only=r2cloths&freeze=1");
+await shoot("r2-cloths-grey.png", "only=r2cloths&freeze=1&grey");
+await shoot("r2-cloths-fresh.png", "only=r2cloths&freeze=1&r2=rest=fresh");
+await shoot("r2-cloths-threads.png", "only=r2cloths&freeze=1&r2=threads=1,over=1");
+await shoot("r2-cloths-wide.png", "only=r2cloths&freeze=1", 1200);
+
+// THE WATCH: the page playing for real (its audio muted by the browser's flag), at the phone's
+// size, until the cloth glides; then two bars at 120 bpm are logged frame by frame, and six
+// frames in a row are kept as pictures. It prints what it measured; README.md quotes it.
+await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: false });
+await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/design/proto/weave.html?only=r2&beat=shot&size=phone&watch` });
+for (let i = 0; i < 100 && !(await value("window.proto && window.proto.ready")); i++) await new Promise((r) => setTimeout(r, 100));
+await value("document.getElementById('play').click()");
+const last = "(window.proto.log.length ? window.proto.log[window.proto.log.length - 1][2] : 0)";
+for (let i = 0; i < 300 && (await value(last)) < 70; i++) await new Promise((r) => setTimeout(r, 100));
+await value("window.proto.log.length = 0");
+await new Promise((r) => setTimeout(r, 4200));
+const seen = JSON.parse(await value(`(() => {
+  const log = window.proto.log.slice(), gaps = [], moves = {};
+  let back = 0;
+  for (let i = 1; i < log.length; i++) {
+    gaps.push(log[i][0] - log[i - 1][0]);
+    const d = Math.round(log[i][1] - log[i - 1][1]);
+    if (d < 0) back++;
+    moves[d] = (moves[d] || 0) + 1;
+  }
+  gaps.sort((a, b) => a - b);
+  return JSON.stringify({ frames: log.length, seconds: (log[log.length - 1][0] - log[0][0]) / 1000, steps: log[log.length - 1][2] - log[0][2],
+    medianGapMs: gaps[gaps.length >> 1], worstGapMs: gaps[gaps.length - 1], gapsOver34ms: gaps.filter((x) => x > 34).length,
+    backwards: back, devicePixelsMovedAFrame: moves, audio: ctx.state, rate: ctx.sampleRate });
+})()`));
+console.log("watch:", JSON.stringify(seen));
+writeFileSync(join(outDir, "r2-watch.json"), JSON.stringify(seen, null, 2) + "\n");
+const box = JSON.parse(await value("JSON.stringify(document.getElementById('r2glide').getBoundingClientRect())"));
+for (let i = 1; i <= 6; i++) {
+  const { result } = await cdp("Page.captureScreenshot", { format: "png", clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale: 2 } });
+  writeFileSync(join(outDir, `r2-watch-${i}.png`), Buffer.from(result.data, "base64"));
+}
+console.log("wrote design/proto/shots/r2-watch-1.png to -6.png");
+await value("document.getElementById('play').click()");
 
 ws.close();
 chrome.kill("SIGKILL");

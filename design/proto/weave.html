@@ -57,6 +57,10 @@
   .tapestry h3 { font-size: 16px; margin: 0 0 4px; }
   .note { color: var(--lilac); }
   .warn { color: var(--ochre); }
+  .r2card { margin: 12px 0; }
+  body.only-r2 .controls, body.only-r2 #round1, body.only-r2 #about, body.only-r2 .lede, body.only-r2 #r2whole, body.only-r2 .r2card p { display: none; }
+  body.only-r2cloths .controls, body.only-r2cloths #round1, body.only-r2cloths #about, body.only-r2cloths .lede, body.only-r2cloths .r2card { display: none; }
+  body.only-variants #round2, body.only-cloths #round2, body.only-variants #round1 > h2, body.only-cloths #round1 > h2, body.only-variants #round1 > p, body.only-cloths #round1 > p { display: none; }
   body.one .variants { display: block; }
   body.one .card:not(.chosen) { display: none; }
   body:not(.one) #prev, body:not(.one) #next, body:not(.one) #which { display: none; }
@@ -67,7 +71,8 @@
 </head>
 <body>
 <h1>Weave prototypes</h1>
-<p class="lede">Six ways the cloth could record what was heard, all woven from the same playing beat.
+<p class="lede">Ways the cloth could record what was heard, woven from the playing beat. Round two, the
+direction Kenny chose on 2026-12-01, is first; round one's six variants are below it.
 Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the engine.</p>
 
 <div class="controls">
@@ -96,6 +101,43 @@ Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the
   <div class="row" id="sizes">
     <span class="name">size</span>
   </div>
+</div>
+
+<section id="round2">
+  <h2>Round two: the slow loom, gliding</h2>
+  <p class="lede">One cell a step, a diamond a bar, 16 rows, voice 1 at the bottom. A note is born in full colour at
+  the beater and fades to a grey mark. The diamond's ring keeps the colour of what fired on each of its
+  steps. The beater starts at the left; at its resting place the cloth glides left under it.</p>
+  <div class="controls" id="r2switches">
+    <div class="row"><span class="name">fade</span>
+      <button data-r2="fade=4">a beat</button><button data-r2="fade=16">a bar</button><button data-r2="fade=32">two bars</button>
+      <button data-r2t="lens">lens: notes keep a tone in the diamond</button></div>
+    <div class="row"><span class="name">beater</span>
+      <button data-r2="beater=1">1 cell</button><button data-r2="beater=2">2 cells</button>
+      <button data-r2t="ticks">selvedge ticks</button></div>
+    <div class="row"><span class="name">effect</span>
+      <button data-r2t="streak">streak on the channel</button><button data-r2t="texture">texture by kind</button></div>
+    <div class="row"><span class="name">diamond</span>
+      <button data-r2="bend=off">no bend</button><button data-r2="bend=notch">notch</button><button data-r2="bend=bulge">bulge</button><button data-r2="bend=skew">skew</button></div>
+    <div class="row"><span class="name">cloth</span>
+      <button data-r2t="over">over and under</button><button data-r2t="threads">visible threads</button></div>
+    <div class="row"><span class="name">twin</span>
+      <button data-r2="twin=stepped">stepped</button><button data-r2="twin=terminal">terminal</button></div>
+  </div>
+  <div class="card r2card"><h2>The cloth, gliding</h2><div class="glass"><canvas id="r2glide"></canvas></div>
+    <p>With reduced motion on, this one steps too.</p></div>
+  <div class="card r2card"><h2 id="twinName">The stepped twin</h2><div class="glass"><canvas id="r2twin"></canvas></div><p id="twinNote"></p></div>
+  <div id="r2whole">
+    <h2>Each beat as one cloth, round two's way</h2>
+    <div class="row"><span class="name">notes</span><button data-r2="rest=faded">as it rests: faded</button><button data-r2="rest=fresh">fresh</button></div>
+    <div id="r2cloths"></div>
+  </div>
+</section>
+
+<section id="round1">
+<h2>Round one: six variants</h2>
+<p>As Kenny watched them on 2026-12-01. These switches are round one's own.</p>
+<div class="controls">
   <div class="row" data-switch>
     <span class="name">preset</span>
     <button data-set="cells=4,gesture=1,diamond=even" data-preset>as built</button>
@@ -124,7 +166,6 @@ Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the
   </div>
   <p class="note" style="margin:0">Step, gesture and diamond apply to variants 2 to 6. Variant 1 is the engine's own drawing and stays as built.</p>
 </div>
-
 <section id="variants"><div class="variants" id="cards"></div></section>
 
 <section id="cloths">
@@ -132,6 +173,7 @@ Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the
   <p>Every pattern of the chain end to end, a bar a row (a beat of one pattern is woven four times, so its chances show). Woven by the engine, silently, when the page opens.</p>
   <div class="row"><span class="name">style</span><select id="clothStyle" aria-label="style of the cloths"></select></div>
   <div id="tapestries"></div>
+</section>
 </section>
 
 <section id="about">
@@ -150,9 +192,16 @@ Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the
 const T = { display: "#0B0A12", thread: "#6E6A92", ecru: "#F2E8D0", white: "#FFFFFF", ochre: "#F0B429",
   tile: "#2B2942", madder: "#F0654A", sky: "#8FAAF7", fern: "#6FD6A0" };
 const BUILT = [null, T.thread, T.ecru, T.white, T.ochre, T.tile, T.madder, T.sky, T.fern]; // pi_weave's numbers
-function mix(a, b, t) { // a towards b by t (0 to 1), as a hex colour
-  const p = (h, i) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
-  return "#" + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, "0")).join("");
+const mixed = new Map();
+function mix(a, b, t) { // a towards b by t (0 to 1), as a hex colour; remembered, since a frame asks often
+  const key = a + b + t;
+  let c = mixed.get(key);
+  if (!c) {
+    const p = (h, i) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+    c = "#" + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, "0")).join("");
+    mixed.set(key, c);
+  }
+  return c;
 }
 // The families, as core/src/weave.rs has them: drums madder, metal ochre, hands and noise ecru, tones sky.
 const FAMILY = [0, 0, 1, 1, 0, 2, 1, 2, 2, 2, 0, 0, 1, 3, 3, 3];
@@ -278,7 +327,7 @@ class Cloth {
     this.woven = woven;
     while (this.steps.length < woven) {
       const pat = this.beat.pattern(v[64]), s = v[25] & 15;
-      this.steps.push({ set: pat.set[s], prob: pat.prob[s], loud: pat.loud.subarray(s * 16, s * 16 + 16), fired: 0, fx: 0 });
+      this.steps.push({ set: pat.set[s], prob: pat.prob[s], loud: pat.loud.subarray(s * 16, s * 16 + 16), fired: 0, fx: 0, pat: v[64], fxs: 0 });
     }
     const cur = this.steps[woven - 1], stepping = v[24] & 8;
     for (let t = 0; t < 16; t++) {
@@ -286,7 +335,7 @@ class Cloth {
       this.last[t] = v[32 + t];
       if (d && cur && stepping && !this.first) cur.fired |= 1 << t;   // fired, not set: a tap and a repeat count
     }
-    if (cur && stepping && v[55]) cur.fx = v[55];
+    if (cur && stepping && v[55]) { cur.fx = v[55]; cur.fxs = v[58] | v[59] << 8; }   // byte 58: the sounds that go through the effects
     this.first = false;
     this.view.set(v);
   }
@@ -475,6 +524,173 @@ function draw(variant, cloth, L, out) {
 }
 
 // ---------------------------------------------------------------------------------------
+// 6b. ROUND TWO (Kenny's direction of 2026-12-01). One cell a step, a diamond a bar, the even
+//     diamond, voice 1 at the bottom, the shuttle once a beat. The rules, in his words where
+//     he gave them:
+//
+//   The fade.    "Start with their full colour, and then slowly fade to the greys." A note is
+//                born in full colour at the beater. It fades in three flat steps of tone over
+//                the fade's length and then stays a grey mark in its row. A step is one cell,
+//                so a pattern cannot tell the families apart there: the grey's lightness does.
+//   The diamond. "Combine this with the way that we colour the diamonds today." A diamond a
+//                bar: each column is a step, and the ring's cells in that column take the
+//                colour of what fired on that step (drums, metal, hands, tones, the first of
+//                them; thread if nothing fired). It does not fade: it is the lasting record.
+//                Its size is how many of the bar's sixteen steps have a sound set, so it does
+//                not change size while it is woven.
+//   The beater.  "The yellow line could be clearer about which notes are playing." A thin dim
+//                line, with a bright block in the voice's own colour on each row that fires
+//                on this step.
+//   The glide.   "The loom bar starts far-left on a new play, and then moves to the right.
+//                When it gets to about the end-spot, the whole grid starts animating to the
+//                left." The newest column grows from nothing under the beater while its step
+//                plays, so the diamond is woven in a column at a time and nothing ever pops.
+//   An effect    is heard only on the sounds set to go through the effects (the engine's
+//                fx_sounds, a bit a sound; a beat file's "sound <key> dry"). Three ways to
+//                show it, each its own switch: a fern streak along the channel with a dim halo
+//                above and below; the ground's texture by the effect's kind; the diamond bent
+//                on those columns.
+//   The cloth.   Over and under: alternate cells a touch lighter and darker. Visible threads:
+//                each cell a short dash, across for weft and up for warp. One flat colour a cell.
+// ---------------------------------------------------------------------------------------
+const r2 = { fade: 16, lens: 0, beater: 1, ticks: 1, streak: 1, texture: 0, bend: "off", over: 0, threads: 0, twin: "stepped", rest: "faded" };
+const REST = 64;                                          // the beater's resting place: four bars of cloth
+// A faded note: a grey by family, since one cell cannot hold a pattern. Drums lightest.
+const GREY = [0.72, 0.42, 0.57, 0.3].map((t) => mix(T.tile, T.ecru, t));
+const BEATLINE = mix(T.ochre, T.display, 0.6);            // the beater's line, dim, so a bright block stands on it
+const HALO = mix(T.tile, T.fern, 0.3), TEXTURE = mix(T.tile, T.fern, 0.45);
+// A channel "has the effect" on a step when the effect was heard there, the sound goes
+// through the effects, and it fired on that step or one of the three before (it is still
+// ringing). The last part is the page's guess: the engine does not say what is sounding.
+function channels(steps, i) {
+  const s = steps[i];
+  if (!s.fx) return 0;
+  let rung = 0;
+  for (let k = 0; k < 4; k++) if (steps[i - k]) rung |= steps[i - k].fired;
+  return s.fxs & rung;
+}
+// One column of round two's cloth: step i, `age` steps old, into out[0..15].
+function r2column(beat, steps, i, age, o, out) {
+  const s = steps[i], bx = i & 15, bar = steps[i - bx], ch = o.streak ? channels(steps, i) : 0;
+  if (bar.reach === undefined) { let n = 0; for (const m of beat.pattern(bar.pat).set) if (m) n++; bar.reach = REACH[Math.ceil(n / 4)]; }
+  let r = bar.reach, down = 0;
+  // The bend, on the columns where an effect was heard: the ring pulled in two cells (a
+  // notch), pushed out two (a bulge), or the whole column dropped two rows (a skew).
+  if (o.bend !== "off" && s.fx && r > 0) { if (o.bend === "notch") r = Math.max(1, r - 2); else if (o.bend === "bulge") r += 2; else down = 2; }
+  let fams = 0;
+  for (let t = 0; t < 16; t++) if (s.fired >> t & 1) fams |= 1 << FAMILY[t];
+  const ring = fams ? FULL[31 - Math.clz32(fams & -fams)] : T.thread;
+  for (let y = 0; y < H; y++) {
+    const t = 15 - y, yy = y - down, d = Math.abs(bx - 7) + (yy < 8 ? 7 - yy : yy - 8);
+    const layer = bar.reach === 0 || d > r ? 0 : d > r - 2 ? 1 : d <= 2 ? 3 : 2;   // outside, ring, band, heart
+    let c;
+    if (s.fired >> t & 1) {
+      const f = FAMILY[t];
+      if (o.lens && layer) c = layer === 1 ? FULL[f] : layer === 3 ? LIGHT[f] : DARK[f];
+      else {
+        // The fade: full, two tones between, then grey. A terminal gets two: colour, then grey.
+        const level = o.terminal ? (age < o.fade ? 0 : 3) : Math.max(0, Math.min(3, Math.floor(age * 3 / o.fade)));
+        c = level === 0 ? FULL[f] : level === 3 ? GREY[f] : mix(FULL[f], GREY[f], level === 1 ? 0.4 : 0.75);
+      }
+    } else if (ch >> t & 1) c = T.fern;                                               // the streak
+    else if (!o.terminal && !layer && ((ch >> (t + 1)) & 1 || (t > 0 && (ch >> (t - 1)) & 1))) c = HALO;   // and its halo, on the ground only: over the diamond it ate the dark band
+    else if (layer) c = layer === 1 ? ring : layer === 3 ? T.ecru : T.display;
+    else if (bar.reach === 0 && d === 0) c = T.ecru;
+    else if (o.texture && s.fx && STRUCTURE[KIND(s.fx)](bx, y)) c = TEXTURE;
+    else c = T.tile;
+    if (o.over && !o.terminal) c = (i + y) & 1 ? mix(c, T.white, 0.1) : mix(c, T.display, 0.14);
+    out[y] = c;
+  }
+}
+// One cell, at device pixels. A square five sixths of its place; with "visible threads" a
+// dash, across or up by turns; in a terminal a whole cell (a half block has no gap).
+function put(g, x, y, pitch, colour, o, across) {
+  const size = o.terminal ? pitch : pitch - Math.max(1, Math.round(pitch / 6));
+  g.fillStyle = colour;
+  if (o.threads && !o.terminal) {
+    const thin = Math.max(1, Math.round(size / 2)), off = (size - thin) >> 1;
+    if (across) g.fillRect(x, y + off, size, thin); else g.fillRect(x + off, y, thin, size);
+  } else g.fillRect(x, y, size, size);
+}
+// Where the weaving has got to, in steps: whole steps woven before this one, and how far
+// through this one. The engine runs a buffer ahead of the ear, so while it plays the place is
+// taken from the audio clock; the cloth then glides at the screen's rate, not the buffer's.
+const clock = { g0: 0, t0: 0, rate: 0 };
+const gOf = (v, woven) => (v[24] & 1 && v[24] & 8 && woven ? woven - 1 + (u32(v, 0) % 96) / 96 : woven);
+function place() {
+  const now = gOf(cloth.view, cloth.woven);
+  if (!ctx || ctx.state !== "running" || !clock.rate || !state.playing) return now;
+  return Math.max(0, Math.min(clock.g0 + (ctx.currentTime - clock.t0) * clock.rate, now));
+}
+// The whole of round two's loom on one canvas. mode: "glide" (between cells), "stepped" (one
+// whole cell a step: reduced motion) or "terminal" (stepped, and as plain as a terminal needs).
+const column = new Array(H);
+function paintR2(canvas, cell, g, mode) {
+  const o = { ...r2, terminal: mode === "terminal" }, whole = mode !== "glide";
+  const v = cloth.view, steps = cloth.steps, moving = !!(v[24] & 1 && v[24] & 8 && cloth.woven) && g < cloth.woven;
+  const dpr = window.devicePixelRatio || 1, pitch = Math.max(2, Math.round(cell * dpr));   // whole device pixels, so a gliding cell keeps its width
+  const rows = H + (o.ticks ? 1 : 0), wide = W * pitch, tall = rows * pitch;
+  if (canvas.width !== wide || canvas.height !== tall) {
+    canvas.width = wide; canvas.height = tall;
+    canvas.style.width = wide / dpr + "px"; canvas.style.height = tall / dpr + "px";
+  }
+  const g2 = canvas.getContext("2d");
+  g2.clearRect(0, 0, wide, tall);
+  const edge = whole && moving ? Math.floor(g) + 1 : g;          // columns of cloth, the newest perhaps part woven
+  const shift = Math.max(0, edge - REST), at = Math.round((edge - shift) * pitch);   // the beater, in device pixels
+  g2.save();
+  g2.beginPath(); g2.rect(0, 0, at, tall); g2.clip();            // the cloth ends at the beater
+  for (let i = Math.floor(shift); i < Math.ceil(edge) && i < steps.length; i++) {
+    const x = Math.round((i - shift) * pitch);
+    r2column(state.beat.parsed, steps, i, edge - 1 - i, o, column);
+    for (let y = 0; y < H; y++) put(g2, x, y * pitch, pitch, column[y], o, (i + y) & 1);
+    // The selvedge: a tick every beat and a brighter one every bar, travelling with the cloth.
+    if (o.ticks && i % 4 === 0) put(g2, x, H * pitch, pitch, i % 16 === 0 ? T.ecru : T.thread, { terminal: o.terminal }, 0);
+  }
+  g2.restore();
+  // The beater: a dim line, and a bright block in its own colour for each voice firing on this step.
+  const cur = moving ? steps[Math.floor(g)] : null, bw = o.beater * pitch;
+  g2.fillStyle = BEATLINE; g2.fillRect(at, 0, bw, H * pitch);
+  if (cur) for (let t = 0; t < 16; t++) if (cur.fired >> t & 1) { g2.fillStyle = FULL[FAMILY[t]]; g2.fillRect(at, (15 - t) * pitch, bw, pitch); }
+  // The bare warp and the shuttle, which crosses once a beat (it jumps when stepped).
+  const travel = H - 4, into = moving ? g % 4 : 0, down = Math.floor(g / 4) % 2 === 0;
+  const gone = !moving ? 0 : whole || state.reduced ? travel : Math.floor(into / 4 * (travel + 1));
+  const top = !moving ? 0 : down ? gone : travel - gone;
+  for (let k = 0; at + bw + k * pitch < wide; k++) for (let y = 0; y < H; y++) {
+    const body = (k === 5 || k === 6) && y >= top && y < top + 4;
+    const trail = moving && k === 5 && (down ? y < top : y >= top + 4);
+    if (body || trail) put(g2, at + bw + k * pitch, y * pitch, pitch, T.ecru, { terminal: o.terminal }, 0);
+    else if (y % 3 === 1) put(g2, at + bw + k * pitch, y * pitch, pitch, T.thread, { terminal: o.terminal }, 0);
+  }
+  return shift * pitch;                                           // for the watch log: how far the cloth has moved
+}
+// Each beat as one cloth, round two's way: every bar whole, four to a row where there is room.
+function r2tapestries() {
+  const host = $("r2cloths"), room = host.clientWidth, dpr = window.devicePixelRatio || 1;
+  host.textContent = "";
+  const o = { ...r2, terminal: false };
+  for (const beat of BEATS) {
+    const steps = beat.whole || (beat.whole = weaveWhole(beat)), bars = steps.length / 16;
+    let perRow = 1;
+    while (perRow * 2 <= bars && perRow * 2 * 16 * 4.5 <= room - 16) perRow *= 2;
+    const cell = Math.max(2, Math.min(8, Math.floor((room - 16) / (perRow * 16))));
+    const pitch = Math.max(2, Math.round(cell * dpr)), rows = Math.ceil(bars / perRow);
+    const box = document.createElement("div"), canvas = document.createElement("canvas"), glass = document.createElement("div");
+    box.className = "tapestry"; glass.className = "glass";
+    box.innerHTML = `<h3>${beat.parsed.name}: ${bars} bars</h3>`;
+    canvas.width = perRow * 16 * pitch; canvas.height = (rows * (H + 1) - 1) * pitch;
+    canvas.style.width = canvas.width / dpr + "px"; canvas.style.height = canvas.height / dpr + "px";
+    const g2 = canvas.getContext("2d");
+    steps.forEach((s, i) => {
+      const bar = i >> 4, x = ((bar % perRow) * 16 + (i & 15)) * pitch, y0 = Math.floor(bar / perRow) * (H + 1) * pitch;
+      r2column(beat.parsed, steps, i, r2.rest === "fresh" ? 0 : 1e9, o, column);
+      for (let y = 0; y < H; y++) put(g2, x, y0 + y * pitch, pitch, column[y], o, (i + y) & 1);
+    });
+    glass.append(canvas); box.append(glass); host.append(box);
+  }
+}
+
+// ---------------------------------------------------------------------------------------
 // 7. Painting. A cell is a flat square five sixths of its place, as both hosts paint it.
 // ---------------------------------------------------------------------------------------
 function paint(canvas, cols, rows, cell, colours) {
@@ -497,6 +713,7 @@ function paint(canvas, cols, rows, cell, colours) {
 // ---------------------------------------------------------------------------------------
 const q = new URLSearchParams(location.search);
 const BEATS = [
+  { id: "shot", file: "shot-silk.beat" },                 // written for round two: effects in its lane, three sounds dry
   { id: "amen", file: "../../beats/amen-break.beat" },
   { id: "floor", file: "../../beats/floor.beat" },
   { id: "half", file: "../../beats/half-time.beat" },
@@ -506,7 +723,7 @@ const BEATS = [
 const HELD = [[2, "2 distortion"], [6, "6 lowpass sweep"], [11, "11 repeat"], [4, "4 echo"]]; // one of each kind
 const SIZES = { phone: 2.8, rack: 96 / 25.4, large: 0 };
 const $ = (id) => document.getElementById(id);
-const state = { beat: null, playing: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, size: q.get("size") || "phone", held: 0, frozen: false, one: -1 };
+const state = { beat: null, playing: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, size: q.get("size") || "large", held: 0, frozen: false, one: -1 };
 let module, engine, cloth, ctx, node, idle = 0;
 const canvases = [], cellsOut = new Array(W * H);
 
@@ -530,7 +747,21 @@ function render() {
     }
   });
 }
-function frame() { if (!state.frozen) { render(); requestAnimationFrame(frame); } }
+function renderR2() {
+  if (!cloth) return;
+  const g = place();
+  const moved = paintR2($("r2glide"), cellSize($("r2glide").parentElement), g, state.reduced ? "stepped" : "glide");
+  paintR2($("r2twin"), cellSize($("r2twin").parentElement), g, r2.twin);
+  if (window.proto && window.proto.log) window.proto.log.push([performance.now(), moved, g]);
+}
+// Only what is on the screen is drawn: the engine shares this thread with the drawing.
+const seen = { round2: true, round1: true };
+function frame() {
+  if (state.frozen) return;
+  if (seen.round2) renderR2();
+  if (seen.round1) render();
+  requestAnimationFrame(frame);
+}
 
 // Sound. The engine runs here, on the main thread, inside a ScriptProcessorNode: an old
 // interface, but it works on a plain-http address (a phone on the same network), where an
@@ -539,7 +770,10 @@ function audio() {
   if (node || !ctx) return;
   node = ctx.createScriptProcessor(1024, 1, 1);
   node.onaudioprocess = (e) => {
-    const out = e.outputBuffer.getChannelData(0);
+    const out = e.outputBuffer.getChannelData(0), v = cloth.view;
+    clock.g0 = gOf(v, cloth.woven);                         // where this buffer starts, and when it will be heard
+    clock.t0 = e.playbackTime || ctx.currentTime;
+    clock.rate = v[24] & 1 && v[24] & 8 ? u32(v, 4) / 1000 * 4 / 60 : 0;   // steps a second
     for (let at = 0; at < out.length; at += 128) cloth.feed(engine.block(Math.min(128, out.length - at), out, at));
   };
   node.connect(ctx.destination);
@@ -604,6 +838,12 @@ function show() {
   $("one").setAttribute("aria-pressed", state.one >= 0);
   [...$("cards").children].forEach((card, i) => card.classList.toggle("chosen", i === state.one));
   if (state.one >= 0) $("which").textContent = `${VARIANTS[state.one].n} of ${VARIANTS.length}`;
+  for (const b of document.querySelectorAll("[data-r2]")) { const [k, val] = b.dataset.r2.split("="); b.setAttribute("aria-pressed", String(r2[k]) === val); }
+  for (const b of document.querySelectorAll("[data-r2t]")) b.setAttribute("aria-pressed", !!r2[b.dataset.r2t]);
+  $("twinName").textContent = r2.twin === "terminal" ? "The terminal twin" : "The stepped twin";
+  $("twinNote").textContent = r2.twin === "terminal"
+    ? "As a terminal's half blocks would show it: one whole cell a step, cells with no gap, the fade in two steps (colour, then grey), no halo, no over and under, no threads."
+    : "The same cloth moving one whole cell a step: what reduced motion gets.";
   $("state").textContent = state.held ? `effect ${state.held} held: ${KINDS[KIND(state.held)]}` : "";
 }
 
@@ -662,6 +902,7 @@ async function start() {
   for (const k of ["cells", "gesture"]) if (q.has(k)) look[k] = +q.get(k);
   if (q.has("diamond")) look.diamond = q.get("diamond");
   if (q.has("one")) state.one = q.get("one") - 1;
+  if (q.has("r2")) for (const kv of q.get("r2").split(",")) { const [k, val] = kv.split("="); r2[k] = isNaN(+val) ? val : +val; }
 
   // The engine, the beat reader, the starter pack, the beats.
   const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; };
@@ -687,9 +928,10 @@ async function start() {
   $("soundNote").textContent = ctx
     ? "Sound: the repository's own engine (web/pi_core.wasm) with the starter pack, run on this page's main thread, so a busy page can click. It stops when the page is hidden."
     : "No sound: this browser gave no AudioContext. The engine still runs and the cloths are woven.";
-  $("beat").value = q.get("beat") || "amen";
+  $("beat").value = q.get("beat") || "shot";
   choose(BEATS.find((b) => b.id === $("beat").value) || BEATS[0]);
   tapestries();
+  r2tapestries();
 
   $("play").onclick = () => (state.playing ? stop(false) : play());
   $("beat").onchange = () => choose(BEATS.find((b) => b.id === $("beat").value));
@@ -704,6 +946,13 @@ async function start() {
     for (const kv of b.dataset.set.split(",")) { const [k, v] = kv.split("="); look[k] = k === "diamond" ? v : +v; }
     show(); tapestries(); if (state.frozen) render();
   };
+  const again = () => { show(); r2tapestries(); if (state.frozen) renderR2(); };
+  for (const b of document.querySelectorAll("[data-r2]")) b.onclick = () => { const [k, val] = b.dataset.r2.split("="); r2[k] = isNaN(+val) ? val : +val; again(); };
+  for (const b of document.querySelectorAll("[data-r2t]")) b.onclick = () => { r2[b.dataset.r2t] = r2[b.dataset.r2t] ? 0 : 1; again(); };
+  if (window.IntersectionObserver) {
+    const watch = new IntersectionObserver((es) => { for (const e of es) seen[e.target.id] = e.isIntersecting; });
+    watch.observe($("round2")); watch.observe($("round1"));
+  }
   const step = (by) => { state.one = (state.one + by + VARIANTS.length) % VARIANTS.length; show(); if (state.frozen) render(); };
   $("stacked").onclick = () => { state.one = -1; show(); };
   $("one").onclick = () => { if (state.one < 0) state.one = 2; show(); };
@@ -711,7 +960,7 @@ async function start() {
   $("next").onclick = () => step(1);
   addEventListener("keydown", (e) => { if (state.one >= 0 && e.target === document.body && (e.key === "ArrowLeft" || e.key === "ArrowRight")) step(e.key === "ArrowLeft" ? -1 : 1); });
   addEventListener("keydown", (e) => { if (e.target === document.body && e.key >= "1" && e.key <= "8") tap(+e.key - 1); });
-  addEventListener("resize", () => { clearTimeout(start.again); start.again = setTimeout(tapestries, 200); });
+  addEventListener("resize", () => { clearTimeout(start.again); start.again = setTimeout(() => { tapestries(); r2tapestries(); }, 200); });
   // Never left sounding: hidden, the beat stops and the audio clock with it.
   document.addEventListener("visibilitychange", () => { if (document.hidden && ctx) { if (state.playing) stop(true); else rest(true); } });
   addEventListener("pagehide", () => { if (ctx) ctx.close(); });
@@ -733,9 +982,10 @@ async function start() {
     }
     state.frozen = true;
     render();
+    renderR2();
   } else requestAnimationFrame(frame);
   show();
-  window.proto = { ready: true, state, cloth: () => cloth };
+  window.proto = { ready: true, state, r2, cloth: () => cloth, log: q.has("watch") ? [] : null };
 }
 start().catch((e) => { $("state").textContent = String(e); $("state").className = "warn"; console.error(e); window.proto = { error: String(e) }; });
 </script>
