@@ -12,7 +12,8 @@
 //   2. Network first: online and controlled by the worker, a file changed between two loads
 //      (version.txt, which the page shows, and the page's own title) is served fresh.
 //   3. Offline: with the server refusing every connection and the page's network emulated off,
-//      after that one visit and no other (so the worker's install, not a later load, kept it all): rhythm.html loads; the engine starts (the worklet, both .wasm and
+//      after that one visit and no other (so the worker's install, not a later load, kept it all): rhythm.html loads, with its stylesheet (rhythm.css, its rules read; issue 221) and its
+//      script (rhythm.mjs, without which there is no window.rhythm); the engine starts (the worklet, both .wasm and
 //      the sixteen samples: start() fails without any one); play runs the clock (the view's
 //      play bit, its tick count rising, the audio context running); a beat of the bank opens;
 //      web/#beat=<link> goes on to rhythm.html, asks, and opens the link's beat; the typeface
@@ -33,7 +34,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
 // The server: the repository at / and again at /pr-1/ (a preview); a folder is its index.html, as
 // Pages serves it. `online` false refuses every connection: the network, off. version.txt and
@@ -159,6 +160,7 @@ await network(false);
 const refused = await run(`try { await fetch("version.txt?refused", { cache: "no-store" }); return false; } catch { return true; }`);
 hold("offline, a request the worker has no copy of still reached the network", refused);
 hold("offline, the engine did not start", (await open("/web/rhythm.html")) === "ready");
+hold("offline, the page's stylesheet (rhythm.css) did not load", await run(`return [...document.styleSheets].some((s) => { try { return s.href === location.origin + "/web/rhythm.css" && s.cssRules.length > 0; } catch { return false; } });`)); // a sheet that failed to load throws on cssRules
 const off = await seen();
 hold(`offline, the page is "${off.title}", "${off.built}", not the first visit's`, off.title === "Rhythm" && off.built.includes("one"));
 font = await run(`
