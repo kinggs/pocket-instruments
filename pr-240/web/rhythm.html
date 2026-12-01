@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060C">
+<title>Rhythm</title>
+<!-- Share tags (issue 218): what a chat or a feed shows for a shared link. The picture is the
+     README's first, by its address on the published site; nothing here fetches it. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rhythm">
+<meta property="og:description" content="A tiny rhythm machine: sixteen sounds, sixteen steps, sixteen patterns. Free and open source.">
+<meta property="og:url" content="https://kinggs.github.io/pocket-instruments/web/rhythm.html">
+<meta property="og:image" content="https://kinggs.github.io/pocket-instruments/design/page-lights-playing.png">
+<meta property="og:image:width" content="780">
+<meta property="og:image:height" content="1688">
+<meta property="og:image:alt" content="Rhythm on a phone: sixteen keys lit as the beat plays, the display weaving">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Installing (issue 7, D158 items 1 to 3): the manifest beside the page, iOS's own tags, and
+     sw.js, the offline shell, registered at the end of the script. The typeface is served from
+     here (fonts/, OFL): the page asks no third party for anything. -->
+<link rel="manifest" href="rhythm.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<!-- The tiny rhythm machine on a phone (Session 12): the worklet that P4 proved, and a face in
+     the Loom look (design/DESIGN.md, "The phone"; design/loom/phone.html is the picture).
+     The page keeps no copy of the workflow: it sends what a finger did (KEY_DOWN, KEY_UP,
+     PARAM; ENGINE.md §13) and draws the view the core posts back (§14). A touch never latches:
+     a phone has real multi-touch (D23). Shift+click and Shift+key latch (D60, D61, D113; fx by D78; write, and Shift on a grid key
+     keeping pattern's latch, by D135). Patterns (ENGINE.md §21) are the core's: the page sends
+     the keys, draws the pattern-held grid from the view and flickers the active key. The display says
+     the effect heard and the lane (D81), and weaves as the pattern plays: the cells are the
+     core's (pi_weave, ENGINE.md §16; a first attempt, D84) and the page only paints them.
+     ?auto runs its own checks (web/play.mjs).
+     SPDX-License-Identifier: MIT -->
+<link rel="preload" href="fonts/JetBrainsMono-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="rhythm.css">
+</head>
+<body>
+<main class="table">
+  <div class="body" id="body">
+    <div class="display" aria-live="off">
+      <div class="left">
+        <div class="weave" id="weave"><span id="hint">touch a key to start</span><canvas id="cloth" hidden role="img" aria-label="A cloth being woven as the pattern plays"></canvas></div>
+        <div class="patline" id="patline">pattern 1</div>
+        <div class="lane" id="lane" aria-hidden="true"></div>
+        <div class="marks" id="marks" aria-hidden="true"></div>
+      </div>
+      <div class="right">
+        <div class="flags"><span class="fxmark" id="fxmark" hidden>fx</span><span class="write" id="write" hidden>write</span></div>
+        <div class="tempo"><b id="tempo">120</b><span>bpm</span></div>
+        <span class="stepno" id="stepno">step --</span>
+      </div>
+      <button class="menumark" id="menumark" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="bottom">
+      <div class="sliders">
+        <div class="sl" id="slA" role="slider" aria-label="Slider A" aria-valuemin="0" aria-valuemax="65535"><div class="tr"><span class="cap"></span><span class="hit"></span></div><span>A</span></div>
+        <div class="sl" id="slB" role="slider" aria-label="Slider B" aria-valuemin="0" aria-valuemax="65535"><div class="tr"><span class="cap"></span><span class="hit"></span></div><span>B</span></div>
+      </div>
+      <div class="fkeys">
+        <div class="row three" id="fkeys1"></div>
+        <div class="row four" id="fkeys2"></div>
+      </div>
+    </div>
+  </div>
+  <!-- The ask (D155 item 4, D158 items 5 and 6; issue 205): shown in place of the instrument when
+       the window is wider than tall and the keys have no room. Its words by where the page is:
+       a tab whose screen would fit the keys full screen is asked to install, or to turn upright;
+       anything else, to turn upright. Play goes on under it. ⚠ The words are stand-ins. -->
+  <section class="ask" id="ask" aria-labelledby="askHead">
+    <button class="askmenu" id="askMenu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
+    <h1 id="askHead">Turn it upright</h1>
+    <p id="askInstall" hidden><b>Install it</b> and it opens full screen, where the keys fit on their side: in the browser's menu, <b>Install app</b> or <b>Add to Home screen</b>.</p>
+    <p id="askTurn">On its side this screen is too short for the keys. Upright, they are full size.</p>
+    <p id="askWindow">In a window on a computer: make it taller, or narrower than it is tall.</p>
+    <p>A beat that was playing plays on.</p>
+  </section>
+  <!-- The menu (D155 item 3, D157 items 1 to 6; issue 178): a dialog over the keys, opened by
+       the menu target. Eight rows, Playing it first; a row opens its sheet here, but Share,
+       which shares at once. ? opens Keys and m opens Sounds at once; esc shuts it all. The
+       ids inside Beat and Sounds are those they had below the instrument. ⚠ Every word in the
+       rows and the five lines of Playing it is a stand-in. -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuHead" hidden>
+    <div class="mhead"><b id="menuHead">menu</b><span><button id="menuBack" aria-label="Back to the menu" hidden>menu</button><button id="menuClose" aria-label="Close the menu">esc</button></span></div>
+    <div class="mbody" id="menuBody">
+      <div class="mlist" id="menuList">
+        <button class="mrow" id="rowPlaying" data-sheet="sheetPlaying"><span>Playing it</span><i>the short way in, five lines</i></button>
+        <button class="mrow" id="rowKeys" data-sheet="helper"><span>Keys</span><i>every key, and the latch</i></button>
+        <button class="mrow" id="rowBeat" data-sheet="sheetBeat"><span>Beat</span><i>the bank, open, save, empty</i></button>
+        <button class="mrow" id="rowSounds" data-sheet="sheetSounds"><span>Sounds</span><i>a sample or ours; through fx</i></button>
+        <button class="mrow" id="rowSettings" data-sheet="sheetSettings"><span>Settings</span><i>reduced motion</i></button>
+        <button class="mrow" id="rowShare"><span>Share</span><i>this whole beat, as a link</i></button>
+        <button class="mrow" id="rowWatch" data-sheet="sheetWatch"><span>Watch a PO-12 played</span><i>two videos, by their makers</i></button>
+        <button class="mrow" id="rowCredits" data-sheet="sheetCredits"><span>Credits</span><i>and what this is not</i></button>
+      </div>
+
+      <section class="msheet" id="sheetPlaying" data-name="Playing it" hidden>
+        <ol>
+          <li>Hold <b>sound</b> and tap a key: that sound is chosen.</li>
+          <li>Tap <b>write</b>: the keys are its sixteen steps. Tap some.</li>
+          <li>Tap <b>play</b>. Tap it again to stop.</li>
+          <li>While it plays, hold <b>fx</b> and a key: an effect.</li>
+          <li>Hold <b>pattern</b> and tap a key: another of sixteen patterns.</li>
+        </ol>
+        <p>Hold <b>sound</b> and tap a key to choose a sound. <b>write</b> turns the keys into the
+        chosen sound's sixteen steps. <b>play</b> starts and stops. Hold <b>bpm</b>: a key sets the
+        volume, slider A the swing, slider B the tempo; tap it alone for 80, 120 and 140. Hold
+        <b>function</b> and press <b>pattern</b> to clear. With a keyboard: <b>1234 qwer asdf zxcv</b>
+        are the keys, <b>7 8 9</b> sound, pattern and bpm, <b>u i o p</b> function, fx, play and write.
+        The sliders are your hand: they set every sound, and a step keeps where they were when it
+        was written. The thin line on a slider is what the chosen sound was last played with.
+        Double-click (or double-tap) a slider to put it back to the middle; with bpm held, to swing
+        0 and 120 bpm.</p>
+        <p>While it plays, hold <b>fx</b> and a key for an effect: it is heard at once, the display says
+        <b>fx</b> and its number, and the steps it plays over keep it (a small mark above each). Hold
+        <b>fx</b> alone to take the effects off the steps it passes.</p>
+        <p>Sixteen patterns: hold <b>pattern</b> and tap a key to choose one; keep holding and tap more
+        keys to chain them, in order, up to sixteen. While it plays, the change waits for the end of
+        the bar. Hold <b>write</b> and <b>pattern</b> and tap a key to copy the pattern playing there.
+        <b>function</b> and <b>pattern</b> clear the pattern playing, and only it. While pattern is
+        held the keys are the patterns: lit ones hold something, the one playing flickers, the corner
+        square marks the chain. The display says which pattern plays, where the chain is (<b>2/4</b>)
+        and what waits (<b>→ 5</b>).</p>
+        <p>With a mouse or one hand: <b>Shift+click</b> or <b>Shift+key</b> sound, pattern, bpm or
+        function to hold it down; the next key lets it go (so Shift+click sound, click 16), or
+        Shift it again. <b>Shift+fx</b> stays on until you Shift it again: each key then plays that
+        effect for as long as you hold it, and while it is on the keys show where each effect comes
+        from. To chain with a mouse, Shift+click <b>pattern</b>, Shift+click each key but the last,
+        then click the last. To copy, Shift+click <b>write</b> and <b>pattern</b>, then click the key.
+        The same with the computer keys: Shift+<b>8</b>, Shift+<b>p</b>. <b>esc</b> lets every latch go.
+        <b>?</b>, or <b>Keys</b> in the menu, shows every key: <b>space</b> plays, <b>, .</b> tempo,
+        <b>&lt; &gt;</b> swing, <b>- =</b> volume, <b>t g y h</b> the sliders, <b>m</b> the sounds.</p>
+        <p>On a key: the ochre frame is the step playing; the hatched band, the effect heard; a lit
+        face, a step of the chosen sound; the small square in the middle, that key's sound sounding
+        (green while it goes through the effect); the corner square, another sound's step; the bar,
+        the chosen sound. Hold <b>sound</b>: lit faces are the sounds in use, and a dash marks a
+        sample.</p>
+      </section>
+
+      <!-- The keys helper (D116 item 3, D119 items 3 and 6; design canvas, "the keys helper"): the
+           Keys sheet, opened by ? at once or by its row. -->
+      <section class="msheet helper" id="helper" data-name="Keys" hidden>
+        <div class="hmap">
+          <div class="hgrid"><span>1</span><span>2</span><span>3</span><span>4</span><span>q</span><span>w</span><span>e</span><span>r</span><span>a</span><span>s</span><span>d</span><span>f</span><span>z</span><span>x</span><span>c</span><span>v</span></div>
+          <div class="hsl"><span>A</span><span>B</span><b>t</b><b>y</b><b>g</b><b>h</b></div>
+        </div>
+        <div class="hfn three"><b style="--band: var(--madder)"><i>7</i>sound</b><b style="--band: var(--ochre)"><i>8</i>pattern</b><b style="--band: var(--sky)"><i>9</i>bpm</b></div>
+        <div class="hfn four"><b><i>u</i>function</b><b style="--band: var(--fern)"><i>i</i>fx</b><b><i>o</i>play</b><b><i>p</i>write</b></div>
+        <h3>Two keys at once</h3>
+        <p>Hold the first, press the second: <b>7 q</b> chooses sound 5.</p>
+        <p><b>Shift + key</b> or <b>Shift + click</b> latches it, so one hand or a mouse can do it. fx stays latched until you do it again; the others let go after the next key.</p>
+        <p><b>esc</b> lets everything go.</p>
+        <dl>
+          <dt>space</dt><dd>play, stop</dd>
+          <dt>, .</dt><dd>tempo down, up</dd>
+          <dt>&lt; &gt;</dt><dd>swing less, more</dd>
+          <dt>- =</dt><dd>volume down, up</dd>
+          <dt>t g</dt><dd>slider A up, down</dd>
+          <dt>y h</dt><dd>slider B up, down</dd>
+          <dt>m</dt><dd>the sounds</dd>
+          <dt>?</dt><dd>this helper, on every host</dd>
+        </dl>
+      </section>
+
+      <!-- The beat file (docs/BEAT.md; D134; issue 141). ⚠ A stand-in until Kenny rules a look: two
+           buttons, a question before a beat is replaced, a line of words. -->
+      <section class="msheet" id="sheetBeat" data-name="Beat" hidden>
+        <p>Save the beat as a <b>.beat</b> file, a text you can read, keep or send. Open one to play
+        it here: you are asked first, because it replaces the beat that is here. Or share it as a
+        link, by <b>Share</b> in the menu: a link carries the whole beat, all its patterns, and
+        opening one asks before it replaces yours.</p>
+        <div class="two"><button id="beatOpen">Open a beat</button><button id="beatSave">Save the beat</button></div>
+        <input type="file" id="beatFile" hidden>
+        <div id="beatAsk" hidden>
+          <p id="beatAskText"></p>
+          <div class="two"><button id="beatYes">Open it</button><button id="beatNo">Keep this one</button></div>
+        </div>
+        <p id="beatMsg" role="status"></p>
+        <!-- The bank (docs/BANK.md; D141, D142, proposed for Kenny; issue 164). ⚠ A stand-in until
+             Kenny rules a look: a list of words, built from beats/bank.txt when the page starts. -->
+        <p>Or start from one of ours, or from nothing. A beat from here replaces the one that is here,
+        which is kept, once, as <b>Your last beat</b>.</p>
+        <div class="beats" id="beats"></div>
+      </section>
+
+      <section class="msheet" id="sheetSounds" data-name="Sounds" hidden>
+        <p>Each key plays the sound the engine builds in code, or a sample from the starter pack. A
+        lit switch plays its sample. Tap a name to hear it; tap its switch to change it and hear the
+        change. <b>through fx</b> is lit while the sound goes through the effects; tap it to keep the
+        sound clean. The beat, these choices and the sliders stay in this browser.</p>
+        <div class="two"><button id="allCode">All code</button><button id="allSample">All samples</button></div>
+        <div class="sounds" id="sounds"></div>
+        <p id="status">Loading…</p>
+      </section>
+
+      <!-- Settings (D157 item 3): only what the page can honour. Rack's menu has the beat and the
+           sounds, which have their own rows, and the clock, the jacks and the self-test, which are
+           Rack's alone. Reduced motion is kept in this browser beside the beat. -->
+      <section class="msheet" id="sheetSettings" data-name="Settings" hidden>
+        <p><b>Reduced motion.</b> With it, the weave's shuttle jumps from step to step and nothing
+        flashes.</p>
+        <div class="choice" role="radiogroup" aria-label="Reduced motion">
+          <button role="radio" id="motionSystem" data-motion="system" aria-checked="true">as the system asks</button>
+          <button role="radio" id="motionOn" data-motion="on" aria-checked="false">on</button>
+          <button role="radio" id="motionOff" data-motion="off" aria-checked="false">off</button>
+        </div>
+        <p id="motionSaid" role="status"></p>
+      </section>
+
+      <!-- The two videos (D157 item 4; R53): links out, each named by its maker and its year, opened
+           by a tap in a new tab with no referrer. Nothing of them is fetched, embedded or stored. -->
+      <section class="msheet" id="sheetWatch" data-name="Watch a PO-12 played" hidden>
+        <p id="watchLine">These are other people's videos of Teenage Engineering's instrument, the
+        PO-12. Pocket Instruments is not affiliated with Teenage Engineering or with either maker.</p>
+        <a class="out vid" id="watch1" href="https://www.youtube.com/watch?v=nlD7HYoXkLE" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span>Ricky Tinez, 2018</span><i>on YouTube, in a new tab</i></a>
+        <a class="out vid" id="watch2" href="https://www.youtube.com/watch?v=suClJvy4rX0" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span>XNB, 2022</span><i>on YouTube, in a new tab</i></a>
+      </section>
+
+      <section class="msheet" id="sheetCredits" data-name="Credits" hidden>
+        <p>Pocket Instruments: small calculator-format musical instruments, free and open source,
+        playable as VCV Rack modules and in a browser, from one shared engine. An affectionate,
+        credited homage to Teenage Engineering's Pocket Operators. Not affiliated with Teenage
+        Engineering. The real thing is theirs:</p>
+        <a class="out" href="https://teenage.engineering/products/po">teenage.engineering/products/po</a>
+        <p>It follows the workflow of their PO-12, as its guide describes it:</p>
+        <a class="out" href="https://teenage.engineering/guides/po-12">teenage.engineering/guides/po-12</a>
+        <p>The sounds are our own, synthesised from scratch, or public-domain samples if you choose.</p>
+        <p>Also inspired by the Surge Synth Team's Surge XT modules for VCV Rack. No code or artwork
+        of theirs is used. Not affiliated with them either.</p>
+        <p>The samples are from Sonic Pi's bundled set, public domain under CC0, from Freesound
+        authors listed in the starter pack:</p>
+        <a class="out" href="../samples/">the starter pack</a>
+        <p>Type: JetBrains Mono, under the SIL Open Font Licence.</p>
+        <p>The effects' filter is ported from Émilie Gillet's stmlib, under the MIT licence, © Émilie
+        Gillet. Not affiliated with her or Mutable Instruments.</p>
+        <a class="out" href="https://github.com/pichenettes/stmlib">stmlib</a>
+        <p id="built" hidden></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- Opening a link (D144; docs/LINK.md, "Opening a link never replaces work silently"): asked
+     when the page holds a beat that is not the link's. D147 (Kenny, 2026-11-30): the words say
+     the link is the whole beat, all its patterns: the words are docs/LINK.md's, "The whole beat, in
+     words". ⚠ The words and the look are stand-ins. -->
+<div class="over sheetlike" id="linkAsk" role="dialog" aria-modal="true" aria-labelledby="linkAskHead" hidden>
+  <div class="hhead"><b id="linkAskHead">Open a whole beat from a link?</b></div>
+  <p class="askname" id="linkAskName"></p>
+  <p id="linkAskWhat"></p>
+  <p class="askcredit" id="linkAskCredit"></p>
+  <p id="linkAskOwn" hidden></p>
+  <p>It replaces your whole beat, all its patterns.</p>
+  <p>Yours is kept: <b>Your last beat</b>, in the menu's Beat, brings it back.</p>
+  <div class="two"><button id="linkOpen">Open it</button><button id="linkKeep">Keep mine</button></div>
+  <button class="plain" id="linkSave">Save yours as a file first</button>
+  <p id="linkAskSaid" role="status"></p>
+</div>
+
+<!-- Sharing (D145 item 1): what a share without the system's share sheet says, and the link in a
+     field to copy by hand when the clipboard cannot be written. A refused link says why here too. -->
+<div class="over sheetlike" id="notice" role="dialog" aria-modal="true" aria-labelledby="noticeHead" hidden>
+  <div class="hhead"><b id="noticeHead">Share</b><button id="noticeClose" aria-label="Close">esc</button></div>
+  <p id="noticeText" role="status"></p>
+  <textarea id="shareField" readonly hidden aria-label="The beat's link"></textarea>
+</div>
+
+<script type="module" src="rhythm.mjs"></script>
+</body>
+</html>
