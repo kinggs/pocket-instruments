@@ -24,7 +24,7 @@ export const PAGE = 65536;
 // 128-frame block at 50 channels. Until ABI 16: one page, the engine 4 KiB, the snapshot 1 536
 // bytes (version 4's 1464), the view at 5632, the events at 5760 and the audio at 9216.
 export const HOST = 2 * PAGE;
-export const SNAP = 32768, SNAP_ROOM = 22100, VIEW = 55040, VIEW_SIZE = 88, EVENTS = 55296, CAP = 256, AUDIO = 58368, AUDIO_MAX = 128 * 50;
+export const SNAP = 32768, SNAP_ROOM = 22100, VIEW = 55040, VIEW_SIZE = 96, EVENTS = 55296, CAP = 256, AUDIO = 58368, AUDIO_MAX = 128 * 50;
 const CMDS = AUDIO + 4 * AUDIO_MAX, CMDS_MAX = Math.floor((HOST - CMDS) / 12);
 
 export function load(path = WASM) {
@@ -121,12 +121,15 @@ export function schedule(fx, rate, source, fromSnapshot) {
 
 // ENGINE.md §14's text line for the view block at `p`: what a format 2 fixture holds. For
 // format 3, §17's three fields on its end; for format 4, then §20's two; for format 5, §21's
-// patterns, the chain and the next chain a hex digit an entry.
+// patterns, the chain and the next chain a hex digit an entry; for format 6, §16's colour.
 function viewText(v, p, format = 2) {
   const nibbles = (at, len) => Array.from({ length: len }, (_, i) => ((v.getUint8(p + at + (i >> 1)) >> (4 * (i & 1))) & 15).toString(16)).join("");
   return viewText4(v, p, format) + (format >= 5
     ? ` pat=${v.getUint8(p + 64)} pos=${v.getUint8(p + 65)} chain=${nibbles(72, v.getUint8(p + 66))}` +
       ` next=${v.getUint8(p + 67) ? nibbles(80, v.getUint8(p + 67)) : "-"} used=${v.getUint16(p + 68, true).toString(16).padStart(4, "0")}`
+    : "") + (format >= 6
+    // §16, ABI 17: the weave's colour, the u64 and the u16 as hex numbers.
+    ? ` fam=${v.getBigUint64(p + 88, true).toString(16).padStart(16, "0")} fxw=${v.getUint16(p + 70, true).toString(16).padStart(4, "0")}`
     : "");
 }
 
