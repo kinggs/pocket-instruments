@@ -92,8 +92,7 @@ fn main() {
         Some(p) => settings::read_config(p).unwrap_or_else(|e| fail(e, 2)),
         None => settings::Config::default(),
     };
-    let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
-    let s = settings::resolve(&args, &config, no_color);
+    let s = settings::resolve(&args, &config, &settings::Env::read());
 
     if let Err(e) = crossterm::terminal::enable_raw_mode() {
         fail(format!("not a terminal ({e})"), 1);

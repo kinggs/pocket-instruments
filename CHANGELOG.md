@@ -13,6 +13,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:
+  normal, bold and reverse, in the terminal's own colours. `TERM=dumb`, or no `TERM`, always
+  does. Over ssh, where `COLORTERM` is dropped, `--color` or `colour = true` brings Loom back.
+  The launcher and the colon's settings row say which it was (D165 item 7; D166; #<n>).
 - On its side, installed full screen or in a wide window, the page lies sideways: the grid on
   the left, the display, sliders and function keys on the right, the keys the size they are
   upright. A notch takes room from the function keys, never the grid. In a browser tab on its

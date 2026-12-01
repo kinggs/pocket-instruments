@@ -26,7 +26,7 @@ usage: pocket-instruments [rhythm] [options]   (no instrument: a menu)
                         with fx latched a tap starts an effect, a second stops
                         it. auto (the default): hold where key-up is real
   --pocket              the 48 by 10 screen, whatever the size
-  --no-color            normal, bold and reverse only (also: NO_COLOR set)
+  --no-color, --color   no colour, or truecolour forced (TERM=dumb: none)
   --audio default|pipewire|none   where sound goes; none runs silent
   --beat FILE           the beat (in ~/.local/share/pocket-instruments/)
   --reduced-motion      the weave's shuttle jumps; nothing flashes
@@ -34,7 +34,7 @@ usage: pocket-instruments [rhythm] [options]   (no instrument: a menu)
 
 config: ~/.config/pocket-instruments/config.toml, one key = value a line:
   keys = \"auto\"  colour = true  audio = \"default\"  reduced_motion = false
-  an option wins over the file, the file over NO_COLOR
+  an option wins over the file, the file over NO_COLOR, that over COLORTERM
 
 rhythm: 1234 qwer asdf zxcv the grid; 7 8 9 sound, pattern, bpm; u i o p
 function, fx, play, write; shift+key latches; t g y h sliders; space play;
