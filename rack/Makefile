@@ -6,6 +6,11 @@ RACK_DIR ?= $(HOME)/.local/opt/Rack-SDK-2.6.6
 # EXTRA_FLAGS after its own, so ours win.
 include math.mk
 EXTRA_FLAGS += $(OUR_MATH)
+# Warnings are errors (issue 221), on top of the SDK's -Wall -Wextra, but one: GCC's
+# -Warray-bounds in the SDK's Port.hpp, setChannels's loop, inlined into Rhythm.cpp's
+# setChannels(PI_TRACKS). GCC cannot see that a port has at most 16 channels; the warning is
+# the SDK's, raised after inlining, so -isystem does not quiet it. It is still printed.
+EXTRA_FLAGS += -Werror -Wno-error=array-bounds
 
 # Which Rust target goes with the Rack target the SDK is about to pick (its arch.mk).
 include $(RACK_DIR)/arch.mk

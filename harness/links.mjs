@@ -26,7 +26,10 @@ export function linkCases(text = readFileSync(here("../fixtures/beat-links.txt")
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
-    if (l.startsWith("case ")) { cases.push({ name: l.slice(5), opens: false }); continue; }
+    if (l.startsWith("case ")) {
+      cases.push({ name: l.slice(5), opens: false });
+      continue;
+    }
     const c = cases.at(-1);
     if (!c || !l || l.startsWith("#")) continue;
     if (l.startsWith("link ")) {
@@ -38,7 +41,9 @@ export function linkCases(text = readFileSync(here("../fixtures/beat-links.txt")
 }
 
 export function pageLinks(wasm = here("../web/pi_beat.wasm")) {
-  const b = loadBeat(wasm), enc = new TextEncoder(), out = [];
+  const b = loadBeat(wasm),
+    enc = new TextEncoder(),
+    out = [];
   const one = (label, snap) => {
     const frag = linkWrite(b, snap, 0);
     if (typeof frag === "number") throw new Error(`${label}: pib_link_write returned ${frag}`);
@@ -50,7 +55,10 @@ export function pageLinks(wasm = here("../web/pi_beat.wasm")) {
     if (got.code !== undefined) throw new Error(`case ${c.name}: refused: ${got.msg}`);
     one(`case ${c.name}`, got.snap);
   }
-  for (const f of readFileSync(here("../beats/bank.txt"), "utf8").split("\n").map((l) => l.trim()).filter(Boolean)) {
+  for (const f of readFileSync(here("../beats/bank.txt"), "utf8")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)) {
     const got = beatRead(b, readFileSync(here(`../beats/${f}`)));
     if (got.code !== undefined) throw new Error(`bank ${f}: refused: ${got.msg}`);
     one(`bank ${f}`, got.snap);
@@ -62,21 +70,30 @@ export function pageLinks(wasm = here("../web/pi_beat.wasm")) {
 // fixture's Amen link, the page's, the `own` case, and every refused case with its code and
 // message, as JSON. Nothing here is retyped: all of it is read from the fixture or made now.
 export function rackData(wasm) {
-  const cases = linkCases(), page = pageLinks(wasm);
+  const cases = linkCases(),
+    page = pageLinks(wasm);
   const at = (name) => cases.find((c) => c.name === name);
   const text = readFileSync(here("../fixtures/beat-links.txt"), "utf8");
   const refused = [];
   for (const block of text.split(/\n(?=case )/)) {
-    const name = block.match(/^case (\S+)/)?.[1], code = block.match(/^refused (-?\d+)$/m)?.[1];
-    if (name && code) refused.push({ name, link: at(name).link, code: +code, msg: block.match(/^msg (.*)$/m)[1] });
+    const name = block.match(/^case (\S+)/)?.[1],
+      code = block.match(/^refused (-?\d+)$/m)?.[1];
+    if (name && code)
+      refused.push({ name, link: at(name).link, code: +code, msg: block.match(/^msg (.*)$/m)[1] });
   }
   return {
-    linkTest: { fixture: at("amen").link, page: page.find((l) => l.startsWith("case amen ")).slice("case amen ".length), own: at("own").link, refused },
+    linkTest: {
+      fixture: at("amen").link,
+      page: page.find((l) => l.startsWith("case amen ")).slice("case amen ".length),
+      own: at("own").link,
+      refused,
+    },
   };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const wasm = process.argv.includes("--built") ? BEAT_WASM : undefined;
-  if (process.argv.includes("--rack")) process.stdout.write(JSON.stringify(rackData(wasm).linkTest) + "\n");
+  if (process.argv.includes("--rack"))
+    process.stdout.write(JSON.stringify(rackData(wasm).linkTest) + "\n");
   else process.stdout.write(pageLinks(wasm).join("\n") + "\n");
 }

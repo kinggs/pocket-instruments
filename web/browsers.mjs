@@ -39,19 +39,40 @@ export function launch(command, args, options = {}) {
 function closeAll() {
   for (const c of children) {
     if (c.pid && c.exitCode === null && c.signalCode === null) {
-      try { process.kill(-c.pid, "SIGKILL"); } catch { try { c.kill("SIGKILL"); } catch {} }
+      try {
+        process.kill(-c.pid, "SIGKILL");
+      } catch {
+        try {
+          c.kill("SIGKILL");
+        } catch {}
+      }
     }
   }
-  for (const d of profiles) try { rmSync(d, { recursive: true, force: true }); } catch {}
+  for (const d of profiles)
+    try {
+      rmSync(d, { recursive: true, force: true });
+    } catch {}
 }
 
 process.on("exit", closeAll);
-for (const [signal, n] of [["SIGINT", 2], ["SIGTERM", 15], ["SIGHUP", 1]]) {
+for (const [signal, n] of [
+  ["SIGINT", 2],
+  ["SIGTERM", 15],
+  ["SIGHUP", 1],
+]) {
   process.on(signal, () => {
     console.log(`${process.argv[1]?.split("/").pop()}: ${signal}: closing the browsers it started`);
     closeAll();
     process.exit(128 + n);
   });
 }
-process.on("uncaughtException", (e) => { console.error(e); closeAll(); process.exit(1); });
-process.on("unhandledRejection", (e) => { console.error(e); closeAll(); process.exit(1); });
+process.on("uncaughtException", (e) => {
+  console.error(e);
+  closeAll();
+  process.exit(1);
+});
+process.on("unhandledRejection", (e) => {
+  console.error(e);
+  closeAll();
+  process.exit(1);
+});

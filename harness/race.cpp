@@ -53,7 +53,7 @@ enum Mode { SAFE, TWO_BUFFERS, DIRECT_SAVE, SPLIT_LOAD, DROP_EDIT, TORN, TORN_VI
 struct Snap {
     uint8_t b[PI_SNAPSHOT_SIZE];
     uint32_t len = 0;
-    bool operator==(const Snap &o) const { return len == o.len && std::memcmp(b, o.b, len) == 0; }
+    bool operator==(const Snap& o) const { return len == o.len && std::memcmp(b, o.b, len) == 0; }
 };
 // What the audio thread hands over: the snapshot, and how far through the second thread's
 // messages it had got when it took it. Without the counts the second thread cannot know
@@ -76,7 +76,7 @@ struct Msg {
 // The engine. See the note above on why every call touches `mark`.
 struct Core {
     std::vector<uint64_t> mem;
-    pi_engine *e;
+    pi_engine* e;
     char mark = 0;
     Core(uint32_t rate, uint32_t seed) : mem((pi_size() + 7) / 8) {
         e = pi_init(mem.data(), uint32_t(mem.size() * 8), rate, seed);
@@ -86,10 +86,10 @@ struct Core {
     // (Other::edit). The engine is plain memory the caller owns (ENGINE.md §8) and this one
     // holds no pointer (no sample, no delay line is lent here), so a copy of the bytes is a
     // whole engine; pi_init puts it at the start of the memory it is given.
-    Core(const Core &o) : mem(o.mem), e(reinterpret_cast<pi_engine *>(mem.data())) {}
-    Core &operator=(const Core &o) {
+    Core(const Core& o) : mem(o.mem), e(reinterpret_cast<pi_engine*>(mem.data())) {}
+    Core& operator=(const Core& o) {
         mem = o.mem;
-        e = reinterpret_cast<pi_engine *>(mem.data());
+        e = reinterpret_cast<pi_engine*>(mem.data());
         return *this;
     }
     void changes() { mark = char(mark + 1); }
@@ -97,15 +97,15 @@ struct Core {
         volatile char seen = mark;
         (void)seen;
     }
-    uint32_t process(uint32_t frames, const pi_cmd *cmds, uint32_t n, pi_event *ev, uint32_t cap) {
+    uint32_t process(uint32_t frames, const pi_cmd* cmds, uint32_t n, pi_event* ev, uint32_t cap) {
         changes();
         return pi_process(e, frames, cmds, n, ev, cap, nullptr, PI_AUDIO_NONE);
     }
-    int32_t load(const Snap &s) {
+    int32_t load(const Snap& s) {
         changes();
         return pi_load(e, s.b, s.len);
     }
-    void save(Snap &s) const {
+    void save(Snap& s) const {
         reads();
         s.len = pi_save(e, s.b, PI_SNAPSHOT_SIZE);
         if (s.len < PI_SNAPSHOT_SIZE_MIN) die("pi_save");
@@ -114,7 +114,7 @@ struct Core {
         reads();
         return pi_generation(e);
     }
-    void view(Seen &v) const {
+    void view(Seen& v) const {
         reads();
         if (pi_view(e, v.b, PI_VIEW_SIZE) != PI_VIEW_SIZE) die("pi_view");
     }
@@ -134,15 +134,16 @@ struct Shared {
     pi::Latest<Snap> inbox;       // split-load only
     Published two[2];             // two-buffers only
     std::atomic<int> twoIndex{0};
-    std::atomic<uint32_t> edits{0}, loadsDone{0}; // direct-save only: the counts, without a snapshot
+    std::atomic<uint32_t> edits{0},
+        loadsDone{0};  // direct-save only: the counts, without a snapshot
     std::atomic<bool> stop{false};
     int idle = 0;
-    uint64_t blocks = 0, publishes = 0; // the audio thread's; read after join
+    uint64_t blocks = 0, publishes = 0;  // the audio thread's; read after join
     explicit Shared(Mode m) : mode(m) {}
 };
 
-static void audio(Shared &s) {
-    Core &core = s.core;
+static void audio(Shared& s) {
+    Core& core = s.core;
     pi_event ev[256];
     pi_cmd play = pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1};
     core.process(1, &play, 1, ev, 256);
@@ -154,7 +155,9 @@ static void audio(Shared &s) {
     while (!s.stop.load(std::memory_order_acquire)) {
         // A block. A real host has room for only so many commands in one; two here, so that
         // a burst of edits spreads over several blocks and several publishes.
-        if (s.idle) std::this_thread::sleep_for(std::chrono::microseconds(s.idle)); // idle, then the callback
+        if (s.idle)
+            std::this_thread::sleep_for(
+                std::chrono::microseconds(s.idle));  // idle, then the callback
         pi_cmd cmds[2];
         uint32_t n = 0;
         for (;;) {
@@ -162,7 +165,8 @@ static void audio(Shared &s) {
             if (held) {
                 m = hold;
                 held = false;
-            } else if (n == 2 || !s.msgs.pop(m)) break;
+            } else if (n == 2 || !s.msgs.pop(m))
+                break;
             if (m.load) {
                 // A load happens between blocks. If this block already has edits before it,
                 // it waits for the next one: pi_process cannot be asked to apply them first.
@@ -189,7 +193,7 @@ static void audio(Shared &s) {
         if (s.mode == TORN_VIEW && s.blocks % 500 == 0) s.seen.write().b[PI_VIEW_VOLUME] = 0;
         s.seen.publish();
         if (s.mode == SPLIT_LOAD)
-            if (const Snap *in = s.inbox.take()) {
+            if (const Snap* in = s.inbox.take()) {
                 if (core.load(*in) != PI_OK) die("the audio thread was sent a bad snapshot");
                 loads++;
                 dirty = true;
@@ -212,7 +216,7 @@ static void audio(Shared &s) {
                 s.edits.store(edits, std::memory_order_release);
                 s.loadsDone.store(loads, std::memory_order_release);
             } else {
-                Published &p = s.saved.write();
+                Published& p = s.saved.write();
                 core.save(p.snap);
                 if (s.mode == TORN && s.publishes % 500 == 0) p.snap.b[40] ^= 1;
                 p.edits = edits;
@@ -226,7 +230,7 @@ static void audio(Shared &s) {
 
 // The second thread: what a UI and a saver do between them.
 struct Other {
-    Shared &s;
+    Shared& s;
     // The model: every state the audio thread's engine may be in, given the messages sent. One,
     // but for a bpm release: D130 makes it the preset's step when bpm was down under half a
     // second of the engine's frames and nothing used it, and the frames between two messages
@@ -240,7 +244,7 @@ struct Other {
     Core checker{48000, 1};
     uint32_t pushedEdits = 0, pushedLoads = 0, x = 2463534242u;
     uint64_t reads = 0, torn = 0, wrong = 0, rounds = 0, views = 0, holds = 0;
-    explicit Other(Shared &shared) : s(shared) {}
+    explicit Other(Shared& shared) : s(shared) {}
 
     uint32_t rnd() {
         x ^= x << 13;
@@ -249,14 +253,15 @@ struct Other {
         return x;
     }
 
-    bool read(Published &out) {
-        if (s.mode == TWO_BUFFERS) out = s.two[s.twoIndex.load(std::memory_order_acquire)];
+    bool read(Published& out) {
+        if (s.mode == TWO_BUFFERS)
+            out = s.two[s.twoIndex.load(std::memory_order_acquire)];
         else if (s.mode == DIRECT_SAVE) {
             out.edits = s.edits.load(std::memory_order_acquire);
             out.loads = s.loadsDone.load(std::memory_order_acquire);
             s.core.save(out.snap);
         } else {
-            const Published *p = s.saved.latest();
+            const Published* p = s.saved.latest();
             if (!p) return false;
             out = *p;
         }
@@ -277,29 +282,37 @@ struct Other {
     // (Until Session 16 all of 48 to 63 were zero; until Session 21, 60 to 63, which are now
     // §20's second mark, any two u16s; until Session 14, 48 to 54.)
     void look() {
-        const Seen *v = s.seen.take();
+        const Seen* v = s.seen.take();
         if (!v) return;
         views++;
-        const uint8_t *b = v->b;
-        uint32_t held = uint32_t(b[PI_VIEW_HELD]) | uint32_t(b[PI_VIEW_HELD + 1]) << 8 | uint32_t(b[PI_VIEW_HELD + 2]) << 16 | uint32_t(b[PI_VIEW_HELD + 3]) << 24;
-        unsigned field = b[PI_VIEW_FIELD] | b[PI_VIEW_FIELD + 1] << 8, bar = b[PI_VIEW_BAR] | b[PI_VIEW_BAR + 1] << 8;
+        const uint8_t* b = v->b;
+        uint32_t held = uint32_t(b[PI_VIEW_HELD]) | uint32_t(b[PI_VIEW_HELD + 1]) << 8 |
+                        uint32_t(b[PI_VIEW_HELD + 2]) << 16 | uint32_t(b[PI_VIEW_HELD + 3]) << 24;
+        unsigned field = b[PI_VIEW_FIELD] | b[PI_VIEW_FIELD + 1] << 8,
+                 bar = b[PI_VIEW_BAR] | b[PI_VIEW_BAR + 1] << 8;
         unsigned volume = b[PI_VIEW_VOLUME];
-        bool ok = volume >= 1 && volume <= PI_VOLUME_MAX && b[PI_VIEW_SEL] < PI_TRACKS && held >> 23 == 0
-               && ((b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_EDGES) || (b[PI_VIEW_EXT] == 0 && b[PI_VIEW_EXT + 1] == 0))
-               && (bar & (bar - 1)) == 0 && b[PI_VIEW_LENGTH] >= 1 && b[PI_VIEW_LENGTH] <= PI_STEPS && b[PI_VIEW_SWING] <= PI_SWING_MAX;
-        uint32_t woven = uint32_t(b[PI_VIEW_WOVEN]) | uint32_t(b[PI_VIEW_WOVEN + 1]) << 8 | uint32_t(b[PI_VIEW_WOVEN + 2]) << 16 | uint32_t(b[PI_VIEW_WOVEN + 3]) << 24;
+        bool ok = volume >= 1 && volume <= PI_VOLUME_MAX && b[PI_VIEW_SEL] < PI_TRACKS &&
+                  held >> 23 == 0 &&
+                  ((b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_EDGES) ||
+                   (b[PI_VIEW_EXT] == 0 && b[PI_VIEW_EXT + 1] == 0)) &&
+                  (bar & (bar - 1)) == 0 && b[PI_VIEW_LENGTH] >= 1 &&
+                  b[PI_VIEW_LENGTH] <= PI_STEPS && b[PI_VIEW_SWING] <= PI_SWING_MAX;
+        uint32_t woven = uint32_t(b[PI_VIEW_WOVEN]) | uint32_t(b[PI_VIEW_WOVEN + 1]) << 8 |
+                         uint32_t(b[PI_VIEW_WOVEN + 2]) << 16 |
+                         uint32_t(b[PI_VIEW_WOVEN + 3]) << 24;
         unsigned wove = b[PI_VIEW_WOVE] | b[PI_VIEW_WOVE + 1] << 8;
         ok = ok && (woven >= 16 || wove >> woven == 0) && b[PI_VIEW_ON_STEP] <= PI_TRACKS;
         if (!(b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_STEP)) ok = ok && b[PI_VIEW_ON_STEP] == 0;
         ok = ok && b[PI_VIEW_HEARD] <= PI_FX_MAX;
         // Since D121 (2026-11-26) the bar is the chosen sound with bpm held (it was 0).
-        if (held >> PI_KEY_BPM & 1) ok = ok && field == (1u << volume) - 1 && bar == 1u << b[PI_VIEW_SEL];
+        if (held >> PI_KEY_BPM & 1)
+            ok = ok && field == (1u << volume) - 1 && bar == 1u << b[PI_VIEW_SEL];
         if (!ok) torn++;
     }
 
-    void edit(const pi_cmd &c) {
+    void edit(const pi_cmd& c) {
         Published scratch;
-        while (!s.msgs.push(Msg{false, c})) read(scratch); // full: the audio thread will catch up
+        while (!s.msgs.push(Msg{false, c})) read(scratch);  // full: the audio thread will catch up
         pushedEdits++;
         pi_event ev[64];
         if (c.type == PI_CMD_KEY_UP && c.a == PI_KEY_BPM) {
@@ -308,18 +321,19 @@ struct Other {
             size_t n = models.size();
             for (size_t i = 0; i < n; i++) {
                 Core held = models[i];
-                for (uint32_t f = 0; f < 48000 / 2; f += 4000) held.process(4000, nullptr, 0, ev, 64);
+                for (uint32_t f = 0; f < 48000 / 2; f += 4000)
+                    held.process(4000, nullptr, 0, ev, 64);
                 held.process(1, &c, 1, ev, 64);
                 models[i].process(1, &c, 1, ev, 64);
                 models.push_back(held);
             }
             if (models.size() > 64) die("the model forked past 64 states");
         } else
-            for (Core &m : models) m.process(1, &c, 1, ev, 64);
-        read(scratch); // a saver may look at any moment
+            for (Core& m : models) m.process(1, &c, 1, ev, 64);
+        read(scratch);  // a saver may look at any moment
     }
 
-    void load(const Snap &snap) {
+    void load(const Snap& snap) {
         if (s.mode == SPLIT_LOAD) {
             s.inbox.write() = snap;
             s.inbox.publish();
@@ -328,7 +342,7 @@ struct Other {
             while (!s.msgs.push(Msg{true, pi_cmd{}})) std::this_thread::yield();
         }
         pushedLoads++;
-        for (Core &m : models)
+        for (Core& m : models)
             if (m.load(snap) != PI_OK) die("the model refused a snapshot");
     }
 
@@ -384,29 +398,45 @@ struct Other {
                 if (key == PI_KEY_FX || key == PI_KEY_PATTERN) key = PI_KEY_WRITE;
                 uint32_t how = rnd() % 8;
                 switch (how) {
-                case 4: edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0}); break;
-                case 5: edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0}); break;
-                case 6:
-                    edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
-                    edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
-                    break;
-                case 7: edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536}); break;
-                case 0: edit(pi_cmd{0, PI_CMD_STEP, a, b, 0, rnd() % 2}); break;
-                case 1:
-                    // A probability, or (ABI 8) what a step keeps.
-                    if (rnd() % 4) edit(pi_cmd{0, PI_CMD_PROB, a, b, 0, rnd() % 101});
-                    else edit(pi_cmd{0, PI_CMD_KEEP, a, b, 0, rnd()});
-                    break;
-                case 2:
-                    // Swing, or (ABI 6) one of the effects' two edits.
-                    // Since ABI 16, or the active pattern copied to a slot (section 21), so the
-                    // snapshots handed over grow to several patterns and shrink back.
-                    if (rnd() % 2) edit(pi_cmd{0, PI_CMD_SWING, 0, 0, 0, rnd() % 49});
-                    else if (rnd() % 2) edit(pi_cmd{0, PI_CMD_FX, a, 0, 0, rnd() % 17});
-                    else if (rnd() % 2) edit(pi_cmd{0, PI_CMD_FXSOUND, a, 0, 0, rnd() % 2});
-                    else edit(pi_cmd{0, PI_CMD_COPY, 0, 0, 0, b});
-                    break;
-                default: edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16}); break;
+                    case 4:
+                        edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
+                        break;
+                    case 5:
+                        edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
+                        break;
+                    case 6:
+                        edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
+                        edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
+                        break;
+                    case 7:
+                        edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
+                        break;
+                    case 0:
+                        edit(pi_cmd{0, PI_CMD_STEP, a, b, 0, rnd() % 2});
+                        break;
+                    case 1:
+                        // A probability, or (ABI 8) what a step keeps.
+                        if (rnd() % 4)
+                            edit(pi_cmd{0, PI_CMD_PROB, a, b, 0, rnd() % 101});
+                        else
+                            edit(pi_cmd{0, PI_CMD_KEEP, a, b, 0, rnd()});
+                        break;
+                    case 2:
+                        // Swing, or (ABI 6) one of the effects' two edits.
+                        // Since ABI 16, or the active pattern copied to a slot (section 21), so the
+                        // snapshots handed over grow to several patterns and shrink back.
+                        if (rnd() % 2)
+                            edit(pi_cmd{0, PI_CMD_SWING, 0, 0, 0, rnd() % 49});
+                        else if (rnd() % 2)
+                            edit(pi_cmd{0, PI_CMD_FX, a, 0, 0, rnd() % 17});
+                        else if (rnd() % 2)
+                            edit(pi_cmd{0, PI_CMD_FXSOUND, a, 0, 0, rnd() % 2});
+                        else
+                            edit(pi_cmd{0, PI_CMD_COPY, 0, 0, 0, b});
+                        break;
+                    default:
+                        edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
+                        break;
                 }
             }
             Published got = settle();
@@ -427,13 +457,13 @@ struct Other {
     // choice, which waits while the core plays. A fixture whose step-0 edits choose, chain or
     // copy is entered whole that way, as a load of its own snapshot built on a private engine:
     // the core plays, so entered as edits its choices would wait for the bar.
-    Snap enter(const Json &fx) {
+    Snap enter(const Json& fx) {
         auto built = [&](bool edits) {
             Core own(48000, 1);
             pi_event ev[64];
             std::vector<pi_cmd> c{pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, uint32_t(fx.n("mbpm"))}};
             if (edits)
-                for (const Json &j : fx.at("commands").arr)
+                for (const Json& j : fx.at("commands").arr)
                     if (j.n("at") == 0 && is_edit(j.at("cmd").str)) c.push_back(to_cmd(j));
             own.process(1, c.data(), uint32_t(c.size()), ev, 64);
             Snap s;
@@ -441,8 +471,8 @@ struct Other {
             return s;
         };
         bool patterns = false;
-        for (const Json &c : fx.at("commands").arr) {
-            const std::string &name = c.at("cmd").str;
+        for (const Json& c : fx.at("commands").arr) {
+            const std::string& name = c.at("cmd").str;
             patterns |= c.n("at") == 0 && (name == "pattern" || name == "chain" || name == "copy");
         }
         load(built(false));
@@ -467,18 +497,26 @@ struct Other {
         uint8_t lane[16] = {};
         uint16_t through = 0xFFFF;
         std::vector<pi_cmd> keeps;
-        for (const Json &c : fx.at("commands").arr) {
-            const std::string &name = c.at("cmd").str;
+        for (const Json& c : fx.at("commands").arr) {
+            const std::string& name = c.at("cmd").str;
             if (c.n("at") != 0 || !is_edit(name)) continue;
             pi_cmd k = to_cmd(c);
-            if (name == "step") on[k.a] = uint16_t(k.value ? on[k.a] | 1u << k.b : on[k.a] & ~(1u << k.b));
-            else if (name == "prob") prob[k.a][k.b] = uint8_t(k.value);
-            else if (name == "swing") swing = k.value;
-            else if (name == "fx") lane[k.a] = uint8_t(k.value);
-            else if (name == "fxsound") through = uint16_t(k.value ? through | 1u << k.a : through & ~(1u << k.a));
-            else if (name == "length") length = k.value;
-            else if (name == "keep") keeps.push_back(k);
-            else die("race.cpp does not know how to enter the edit " + name);
+            if (name == "step")
+                on[k.a] = uint16_t(k.value ? on[k.a] | 1u << k.b : on[k.a] & ~(1u << k.b));
+            else if (name == "prob")
+                prob[k.a][k.b] = uint8_t(k.value);
+            else if (name == "swing")
+                swing = k.value;
+            else if (name == "fx")
+                lane[k.a] = uint8_t(k.value);
+            else if (name == "fxsound")
+                through = uint16_t(k.value ? through | 1u << k.a : through & ~(1u << k.a));
+            else if (name == "length")
+                length = k.value;
+            else if (name == "keep")
+                keeps.push_back(k);
+            else
+                die("race.cpp does not know how to enter the edit " + name);
         }
         for (uint8_t t = 0; t < 16; t++)
             for (uint8_t st = 0; st < 16; st++) {
@@ -490,7 +528,7 @@ struct Other {
             edit(pi_cmd{0, PI_CMD_FX, i, 0, 0, lane[i]});
             edit(pi_cmd{0, PI_CMD_FXSOUND, i, 0, 0, uint32_t(through >> i & 1)});
         }
-        for (const pi_cmd &k : keeps) edit(k);
+        for (const pi_cmd& k : keeps) edit(k);
         edit(pi_cmd{0, PI_CMD_SWING, 0, 0, 0, swing});
         edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, length});
         edit(pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, uint32_t(fx.n("mbpm"))});
@@ -498,14 +536,22 @@ struct Other {
     }
 };
 
-int main(int argc, char **argv) {
-    if (argc < 3) die("usage: race <fixtures dir> <out file> [safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view] [idle us]");
+int main(int argc, char** argv) {
+    if (argc < 3)
+        die("usage: race <fixtures dir> <out file> "
+            "[safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view] [idle us]");
     std::string m = argc > 3 ? argv[3] : "safe";
-    Mode mode = m == "safe" ? SAFE : m == "two-buffers" ? TWO_BUFFERS : m == "direct-save" ? DIRECT_SAVE
-              : m == "split-load" ? SPLIT_LOAD : m == "drop-edit" ? DROP_EDIT : m == "torn" ? TORN : m == "torn-view" ? TORN_VIEW : (die("unknown mode " + m), SAFE);
+    Mode mode = m == "safe"          ? SAFE
+                : m == "two-buffers" ? TWO_BUFFERS
+                : m == "direct-save" ? DIRECT_SAVE
+                : m == "split-load"  ? SPLIT_LOAD
+                : m == "drop-edit"   ? DROP_EDIT
+                : m == "torn"        ? TORN
+                : m == "torn-view"   ? TORN_VIEW
+                                     : (die("unknown mode " + m), SAFE);
 
     std::vector<std::filesystem::path> files;
-    for (auto &entry : std::filesystem::directory_iterator(argv[1]))
+    for (auto& entry : std::filesystem::directory_iterator(argv[1]))
         if (entry.path().extension() == ".json") files.push_back(entry.path());
     std::sort(files.begin(), files.end());
     if (files.size() < 9) die("expected the nine fixtures");
@@ -517,12 +563,13 @@ int main(int argc, char **argv) {
 
     other.churn(3000);
     std::string out;
-    for (auto &path : files) {
+    for (auto& path : files) {
         Json fx = read_fixture(path.string());
         // A fixture with a beat file (issue 140) starts from the beat, not from edits a host
         // enters: nothing here to race, and no snapshot run in the Node report to match.
         if (fx.find("beat")) continue;
-        if (fx.n("seed") != 1) die("race.cpp starts its engine from seed 1, as every fixture so far does");
+        if (fx.n("seed") != 1)
+            die("race.cpp starts its engine from seed 1, as every fixture so far does");
         Snap snap = other.enter(fx);
         out += path.stem().string() + " ";
         for (uint32_t i = 0; i < snap.len; i++) {
@@ -531,17 +578,21 @@ int main(int argc, char **argv) {
             out += two;
         }
         out += "\n";
-        other.churn(200); // and disturb it again before the next
+        other.churn(200);  // and disturb it again before the next
     }
 
     shared.stop.store(true, std::memory_order_release);
     audio_thread.join();
     std::ofstream(argv[2], std::ios::binary) << out;
-    std::printf("race (%s, idle %d): %llu rounds, %u edits and %u loads sent, %llu blocks, %llu publishes, %llu snapshots and %llu views taken; "
-                "%llu torn, %llu rounds where the snapshot was not the model's (%llu where a bpm release was a hold)\n",
-                m.c_str(), shared.idle, (unsigned long long)other.rounds, other.pushedEdits, other.pushedLoads,
-                (unsigned long long)shared.blocks, (unsigned long long)shared.publishes,
-                (unsigned long long)other.reads, (unsigned long long)other.views, (unsigned long long)other.torn, (unsigned long long)other.wrong,
-                (unsigned long long)other.holds);
+    std::printf(
+        "race (%s, idle %d): %llu rounds, %u edits and %u loads sent, %llu blocks, %llu publishes, "
+        "%llu snapshots and %llu views taken; "
+        "%llu torn, %llu rounds where the snapshot was not the model's (%llu where a bpm release "
+        "was a hold)\n",
+        m.c_str(), shared.idle, (unsigned long long)other.rounds, other.pushedEdits,
+        other.pushedLoads, (unsigned long long)shared.blocks, (unsigned long long)shared.publishes,
+        (unsigned long long)other.reads, (unsigned long long)other.views,
+        (unsigned long long)other.torn, (unsigned long long)other.wrong,
+        (unsigned long long)other.holds);
     return other.torn == 0 && other.wrong == 0 ? 0 : 1;
 }
