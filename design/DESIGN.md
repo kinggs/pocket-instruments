@@ -158,7 +158,9 @@ fifths of the key with a 3 px dark line, the stitch 11 px and the bar 8 px insid
 the dash 15 by 4 px. `make play` reads each back off the page in every drawing.
 `design/page-lights-playing.png` and its `-grey` twin (playing, write off, effect 6 punched),
 `design/page-sound-held.png` and `-grey` (the sounds in use, the bar, the dashes, two cores),
-`design/page-helper.png`: taken by `node web/shot.mjs design`, for Kenny's eye. ⚠ The
+`design/page-helper.png` (the menu's Keys sheet since issue 178), and the menu shut, open and
+on Settings (`design/page-menu-*.png`, each with a `-grey` twin): taken by
+`node web/shot.mjs design` at 390 by 844 (430 by 932 until issue 178), for Kenny's eye. ⚠ The
 numeral sits on the core where both are lit (dark on the core), as the board draws it.
 
 **Built on the page: pattern held (issue 141, 2026-11-27; `ENGINE.md` §21).** While pattern is
@@ -750,7 +752,8 @@ the function keys side by side.
   cap's slot keeps its share of the cap (17, 10 and 17 px of 44; it was 10, 6 and 10 of 26),
   the second mark stays 36 by 2 px, the frame and the other lights keep their pixel sizes, and
   below 720 px tall a function key's word still drops to 16 px.
-- **Ruled 2026-12-01 (D155 items 3 and 4); the build's readings proposed (D157, D158); not
+- **Ruled 2026-12-01 (D155 items 3 and 4); the build's readings ~~proposed~~ accepted (D157,
+  D158; D160); the menu built 2026-12-01 (issue 178, pull request 208), on its side not
   built.** Boards: ["the phone's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-MenuPhone)
   (option A) and ["on its side, and a wide window"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Landscape).
   - **One `menu` target, 48 by 48 px, in the display's top right corner,** in place of the
@@ -765,6 +768,19 @@ the function keys side by side.
     phone (92 px at 390); a notch's inset comes out of the function keys, never the grid
     (D158 items 5 to 7).
   - ⚠ Arithmetic at 390 by 844, tried on no phone; the menu open on its side is not drawn.
+  - **The menu as built** (`web/hit.mjs` holds each size at 390 by 844 and presses each target
+    by position): the target at (332, 10), 48 by 48, its word 16 px, a lit face while open;
+    the menu (8, 144) to (382, 836), a 2 px ecru border, a head of 56 px with a 48 px `esc`,
+    and rows of 370 by 64 from y 202, each a title of 18 px over a line of 16 px in lilac.
+    A sheet takes the list's place and scrolls inside the menu. Every target on the page, on
+    every sheet and on the link's two sheets, is at least 48 by 48 px, and the page does not
+    scroll at 390 by 844 or 360 by 640. In Keys, the four function keys' columns grow to
+    their word (`function` is wider than a quarter of 370 px). ⚠ Built where the board is
+    silent: the `fx` and `write` blocks sit beside the target, fx above write, each 62 px
+    wide (64 until then), since under it they no longer fit (issue 207 asks Kenny); a
+    sheet's head has a second 48 px key, `menu`, back to the list. Pictures:
+    `design/page-menu-shut.png`, `page-menu-open.png` and `page-menu-sheet.png` (Settings),
+    each with a `-grey` twin.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
