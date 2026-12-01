@@ -14,7 +14,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 ### Added
 
 - The README's picture of the terminal is current, and stays so: it and every kept terminal
-  picture are drawn by a test from the screen the program draws (D165 item 4; issue 229).
+  picture are drawn by a test from the screen the program draws (D165 item 4; #238).
 
 - On its side, installed full screen or in a wide window, the page lies sideways: the grid on
   the left, the display, sliders and function keys on the right, the keys the size they are
