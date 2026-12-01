@@ -348,7 +348,7 @@
     <button class="askmenu" id="askMenu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
     <h1 id="askHead">Turn it upright</h1>
     <p id="askInstall" hidden><b>Install it</b> and it opens full screen, where the keys fit on their side: in the browser's menu, <b>Install app</b> or <b>Add to Home screen</b>.</p>
-    <p id="askTurn">Turn it upright to play it here. On its side the screen is too short for the keys.</p>
+    <p id="askTurn">On its side this screen is too short for the keys. Upright, they are full size.</p>
     <p id="askWindow">In a window on a computer: make it taller, or narrower than it is tall.</p>
     <p>A beat that was playing plays on.</p>
   </section>
@@ -922,7 +922,7 @@ function layout() {
     const help = !installed() && sideways(l, s, ins, u).ok;
     $("askHead").textContent = help ? "On its side it needs the whole screen" : "Turn it upright";
     $("askInstall").hidden = !help;
-    $("askTurn").textContent = help ? "Or turn it upright to play it here." : "Turn it upright to play it here. On its side the screen is too short for the keys.";
+    $("askTurn").textContent = help ? "Or turn it upright to play it here." : "On its side this screen is too short for the keys. Upright, they are full size.";
     $("askWindow").hidden = matchMedia("(pointer: coarse)").matches;
     said.words = help ? "install" : "upright";
   }
