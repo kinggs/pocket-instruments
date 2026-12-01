@@ -1393,7 +1393,7 @@ fn an_older_version_loads_into_pattern_1_and_clears_the_rest() {
     h.block(1, &[on(4, 4), cmd(CMD_FX, 1, 0, 3)]);
     let v4 = h.save(); // version 4's layout (`as_v4`)
     let mut d = Host::new(SR, 1);
-    let mut dress: Vec<Cmd> = (1..16).map(|p| copy(p)).collect();
+    let mut dress: Vec<Cmd> = (1..16).map(copy).collect();
     dress.extend([on(9, 9), copy(4), pattern(6), chain(2)]);
     d.block(1, &dress);
     assert_eq!(d.load(&v4), OK);

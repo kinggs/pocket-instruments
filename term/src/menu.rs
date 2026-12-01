@@ -239,15 +239,13 @@ pub fn intro_pocket(m: &Menu, i: &Intro) -> Grid {
     }
     menu_lines(&mut g, m, 1, 2, 46);
     let r = rows(i);
-    let mut y = 5;
-    for pair in r.chunks(2) {
+    for (y, pair) in (5..).zip(r.chunks(2)) {
         let mut x = 1;
         for (name, value, _) in pair {
             let v: String = value.split(" (").next().unwrap_or(value).to_string();
             x = g.text(x, y, name, Tok::Lilac, Tok::Ground);
             x = g.text(x + 1, y, &v, Tok::Ecru, Tok::Ground) + 3;
         }
-        y += 1;
     }
     if let Some(note) = i.note {
         let note: String = note.chars().take(46).collect();

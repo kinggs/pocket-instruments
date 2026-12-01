@@ -1253,7 +1253,7 @@ fn the_return_exactly_0_adds_nothing_a_non_number_is_silence_and_the_volume_turn
     let mut keys = volume(11);
     let mut io = [0f32; LOOP];
     io[SEND] = 0.5;
-    frame(&h, &keys.drain(..).collect::<Vec<_>>(), &mut io);
+    frame(&h, &std::mem::take(&mut keys), &mut io);
     assert_eq!(h.view()[27], 11, "the volume is 11");
     assert_eq!(
         io[MIX].to_bits(),

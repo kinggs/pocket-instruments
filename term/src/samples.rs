@@ -41,7 +41,7 @@ static PACK: [&[u8]; 16] = [
 /// Track `t`'s sample, as 16-bit frames.
 pub fn sample(t: usize) -> &'static [i16] {
     let b = PACK[t];
-    assert!(b.len() % 2 == 0 && (b.as_ptr() as usize) % 2 == 0);
+    assert!(b.len().is_multiple_of(2) && (b.as_ptr() as usize).is_multiple_of(2));
     #[cfg(target_endian = "big")]
     compile_error!("the starter pack is little-endian on disk; this host reads it in place");
     // SAFETY: the bytes are 2-byte aligned (Aligned), an even count, 'static, and every i16 bit

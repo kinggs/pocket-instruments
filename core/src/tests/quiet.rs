@@ -768,7 +768,7 @@ fn a_load_while_playing_is_the_same_bits_as_asking_every_voice() {
             cmd(CMD_SOUND, 3, 1, 65_535),
         ];
         for s in 0..16u8 {
-            c.push(cmd(CMD_STEP, (s * 3 % 16) as u8, s, 1));
+            c.push(cmd(CMD_STEP, s * 3 % 16, s, 1));
         }
         c.push(cmd(CMD_PLAY, 0, 0, 1));
         h.block(1, &c);

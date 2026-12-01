@@ -174,17 +174,17 @@ impl Runner {
             done += k;
         }
         let sh = &self.shared;
-        if sh.want_save.load(Ordering::Acquire) {
-            if let Ok(mut s) = sh.saved.try_lock() {
-                let (buf, len) = &mut *s;
-                *len = self.engine.save_into(buf);
-                sh.want_save.store(false, Ordering::Release);
-            }
+        if sh.want_save.load(Ordering::Acquire)
+            && let Ok(mut s) = sh.saved.try_lock()
+        {
+            let (buf, len) = &mut *s;
+            *len = self.engine.save_into(buf);
+            sh.want_save.store(false, Ordering::Release);
         }
-        if let Ok(mut l) = sh.to_load.try_lock() {
-            if let Some((bytes, res @ None)) = l.as_mut() {
-                *res = Some(self.engine.load(bytes));
-            }
+        if let Ok(mut l) = sh.to_load.try_lock()
+            && let Some((bytes, res @ None)) = l.as_mut()
+        {
+            *res = Some(self.engine.load(bytes));
         }
         sh.generation
             .store(self.engine.generation(), Ordering::Release);

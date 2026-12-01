@@ -299,6 +299,10 @@ impl Sum {
     /// added whatever the mask, 13.7 and 35.5, idle 5.5 (3.9); a four added only when its bits
     /// are set, but no early way out of an empty mask, idle 4.7.
     #[inline(always)]
+    #[allow(
+        clippy::chunks_exact_to_as_chunks,
+        reason = "the audio path, measured as written: a new loop needs make bench (issue 219)"
+    )]
     pub fn over(v: &[f32; TRACKS], mask: u16) -> Sum {
         let mut sum = Sum::start(mask);
         if mask == 0 {
@@ -320,6 +324,10 @@ impl Sum {
     /// options: a group whose bits are all 0 left out of the mask, nothing else changed). The
     /// same code for each four.
     #[inline(always)]
+    #[allow(
+        clippy::chunks_exact_to_as_chunks,
+        reason = "the audio path, measured as written: a new loop needs make bench (issue 219)"
+    )]
     pub fn fours(v: &[f32; TRACKS]) -> u16 {
         let mut mask = 0u16;
         for (g, four) in v.chunks_exact(4).enumerate() {

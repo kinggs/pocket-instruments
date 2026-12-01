@@ -551,7 +551,7 @@ fn stored_blocks_and_every_refusal_of_the_envelope() {
     let mut r = Rng::new(3);
     let odd = loop {
         let l = link_of(&random_snapshot(&mut r), 0);
-        if (l.len() - PREFIX.len()) % 4 != 0 {
+        if !(l.len() - PREFIX.len()).is_multiple_of(4) {
             break l;
         }
     };

@@ -423,7 +423,7 @@ fn inflate(data: Clean, out: &mut [u8]) -> Result<usize, Fail> {
     let (cmf, flg) = (inp.need_byte()?, inp.need_byte()?);
     if cmf & 0x0F != 8
         || cmf >> 4 > 7
-        || (cmf as u32 * 256 + flg as u32) % 31 != 0
+        || !(cmf as u32 * 256 + flg as u32).is_multiple_of(31)
         || flg & 0x20 != 0
     {
         return Err(Fail::Damaged);
@@ -619,7 +619,7 @@ fn lz77(t: &[u8], ch: &mut Chains, f: &mut impl FnMut(Token)) {
             None => ch.longest(t, i),
         };
         ch.insert(t, i);
-        if len >= MIN_MATCH && len < LAZY && i + 1 < t.len() {
+        if (MIN_MATCH..LAZY).contains(&len) && i + 1 < t.len() {
             let next = ch.longest(t, i + 1);
             if next.0 > len {
                 f(Token::Lit(t[i]));
@@ -805,10 +805,10 @@ impl<'a> Bits<'a> {
     }
 
     fn char(&mut self, v: u32) {
-        if let Some(o) = self.out.as_deref_mut() {
-            if let Some(c) = o.get_mut(self.chars) {
-                *c = B64[(v & 63) as usize];
-            }
+        if let Some(o) = self.out.as_deref_mut()
+            && let Some(c) = o.get_mut(self.chars)
+        {
+            *c = B64[(v & 63) as usize];
         }
         self.chars += 1;
     }
@@ -1041,12 +1041,12 @@ fn encode(text: &[u8], out: &mut [u8], at: usize, most: usize) -> usize {
     let p = plan(text, &mut ch);
     let mut count = Bits::new(None);
     stream(text, &mut ch, &p, &mut count);
-    if count.chars <= most {
-        if let Some(o) = out.get_mut(at..at + count.chars) {
-            let mut b = Bits::new(Some(o));
-            stream(text, &mut ch, &p, &mut b);
-            debug_assert_eq!(b.chars, count.chars);
-        }
+    if count.chars <= most
+        && let Some(o) = out.get_mut(at..at + count.chars)
+    {
+        let mut b = Bits::new(Some(o));
+        stream(text, &mut ch, &p, &mut b);
+        debug_assert_eq!(b.chars, count.chars);
     }
     count.chars
 }

@@ -58,7 +58,7 @@ fn a_text_beat_is_read_and_written_back_as_the_same_text() {
     assert!(o.writable && o.note.is_none(), "{:?}", o.note);
     let e = loaded(o.snapshot.as_ref().unwrap());
     assert_eq!(e.view()[PI_VIEW_CHAIN_LEN], 4, "chain 1 1 1 2");
-    assert!(beat::WRITES_TEXT);
+    const { assert!(beat::WRITES_TEXT) };
     let out = beat::to_file(&e.save()).unwrap();
     assert_eq!(
         String::from_utf8(out.clone()).unwrap(),

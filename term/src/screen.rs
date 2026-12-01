@@ -354,7 +354,7 @@ pub struct KeyLights {
 pub const FLICKER_MS: u64 = 250;
 
 pub fn flicker_lit(now_ms: u64, reduced: bool) -> bool {
-    reduced || (now_ms / FLICKER_MS) % 2 == 0
+    reduced || (now_ms / FLICKER_MS).is_multiple_of(2)
 }
 
 /// Whether the grid shows the patterns: pattern held (the view's bit 17), or latched by this
@@ -415,7 +415,8 @@ pub fn key_lights(
             Tok::White
         }
     });
-    let bar = bit(u16_at(v, PI_VIEW_BAR)).then(|| if patterns { Tok::Ochre } else { Tok::Madder });
+    let bar =
+        bit(u16_at(v, PI_VIEW_BAR)).then_some(if patterns { Tok::Ochre } else { Tok::Madder });
     // The source mark (D112 item 4; §14): while sound, or fx, is held or latched; sound's
     // first. A terminal sends no ROUTE, so only the dash can show (a sample).
     let down = |k: u8| held >> k & 1 != 0 || latched >> k & 1 != 0;
@@ -838,10 +839,10 @@ fn marks(
         };
         for i in 0..width {
             g.put(x + i, marks_row, Cell::text(ch, fg, Tok::Display));
-            if let Some(t) = ticks_row {
-                if lane >> st & 1 != 0 {
-                    g.put(x + i, t, Cell::text('▂', Tok::Fern, Tok::Display));
-                }
+            if let Some(t) = ticks_row
+                && lane >> st & 1 != 0
+            {
+                g.put(x + i, t, Cell::text('▂', Tok::Fern, Tok::Display));
             }
         }
         if ticks_row.is_none() && lane >> st & 1 != 0 {
@@ -1174,8 +1175,7 @@ fn helper(g: &mut Grid, y0: usize, h: usize) {
         ("- =  m", "volume; the sounds sheet"),
         ("esc  :  ^q", "let every latch go; a command (w e q); quit"),
     ];
-    let mut y = y0;
-    for (a, b) in lines {
+    for (y, (a, b)) in (y0..).zip(lines) {
         if y >= y0 + h {
             break;
         }
@@ -1188,7 +1188,6 @@ fn helper(g: &mut Grid, y0: usize, h: usize) {
             let b: String = b.chars().take(room).collect();
             g.text(x, y, &b, Tok::Lilac, Tok::Display);
         }
-        y += 1;
     }
     g.text(
         w.saturating_sub(16),

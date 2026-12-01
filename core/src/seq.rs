@@ -119,9 +119,7 @@ impl Pattern {
         self.keep = [0; TRACKS];
         self.kept = [[[0; 2]; STEPS]; TRACKS];
         self.fx = [0; STEPS];
-        for row in &mut self.prob {
-            *row = [100; STEPS];
-        }
+        self.prob.fill([100; STEPS]);
         self.length = STEPS as u8;
     }
 
@@ -460,6 +458,10 @@ impl Seq {
     /// (§21) it plays the bank's active pattern, and moves the chain on where it wraps; the
     /// swing and `fx_sounds` are the beat's.
     #[inline]
+    #[allow(
+        clippy::manual_is_multiple_of,
+        reason = "is_multiple_of(0) is true where % 0 stops the engine: not a lint fix (issue 219)"
+    )]
     pub fn tick(
         &mut self,
         k: u32,
@@ -609,6 +611,10 @@ impl Seq {
     /// §17's four repeats. A sound in the effects fires from the run's column on the run's
     /// own grid, unswung; one outside plays its own step as §5 says. Rising track order, one
     /// draw a firing at under 100, repeats and plain firings together.
+    #[allow(
+        clippy::manual_is_multiple_of,
+        reason = "is_multiple_of(0) is true where % 0 stops the engine: not a lint fix (issue 219)"
+    )]
     fn repeat(
         &mut self,
         k: u32,

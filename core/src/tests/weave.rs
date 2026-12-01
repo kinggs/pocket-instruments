@@ -269,7 +269,7 @@ impl Rng {
     fn view(&mut self, flags: Option<u8>) -> [u8; VIEW_SIZE] {
         let mut v = [0u8; VIEW_SIZE];
         v.iter_mut().for_each(|b| *b = self.next() as u8);
-        if self.next() % 2 == 0 {
+        if self.next().is_multiple_of(2) {
             v[49..52].fill(0); // as often a short cloth as a long one
             v[48] %= 40;
         }
@@ -604,7 +604,7 @@ fn two_sounds_together_flash_the_newest_rows_white_and_one_sound_does_not() {
             .collect();
         let n = whites.iter().filter(|w| **w).count();
         assert!(
-            whites[0] && n >= 1 && n <= 48 && whites[..n].iter().all(|w| *w),
+            whites[0] && (1..=48).contains(&n) && whites[..n].iter().all(|w| *w),
             "{n} ticks"
         );
     }

@@ -302,10 +302,11 @@ fn emit(s: &[u8], own: u16, o: &mut Sink) {
             width = width.max(NAMES[t].len() + 1);
         }
     }
-    let mut i = 0;
-    for p in (0..PATTERNS_V5).filter(|p| written >> p & 1 == 1) {
+    for (i, p) in (0..PATTERNS_V5)
+        .filter(|p| written >> p & 1 == 1)
+        .enumerate()
+    {
         let b = block(s, i);
-        i += 1;
         o.s(b"\npattern ");
         o.n(p as u32 + 1);
         if b[B_LENGTH] != 16 {

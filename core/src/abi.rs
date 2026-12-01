@@ -159,6 +159,10 @@ impl<'a> Out<'a> {
         self.push(tick, EV_TRIG, track, column);
     }
 
+    #[allow(
+        clippy::len_without_is_empty,
+        reason = "the count of events written, not a collection"
+    )]
     pub fn len(&self) -> u32 {
         self.n as u32
     }

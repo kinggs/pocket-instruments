@@ -186,7 +186,6 @@ impl Model {
     /// `(dry + back) × gain`, where `dry` is the mix before the volume; when `back` is exactly
     /// 0 nothing is added. (Session 18's model gave an outside effect `back` as its output, the
     /// crossing over; D87 and D88 replaced that rule, and this model with it.)
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn frame_looped(
         &mut self,
         effect: u8,
@@ -1809,11 +1808,7 @@ fn a_line_lent_again_mid_run_is_never_heard_before_it_is_written() {
     let xs = moving(4 * d);
     let lane: Vec<Cmd> = (0..16).map(|s| fx(s, 4)).chain([play()]).collect();
     let (_, _, h) = looped_with(SR, &lane, &xs[..2 * d], true, 0);
-    assert_eq!(
-        bus(&h).echo_state().1,
-        true,
-        "the first line has gone round"
-    );
+    assert!(bus(&h).echo_state().1, "the first line has gone round");
     let mut junk = vec![123.0f32; d];
     assert_eq!(unsafe { pi_set_delay(h.e, junk.as_mut_ptr(), d as u32) }, 1);
     for (f, x) in xs[2 * d..3 * d].iter().enumerate() {
@@ -2774,6 +2769,10 @@ fn grid_across(rates: &[(usize, u32)], frames: usize) -> Vec<(bool, f32)> {
 }
 
 #[test]
+#[allow(
+    clippy::excessive_precision,
+    reason = "the values worked by hand above, digit for digit"
+)]
 fn a_rate_falling_96_to_48_khz_while_slowed_wraps_the_grid_as_the_ruling_has_it_by_hand() {
     // By hand. Five frames at 96 kHz from `acc` 0: acc = 5 × 46 875 = 234 375 (under 4 × 96 000
     // = 384 000). The rate falls to 48 kHz: 4 × rate = 192 000, and the ruling wraps first:

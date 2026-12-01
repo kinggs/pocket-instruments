@@ -1035,7 +1035,7 @@ fn a_letter_typed_on_is_a_command_again() {
         if "pkbstlvq".contains(first) {
             assert_eq!(t.host.shown(), Some(Shown::Row(first)), "{typed}");
         }
-        t.bytes(typed[1..].as_bytes());
+        t.bytes(&typed.as_bytes()[1..]);
         assert_eq!(
             t.host.shown(),
             Some(Shown::List),

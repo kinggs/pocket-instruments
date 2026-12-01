@@ -111,10 +111,10 @@ impl<'a> Sink<'a> {
     }
 
     pub fn s(&mut self, bytes: &[u8]) {
-        if let Some(buf) = self.buf.as_deref_mut() {
-            if let Some(dst) = buf.get_mut(self.len..self.len + bytes.len()) {
-                dst.copy_from_slice(bytes);
-            }
+        if let Some(buf) = self.buf.as_deref_mut()
+            && let Some(dst) = buf.get_mut(self.len..self.len + bytes.len())
+        {
+            dst.copy_from_slice(bytes);
         }
         self.len += bytes.len();
     }

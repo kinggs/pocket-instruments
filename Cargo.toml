@@ -7,6 +7,20 @@ members = ["core", "beat"]
 exclude = ["term"]
 resolver = "3"
 
+# Clippy's default lints, less these, each fighting a style the code keeps on purpose
+# (issue 219). A lint allowed for one place only is allowed there, with its reason.
+[workspace.lints.clippy]
+# The beat crate has no allocator: an error carries its message inline (D134 item 2).
+result_large_err = "allow"
+# Loops index the parallel arrays by track and step, as docs/ENGINE.md numbers them.
+needless_range_loop = "allow"
+# The DSP's limits are comparisons, held to the bits by the fixtures; clamp differs on NaN.
+manual_clamp = "allow"
+# Masks and offsets are written in full, as the documents give them (`0xFFFF & !(1 << 4)`).
+identity_op = "allow"
+# Calls that take a sound's or a frame's numbers flat, as the C ABI does.
+too_many_arguments = "allow"
+
 # P1: no unwinding can reach C. `cargo test` ignores this and unwinds, as it must.
 [profile.dev]
 panic = "abort"

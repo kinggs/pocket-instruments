@@ -142,11 +142,18 @@ fn a_beat_file_that_is_there_always_wins_over_the_default() {
     }
 }
 
+/// A broken bank: its list, the files beside it, and the words the refusal names.
+type Broken = (
+    &'static [u8],
+    &'static [(&'static str, &'static [u8])],
+    &'static str,
+);
+
 #[test]
 fn a_bank_beat_that_does_not_read_leaves_the_instrument_empty_and_says_why() {
     let d = dir("bank-broken");
     let path = d.join("rhythm.beat");
-    let cases: [(&[u8], &[(&str, &[u8])], &str); 4] = [
+    let cases: [Broken; 4] = [
         (
             b"amen-break.beat\n",
             &[("amen-break.beat", b"pocket-instruments beat 1\ntempo 999\n")],

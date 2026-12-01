@@ -249,10 +249,8 @@ fn rhythm(
             }
         }
     })?;
-    if refused {
-        if let Some(p) = &beat_path {
-            load_note = Some(beat::left_alone(p, "the engine refused it"));
-        }
+    if refused && let Some(p) = &beat_path {
+        load_note = Some(beat::left_alone(p, "the engine refused it"));
     }
     // The file the beat is saved to by itself: not one that is there and was not read, which is
     // left alone (docs/TERMINAL.md, "The beat"). `:w FILE` still saves anywhere asked.
@@ -445,10 +443,10 @@ fn rhythm(
         }
         if save_due.is_some_and(|t| Instant::now() >= t) {
             save_due = None;
-            if let Some(p) = &autosave {
-                if let Err(e) = save_now(&shared, p) {
-                    message = Some((e, Instant::now() + Duration::from_secs(4)));
-                }
+            if let Some(p) = &autosave
+                && let Err(e) = save_now(&shared, p)
+            {
+                message = Some((e, Instant::now() + Duration::from_secs(4)));
             }
         }
 
@@ -489,10 +487,10 @@ fn rhythm(
         shared.push(c);
     }
     std::thread::sleep(Duration::from_millis(60));
-    if let Some(p) = &autosave {
-        if let Err(e) = save_now(&shared, p) {
-            report.push(e);
-        }
+    if let Some(p) = &autosave
+        && let Err(e) = save_now(&shared, p)
+    {
+        report.push(e);
     }
     drop(output);
     let x = shared.xruns.load(Ordering::Relaxed);

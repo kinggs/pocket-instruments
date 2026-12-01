@@ -56,6 +56,10 @@ const LN_1000: f32 = 6.907_755_4;
 /// sin(2 pi * phase / 2^32): `phase` over the whole u32 is one turn.
 /// The odd Taylor series to x^9 on the folded quarter turn; its error is under 4e-6.
 #[inline]
+#[allow(
+    clippy::approx_constant,
+    reason = "a fitted coefficient of the polynomial, not pi (issue 219)"
+)]
 fn sine(phase: u32) -> f32 {
     // -1.0 ..< 1.0, standing for -pi ..< pi.
     let mut x = (phase as i32) as f32 * (1.0 / 2_147_483_648.0);

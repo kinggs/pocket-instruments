@@ -802,7 +802,7 @@ fn the_tones_play_in_tune_by_the_semitone() {
         }
     }
     // One step of the slider's 25 is one semitone: E3 is 7 up from A2 (164.8 Hz).
-    let e = (7 * 65535 + 23) / 24;
+    let e = (7 * 65535u32).div_ceil(24);
     let got = cycles_between(&hit(TONE, e, 65535, 48000, 48000), 48000, 20, 400) as f64;
     assert!((got - 164.814 * 0.4).abs() <= 1.0, "E3: {got} cycles");
 }

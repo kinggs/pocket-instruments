@@ -252,10 +252,10 @@ impl Engine {
                 let mut used = own;
                 if let Some(ins) = ins {
                     for (ab, slot) in used.iter_mut().enumerate() {
-                        if self.bus.route[2 + ab] >> t & 1 == 1 {
-                            if let Some(x) = ins.get(ab * TRACKS + t) {
-                                *slot = slider_in(*x);
-                            }
+                        if self.bus.route[2 + ab] >> t & 1 == 1
+                            && let Some(x) = ins.get(ab * TRACKS + t)
+                        {
+                            *slot = slider_in(*x);
                         }
                     }
                 }

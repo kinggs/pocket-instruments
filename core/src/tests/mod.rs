@@ -204,7 +204,7 @@ impl Host {
         let mut b = vec![0u8; SNAP5_MAX];
         let n = unsafe { pi_save(self.e, b.as_mut_ptr(), SNAP5_MAX as u32) } as usize;
         assert!(
-            n >= SNAP5_MIN && (n - SNAP5_MIN) % SNAP5_BLOCK == 0,
+            n >= SNAP5_MIN && (n - SNAP5_MIN).is_multiple_of(SNAP5_BLOCK),
             "pi_save returned {n}"
         );
         b.truncate(n);
