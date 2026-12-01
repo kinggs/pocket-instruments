@@ -11,7 +11,7 @@ request that follows the rules below gets merged soonest.
    ruling: do not take those. `good first issue` marks a small one.
 2. Fork the repository and branch from `main`.
 3. Make small commits with plain English messages.
-4. Run `make test` before you push.
+4. Run `make verify-and-fix` while you work and `make verify` once before you open the pull request.
 5. Open a pull request with the template filled in.
 6. CI must pass. No second approval is required.
 7. The pull request is squash merged.
@@ -101,11 +101,14 @@ build a framework for the next one yet.
 | Command | What it does | When |
 |---|---|---|
 | `make build` | Builds the core as a static library and as WebAssembly | Any time |
-| `make test` | Runs every fixture through Rust, C++ and Node and compares the reports | Before every push |
+| `make verify-and-fix` | Runs only what your change touches, asked of git: no browser, no sound. Prints each step's time | After an edit, as often as you like |
+| `make verify` | Everything `make test` and `make play` run, nothing fixed, ending in a banner | Once, before a pull request |
+| `make test` | Runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
 | `make web` | Copies the built `.wasm` beside the page. `make test` fails if the committed copy is stale | When the core changed |
 | `make bench` | Prints what a frame costs, in nanoseconds | Before and after an audio path change |
 | `make fuzz OLD=<an older libpi_core.a>` | Checks that this build and an older one give the same output on random input | When a change must move no byte |
-| `make play`, `make listen`, `make p4` | Run the pages in headless Chromium and Firefox (`chromium` and `firefox` on the PATH). They need `make test` first | When `web/` changed |
+| `make play` | The phone page in headless Chromium and Firefox, and its layout and offline checks, side by side. Needs `make test` first | Part of `make verify` |
+| `make listen`, `make p4` | Run the listening and desktop pages in the same browsers (`chromium` and `firefox` on the PATH). They need `make test` first | When those pages changed |
 | `make hear` | Serves the repository on `127.0.0.1:8417`; open `/web/rhythm.html` | To play your change in a browser |
 | A pull request's preview | `.github/workflows/pages.yml` puts the page at `https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html` and comments the link. Not for pull requests from forks | To play it on a phone, which needs `https` for its audio |
 | `make -C rack install RACK_DIR=<Rack SDK>` | Builds the plugin and installs it in Rack. Needs the Rack SDK 2.6.6 and `jq` | When `rack/` or the core changed |
@@ -122,7 +125,8 @@ what you heard. No test here can hear it for you.
 
 - One intent a commit. Say what changed in plain English: "Make the swing knob read in sixteenths".
 - Link the issue in the pull request: `Closes #12`.
-- Paste the last three lines of `make test` in the pull request.
+- Paste the closing banner of `make verify` (its last lines, from `✅ make verify`) in the pull
+  request. CI runs `make test` but no browser, so your run is the only browser gate.
 - A change a player would notice (what they hear, see or do) adds its line to `CHANGELOG.md`,
   under Unreleased: one sentence in a player's words, in Added, Changed, Removed or Fixed,
   ending with its decision and pull request (D150 item 4). The release notes are made from
