@@ -21,6 +21,7 @@ for f in $files; do
   case $f in
     core/*|fixtures/*) a="core" ;;
     harness/step.sh|harness/changed.sh) a="all" ;;
+    harness/browsers.sh) a="web" ;;                 # make play's wrapper: run by make verify
     harness/*) a="core" ;;
     beat/*) a="beat" ;;
     beats/*) a="beat term" ;;                       # the bank: beat/'s tests and the terminal's read it

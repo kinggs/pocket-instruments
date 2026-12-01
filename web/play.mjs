@@ -153,9 +153,9 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -203,12 +203,12 @@ const url = `http://127.0.0.1:${server.address().port}/web/rhythm.html?auto=1`;
 const REDUCED = !!process.env.PI_REDUCED; // the browser's own prefers-reduced-motion, on
 function launch(name, profile, at = url) {
   if (name === "chromium")
-    return spawn("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
+    return startBrowser("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
       ...(REDUCED ? ["--force-prefers-reduced-motion"] : []), `--user-data-dir=${profile}`, at], { stdio: "ignore" });
   writeFileSync(join(profile, "user.js"),
     'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n' +
     (REDUCED ? 'user_pref("ui.prefersReducedMotion", 1);\n' : ""));
-  return spawn("firefox", ["--headless", "--no-remote", "--profile", profile, at], { stdio: "ignore" });
+  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, at], { stdio: "ignore" });
 }
 
 function judge(phases) {
@@ -461,7 +461,7 @@ function judge(phases) {
 // `results`, and whether it finished within two minutes.
 async function runIn(name, at) {
   results = [];
-  const profile = mkdtempSync(join(tmpdir(), `pi-play-${name}-`));
+  const profile = profileDir(`pi-play-${name}-`);
   const done = new Promise((r) => (finished = r));
   const child = launch(name, profile, at);
   const ok = await Promise.race([done.then(() => true), new Promise((r) => setTimeout(() => r(false), 120000))]);

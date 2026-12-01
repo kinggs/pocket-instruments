@@ -67,9 +67,8 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -81,8 +80,8 @@ const server = createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" }).end(readFileSync(path));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const profile = mkdtempSync(join(tmpdir(), "pi-hit-"));
-const chrome = spawn("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu", "--remote-debugging-port=0",
+const profile = profileDir("pi-hit-");
+const chrome = startBrowser("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu", "--remote-debugging-port=0",
   `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 chrome.on("error", () => { console.log("hit: no chromium on the PATH"); process.exit(2); });
 const wsUrl = await new Promise((res, rej) => {

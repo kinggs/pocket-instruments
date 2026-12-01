@@ -397,12 +397,12 @@ web: build
 # against the Node report (web/desktop.mjs). Real time, about twenty seconds a browser, so
 # it is not part of `make test`. Needs `make test` first.
 p4:
-	node web/desktop.mjs $(REPORT)-node.txt
+	sh harness/browsers.sh node web/desktop.mjs $(REPORT)-node.txt
 
 # The listening page (web/listen.html) in the same two browsers: every key reaches its own
 # voice, slider B reaches the engine, the sixteen samples load. About ten seconds a browser.
 listen:
-	node web/listen.mjs
+	sh harness/browsers.sh node web/listen.mjs
 
 # The same server, left running, to listen by ear in a desktop browser (the voices, the samples,
 # and the nine sound effects over the minimum beat): open the address it prints. Ctrl+C to stop.
@@ -419,6 +419,8 @@ hear:
 # Issue 211: the four run side by side, each its own server on its own port and its own throwaway
 # profile (as each script always made them), nothing muted and no check changed. A browser that
 # is not installed is skipped and says so; none at all is exit 2, as web/play.mjs's own rule.
+# harness/browsers.sh runs them so that no browser outlives an interrupted run (Ctrl+C, a timeout, a
+# script killed outright), and each script closes its own on any exit (web/browsers.mjs).
 PLAY_STEPS := play-chromium play-firefox play-hit play-install
 play:
 	$(STEP) reset
@@ -427,7 +429,7 @@ play:
 
 play-all:
 	@command -v chromium >/dev/null || command -v firefox >/dev/null || { echo "play: no browser to run in"; exit 2; }
-	@$(MAKE) --no-print-directory -j4 --output-sync=target $(PLAY_STEPS)
+	@sh harness/browsers.sh $(MAKE) --no-print-directory -j4 --output-sync=target $(PLAY_STEPS)
 
 play-chromium play-firefox: play-%:
 	@if command -v $* >/dev/null; then \
