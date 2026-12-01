@@ -3,11 +3,13 @@
 # A stand-in until Kenny rules: three options are drawn here, A is the one wired in.
 #
 #   python3 design/make_favicon.py                 web/favicon.svg, favicon-32.png, favicon.ico,
-#                                                  apple-touch-icon.png, from option A
+#                                                  apple-touch-icon.png and the installed app's four
+#                                                  icons (ICONS, below), from option A
 #   python3 design/make_favicon.py --option b      the same files from option B (or c)
 #   python3 design/make_favicon.py --sheet <dir>   every option's files and contact-sheet.png in <dir>
 #   python3 design/make_favicon.py --check         the SVG drawn by rsvg-convert and ImageMagick, held
-#                                                  to the grid at 16, 32 and 48 pixels
+#                                                  to the grid at 16, 32 and 48 pixels; then every PNG
+#                                                  in web/, read back by ImageMagick, held to it too
 #
 # Python 3 and nothing else: the PNG and the ICO are written by hand (zlib from the standard
 # library), so a second run writes the same bytes. --check alone needs rsvg-convert and magick.
@@ -167,6 +169,24 @@ def svg(rows):
             + "\n".join(paths) + "\n</svg>\n")
 
 
+# The installed app's icons (issue 7, D158 item 1), named by web/rhythm.webmanifest. Each is
+# (cells, size, fill): whole cells of `cells` pixels centred in `size`, so no size blurs.
+#   - plain: the grid fills the square (12 and 32 px cells), the corners see-through, as the
+#     favicon;
+#   - maskable: opaque, the ground to every edge, the grid small enough that the diamond's
+#     points (8 cells from the middle) sit inside the safe circle, 40% of the size from the
+#     middle (the W3C's "maskable" rule): 9 px cells in 192 (72 of 76.8), 25 in 512 (200 of
+#     204.8).
+ICONS = {
+    "icon-192.png": (12, 192, None),
+    "icon-512.png": (32, 512, None),
+    "icon-maskable-192.png": (9, 192, "g"),
+    "icon-maskable-512.png": (25, 512, "g"),
+    # 11 px cells (176) with 2 px of ground round them; the touch icon is opaque.
+    "apple-touch-icon.png": (11, 180, "g"),
+}
+
+
 def files(option):
     rows = grid(option)
     p16, p32, p48 = (png(raster(rows, c)) for c in (1, 2, 3))
@@ -174,8 +194,7 @@ def files(option):
         "favicon.svg": svg(rows).encode(),
         "favicon-32.png": p32,
         "favicon.ico": ico([(16, p16), (32, p32), (48, p48)]),
-        # 11 px cells (176) with 2 px of ground round them; the touch icon is opaque.
-        "apple-touch-icon.png": png(raster(rows, 11, 180, fill="g")),
+        **{name: png(raster(rows, cell, size, fill=fill)) for name, (cell, size, fill) in ICONS.items()},
     }
 
 
@@ -253,6 +272,15 @@ def check(path, option):
         want = b"".join(bytes(c for p in row for c in p) for row in raster(rows, cell))
         bad = sum(rgba[i:i + 4] != want[i:i + 4] for i in range(0, len(want), 4))
         print(f"{path} at {n} px: {bad} pixels off the grid")
+        if bad:
+            sys.exit(1)
+    # The PNGs as a reader gets them: decoded by ImageMagick, not by this script.
+    folder = os.path.dirname(path)
+    for name, (cell, size, fill) in {"favicon-32.png": (2, 32, None), **ICONS}.items():
+        rgba = subprocess.run(["magick", os.path.join(folder, name), "-depth", "8", "rgba:-"], check=True, capture_output=True).stdout
+        want = b"".join(bytes(c for p in row for c in p) for row in raster(rows, cell, size, fill=fill))
+        bad = len(want) if len(rgba) != len(want) else sum(rgba[i:i + 4] != want[i:i + 4] for i in range(0, len(want), 4))
+        print(f"{os.path.join(folder, name)}, {size} by {size}: {bad} pixels off the grid")
         if bad:
             sys.exit(1)
 

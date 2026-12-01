@@ -21,7 +21,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = process.argv[2];
 if (!outDir) { console.error("usage: shot.mjs <out dir>"); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" }; // the installed page's (issue 7)
 const server = createServer((req, res) => {
   const path = normalize(join(root, decodeURIComponent(req.url.split("?")[0])));
   if (!path.startsWith(root) || !existsSync(path) || !TYPES[extname(path)]) return res.writeHead(404).end();

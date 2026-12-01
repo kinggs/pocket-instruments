@@ -49,7 +49,7 @@ These already serve more than one user, or hold nothing of Rhythm's.
 | The fixture formats | `fixtures/README.md` | Language-neutral JSON with the trace each must produce |
 | The thread handoff | `rack/src/handoff.hpp` | Used by the Probe, the Rhythm module and `harness/race.cpp`. How a host moves things between its audio thread and its other thread |
 | The Rack build | `rack/Makefile`, `rack/math.mk`, `rack/selftest.sh`, `rack/check-dist.sh`, CI | One plugin, the core linked in, the maths flags that keep the engine's bits |
-| The page's worklet | `web/worklet.js`, `web/pi_core.wasm` | The raw `.wasm` in an AudioWorklet, no glue. `web/rhythm.html`, `web/listen.html` (the listening page) and `web/index.html` (the P4 proof page, not the landing page) all load it |
+| The page's worklet | `web/worklet.js`, `web/pi_core.wasm` | The raw `.wasm` in an AudioWorklet, no glue. `web/rhythm.html`, `web/listen.html` (the listening page) and `web/p4.html` (the P4 proof page; `web/index.html` sends on to `rhythm.html`, D158 item 4) all load it |
 | The rules | `RACK-RULES.md`, `../AGENTS.md` | Written for any module of ours |
 
 ⚠ Shared in use is not the same as free of Rhythm. The contract's commands, the view's 64
