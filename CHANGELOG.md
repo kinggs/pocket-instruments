@@ -11,6 +11,14 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Changed
+
+- The display's weave takes colour: each diamond's outer ring is the colour of the family of
+  sound that fired on its step (drums madder, metal ochre, hands and noise ecru, tones sky;
+  thread where nothing fired), and a step where an effect was heard is a fern twill. With no
+  colour the ring and the twill are still there; the keys still show everything the weave
+  does (D155 items 1 and 2, D156; issue 175, pull request NOT YET MERGED).
+
 ## [2.0.0-alpha.1] - 2026-11-30
 
 The first test build.
