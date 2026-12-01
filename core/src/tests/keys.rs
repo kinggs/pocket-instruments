@@ -118,7 +118,10 @@ impl V {
 }
 
 fn trig_tracks(ev: &[Event]) -> Vec<u8> {
-    ev.iter().filter(|e| e.kind == EV_TRIG).map(|e| e.track).collect()
+    ev.iter()
+        .filter(|e| e.kind == EV_TRIG)
+        .map(|e| e.track)
+        .collect()
 }
 
 // ---- §13: KEY_DOWN on a grid key, row by row ----
@@ -132,12 +135,28 @@ fn bpm_held_a_grid_key_sets_the_volume_and_uses_bpm() {
         assert!(ev.is_empty(), "a volume key fires nothing");
         let v = V::of(&h);
         assert_eq!(v.volume(), n + 1);
-        assert_eq!(v.tempo(), 120_000, "the hold was used, so letting go is not a preset step");
+        assert_eq!(
+            v.tempo(),
+            120_000,
+            "the hold was used, so letting go is not a preset step"
+        );
         assert_eq!(v.sel(), 0);
     }
     // It comes before every other row: sound held and write on as well, still the volume.
     let before = h.save();
-    let ev = send(&mut h, &[down(WRITE), up(WRITE), down(SOUND), down(BPM), down(9), up(9), up(BPM), up(SOUND)]);
+    let ev = send(
+        &mut h,
+        &[
+            down(WRITE),
+            up(WRITE),
+            down(SOUND),
+            down(BPM),
+            down(9),
+            up(9),
+            up(BPM),
+            up(SOUND),
+        ],
+    );
     assert!(ev.is_empty());
     let v = V::of(&h);
     assert_eq!((v.volume(), v.sel()), (10, 0));
@@ -152,16 +171,45 @@ fn sound_held_a_grid_key_chooses_that_sound_and_fires_it() {
     h.run(2 * STEP + 10, 128, &[]); // stopped; the clock has reached grid step 2
     let ev = send(&mut h, &[down(SOUND), down(6)]);
     assert_eq!(ev.len(), 1);
-    assert_eq!((ev[0].kind, ev[0].track, ev[0].tick / 96, ev[0].step), (EV_TRIG, 6, 2, 0), "as FIRE does");
+    assert_eq!(
+        (ev[0].kind, ev[0].track, ev[0].tick / 96, ev[0].step),
+        (EV_TRIG, 6, 2, 0),
+        "as FIRE does"
+    );
     assert_eq!(V::of(&h).sel(), 6);
     // Before write: with write on it still chooses, and writes no step.
     let before = h.save();
-    let ev = send(&mut h, &[up(6), up(SOUND), down(WRITE), up(WRITE), down(SOUND), down(11), up(11), up(SOUND)]);
+    let ev = send(
+        &mut h,
+        &[
+            up(6),
+            up(SOUND),
+            down(WRITE),
+            up(WRITE),
+            down(SOUND),
+            down(11),
+            up(11),
+            up(SOUND),
+        ],
+    );
     assert_eq!(trig_tracks(&ev), [11]);
     assert_eq!(V::of(&h).sel(), 11);
-    assert_eq!(h.save()[..312], before[..312], "no step written; version 2 holds the choice (byte 379)");
+    assert_eq!(
+        h.save()[..312],
+        before[..312],
+        "no step written; version 2 holds the choice (byte 379)"
+    );
     // And before pattern, fx and function.
-    let ev = send(&mut h, &[down(PATTERN), down(FX), down(FUNCTION), down(SOUND), down(2)]);
+    let ev = send(
+        &mut h,
+        &[
+            down(PATTERN),
+            down(FX),
+            down(FUNCTION),
+            down(SOUND),
+            down(2),
+        ],
+    );
     assert_eq!(trig_tracks(&ev), [2]);
     assert_eq!(V::of(&h).sel(), 2);
 }
@@ -178,8 +226,15 @@ fn fx_or_function_held_a_grid_key_does_nothing() {
             }
             let (snap, generation) = (h.save(), h.generation());
             let ev = send(&mut h, &[down(holder), down(5), up(5), up(holder)]);
-            assert!(ev.is_empty(), "key {holder} held, write {write}: nothing fires");
-            assert_eq!(h.save(), snap, "key {holder} held, write {write}: nothing is written");
+            assert!(
+                ev.is_empty(),
+                "key {holder} held, write {write}: nothing fires"
+            );
+            assert_eq!(
+                h.save(),
+                snap,
+                "key {holder} held, write {write}: nothing is written"
+            );
             assert_eq!(h.generation(), generation);
             let v = V::of(&h);
             assert_eq!((v.sel(), v.volume(), v.write()), (0, 16, write));
@@ -190,20 +245,40 @@ fn fx_or_function_held_a_grid_key_does_nothing() {
 #[test]
 fn write_on_a_grid_key_flips_that_step_of_the_chosen_sound_in_silence() {
     let mut h = fresh();
-    send(&mut h, &[down(SOUND), down(3), up(3), up(SOUND), down(WRITE), up(WRITE)]);
+    send(
+        &mut h,
+        &[
+            down(SOUND),
+            down(3),
+            up(3),
+            up(SOUND),
+            down(WRITE),
+            up(WRITE),
+        ],
+    );
     let g = h.generation();
     let ev = send(&mut h, &[down(9), up(9)]);
     assert!(ev.is_empty(), "no sound");
     assert_eq!(V::of(&h).field(), 1 << 9);
     // Two edits, each a change: the step, and since §20 the values it keeps.
-    assert_eq!(h.generation(), g + 2, "a step and what it keeps are in the snapshot");
+    assert_eq!(
+        h.generation(),
+        g + 2,
+        "a step and what it keeps are in the snapshot"
+    );
     // Exactly what the STEP edit would have done, and (§20) KEEP with the chosen sound's
     // own A and B. (Sound 4 chosen in both: version 2 holds the choice.)
     let chosen = [down(SOUND), down(3), up(3), up(SOUND)];
     let mut by_edit = fresh();
     send(&mut by_edit, &chosen);
     let unwritten = by_edit.save();
-    send(&mut by_edit, &[cmd(CMD_STEP, 3, 9, 1), cmd(CMD_KEEP, 3, 9, 32768 << 16 | 32768)]);
+    send(
+        &mut by_edit,
+        &[
+            cmd(CMD_STEP, 3, 9, 1),
+            cmd(CMD_KEEP, 3, 9, 32768 << 16 | 32768),
+        ],
+    );
     assert_eq!(h.save(), by_edit.save());
     // A second press takes it off, and forgets what it kept: one edit.
     send(&mut h, &[down(9), up(9)]);
@@ -243,7 +318,10 @@ fn play_on_the_table_clock_starts_on_that_frame_from_step_1_with_the_ticks_at_0(
     cmds.push((at, down(PLAY)));
     cmds.push((at + 10, up(PLAY)));
     let ev = h.run(at + 3 * STEP - 50, 128, &cmds); // to just before step 3
-    let got: Vec<(u64, u32, u8, u8)> = ev.iter().map(|(f, e)| (*f, e.tick, e.kind, e.step)).collect();
+    let got: Vec<(u64, u32, u8, u8)> = ev
+        .iter()
+        .map(|(f, e)| (*f, e.tick, e.kind, e.step))
+        .collect();
     assert_eq!(
         got,
         [
@@ -269,13 +347,17 @@ fn play_on_the_table_clock_starts_on_that_frame_from_step_1_with_the_ticks_at_0(
     // And again: from step 1, not from where it stopped.
     let again = h.now + 77;
     let ev = h.run(STEP, 128, &[(again, down(PLAY))]);
-    assert_eq!((ev[0].0, ev[0].1.tick, ev[0].1.kind, ev[0].1.step), (again, 0, EV_STEP, 0));
+    assert_eq!(
+        (ev[0].0, ev[0].1.tick, ev[0].1.kind, ev[0].1.step),
+        (again, 0, EV_STEP, 0)
+    );
 }
 
 #[test]
 fn play_on_edges_waits_for_the_next_edge_and_does_not_reset_the_clock() {
     let mut h = fresh();
-    let mut cmds: Vec<(u64, Cmd)> = vec![(0, cmd(CMD_SOURCE, 0, 0, 1)), (0, cmd(CMD_STEP, 0, 0, 1))];
+    let mut cmds: Vec<(u64, Cmd)> =
+        vec![(0, cmd(CMD_SOURCE, 0, 0, 1)), (0, cmd(CMD_STEP, 0, 0, 1))];
     for n in 0..6u64 {
         cmds.push((n * STEP, cmd(CMD_CLOCK, 0, 0, 0)));
     }
@@ -284,16 +366,29 @@ fn play_on_edges_waits_for_the_next_edge_and_does_not_reset_the_clock() {
     let i = cmds.iter().position(|c| c.0 > at).unwrap();
     cmds.insert(i, (at, down(PLAY)));
     let ev = h.run(6 * STEP, 128, &cmds);
-    let got: Vec<(u64, u32, u8, u8)> = ev.iter().map(|(f, e)| (*f, e.tick, e.kind, e.step)).collect();
+    let got: Vec<(u64, u32, u8, u8)> = ev
+        .iter()
+        .map(|(f, e)| (*f, e.tick, e.kind, e.step))
+        .collect();
     assert_eq!(
         got[..2],
-        [(3 * STEP, 3 * 96, EV_STEP, 0), (3 * STEP, 3 * 96, EV_TRIG, 0)],
+        [
+            (3 * STEP, 3 * 96, EV_STEP, 0),
+            (3 * STEP, 3 * 96, EV_TRIG, 0)
+        ],
         "PLAY alone: step 0 at the next edge, and the tick count carries on"
     );
     assert_eq!(got[2], (4 * STEP, 4 * 96, EV_STEP, 1));
     // Between the press and the edge it is playing, with no step to show yet.
     let mut h = fresh();
-    send(&mut h, &[cmd(CMD_SOURCE, 0, 0, 1), cmd(CMD_CLOCK, 0, 0, 0), down(PLAY)]);
+    send(
+        &mut h,
+        &[
+            cmd(CMD_SOURCE, 0, 0, 1),
+            cmd(CMD_CLOCK, 0, 0, 0),
+            down(PLAY),
+        ],
+    );
     let v = V::of(&h);
     assert!(v.playing() && v.edges() && !v.stepped());
     send(&mut h, &[cmd(CMD_CLOCK, 0, 0, 0)]);
@@ -311,7 +406,10 @@ fn write_flips_write_mode_on_each_press() {
     send(&mut h, &[down(WRITE), up(WRITE)]);
     assert!(!V::of(&h).write());
     // Whatever else is held.
-    send(&mut h, &[down(BPM), down(SOUND), down(FUNCTION), down(WRITE)]);
+    send(
+        &mut h,
+        &[down(BPM), down(SOUND), down(FUNCTION), down(WRITE)],
+    );
     assert!(V::of(&h).write());
 }
 
@@ -337,22 +435,65 @@ fn function_and_pattern_clear_the_steps_and_probabilities_and_nothing_else() {
     send(&mut h, &[down(PATTERN), up(PATTERN)]);
     assert_eq!(h.save(), before);
     // Function first, then pattern: the order the workflow gives.
-    assert!(send(&mut h, &[down(FUNCTION), down(PATTERN), up(PATTERN), up(FUNCTION)]).is_empty());
+    assert!(
+        send(
+            &mut h,
+            &[down(FUNCTION), down(PATTERN), up(PATTERN), up(FUNCTION)]
+        )
+        .is_empty()
+    );
     assert_eq!(h.generation(), g + 1, "one change, however many steps");
 
     let mut want = fresh();
-    send(&mut want, &[cmd(CMD_LENGTH, 0, 0, 12), cmd(CMD_SWING, 0, 0, 20), cmd(CMD_TEMPO, 0, 0, 97_000)]);
+    send(
+        &mut want,
+        &[
+            cmd(CMD_LENGTH, 0, 0, 12),
+            cmd(CMD_SWING, 0, 0, 20),
+            cmd(CMD_TEMPO, 0, 0, 97_000),
+        ],
+    );
     // Version 2 holds the sliders and the volume as well: they stay too.
-    send(&mut want, &[cmd(CMD_SOUND, 0, 0, 1111), cmd(CMD_SOUND, 0, 1, 2222), down(BPM), down(4), up(4), up(BPM)]);
-    assert_eq!(h.save(), want.save(), "steps off, probabilities 100; length, swing, tempo, sliders and volume stay");
+    send(
+        &mut want,
+        &[
+            cmd(CMD_SOUND, 0, 0, 1111),
+            cmd(CMD_SOUND, 0, 1, 2222),
+            down(BPM),
+            down(4),
+            up(4),
+            up(BPM),
+        ],
+    );
+    assert_eq!(
+        h.save(),
+        want.save(),
+        "steps off, probabilities 100; length, swing, tempo, sliders and volume stay"
+    );
     let v = V::of(&h);
-    assert_eq!((v.volume(), v.a(), v.b()), (5, 1111, 2222), "volume and sliders stay");
+    assert_eq!(
+        (v.volume(), v.a(), v.b()),
+        (5, 1111, 2222),
+        "volume and sliders stay"
+    );
 
     // Clearing an empty pattern changes nothing, so the generation stays.
-    send(&mut h, &[down(FUNCTION), down(PATTERN), up(PATTERN), up(FUNCTION)]);
+    send(
+        &mut h,
+        &[down(FUNCTION), down(PATTERN), up(PATTERN), up(FUNCTION)],
+    );
     assert_eq!(h.generation(), g + 1);
     // Pattern first, then function, is not the gesture.
-    send(&mut h, &[cmd(CMD_STEP, 1, 1, 1), down(PATTERN), down(FUNCTION), up(FUNCTION), up(PATTERN)]);
+    send(
+        &mut h,
+        &[
+            cmd(CMD_STEP, 1, 1, 1),
+            down(PATTERN),
+            down(FUNCTION),
+            up(FUNCTION),
+            up(PATTERN),
+        ],
+    );
     assert_ne!(h.save(), want.save(), "the step is still there");
 }
 
@@ -366,11 +507,22 @@ fn sound_bpm_function_and_fx_are_only_held_on_the_press() {
         assert!(ev.is_empty());
         let v = V::of(&h);
         assert_eq!(v.held(), 1 << key);
-        assert_eq!((v.sel(), v.volume(), v.write(), v.playing()), (0, 16, false, false));
-        assert_eq!((h.save(), h.generation()), (snap, g), "key {key} down changes nothing saved");
+        assert_eq!(
+            (v.sel(), v.volume(), v.write(), v.playing()),
+            (0, 16, false, false)
+        );
+        assert_eq!(
+            (h.save(), h.generation()),
+            (snap, g),
+            "key {key} down changes nothing saved"
+        );
         if key != BPM {
             send(&mut h, &[up(key)]);
-            assert_eq!((h.save(), h.generation()), (snap, g), "nor does letting key {key} go");
+            assert_eq!(
+                (h.save(), h.generation()),
+                (snap, g),
+                "nor does letting key {key} go"
+            );
         } else {
             send(&mut h, &[down(15), up(15), up(key)]); // used (volume 16 again), so its release is not a preset step
         }
@@ -392,17 +544,45 @@ fn a_clean_press_of_bpm_steps_the_preset_when_it_is_let_go() {
         assert_eq!(h.generation(), g + 1, "the tempo is in the snapshot");
     }
     // From anywhere: the lowest preset above the tempo now, or 80 if there is none.
-    for (from, to) in [(30_000, 80_000), (79_999, 80_000), (80_000, 120_000), (97_500, 120_000), (139_999, 140_000), (140_000, 80_000), (300_000, 80_000)] {
+    for (from, to) in [
+        (30_000, 80_000),
+        (79_999, 80_000),
+        (80_000, 120_000),
+        (97_500, 120_000),
+        (139_999, 140_000),
+        (140_000, 80_000),
+        (300_000, 80_000),
+    ] {
         send(&mut h, &[cmd(CMD_TEMPO, 0, 0, from), down(BPM), up(BPM)]);
         assert_eq!(V::of(&h).tempo(), to, "from {from}");
     }
     // A hold that was used leaves nothing behind: the next clean press steps again.
-    send(&mut h, &[cmd(CMD_TEMPO, 0, 0, 120_000), down(BPM), down(15), up(15), up(BPM)]);
+    send(
+        &mut h,
+        &[
+            cmd(CMD_TEMPO, 0, 0, 120_000),
+            down(BPM),
+            down(15),
+            up(15),
+            up(BPM),
+        ],
+    );
     assert_eq!(V::of(&h).tempo(), 120_000, "used: no step");
     send(&mut h, &[down(BPM), up(BPM)]);
     assert_eq!(V::of(&h).tempo(), 140_000, "clean again");
     // Other keys held with it are not a use.
-    send(&mut h, &[cmd(CMD_TEMPO, 0, 0, 120_000), down(FUNCTION), down(BPM), down(FX), up(FX), up(BPM), up(FUNCTION)]);
+    send(
+        &mut h,
+        &[
+            cmd(CMD_TEMPO, 0, 0, 120_000),
+            down(FUNCTION),
+            down(BPM),
+            down(FX),
+            up(FX),
+            up(BPM),
+            up(FUNCTION),
+        ],
+    );
     assert_eq!(V::of(&h).tempo(), 140_000);
 }
 
@@ -411,13 +591,29 @@ fn the_new_tempo_is_at_once() {
     // Playing at 120, a clean press lands mid-bar: the very next step is 140 bpm long.
     let mut h = fresh();
     let at = 2 * STEP + 1; // a frame after grid step 2
-    let ev = h.run(5 * STEP, 128, &[(0, down(PLAY)), (5, up(PLAY)), (at, down(BPM)), (at, up(BPM))]);
-    let frames: Vec<u64> = ev.iter().filter(|(_, e)| e.kind == EV_STEP).map(|(f, _)| *f).collect();
+    let ev = h.run(
+        5 * STEP,
+        128,
+        &[
+            (0, down(PLAY)),
+            (5, up(PLAY)),
+            (at, down(BPM)),
+            (at, up(BPM)),
+        ],
+    );
+    let frames: Vec<u64> = ev
+        .iter()
+        .filter(|(_, e)| e.kind == EV_STEP)
+        .map(|(f, _)| *f)
+        .collect();
     assert_eq!(frames[..3], [0, STEP, 2 * STEP]);
     // 140 bpm at 48 kHz is 36000/7 frames a step, about 5142.9; the step under way had one
     // frame at the old tempo.
     let step3 = frames[3] - frames[2];
-    assert!((5143..=5144).contains(&step3), "step 2 lasted {step3} frames");
+    assert!(
+        (5143..=5144).contains(&step3),
+        "step 2 lasted {step3} frames"
+    );
     assert_eq!(frames[4] - frames[3], 5143);
 }
 
@@ -432,7 +628,11 @@ fn letting_go_a_key_only_stops_it_being_held() {
         let ev = send(&mut h, &[up(key), up(SOUND)]);
         assert!(ev.is_empty(), "key {key}");
         let v = V::of(&h);
-        assert_eq!((h.save(), h.generation(), v.sel(), v.write(), v.held()), (snap, g, sel, write, 0), "key {key}");
+        assert_eq!(
+            (h.save(), h.generation(), v.sel(), v.write(), v.held()),
+            (snap, g, sel, write, 0),
+            "key {key}"
+        );
     }
 }
 
@@ -444,9 +644,16 @@ fn a_repeated_key_down_a_stray_key_up_and_a_key_past_22_do_nothing() {
     // A keyboard repeats: one tap, one firing.
     let ev = send(&mut h, &[down(4), down(4), down(4)]);
     assert_eq!(trig_tracks(&ev), [4]);
-    assert!(send(&mut h, &[down(4)]).is_empty(), "still down in a later block");
+    assert!(
+        send(&mut h, &[down(4)]).is_empty(),
+        "still down in a later block"
+    );
     send(&mut h, &[up(4)]);
-    assert_eq!(trig_tracks(&send(&mut h, &[down(4), up(4)])), [4], "down again after an up is a new press");
+    assert_eq!(
+        trig_tracks(&send(&mut h, &[down(4), up(4)])),
+        [4],
+        "down again after an up is a new press"
+    );
     // Write does not flip twice, play does not stop what it started.
     send(&mut h, &[down(WRITE), down(WRITE), down(PLAY), down(PLAY)]);
     let v = V::of(&h);
@@ -456,16 +663,26 @@ fn a_repeated_key_down_a_stray_key_up_and_a_key_past_22_do_nothing() {
     // A stray KEY_UP: nothing, and in particular no preset step from a bpm that was not down.
     let (snap, g, view) = (h.save(), h.generation(), h.view()[4..].to_vec());
     assert!(send(&mut h, &[up(BPM), up(3), up(PLAY), up(WRITE), up(SOUND)]).is_empty());
-    assert_eq!((h.save(), h.generation(), h.view()[4..].to_vec()), (snap, g, view.clone()));
+    assert_eq!(
+        (h.save(), h.generation(), h.view()[4..].to_vec()),
+        (snap, g, view.clone())
+    );
 
     // Keys that are not keys.
     for key in [23u8, 24, 31, 32, 100, 255] {
         assert!(send(&mut h, &[down(key), up(key)]).is_empty(), "key {key}");
-        assert_eq!((h.save(), h.generation(), h.view()[4..].to_vec()), (snap, g, view.clone()), "key {key}");
+        assert_eq!(
+            (h.save(), h.generation(), h.view()[4..].to_vec()),
+            (snap, g, view.clone()),
+            "key {key}"
+        );
     }
     // A slider that is not a slider.
     send(&mut h, &[param(2, 5), param(255, 5)]);
-    assert_eq!((h.save(), h.generation(), h.view()[4..].to_vec()), (snap, g, view));
+    assert_eq!(
+        (h.save(), h.generation(), h.view()[4..].to_vec()),
+        (snap, g, view)
+    );
 }
 
 // ---- §13: PARAM ----
@@ -481,7 +698,11 @@ fn a_slider_moves_that_value_for_every_sound_and_choosing_moves_nothing() {
     assert_eq!((v.a(), v.b()), (1000, 2000));
     send(&mut h, &[down(SOUND), down(5), up(5), up(SOUND)]);
     let v = V::of(&h);
-    assert_eq!((v.a(), v.b()), (1000, 2000), "key 6 chosen: the hand's, not its own of before");
+    assert_eq!(
+        (v.a(), v.b()),
+        (1000, 2000),
+        "key 6 chosen: the hand's, not its own of before"
+    );
     send(&mut h, &[param(0, 70_000), param(1, 0)]);
     let v = V::of(&h);
     assert_eq!((v.a(), v.b()), (65535, 0), "clamped to 65535");
@@ -490,7 +711,11 @@ fn a_slider_moves_that_value_for_every_sound_and_choosing_moves_nothing() {
     assert_eq!((v.a(), v.b()), (65535, 0), "and key 1's moved with it");
     let s = h.save();
     for t in 0..16 {
-        assert_eq!(s[312 + 4 * t..316 + 4 * t], [0xff, 0xff, 0, 0], "sound {t}'s own A and B are the hand's");
+        assert_eq!(
+            s[312 + 4 * t..316 + 4 * t],
+            [0xff, 0xff, 0, 0],
+            "sound {t}'s own A and B are the hand's"
+        );
     }
     // An edit still sets one sound apart; the view shows it while that sound is chosen, and
     // the next move of the hand sets all sixteen again.
@@ -500,13 +725,23 @@ fn a_slider_moves_that_value_for_every_sound_and_choosing_moves_nothing() {
     assert_eq!(V::of(&h).a(), 65535);
     send(&mut h, &[param(0, 600)]);
     let s = h.save();
-    assert!((0..16).all(|t| s[312 + 4 * t..314 + 4 * t] == 600u16.to_le_bytes()), "all sixteen at 600");
+    assert!(
+        (0..16).all(|t| s[312 + 4 * t..314 + 4 * t] == 600u16.to_le_bytes()),
+        "all sixteen at 600"
+    );
 
     // It is the SOUND edit on the chosen track: the next hit is the same sound, bit for bit.
     let hit = |by_param: bool| {
         let mut h = fresh();
         let mut cmds = vec![(0, down(SOUND)), (0, down(9)), (0, up(9)), (0, up(SOUND))];
-        cmds.push((10, if by_param { param(0, 60_000) } else { cmd(CMD_SOUND, 9, 0, 60_000) }));
+        cmds.push((
+            10,
+            if by_param {
+                param(0, 60_000)
+            } else {
+                cmd(CMD_SOUND, 9, 0, 60_000)
+            },
+        ));
         cmds.push((4000, cmd(CMD_FIRE, 9, 0, 0)));
         render(&mut h, 8000, 128, 1, &cmds).0
     };
@@ -514,8 +749,21 @@ fn a_slider_moves_that_value_for_every_sound_and_choosing_moves_nothing() {
     assert!(a[4001..].iter().any(|s| *s != 0.0));
     assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
     let mut plain = fresh();
-    let untouched = render(&mut plain, 8000, 128, 1, &[(0, cmd(CMD_FIRE, 9, 0, 0)), (4000, cmd(CMD_FIRE, 9, 0, 0))]).0;
-    assert!(a[4001..].iter().zip(&untouched[4001..]).any(|(x, y)| x != y), "and it is not the default sound");
+    let untouched = render(
+        &mut plain,
+        8000,
+        128,
+        1,
+        &[(0, cmd(CMD_FIRE, 9, 0, 0)), (4000, cmd(CMD_FIRE, 9, 0, 0))],
+    )
+    .0;
+    assert!(
+        a[4001..]
+            .iter()
+            .zip(&untouched[4001..])
+            .any(|(x, y)| x != y),
+        "and it is not the default sound"
+    );
 }
 
 #[test]
@@ -523,14 +771,34 @@ fn bpm_held_slider_a_is_swing_and_slider_b_is_the_tempo_in_whole_bpm() {
     let mut h = fresh();
     send(&mut h, &[down(BPM)]);
     // (value × 48 + 32767) / 65535: the nearest of 49 swings.
-    for (value, swing) in [(1, 0), (682, 0), (683, 1), (20_000, 15), (32_768, 24), (64_852, 47), (64_853, 48), (65_535, 48), (1 << 20, 48)] {
+    for (value, swing) in [
+        (1, 0),
+        (682, 0),
+        (683, 1),
+        (20_000, 15),
+        (32_768, 24),
+        (64_852, 47),
+        (64_853, 48),
+        (65_535, 48),
+        (1 << 20, 48),
+    ] {
         send(&mut h, &[param(0, value)]);
         assert_eq!(V::of(&h).swing(), swing, "slider A at {value}");
     }
     send(&mut h, &[param(0, 1)]);
     assert_eq!(V::of(&h).swing(), 0);
     // 60 + (value × 180 + 32767) / 65535: the nearest of 181 tempos, 60 to 240.
-    for (value, bpm) in [(0, 60), (182, 60), (183, 61), (21_845, 120), (40_000, 170), (65_352, 239), (65_353, 240), (65_535, 240), (1 << 20, 240)] {
+    for (value, bpm) in [
+        (0, 60),
+        (182, 60),
+        (183, 61),
+        (21_845, 120),
+        (40_000, 170),
+        (65_352, 239),
+        (65_353, 240),
+        (65_535, 240),
+        (1 << 20, 240),
+    ] {
         send(&mut h, &[param(1, value)]);
         assert_eq!(V::of(&h).tempo(), bpm * 1000, "slider B at {value}");
     }
@@ -555,9 +823,17 @@ fn param_with_every_shown_value_changes_nothing_and_does_not_use_bpm() {
         let (shown, snap, g) = (V::of(&h).a(), h.save(), h.generation());
         assert_eq!(shown as u32, swing * 65535 / 48);
         send(&mut h, &[param(0, shown as u32)]);
-        assert_eq!((V::of(&h).a(), h.save(), h.generation()), (shown, snap, g), "swing {swing}");
+        assert_eq!(
+            (V::of(&h).a(), h.save(), h.generation()),
+            (shown, snap, g),
+            "swing {swing}"
+        );
         send(&mut h, &[up(BPM)]);
-        assert_eq!(V::of(&h).tempo(), 140_000, "swing {swing}: the hold was not used, so it stepped the preset");
+        assert_eq!(
+            V::of(&h).tempo(),
+            140_000,
+            "swing {swing}: the hold was not used, so it stepped the preset"
+        );
     }
     // 181 tempos.
     for bpm in 60..=240u32 {
@@ -566,20 +842,45 @@ fn param_with_every_shown_value_changes_nothing_and_does_not_use_bpm() {
         let (shown, snap, g) = (V::of(&h).b(), h.save(), h.generation());
         assert_eq!(shown as u32, (bpm - 60) * 65535 / 180);
         send(&mut h, &[param(1, shown as u32)]);
-        assert_eq!((V::of(&h).b(), h.save(), h.generation()), (shown, snap, g), "{bpm} bpm");
+        assert_eq!(
+            (V::of(&h).b(), h.save(), h.generation()),
+            (shown, snap, g),
+            "{bpm} bpm"
+        );
         send(&mut h, &[up(BPM)]);
         let next = [80, 120, 140].into_iter().find(|p| *p > bpm).unwrap_or(80);
-        assert_eq!(V::of(&h).tempo(), next * 1000, "{bpm} bpm: the hold was not used");
+        assert_eq!(
+            V::of(&h).tempo(),
+            next * 1000,
+            "{bpm} bpm: the hold was not used"
+        );
         // And the two directions agree: one more than shown is a move, to the same tempo.
         let mut h = fresh();
-        send(&mut h, &[cmd(CMD_TEMPO, 0, 0, bpm * 1000), down(BPM), param(1, (shown as u32 + 1).min(65535)), up(BPM)]);
+        send(
+            &mut h,
+            &[
+                cmd(CMD_TEMPO, 0, 0, bpm * 1000),
+                down(BPM),
+                param(1, (shown as u32 + 1).min(65535)),
+                up(BPM),
+            ],
+        );
         if shown < 65535 {
-            assert_eq!(V::of(&h).tempo(), bpm * 1000, "{bpm} bpm: a move that lands where it was, and uses the hold");
+            assert_eq!(
+                V::of(&h).tempo(),
+                bpm * 1000,
+                "{bpm} bpm: a move that lands where it was, and uses the hold"
+            );
         }
     }
     // A tempo between whole bpm, or outside the slider's range, shows as the whole bpm
     // below it, held to 60 to 240; sending that back leaves the tempo alone.
-    for (mbpm, shown) in [(97_500, 37 * 65535 / 180), (30_000, 0), (300_000, 65535), (60_999, 0)] {
+    for (mbpm, shown) in [
+        (97_500, 37 * 65535 / 180),
+        (30_000, 0),
+        (300_000, 65535),
+        (60_999, 0),
+    ] {
         let mut h = fresh();
         send(&mut h, &[cmd(CMD_TEMPO, 0, 0, mbpm), down(BPM)]);
         assert_eq!(V::of(&h).b() as u32, shown, "{mbpm}");
@@ -602,8 +903,24 @@ fn the_generation_moves_exactly_when_a_key_changes_what_a_snapshot_holds() {
     let mut h = fresh();
     let g = h.generation();
     let quiet = [
-        down(3), up(3), down(PLAY), up(PLAY), down(WRITE), up(WRITE), down(WRITE), up(WRITE), down(FX), up(FX),
-        down(FUNCTION), up(FUNCTION), down(PATTERN), up(PATTERN), down(SOUND), up(SOUND), down(PLAY), up(PLAY),
+        down(3),
+        up(3),
+        down(PLAY),
+        up(PLAY),
+        down(WRITE),
+        up(WRITE),
+        down(WRITE),
+        up(WRITE),
+        down(FX),
+        up(FX),
+        down(FUNCTION),
+        up(FUNCTION),
+        down(PATTERN),
+        up(PATTERN),
+        down(SOUND),
+        up(SOUND),
+        down(PLAY),
+        up(PLAY),
     ];
     for c in quiet {
         send(&mut h, &[c]);
@@ -648,10 +965,20 @@ fn the_generation_moves_exactly_when_a_key_changes_what_a_snapshot_holds() {
         let (snap, g) = (h.snap(), h.generation());
         send(&mut h, &[c]);
         let changed = h.snap() != snap;
-        assert_eq!(h.generation() != g, changed, "command {i}: type {} key {} value {}", c.kind, c.a, c.value);
+        assert_eq!(
+            h.generation() != g,
+            changed,
+            "command {i}: type {} key {} value {}",
+            c.kind,
+            c.a,
+            c.value
+        );
         if changed { moved += 1 } else { still += 1 }
     }
-    assert!(moved > 500 && still > 500, "the sequence tried both: {moved} moved, {still} did not");
+    assert!(
+        moved > 500 && still > 500,
+        "the sequence tried both: {moved} moved, {still} did not"
+    );
 }
 
 // ---- §13: volume ----
@@ -665,7 +992,17 @@ fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
         if let Some(k) = volume_key {
             cmds.extend([(0, down(BPM)), (0, down(k)), (0, up(k)), (0, up(BPM))]);
         }
-        for (track, step) in [(0, 0), (1, 0), (2, 0), (14, 0), (0, 1), (3, 1), (15, 1), (2, 2), (9, 2)] {
+        for (track, step) in [
+            (0, 0),
+            (1, 0),
+            (2, 0),
+            (14, 0),
+            (0, 1),
+            (3, 1),
+            (15, 1),
+            (2, 2),
+            (9, 2),
+        ] {
             cmds.push((0, cmd(CMD_STEP, track, step, 1)));
         }
         cmds.push((0, cmd(CMD_PLAY, 0, 0, 1)));
@@ -673,32 +1010,70 @@ fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
     };
     // The bytes volume had no say in: the sixteen direct outputs, summed in track order.
     let tracks = beat(None, 16);
-    let sum: Vec<f32> = tracks.chunks(16).map(|f| f[1..].iter().fold(f[0], |a, s| a + *s)).collect();
+    let sum: Vec<f32> = tracks
+        .chunks(16)
+        .map(|f| f[1..].iter().fold(f[0], |a, s| a + *s))
+        .collect();
     assert!(sum.iter().any(|s| s.abs() > 0.5));
 
     let full = beat(None, 1);
-    assert!(full.iter().zip(&sum).all(|(a, b)| a.to_bits() == b.to_bits()), "volume 16 at pi_init: the sum, bit for bit");
+    assert!(
+        full.iter()
+            .zip(&sum)
+            .all(|(a, b)| a.to_bits() == b.to_bits()),
+        "volume 16 at pi_init: the sum, bit for bit"
+    );
     let sixteen = beat(Some(15), 1);
-    assert!(sixteen.iter().zip(&sum).all(|(a, b)| a.to_bits() == b.to_bits()), "volume 16 by key: the same");
+    assert!(
+        sixteen
+            .iter()
+            .zip(&sum)
+            .all(|(a, b)| a.to_bits() == b.to_bits()),
+        "volume 16 by key: the same"
+    );
 
     let half = beat(Some(7), 1);
-    assert!(half.iter().zip(&sum).all(|(a, b)| a.to_bits() == (b * 0.25).to_bits()), "volume 8: (8 / 16)² of it, exactly");
+    assert!(
+        half.iter()
+            .zip(&sum)
+            .all(|(a, b)| a.to_bits() == (b * 0.25).to_bits()),
+        "volume 8: (8 / 16)² of it, exactly"
+    );
     let one = beat(Some(0), 1);
-    assert!(one.iter().zip(&sum).all(|(a, b)| a.to_bits() == (b / 256.0).to_bits()), "volume 1: 1 / 256 of it");
+    assert!(
+        one.iter()
+            .zip(&sum)
+            .all(|(a, b)| a.to_bits() == (b / 256.0).to_bits()),
+        "volume 1: 1 / 256 of it"
+    );
 
     // The direct outputs are before the master: not scaled.
     let quiet_tracks = beat(Some(0), 16);
-    assert!(quiet_tracks.iter().zip(&tracks).all(|(a, b)| a.to_bits() == b.to_bits()));
+    assert!(
+        quiet_tracks
+            .iter()
+            .zip(&tracks)
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
 }
 
 #[test]
 fn the_volume_changes_on_the_frame_of_its_key() {
     let mut h = fresh();
     let at = 2000u64;
-    let cmds = [(0, cmd(CMD_FIRE, 15, 0, 0)), (at, down(BPM)), (at, down(7)), (at, up(7)), (at, up(BPM))];
+    let cmds = [
+        (0, cmd(CMD_FIRE, 15, 0, 0)),
+        (at, down(BPM)),
+        (at, down(7)),
+        (at, up(7)),
+        (at, up(BPM)),
+    ];
     let loud = render(&mut fresh(), 6000, 128, 1, &cmds[..1]).0;
     let got = render(&mut h, 6000, 128, 1, &cmds).0;
-    assert!(loud[at as usize..].iter().any(|s| s.abs() > 0.05), "the bass tone is still sounding");
+    assert!(
+        loud[at as usize..].iter().any(|s| s.abs() > 0.05),
+        "the bass tone is still sounding"
+    );
     for (f, (a, b)) in got.iter().zip(&loud).enumerate() {
         let want = if f < at as usize { *b } else { b * 0.25 };
         assert_eq!(a.to_bits(), want.to_bits(), "frame {f}");
@@ -712,7 +1087,16 @@ fn patterned() -> Host {
     let mut h = fresh();
     send(
         &mut h,
-        &[cmd(CMD_STEP, 2, 0, 1), cmd(CMD_STEP, 2, 5, 1), cmd(CMD_STEP, 0, 5, 1), cmd(CMD_STEP, 9, 15, 1), down(SOUND), down(2), up(2), up(SOUND)],
+        &[
+            cmd(CMD_STEP, 2, 0, 1),
+            cmd(CMD_STEP, 2, 5, 1),
+            cmd(CMD_STEP, 0, 5, 1),
+            cmd(CMD_STEP, 9, 15, 1),
+            down(SOUND),
+            down(2),
+            up(2),
+            up(SOUND),
+        ],
     );
     h
 }
@@ -730,9 +1114,14 @@ const OTHERS: u16 = 1 << 5 | 1 << 15;
 // on or off, so the stitch is every other sound's steps here too.
 const ALL_STEPS: u16 = 1 << 0 | 1 << 5 | 1 << 15;
 #[test]
-fn write_off_the_field_is_the_chosen_sound_s_steps_the_stitch_every_other_sound_s_and_the_grid_is_sounds() {
+fn write_off_the_field_is_the_chosen_sound_s_steps_the_stitch_every_other_sound_s_and_the_grid_is_sounds()
+ {
     let mut h = patterned();
-    assert_eq!(V::of(&h).grid(), (MINE, OTHERS, CHOSEN, true), "tracks 0 and 9 make the stitch");
+    assert_eq!(
+        V::of(&h).grid(),
+        (MINE, OTHERS, CHOSEN, true),
+        "tracks 0 and 9 make the stitch"
+    );
     // The same field and stitch as with write on: write changes what a tap does, not the lights.
     send(&mut h, &[down(WRITE), up(WRITE)]);
     assert_eq!((V::of(&h).field(), V::of(&h).stitch()), (MINE, OTHERS));
@@ -740,16 +1129,31 @@ fn write_off_the_field_is_the_chosen_sound_s_steps_the_stitch_every_other_sound_
     assert_eq!(V::of(&h).grid(), (MINE, OTHERS, CHOSEN, true));
     // It follows the choice, and an edit, like any other change.
     send(&mut h, &[down(SOUND), down(9), up(9), up(SOUND)]);
-    assert_eq!(V::of(&h).grid(), (1 << 15, 1 << 0 | 1 << 5, 1 << 9, true), "track 9 chosen");
+    assert_eq!(
+        V::of(&h).grid(),
+        (1 << 15, 1 << 0 | 1 << 5, 1 << 9, true),
+        "track 9 chosen"
+    );
     send(&mut h, &[cmd(CMD_STEP, 9, 3, 1)]);
-    assert_eq!(V::of(&h).grid(), (1 << 15 | 1 << 3, 1 << 0 | 1 << 5, 1 << 9, true));
+    assert_eq!(
+        V::of(&h).grid(),
+        (1 << 15 | 1 << 3, 1 << 0 | 1 << 5, 1 << 9, true)
+    );
     send(&mut h, &[down(SOUND), down(4), up(4), up(SOUND)]);
-    assert_eq!(V::of(&h).grid(), (0, ALL_STEPS | 1 << 3, 1 << 4, true), "a sound with no steps: every step is another's");
+    assert_eq!(
+        V::of(&h).grid(),
+        (0, ALL_STEPS | 1 << 3, 1 << 4, true),
+        "a sound with no steps: every step is another's"
+    );
     // fx and function held take this row too: they change no field, stitch or bar.
     let mut h = patterned();
     for key in [FX, FUNCTION] {
         send(&mut h, &[down(key)]);
-        assert_eq!(V::of(&h).grid(), (MINE, OTHERS, CHOSEN, true), "key {key} held");
+        assert_eq!(
+            V::of(&h).grid(),
+            (MINE, OTHERS, CHOSEN, true),
+            "key {key} held"
+        );
         send(&mut h, &[up(key)]);
     }
     // A tap fires its own sound and changes no light: the core is the host's, from `fires`.
@@ -772,7 +1176,11 @@ fn the_bar_is_the_chosen_sound_in_every_row_but_pattern_held() {
             assert_eq!(V::of(&h).bar(), 1 << sel, "write {write}, sound {sel}");
             for key in [BPM, SOUND, FX, FUNCTION] {
                 send(&mut h, &[down(key)]);
-                assert_eq!(V::of(&h).bar(), 1 << sel, "write {write}, sound {sel}, key {key} held");
+                assert_eq!(
+                    V::of(&h).bar(),
+                    1 << sel,
+                    "write {write}, sound {sel}, key {key} held"
+                );
                 send(&mut h, &[up(key)]);
             }
             send(&mut h, &[down(PATTERN)]);
@@ -805,7 +1213,13 @@ fn field_stitch_and_bar_are_the_same_with_write_off_as_with_write_on() {
         send(&mut h, &[down(WRITE), up(WRITE)]);
         assert!(!off.write() && on.write());
         let (a, b) = (off.grid(), on.grid());
-        assert_eq!((a.0, a.1, a.2, a.3, b.3), (b.0, b.1, b.2, true, false), "round {round}: length {}, sound {}", off.length(), off.sel());
+        assert_eq!(
+            (a.0, a.1, a.2, a.3, b.3),
+            (b.0, b.1, b.2, true, false),
+            "round {round}: length {}, sound {}",
+            off.length(),
+            off.sel()
+        );
     }
 }
 
@@ -834,7 +1248,13 @@ fn the_field_is_the_same_with_write_off_as_with_write_on() {
         let on = V::of(&h);
         send(&mut h, &[down(WRITE), up(WRITE)]);
         assert!(!off.write() && on.write());
-        assert_eq!(off.field(), on.field(), "round {round}: length {}, sound {}", off.length(), off.sel());
+        assert_eq!(
+            off.field(),
+            on.field(),
+            "round {round}: length {}, sound {}",
+            off.length(),
+            off.sel()
+        );
     }
 }
 
@@ -842,7 +1262,11 @@ fn the_field_is_the_same_with_write_off_as_with_write_on() {
 fn write_on_the_field_is_the_chosen_sound_s_steps_and_the_stitch_every_other_sound_s() {
     let mut h = patterned();
     send(&mut h, &[down(WRITE), up(WRITE)]);
-    assert_eq!(V::of(&h).grid(), (MINE, OTHERS, CHOSEN, false), "a key can carry both: step 5");
+    assert_eq!(
+        V::of(&h).grid(),
+        (MINE, OTHERS, CHOSEN, false),
+        "a key can carry both: step 5"
+    );
     // An edit shows like any other change.
     send(&mut h, &[cmd(CMD_STEP, 2, 5, 0), cmd(CMD_STEP, 3, 1, 1)]);
     assert_eq!(V::of(&h).grid(), (1, OTHERS | 2, CHOSEN, false));
@@ -862,9 +1286,17 @@ fn pattern_held_the_grid_shows_the_patterns() {
             send(&mut h, &[down(WRITE), up(WRITE)]);
         }
         send(&mut h, &[down(PATTERN)]);
-        assert_eq!(V::of(&h).grid(), (1, 1, 1, false), "write {write}: pattern 1 used, the chain pattern 1, pattern 1 active");
+        assert_eq!(
+            V::of(&h).grid(),
+            (1, 1, 1, false),
+            "write {write}: pattern 1 used, the chain pattern 1, pattern 1 active"
+        );
         send(&mut h, &[up(PATTERN)]);
-        assert_eq!(V::of(&h).grid().2, CHOSEN, "D121: back to the chosen sound's bar");
+        assert_eq!(
+            V::of(&h).grid().2,
+            CHOSEN,
+            "D121: back to the chosen sound's bar"
+        );
     }
 }
 
@@ -879,7 +1311,11 @@ fn sound_held_the_grid_is_sounds_with_the_bar_on_the_chosen_one() {
         send(&mut h, &[down(SOUND)]);
         assert_eq!(V::of(&h).grid(), (IN_USE, 0, 1 << 2, true), "write {write}");
         send(&mut h, &[down(12)]);
-        assert_eq!(V::of(&h).grid(), (IN_USE, 0, 1 << 12, true), "the bar follows the choice; the field does not");
+        assert_eq!(
+            V::of(&h).grid(),
+            (IN_USE, 0, 1 << 12, true),
+            "the bar follows the choice; the field does not"
+        );
         // Before the pattern row.
         send(&mut h, &[down(PATTERN)]);
         assert_eq!(V::of(&h).grid(), (IN_USE, 0, 1 << 12, true));
@@ -893,12 +1329,30 @@ const IN_USE: u16 = 1 << 0 | 1 << 2 | 1 << 9;
 fn sound_held_a_sound_is_in_use_while_any_of_its_sixteen_steps_is_on() {
     let mut h = patterned();
     send(&mut h, &[cmd(CMD_LENGTH, 0, 0, 4), down(SOUND)]);
-    assert_eq!(V::of(&h).field(), IN_USE, "track 9's step 16 counts past a length of 4");
+    assert_eq!(
+        V::of(&h).field(),
+        IN_USE,
+        "track 9's step 16 counts past a length of 4"
+    );
     send(&mut h, &[cmd(CMD_STEP, 9, 15, 0)]);
-    assert_eq!(V::of(&h).field(), 1 << 0 | 1 << 2, "its only step off: out of use");
+    assert_eq!(
+        V::of(&h).field(),
+        1 << 0 | 1 << 2,
+        "its only step off: out of use"
+    );
     send(&mut h, &[cmd(CMD_STEP, 13, 7, 1)]);
     assert_eq!(V::of(&h).field(), 1 << 0 | 1 << 2 | 1 << 13);
-    send(&mut h, &[up(SOUND), down(FUNCTION), down(PATTERN), up(PATTERN), up(FUNCTION), down(SOUND)]);
+    send(
+        &mut h,
+        &[
+            up(SOUND),
+            down(FUNCTION),
+            down(PATTERN),
+            up(PATTERN),
+            up(FUNCTION),
+            down(SOUND),
+        ],
+    );
     assert_eq!(V::of(&h).field(), 0, "cleared: nothing in use");
 }
 
@@ -910,17 +1364,30 @@ fn bpm_held_the_fields_show_the_volume() {
             send(&mut h, &[down(WRITE), up(WRITE)]);
         }
         send(&mut h, &[down(BPM)]);
-        assert_eq!(V::of(&h).grid(), (0xFFFF, 0, CHOSEN, false), "write {write}: volume 16 is every key");
+        assert_eq!(
+            V::of(&h).grid(),
+            (0xFFFF, 0, CHOSEN, false),
+            "write {write}: volume 16 is every key"
+        );
         for n in [0u8, 1, 8, 14, 15] {
             send(&mut h, &[down(n), up(n)]);
-            assert_eq!(V::of(&h).field() as u32, (1u32 << (n + 1)) - 1, "keys 1 to {}", n + 1);
+            assert_eq!(
+                V::of(&h).field() as u32,
+                (1u32 << (n + 1)) - 1,
+                "keys 1 to {}",
+                n + 1
+            );
         }
         // Before the sound and pattern rows.
         send(&mut h, &[down(SOUND), down(PATTERN)]);
         assert_eq!(V::of(&h).grid(), (0xFFFF, 0, CHOSEN, false));
         send(&mut h, &[up(BPM)]);
         // The sound row's field is the sounds in use since D120 (was 0).
-        assert_eq!(V::of(&h).grid(), (IN_USE, 0, 1 << 2, true), "and the sound row once bpm is let go");
+        assert_eq!(
+            V::of(&h).grid(),
+            (IN_USE, 0, 1 << 2, true),
+            "and the sound row once bpm is let go"
+        );
     }
 }
 
@@ -965,7 +1432,10 @@ fn the_view_follows_edits_as_well_as_keys() {
         ],
     );
     let v = V::of(&h);
-    assert_eq!((v.tempo(), v.length(), v.swing(), v.sampled(), v.a(), v.b()), (97_500, 12, 33, 1 << 3 | 1 << 15, 77, 88));
+    assert_eq!(
+        (v.tempo(), v.length(), v.swing(), v.sampled(), v.a(), v.b()),
+        (97_500, 12, 33, 1 << 3 | 1 << 15, 77, 88)
+    );
     assert!(v.edges());
     // Since ABI 15, 30 and 31 are `ext` (§14, designed 2026-11-25; tests/clock.rs): 0 here, on
     // edges with no edge yet, so nothing measured. (Until Session 34 held to zero always.)
@@ -974,10 +1444,24 @@ fn the_view_follows_edits_as_well_as_keys() {
     // §20's: no hit yet, so the chosen sound's own, set by edit. Since Session 14, 48 to 54
     // are the weave's (§16; held in tests/weave.rs): nothing has played, so nothing is woven.
     assert_eq!(v.0[48..55], [0; 7], "no cloth before any play");
-    assert_eq!(v.0[55..60], [0, 0, 0, 0xff, 0xff], "nothing heard, an empty lane, every sound in");
-    assert_eq!(v.0[60..64], [77, 0, 88, 0], "the second mark: its own until hit");
+    assert_eq!(
+        v.0[55..60],
+        [0, 0, 0, 0xff, 0xff],
+        "nothing heard, an empty lane, every sound in"
+    );
+    assert_eq!(
+        v.0[60..64],
+        [77, 0, 88, 0],
+        "the second mark: its own until hit"
+    );
     // §21 (ABI 16): pattern 1 active, at the chain's first of one, none waiting, none used.
-    assert_eq!(v.0[64..88], [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "the patterns' bytes");
+    assert_eq!(
+        v.0[64..88],
+        [
+            0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        "the patterns' bytes"
+    );
     // §16 (ABI 17): 70, 71 and 88 to 95 are the weave's colour (held in tests/weave.rs):
     // nothing has played, so no effect heard and no family fired.
     assert_eq!(v.0[88..], [0; 8], "no family before any play");
@@ -1022,7 +1506,14 @@ fn the_playhead_shows_from_the_first_step_until_stop() {
 
     // On edges a reset leaves no step to show until the next edge.
     let mut h = fresh();
-    send(&mut h, &[cmd(CMD_SOURCE, 0, 0, 1), cmd(CMD_PLAY, 0, 0, 1), cmd(CMD_CLOCK, 0, 0, 0)]);
+    send(
+        &mut h,
+        &[
+            cmd(CMD_SOURCE, 0, 0, 1),
+            cmd(CMD_PLAY, 0, 0, 1),
+            cmd(CMD_CLOCK, 0, 0, 0),
+        ],
+    );
     send(&mut h, &[cmd(CMD_CLOCK, 0, 0, 0)]);
     let v = V::of(&h);
     assert!(v.stepped());
@@ -1063,17 +1554,39 @@ fn fires_counts_every_firing_and_wraps_at_256() {
     assert_eq!(v.fires(), want);
     // A step that is on and draws no firing is not counted.
     let mut h = fresh();
-    h.run(3 * STEP, 128, &[(0, cmd(CMD_STEP, 1, 0, 1)), (0, cmd(CMD_STEP, 1, 1, 1)), (0, cmd(CMD_PROB, 1, 1, 0)), (0, cmd(CMD_PLAY, 0, 0, 1))]);
+    h.run(
+        3 * STEP,
+        128,
+        &[
+            (0, cmd(CMD_STEP, 1, 0, 1)),
+            (0, cmd(CMD_STEP, 1, 1, 1)),
+            (0, cmd(CMD_PROB, 1, 1, 0)),
+            (0, cmd(CMD_PLAY, 0, 0, 1)),
+        ],
+    );
     assert_eq!(V::of(&h).fires()[1], 1);
     // It wraps, and reading clears nothing.
     let mut h = fresh();
     for i in 0..300u32 {
         send(&mut h, &[cmd(CMD_FIRE, 12, 0, 0)]);
         assert_eq!(V::of(&h).fires()[12] as u32, (i + 1) % 256);
-        assert_eq!(V::of(&h).fires()[12] as u32, (i + 1) % 256, "a second look is the same");
+        assert_eq!(
+            V::of(&h).fires()[12] as u32,
+            (i + 1) % 256,
+            "a second look is the same"
+        );
     }
     // Neither a reset nor play starts the count again: a host that missed a view loses nothing.
-    send(&mut h, &[cmd(CMD_RESET, 0, 0, 0), down(PLAY), up(PLAY), down(PLAY), up(PLAY)]);
+    send(
+        &mut h,
+        &[
+            cmd(CMD_RESET, 0, 0, 0),
+            down(PLAY),
+            up(PLAY),
+            down(PLAY),
+            up(PLAY),
+        ],
+    );
     assert_eq!(V::of(&h).fires()[12], 44);
 }
 
@@ -1082,11 +1595,33 @@ fn a_firing_is_counted_even_when_its_event_found_no_room() {
     let h = fresh();
     let cmds: Vec<Cmd> = (0..16).map(|t| cmd(CMD_FIRE, t, 0, 0)).collect();
     let mut ev = [Event::default(); 4];
-    let got = unsafe { pi_process(h.e, 1, cmds.as_ptr(), 16, ev.as_mut_ptr(), 4, core::ptr::null_mut(), 0) };
+    let got = unsafe {
+        pi_process(
+            h.e,
+            1,
+            cmds.as_ptr(),
+            16,
+            ev.as_mut_ptr(),
+            4,
+            core::ptr::null_mut(),
+            0,
+        )
+    };
     assert_eq!((got, h.dropped()), (4, 12));
     assert_eq!(V::of(&h).fires(), [1; 16]);
     // With no event buffer at all.
-    unsafe { pi_process(h.e, 1, cmds.as_ptr(), 16, core::ptr::null_mut(), 0, core::ptr::null_mut(), 0) };
+    unsafe {
+        pi_process(
+            h.e,
+            1,
+            cmds.as_ptr(),
+            16,
+            core::ptr::null_mut(),
+            0,
+            core::ptr::null_mut(),
+            0,
+        )
+    };
     assert_eq!(V::of(&h).fires(), [2; 16]);
 }
 
@@ -1103,17 +1638,31 @@ fn pi_view_moves_nothing_and_refuses_a_buffer_that_is_too_small() {
     // The engine carries on exactly as one that was never looked at.
     let mut other = patterned();
     other.run(STEP, 128, &[(0, down(PLAY))]);
-    assert_eq!(trace(&h.run(4 * STEP, 128, &[])), trace(&other.run(4 * STEP, 128, &[])));
+    assert_eq!(
+        trace(&h.run(4 * STEP, 128, &[])),
+        trace(&other.run(4 * STEP, 128, &[]))
+    );
 
     // §16 (ABI 17): 96 bytes. §21 (ABI 16) made it 88, and until then 64: both now too small.
     let mut small = [0xAAu8; VIEW];
     unsafe {
         assert_eq!(pi_view(h.e, small.as_mut_ptr(), VIEW as u32 - 1), 0);
-        assert_eq!(pi_view(h.e, small.as_mut_ptr(), 88), 0, "ABI 16's 88 is short");
-        assert_eq!(pi_view(h.e, small.as_mut_ptr(), 64), 0, "ABI 15's 64 is short");
+        assert_eq!(
+            pi_view(h.e, small.as_mut_ptr(), 88),
+            0,
+            "ABI 16's 88 is short"
+        );
+        assert_eq!(
+            pi_view(h.e, small.as_mut_ptr(), 64),
+            0,
+            "ABI 15's 64 is short"
+        );
         assert_eq!(small, [0xAA; VIEW], "and writes nothing");
         assert_eq!(pi_view(h.e, core::ptr::null_mut(), VIEW as u32), 0);
-        assert_eq!(pi_view(core::ptr::null(), small.as_mut_ptr(), VIEW as u32), 0);
+        assert_eq!(
+            pi_view(core::ptr::null(), small.as_mut_ptr(), VIEW as u32),
+            0
+        );
         // A bigger one is written to 96 bytes and no further.
         let mut big = [0xAAu8; 112];
         assert_eq!(pi_view(h.e, big.as_mut_ptr(), 112), VIEW as u32);
@@ -1142,11 +1691,25 @@ fn the_block_size_does_not_change_what_keys_do() {
         let hold = 1 + rnd(300) as u64; // some presses overlap the next one
         match rnd(10) {
             0..=3 => cmds.extend([(at, down(key)), (at + hold, up(key))]),
-            4 => cmds.extend([(at, down(SOUND)), (at, down(key)), (at + hold, up(key)), (at + hold, up(SOUND))]),
+            4 => cmds.extend([
+                (at, down(SOUND)),
+                (at, down(key)),
+                (at + hold, up(key)),
+                (at + hold, up(SOUND)),
+            ]),
             5 => cmds.extend([(at, down(WRITE)), (at + hold, up(WRITE))]),
-            6 => cmds.extend([(at, down(BPM)), (at + 1, down(key)), (at + hold, up(key)), (at + hold, up(BPM))]),
+            6 => cmds.extend([
+                (at, down(BPM)),
+                (at + 1, down(key)),
+                (at + hold, up(key)),
+                (at + hold, up(BPM)),
+            ]),
             7 => cmds.extend([(at, down(BPM)), (at + hold, up(BPM))]),
-            8 => cmds.extend([(at, down(BPM)), (at + 1, param(rnd(2) as u8, rnd(65_536))), (at + hold, up(BPM))]),
+            8 => cmds.extend([
+                (at, down(BPM)),
+                (at + 1, param(rnd(2) as u8, rnd(65_536))),
+                (at + hold, up(BPM)),
+            ]),
             _ => cmds.push((at, param(rnd(2) as u8, rnd(65_536)))),
         }
     }
@@ -1163,7 +1726,10 @@ fn the_block_size_does_not_change_what_keys_do() {
         })
         .collect();
     let lines = runs[0].0.lines().count();
-    assert!(lines > 200 && runs[0].0.contains(" step ") && runs[0].0.contains(" trig "), "the passage fired and stepped: {lines} lines");
+    assert!(
+        lines > 200 && runs[0].0.contains(" step ") && runs[0].0.contains(" trig "),
+        "the passage fired and stepped: {lines} lines"
+    );
     for r in &runs[1..] {
         assert!(r.0 == runs[0].0, "the same events on the same frames");
         assert_eq!(r.1, runs[0].1, "the same view");
@@ -1183,6 +1749,10 @@ fn a_step_written_ahead_of_a_swung_playhead_fires_when_the_step_does() {
         (STEP + 100, down(1)), // step 1 began at 6000 and fires half a step late, at 9000
     ];
     let ev = h.run(2 * STEP, 128, &cmds);
-    let trigs: Vec<(u64, u32, u8)> = ev.iter().filter(|(_, e)| e.kind == EV_TRIG).map(|(f, e)| (*f, e.tick, e.step)).collect();
+    let trigs: Vec<(u64, u32, u8)> = ev
+        .iter()
+        .filter(|(_, e)| e.kind == EV_TRIG)
+        .map(|(f, e)| (*f, e.tick, e.step))
+        .collect();
     assert_eq!(trigs, [(STEP + STEP / 2, 96 + 48, 1)]);
 }

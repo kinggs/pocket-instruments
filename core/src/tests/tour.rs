@@ -157,7 +157,11 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
     }
     for s in 0..16u8 {
         if r.chance(0.3) {
-            let e = if parts == Parts::All { r.below(17) as u32 } else { [0, 1, 14][r.below(3) as usize] };
+            let e = if parts == Parts::All {
+                r.below(17) as u32
+            } else {
+                [0, 1, 14][r.below(3) as usize]
+            };
             items.push((0, c(CMD_FX, s, 0, e)));
         }
     }
@@ -171,7 +175,9 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
     items.push((0, Item::Input(Style::Moving)));
     items.push((0, c(CMD_PLAY, 0, 0, 1)));
 
-    let ms = |r: &mut Prng, lo: u64, hi: u64, rate: u32| (lo + r.below(hi - lo + 1)) * rate as u64 / 1000;
+    let ms = |r: &mut Prng, lo: u64, hi: u64, rate: u32| {
+        (lo + r.below(hi - lo + 1)) * rate as u64 / 1000
+    };
     let mut now = 1u64;
     let mut cur = rate;
     let end = (seconds * rate as f64) as u64;
@@ -196,27 +202,50 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
             // The pattern: steps on and off, the lane, a tempo, play.
             12..=19 => {
                 for _ in 0..r.below(10) {
-                    items.push((at(&mut r), c(CMD_STEP, r.below(16) as u8, r.below(16) as u8, r.chance(0.7) as u32)));
+                    items.push((
+                        at(&mut r),
+                        c(
+                            CMD_STEP,
+                            r.below(16) as u8,
+                            r.below(16) as u8,
+                            r.chance(0.7) as u32,
+                        ),
+                    ));
                 }
                 if r.chance(0.5) {
-                    let e = if parts == Parts::All { r.below(17) as u32 } else { [0, 1, 14][r.below(3) as usize] };
+                    let e = if parts == Parts::All {
+                        r.below(17) as u32
+                    } else {
+                        [0, 1, 14][r.below(3) as usize]
+                    };
                     items.push((at(&mut r), c(CMD_FX, r.below(16) as u8, 0, e)));
                 }
                 if r.chance(0.3) {
-                    items.push((at(&mut r), c(CMD_TEMPO, 0, 0, 60_000 + r.below(200_000) as u32)));
+                    items.push((
+                        at(&mut r),
+                        c(CMD_TEMPO, 0, 0, 60_000 + r.below(200_000) as u32),
+                    ));
                 }
                 items.push((now, c(CMD_PLAY, 0, 0, 1)));
             }
             // An effect held and let go, maybe straight to another and back, taps under it.
             20..=44 => {
-                let e = if parts == Parts::All { r.below(16) as u8 } else { [0, 13][r.below(2) as usize] };
+                let e = if parts == Parts::All {
+                    r.below(16) as u8
+                } else {
+                    [0, 13][r.below(2) as usize]
+                };
                 items.push((now, c(CMD_KEY_DOWN, KEY_FX, 0, 0)));
                 items.push((now, c(CMD_KEY_DOWN, e, 0, 0)));
                 for _ in 0..r.below(10) {
                     items.push((at(&mut r), c(CMD_FIRE, r.below(16) as u8, 0, 0)));
                 }
                 if r.chance(0.4) {
-                    let e2 = if parts == Parts::All { r.below(16) as u8 } else { 13 - e };
+                    let e2 = if parts == Parts::All {
+                        r.below(16) as u8
+                    } else {
+                        13 - e
+                    };
                     if e2 != e {
                         let a = now + 1 + r.below(len / 2);
                         items.push((a, c(CMD_KEY_DOWN, e2, 0, 0)));
@@ -241,7 +270,11 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
                 items.push((now, c(CMD_KEY_DOWN, KEY_FX, 0, 0)));
                 items.push((now, c(CMD_KEY_DOWN, 0, 0, 0)));
                 for i in 0..4 + r.below(12) {
-                    let t = if i % 3 == 0 && fxs != 0xffff { (!fxs).trailing_zeros() as u8 } else { r.below(16) as u8 };
+                    let t = if i % 3 == 0 && fxs != 0xffff {
+                        (!fxs).trailing_zeros() as u8
+                    } else {
+                        r.below(16) as u8
+                    };
                     items.push((at(&mut r), c(CMD_FIRE, t, 0, 0)));
                 }
                 items.push((now + len - 1, c(CMD_KEY_UP, 0, 0, 0)));
@@ -251,7 +284,10 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
             55..=61 => {
                 let fxs = r.mask();
                 for t in 0..16u8 {
-                    items.push((now + r.below(3), c(CMD_FXSOUND, t, 0, (fxs >> t & 1) as u32)));
+                    items.push((
+                        now + r.below(3),
+                        c(CMD_FXSOUND, t, 0, (fxs >> t & 1) as u32),
+                    ));
                 }
             }
             // The routes: none, some, all, each of the five.
@@ -265,13 +301,19 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
             }
             // A sound to its sample or back to its code voice; a slider moved.
             70..=74 => {
-                items.push((at(&mut r), c(CMD_VOICE, r.below(16) as u8, 0, r.chance(0.5) as u32)));
+                items.push((
+                    at(&mut r),
+                    c(CMD_VOICE, r.below(16) as u8, 0, r.chance(0.5) as u32),
+                ));
                 let v = match r.below(4) {
                     0 => 0,
                     1 => 65_535,
                     _ => r.below(65_536) as u32,
                 };
-                items.push((at(&mut r), c(CMD_SOUND, r.below(16) as u8, r.below(2) as u8, v)));
+                items.push((
+                    at(&mut r),
+                    c(CMD_SOUND, r.below(16) as u8, r.below(2) as u8, v),
+                ));
             }
             // A rate change with sounds ringing, and the line lent again for it, or not.
             75..=79 => {
@@ -288,7 +330,14 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
             }
             // A line lent, or taken away.
             80..=82 => {
-                items.push((at(&mut r), if r.chance(0.7) { Item::Lend } else { Item::Unlend }));
+                items.push((
+                    at(&mut r),
+                    if r.chance(0.7) {
+                        Item::Lend
+                    } else {
+                        Item::Unlend
+                    },
+                ));
             }
             // A silence long enough to go quiet: stopped, nothing hit, nothing coming in.
             83..=89 => {
@@ -302,7 +351,13 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
             }
             // What comes in changes.
             90..=95 => {
-                let s = [Style::Zeros, Style::MinusZeros, Style::Moving, Style::NotNumbers, Style::Mixed][r.below(5) as usize];
+                let s = [
+                    Style::Zeros,
+                    Style::MinusZeros,
+                    Style::Moving,
+                    Style::NotNumbers,
+                    Style::Mixed,
+                ][r.below(5) as usize];
                 items.push((at(&mut r), Item::Input(s)));
             }
             // The volume by its keys (§13): bpm held, a grid key.
@@ -325,7 +380,14 @@ fn tour(seed: u64, rate: u32, layout: usize, rates: &[u32], parts: Parts, second
     }
     // Stable: the commands of a frame keep the order they were made in.
     items.sort_by_key(|x| x.0);
-    Tour { rate, layout, samples, lend, frames: now, items }
+    Tour {
+        rate,
+        layout,
+        samples,
+        lend,
+        frames: now,
+        items,
+    }
 }
 
 // ---- The driver ----
@@ -364,7 +426,9 @@ fn clean(x: f32) -> f32 {
 /// engine (§12), and a test's memory goes with it.
 fn sample_for(t: usize) -> &'static [i16] {
     let n = 800 + t * 150;
-    let v: Vec<i16> = (0..n as i32).map(|i| ((i * (31 + t as i32) % 400 - 200) * (n as i32 - i) / (n as i32 / 60)) as i16).collect();
+    let v: Vec<i16> = (0..n as i32)
+        .map(|i| ((i * (31 + t as i32) % 400 - 200) * (n as i32 - i) / (n as i32 / 60)) as i16)
+        .collect();
     Box::leak(v.into_boxed_slice())
 }
 
@@ -385,10 +449,21 @@ fn input(style: Style, f: u64, ch: usize, r: &mut Prng) -> f32 {
             _ => moving(f, ch),
         },
         Style::Mixed => {
-            let s = [Style::Zeros, Style::MinusZeros, Style::Moving, Style::NotNumbers][r.below(4) as usize];
+            let s = [
+                Style::Zeros,
+                Style::MinusZeros,
+                Style::Moving,
+                Style::NotNumbers,
+            ][r.below(4) as usize];
             input(s, f, ch, r)
         }
-        Style::Only(t) => if ch < 16 && ch != t as usize { 0.0 } else { moving(f, ch) },
+        Style::Only(t) => {
+            if ch < 16 && ch != t as usize {
+                0.0
+            } else {
+                moving(f, ch)
+            }
+        }
     }
 }
 
@@ -401,7 +476,10 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
     for t in 0..16 {
         if tour.samples >> t & 1 == 1 {
             let d = sample_for(t);
-            assert_eq!(unsafe { pi_set_sample(h.e, t as u32, d.as_ptr(), d.len() as u32) }, 1);
+            assert_eq!(
+                unsafe { pi_set_sample(h.e, t as u32, d.as_ptr(), d.len() as u32) },
+                1
+            );
         }
     }
     let mut m = Model::new();
@@ -410,7 +488,10 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
     let mut lines: Vec<Vec<f32>> = Vec::new();
     fn lend(h: &Host, m: &mut Model, rate: u32, lines: &mut Vec<Vec<f32>>) {
         let mut line = vec![7.0f32; pi_delay_frames(rate) as usize];
-        assert_eq!(unsafe { pi_set_delay(h.e, line.as_mut_ptr(), line.len() as u32) }, 1);
+        assert_eq!(
+            unsafe { pi_set_delay(h.e, line.as_mut_ptr(), line.len() as u32) },
+            1
+        );
         lines.push(line);
         m.lend(pi_delay_frames(rate));
     }
@@ -461,7 +542,13 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
                         outs[16 + a] = params[a][1] as f32 / 65_535.0;
                     }
                 }
-                CMD_VOICE if a < 16 => sampled = if v != 0 { sampled | 1 << a } else { sampled & !(1 << a) },
+                CMD_VOICE if a < 16 => {
+                    sampled = if v != 0 {
+                        sampled | 1 << a
+                    } else {
+                        sampled & !(1 << a)
+                    }
+                }
                 CMD_ROUTE if a < 5 => routes[a] = v as u16,
                 _ => {}
             }
@@ -470,7 +557,11 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
         // What comes in: the inputs in a loop layout (channel 16 is not read: garbage); in the
         // others garbage the engine must write over.
         for (ch, x) in io[..layout].iter_mut().enumerate() {
-            *x = if looped && ch != 16 { input(style, f, ch, &mut r) } else { f32::NAN };
+            *x = if looped && ch != 16 {
+                input(style, f, ch, &mut r)
+            } else {
+                f32::NAN
+            };
         }
         let input_seen: Vec<f32> = io[..layout].to_vec();
 
@@ -503,11 +594,26 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
         }
 
         let mut ev = [Event::default(); CAP];
-        let n = unsafe { pi_process(h.e, 1, cmds.as_ptr(), cmds.len() as u32, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), layout as u32) };
+        let n = unsafe {
+            pi_process(
+                h.e,
+                1,
+                cmds.as_ptr(),
+                cmds.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                io.as_mut_ptr(),
+                layout as u32,
+            )
+        };
         let ev = &ev[..n as usize];
         let v = h.view();
         let tick = u32::from_le_bytes([v[0], v[1], v[2], v[3]]);
-        let ticks = if f == 0 { 0 } else { tick.wrapping_sub(e_before) };
+        let ticks = if f == 0 {
+            0
+        } else {
+            tick.wrapping_sub(e_before)
+        };
         e_before = tick;
         let heard = v[55];
         let sounds = u16::from_le_bytes([v[58], v[59]]);
@@ -533,7 +639,8 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
 
         // What the core sounds: §18's table, and in a loop layout §19's (ABI 11).
         let named = |mask: u16| heard != 0 && heard <= 16 && mask >> (heard - 1) & 1 == 1;
-        let own = |e: u8| matches!(e, 1 | 2 | 3 | 5 | 6 | 7 | 8) || (matches!(e, 4 | 14) && m.has_line());
+        let own =
+            |e: u8| matches!(e, 1 | 2 | 3 | 5 | 6 | 7 | 8) || (matches!(e, 4 | 14) && m.has_line());
         let effect = if looped && named(routes[1]) {
             if named(routes[4]) { 0x80 | heard } else { 0 }
         } else if own(heard) {
@@ -587,14 +694,21 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
             );
         }
         // The effect running, which the model and the bus each keep.
-        assert_eq!(unsafe { (*h.e).bus.probe().0 }, m.on, "seed {seed}, layout {layout}, rate {rate}, frame {f}: the effect running");
+        assert_eq!(
+            unsafe { (*h.e).bus.probe().0 },
+            m.on,
+            "seed {seed}, layout {layout}, rate {rate}, frame {f}: the effect running"
+        );
     }
 }
 
 /// The seeds of one layout: at least thirteen, over the three rates.
 fn layout_tour(layout: usize) -> Counts {
     let mut counts = Counts::default();
-    let at = [1usize, 16, 17, LOOP, SLIDERS].iter().position(|&l| l == layout).unwrap() as u64;
+    let at = [1usize, 16, 17, LOOP, SLIDERS]
+        .iter()
+        .position(|&l| l == layout)
+        .unwrap() as u64;
     for i in 0..13u64 {
         let seed = 1 + at * 1000 + i;
         let rate = RATES[(i % 3) as usize];
@@ -606,38 +720,91 @@ fn layout_tour(layout: usize) -> Counts {
 
 fn not_0(name: &str, counts: &Counts, which: &[(&str, u64)]) {
     for (what, n) in which {
-        assert!(*n > 0, "{name}: no frame took the short way '{what}' ({counts:?})");
+        assert!(
+            *n > 0,
+            "{name}: no frame took the short way '{what}' ({counts:?})"
+        );
     }
 }
 
 #[test]
 fn the_tour_in_layout_1_is_the_model_s_bit_for_bit() {
     let k = layout_tour(1);
-    not_0("layout 1", &k, &[("every sound in the effects", k.mix_all), ("some sounds in the effects", k.mix_some), ("every sound slowed", k.slowed_all), ("some slowed", k.slowed_some), ("quiet", k.quiet)]);
+    not_0(
+        "layout 1",
+        &k,
+        &[
+            ("every sound in the effects", k.mix_all),
+            ("some sounds in the effects", k.mix_some),
+            ("every sound slowed", k.slowed_all),
+            ("some slowed", k.slowed_some),
+            ("quiet", k.quiet),
+        ],
+    );
 }
 
 #[test]
 fn the_tour_in_layout_16_is_the_model_s_bit_for_bit() {
     let k = layout_tour(16);
-    not_0("layout 16", &k, &[("every sound slowed", k.slowed_all), ("some slowed", k.slowed_some), ("quiet", k.quiet)]);
+    not_0(
+        "layout 16",
+        &k,
+        &[
+            ("every sound slowed", k.slowed_all),
+            ("some slowed", k.slowed_some),
+            ("quiet", k.quiet),
+        ],
+    );
 }
 
 #[test]
 fn the_tour_in_layout_17_is_the_model_s_bit_for_bit() {
     let k = layout_tour(17);
-    not_0("layout 17", &k, &[("every sound in the effects", k.mix_all), ("some sounds in the effects", k.mix_some), ("every sound slowed", k.slowed_all), ("some slowed", k.slowed_some), ("quiet", k.quiet)]);
+    not_0(
+        "layout 17",
+        &k,
+        &[
+            ("every sound in the effects", k.mix_all),
+            ("some sounds in the effects", k.mix_some),
+            ("every sound slowed", k.slowed_all),
+            ("some slowed", k.slowed_some),
+            ("quiet", k.quiet),
+        ],
+    );
 }
 
 #[test]
 fn the_tour_in_layout_18_is_the_model_s_bit_for_bit() {
     let k = layout_tour(LOOP);
-    not_0("layout 18", &k, &[("every sound returned", k.returned_all), ("some returned", k.returned_some), ("none returned", k.returned_none), ("every sound slowed", k.slowed_all), ("some slowed", k.slowed_some), ("quiet", k.quiet)]);
+    not_0(
+        "layout 18",
+        &k,
+        &[
+            ("every sound returned", k.returned_all),
+            ("some returned", k.returned_some),
+            ("none returned", k.returned_none),
+            ("every sound slowed", k.slowed_all),
+            ("some slowed", k.slowed_some),
+            ("quiet", k.quiet),
+        ],
+    );
 }
 
 #[test]
 fn the_tour_in_layout_50_is_the_model_s_bit_for_bit() {
     let k = layout_tour(SLIDERS);
-    not_0("layout 50", &k, &[("every sound returned", k.returned_all), ("some returned", k.returned_some), ("none returned", k.returned_none), ("every sound slowed", k.slowed_all), ("some slowed", k.slowed_some), ("quiet", k.quiet)]);
+    not_0(
+        "layout 50",
+        &k,
+        &[
+            ("every sound returned", k.returned_all),
+            ("some returned", k.returned_some),
+            ("none returned", k.returned_none),
+            ("every sound slowed", k.slowed_all),
+            ("some slowed", k.slowed_some),
+            ("quiet", k.quiet),
+        ],
+    );
 }
 
 /// The tour's effect 1 and effect 14 parts at 8 000 Hz and at 100 Hz, and rate changes between
@@ -650,10 +817,24 @@ fn effects_1_and_14_at_8_khz_and_100_hz_are_the_model_s_bit_for_bit() {
         let seed = 9000 + i;
         let rate = if i % 2 == 0 { 8_000 } else { 100 };
         let layout = [1usize, 17, LOOP, SLIDERS][(i / 2) as usize];
-        let t = tour(seed, rate, layout, &[8_000, 100], Parts::OneAndFourteen, 6.0);
+        let t = tour(
+            seed,
+            rate,
+            layout,
+            &[8_000, 100],
+            Parts::OneAndFourteen,
+            6.0,
+        );
         drive(seed, &t, &mut counts);
     }
-    not_0("low rates", &counts, &[("every sound slowed", counts.slowed_all), ("some slowed", counts.slowed_some)]);
+    not_0(
+        "low rates",
+        &counts,
+        &[
+            ("every sound slowed", counts.slowed_all),
+            ("some slowed", counts.slowed_some),
+        ],
+    );
 }
 
 /// Session 42 (D105 item 8's two options, a four left out of the mask when its values are all
@@ -679,5 +860,13 @@ fn each_four_alone_through_the_tour_is_the_model_s_bit_for_bit() {
         tour.samples &= 1 << t;
         drive(seed, &tour, &mut counts);
     }
-    not_0("each four alone", &counts, &[("every sound slowed", counts.slowed_all), ("every sound returned", counts.returned_all), ("quiet", counts.quiet)]);
+    not_0(
+        "each four alone",
+        &counts,
+        &[
+            ("every sound slowed", counts.slowed_all),
+            ("every sound returned", counts.returned_all),
+            ("quiet", counts.quiet),
+        ],
+    );
 }

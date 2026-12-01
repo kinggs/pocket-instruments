@@ -118,7 +118,14 @@ pub struct Cmd {
 
 impl Cmd {
     pub const fn new(ty: u8, a: u8, b: u8, value: u32) -> Self {
-        Cmd { frame: 0, ty, a, b, slot: 0, value }
+        Cmd {
+            frame: 0,
+            ty,
+            a,
+            b,
+            slot: 0,
+            value,
+        }
     }
 }
 
@@ -181,13 +188,22 @@ unsafe impl Send for Engine {}
 
 impl Engine {
     pub fn new(rate: u32, seed: u32) -> Engine {
-        assert_eq!(unsafe { pi_abi_version() }, PI_ABI_VERSION, "the core's ABI is not this host's");
+        assert_eq!(
+            unsafe { pi_abi_version() },
+            PI_ABI_VERSION,
+            "the core's ABI is not this host's"
+        );
         let size = unsafe { pi_size() } as usize;
         assert!(unsafe { pi_align() } as usize <= 8);
         let mut mem = vec![0u64; size.div_ceil(8)];
         let raw = unsafe { pi_init(mem.as_mut_ptr().cast(), (mem.len() * 8) as u32, rate, seed) };
         assert!(!raw.is_null(), "pi_init refused good memory");
-        Engine { mem, raw, line: Vec::new(), rate }
+        Engine {
+            mem,
+            raw,
+            line: Vec::new(),
+            rate,
+        }
     }
 
     pub fn rate(&self) -> u32 {
@@ -205,7 +221,14 @@ impl Engine {
         unsafe { pi_set_sample(self.raw, track, data.as_ptr(), data.len() as u32) == 1 }
     }
 
-    pub fn process(&mut self, frames: u32, cmds: &[Cmd], events: &mut [Event], audio: Option<&mut [f32]>, channels: u32) -> usize {
+    pub fn process(
+        &mut self,
+        frames: u32,
+        cmds: &[Cmd],
+        events: &mut [Event],
+        audio: Option<&mut [f32]>,
+        channels: u32,
+    ) -> usize {
         let (ptr, ch) = match audio {
             Some(a) => {
                 assert!(a.len() >= frames as usize * channels as usize);
@@ -214,7 +237,16 @@ impl Engine {
             None => (std::ptr::null_mut(), PI_AUDIO_NONE),
         };
         unsafe {
-            pi_process(self.raw, frames, cmds.as_ptr(), cmds.len() as u32, events.as_mut_ptr(), events.len() as u32, ptr, ch) as usize
+            pi_process(
+                self.raw,
+                frames,
+                cmds.as_ptr(),
+                cmds.len() as u32,
+                events.as_mut_ptr(),
+                events.len() as u32,
+                ptr,
+                ch,
+            ) as usize
         }
     }
 
@@ -264,7 +296,15 @@ impl Drop for Engine {
 /// The weave for a view (§16): PI_WEAVE_CELLS palette numbers.
 pub fn weave(view: &[u8; PI_VIEW_SIZE], reduced: bool) -> [u8; PI_WEAVE_CELLS] {
     let mut out = [0u8; PI_WEAVE_CELLS];
-    let n = unsafe { pi_weave(view.as_ptr(), view.len() as u32, if reduced { PI_WEAVE_REDUCED } else { 0 }, out.as_mut_ptr(), out.len() as u32) };
+    let n = unsafe {
+        pi_weave(
+            view.as_ptr(),
+            view.len() as u32,
+            if reduced { PI_WEAVE_REDUCED } else { 0 },
+            out.as_mut_ptr(),
+            out.len() as u32,
+        )
+    };
     assert_eq!(n as usize, PI_WEAVE_CELLS);
     out
 }

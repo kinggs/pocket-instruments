@@ -45,7 +45,9 @@ fn split_loop(v: &[f32; TRACKS], fx: u16) -> (f32, f32) {
 
 /// The tracks whose value is not exactly +0 (a −0 is in it).
 fn nonzero(v: &[f32; TRACKS]) -> u16 {
-    (0..TRACKS).filter(|&t| v[t].to_bits() != 0).fold(0, |m, t| m | 1 << t)
+    (0..TRACKS)
+        .filter(|&t| v[t].to_bits() != 0)
+        .fold(0, |m, t| m | 1 << t)
 }
 
 /// splitmix64, from the seed alone.
@@ -64,7 +66,11 @@ impl Prng {
 /// Every fact for one frame and one mask, against every `fx` given. `mask` must hold every
 /// track that is not +0 (the facts' condition).
 fn check(v: &[f32; TRACKS], mask: u16, fxs: &[u16]) {
-    assert_eq!(nonzero(v) & !mask, 0, "the test's own mask left out a track that is not +0");
+    assert_eq!(
+        nonzero(v) & !mask,
+        0,
+        "the test's own mask left out a track that is not +0"
+    );
     let sum = Sum::over(v, mask);
     // Sum::over is start and add, track by track: the same as calling them here.
     let mut by_hand = Sum::start(mask);
@@ -73,14 +79,30 @@ fn check(v: &[f32; TRACKS], mask: u16, fxs: &[u16]) {
             by_hand.add(v[t]);
         }
     }
-    assert_eq!(sum.plain().to_bits(), by_hand.plain().to_bits(), "over is not start and add: {v:?} mask {mask:#06x}");
+    assert_eq!(
+        sum.plain().to_bits(),
+        by_hand.plain().to_bits(),
+        "over is not start and add: {v:?} mask {mask:#06x}"
+    );
     // (a)
     let plain = plain_loop(v);
-    assert_eq!(sum.plain().to_bits(), plain.to_bits(), "(a) plain: {v:?} mask {mask:#06x}");
+    assert_eq!(
+        sum.plain().to_bits(),
+        plain.to_bits(),
+        "(a) plain: {v:?} mask {mask:#06x}"
+    );
     // (c)
     let (rest_all, bus_all) = split_loop(v, u16::MAX);
-    assert_eq!(rest_all.to_bits(), 0, "(c) rest with every sound in the effects is +0");
-    assert_eq!(sum.bus_all().to_bits(), bus_all.to_bits(), "(c) bus_all: {v:?} mask {mask:#06x}");
+    assert_eq!(
+        rest_all.to_bits(),
+        0,
+        "(c) rest with every sound in the effects is +0"
+    );
+    assert_eq!(
+        sum.bus_all().to_bits(),
+        bus_all.to_bits(),
+        "(c) bus_all: {v:?} mask {mask:#06x}"
+    );
     // (b), and (c) through split too
     for &fx in fxs.iter().chain(&[0, u16::MAX]) {
         let (rest, bus) = Sum::split(v, mask, fx);
@@ -130,11 +152,17 @@ fn sixteen_tracks_by_a_seeded_draw_are_the_plain_loops() {
     for _ in 0..200_000 {
         // Each frame draws from a few of the ten values, so frames of all −0, all ±0 and a
         // single sound among zeros come up often, not one in 10¹⁶.
-        let pool: Vec<f32> = (0..1 + rng.next() % 3).map(|_| VALUES[(rng.next() % 10) as usize]).collect();
+        let pool: Vec<f32> = (0..1 + rng.next() % 3)
+            .map(|_| VALUES[(rng.next() % 10) as usize])
+            .collect();
         let zeros = rng.next() % 4; // 0: none forced; else a share of the tracks forced to +0
         let mut v = [0.0f32; TRACKS];
         for s in v.iter_mut() {
-            *s = if zeros != 0 && rng.next() % 4 < zeros { 0.0 } else { pool[(rng.next() % pool.len() as u64) as usize] };
+            *s = if zeros != 0 && rng.next() % 4 < zeros {
+                0.0
+            } else {
+                pool[(rng.next() % pool.len() as u64) as usize]
+            };
         }
         if v.iter().all(|s| s.to_bits() == (-0.0f32).to_bits()) {
             all_negative_zero += 1;
@@ -147,10 +175,16 @@ fn sixteen_tracks_by_a_seeded_draw_are_the_plain_loops() {
             check(&v, s, &fxs);
         }
     }
-    assert!(all_negative_zero > 100, "the draw met a frame of sixteen −0s only {all_negative_zero} times");
+    assert!(
+        all_negative_zero > 100,
+        "the draw met a frame of sixteen −0s only {all_negative_zero} times"
+    );
     // And the frame the plant asks for, by hand: sixteen −0s, all sixteen in the mask.
     check(&[-0.0; TRACKS], u16::MAX, &[0x0F0F]);
-    assert_eq!(Sum::over(&[-0.0; TRACKS], u16::MAX).plain().to_bits(), (-0.0f32).to_bits());
+    assert_eq!(
+        Sum::over(&[-0.0; TRACKS], u16::MAX).plain().to_bits(),
+        (-0.0f32).to_bits()
+    );
 }
 
 #[test]

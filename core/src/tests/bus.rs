@@ -116,7 +116,24 @@ pub(super) struct Model {
 
 impl Model {
     pub(super) fn new() -> Self {
-        Model { on: 0, heard: 0, w: 0.0, acc: 0, fresh: false, mu: 0.0, s1: 0.0, s2: 0.0, cutoff: 0.0, swept: 0, line: Vec::new(), head: 0, full: false, still: 0, rate: 0, looped: true }
+        Model {
+            on: 0,
+            heard: 0,
+            w: 0.0,
+            acc: 0,
+            fresh: false,
+            mu: 0.0,
+            s1: 0.0,
+            s2: 0.0,
+            cutoff: 0.0,
+            swept: 0,
+            line: Vec::new(),
+            head: 0,
+            full: false,
+            still: 0,
+            rate: 0,
+            looped: true,
+        }
     }
 
     /// Session 40: a line of `delay` frames lent mid-run, as `pi_set_delay` does: where the
@@ -142,12 +159,23 @@ impl Model {
 
     /// With a line of `delay` frames lent, as `pi_delay_frames` gives.
     pub(super) fn lent(delay: u32) -> Self {
-        Model { line: vec![0.0; delay as usize], ..Model::new() }
+        Model {
+            line: vec![0.0; delay as usize],
+            ..Model::new()
+        }
     }
 
     /// One frame: what is heard (an effect the core sounds, or 0), the ticks the frame had,
     /// the sixteen voices, which go through the effects, and the volume. The mix.
-    fn frame(&mut self, effect: u8, ticks: u32, rate: u32, v: &[f32], sounds: u16, volume: u8) -> f32 {
+    fn frame(
+        &mut self,
+        effect: u8,
+        ticks: u32,
+        rate: u32,
+        v: &[f32],
+        sounds: u16,
+        volume: u8,
+    ) -> f32 {
         self.frame_looped(effect, ticks, rate, v, sounds, volume, 0.0)
     }
 
@@ -158,8 +186,16 @@ impl Model {
     /// `(dry + back) × gain`, where `dry` is the mix before the volume; when `back` is exactly
     /// 0 nothing is added. (Session 18's model gave an outside effect `back` as its output, the
     /// crossing over; D87 and D88 replaced that rule, and this model with it.)
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn frame_looped(&mut self, effect: u8, ticks: u32, rate: u32, v: &[f32], sounds: u16, volume: u8, back: f32) -> f32 {
+    pub(super) fn frame_looped(
+        &mut self,
+        effect: u8,
+        ticks: u32,
+        rate: u32,
+        v: &[f32],
+        sounds: u16,
+        volume: u8,
+        back: f32,
+    ) -> f32 {
         self.advance(effect, ticks, rate);
         self.mixed(rate, v, sounds, volume, back)
     }
@@ -178,7 +214,8 @@ impl Model {
             if effect != 0 && effect != self.heard {
                 // Cleared from idle; the filter kept from one filter effect to the next; and
                 // (the ⚠ reading) the hold cleared whenever effect 1 starts from another.
-                let same = self.on != 0 && (self.on == effect || (filter(self.on) && filter(effect)));
+                let same =
+                    self.on != 0 && (self.on == effect || (filter(self.on) && filter(effect)));
                 if !same {
                     // §18, designed 2026-11-25: the grid starts at 0 from idle or another kind.
                     if effect == 1 {
@@ -206,11 +243,18 @@ impl Model {
                 self.swept = 0;
                 // §18, Session 30 (D95 item 4, R73): 5 at 210 Hz (300 before), 6 from 2 700 (3 240
                 // before), 7 at 1 800, 8 from 220.
-                self.cutoff = [0.0, 0.0, 0.0, 0.0, 0.0, 210.0, 2700.0, 1800.0, 220.0].get(effect as usize).copied().unwrap_or(0.0);
+                self.cutoff = [0.0, 0.0, 0.0, 0.0, 0.0, 210.0, 2700.0, 1800.0, 220.0]
+                    .get(effect as usize)
+                    .copied()
+                    .unwrap_or(0.0);
             } else if self.on == 6 || self.on == 8 {
                 // The sweep's pseudo-code, exactly: each tick one of four cases, in its order.
                 // Session 30: six steps round (288 ticks each way), 6 to 165 Hz, 8 to 3 300 Hz.
-                let (start, end, out, back) = if self.on == 6 { (2700.0, 165.0, 0.990_341_84, 1.009_752_3) } else { (220.0, 3300.0, 1.009_447_3, 0.990_641_1) };
+                let (start, end, out, back) = if self.on == 6 {
+                    (2700.0, 165.0, 0.990_341_84, 1.009_752_3)
+                } else {
+                    (220.0, 3300.0, 1.009_447_3, 0.990_641_1)
+                };
                 for _ in 0..ticks {
                     self.swept += 1;
                     if self.swept == 576 {
@@ -228,7 +272,11 @@ impl Model {
             self.heard = effect;
             let step = 500.0 / rate as f32;
             if effect != 0 {
-                self.w = if self.w + step > 1.0 { 1.0 } else { self.w + step };
+                self.w = if self.w + step > 1.0 {
+                    1.0
+                } else {
+                    self.w + step
+                };
             } else {
                 self.w -= step;
                 if self.w <= 0.0 {
@@ -250,9 +298,22 @@ impl Model {
 
     /// The mix of a frame `advance` has moved: the sixteen voices, which go through the
     /// effects, the volume, and what came back on channel 17.
-    pub(super) fn mixed(&mut self, rate: u32, v: &[f32], sounds: u16, volume: u8, back: f32) -> f32 {
+    pub(super) fn mixed(
+        &mut self,
+        rate: u32,
+        v: &[f32],
+        sounds: u16,
+        volume: u8,
+        back: f32,
+    ) -> f32 {
         let gain = (volume as u32 * volume as u32) as f32 / 256.0;
-        let with_back = |dry: f32| if back == 0.0 { dry * gain } else { (dry + back) * gain };
+        let with_back = |dry: f32| {
+            if back == 0.0 {
+                dry * gain
+            } else {
+                (dry + back) * gain
+            }
+        };
         if self.on == 0 {
             let mut sum = v[0];
             for s in &v[1..] {
@@ -311,7 +372,15 @@ impl Model {
                 // more): the count stops at a millisecond's, so a rate change upwards finds it
                 // short of the new millisecond and counts on. Until Session 40 the model's
                 // count had no ceiling, which reads the same at one rate.
-                self.still = if b == 0.0 { if self.still * 1000 < rate as u64 { self.still + 1 } else { self.still } } else { 0 };
+                self.still = if b == 0.0 {
+                    if self.still * 1000 < rate as u64 {
+                        self.still + 1
+                    } else {
+                        self.still
+                    }
+                } else {
+                    0
+                };
                 if self.still * 1000 >= rate as u64 {
                     b
                 } else {
@@ -373,7 +442,11 @@ impl Model {
                 let g = f * (pi as f32 + f * f * (a + c * (f * f)));
                 // `r` by the effect (Session 30, D95 item 4): 1/3 for 5 (Q 3), 1/6 for 7 (Q 6),
                 // 1/4.5 for both sweeps (Q 4.5). Was 0.5 for 5 and 6, 1/6 for 7 and 8.
-                let r = match self.on { 5 => 1.0 / 3.0, 7 => 1.0 / 6.0, _ => 1.0 / 4.5 };
+                let r = match self.on {
+                    5 => 1.0 / 3.0,
+                    7 => 1.0 / 6.0,
+                    _ => 1.0 / 4.5,
+                };
                 let h = 1.0 / (1.0 + r * g + g * g);
                 let hp = (b - r * self.s1 - g * self.s1 - self.s2) * h;
                 let bp = g * hp + self.s1;
@@ -406,7 +479,12 @@ pub(super) const SLOW: u32 = 46_875;
 impl Voicing {
     /// From `h`'s engine as it is: call before its first frame.
     pub(super) fn of(h: &Host) -> Self {
-        Voicing { v: unsafe { (*h.e).voices }, slowed: 0, from: [0.0; 16], to: [0.0; 16] }
+        Voicing {
+            v: unsafe { (*h.e).voices },
+            slowed: 0,
+            from: [0.0; 16],
+            to: [0.0; 16],
+        }
     }
 
     /// One sound's next value: its code voice's, and its sample's if that is sounding, times
@@ -466,7 +544,11 @@ impl Voicing {
         self.v.sampled = sampled;
         for t in 0..16 {
             if fired >> t & 1 == 1 {
-                let r = if self.slowed >> t & 1 == 1 { SLOW } else { rate };
+                let r = if self.slowed >> t & 1 == 1 {
+                    SLOW
+                } else {
+                    rate
+                };
                 if sampled >> t & 1 == 1 && self.v.samples[t].loaded() {
                     self.v.samples[t].trigger(hit[t], r);
                 } else {
@@ -497,7 +579,9 @@ impl Voicing {
 
 /// The tracks that fired in a frame's events.
 pub(super) fn fired_in(ev: &[Event]) -> u16 {
-    ev.iter().filter(|e| e.kind == EV_TRIG).fold(0, |m, e| m | 1 << (e.track & 15))
+    ev.iter()
+        .filter(|e| e.kind == EV_TRIG)
+        .fold(0, |m, e| m | 1 << (e.track & 15))
 }
 
 /// What the engine hit each track with, and which tracks play their samples.
@@ -509,7 +593,10 @@ pub(super) fn hit_of(h: &Host) -> ([[u16; 2]; 16], u16) {
 /// caller keeps it alive for as long as the engine runs.
 pub(super) fn lend(h: &Host, rate: u32) -> Vec<f32> {
     let mut line = vec![7.0f32; pi_delay_frames(rate) as usize];
-    assert_eq!(unsafe { pi_set_delay(h.e, line.as_mut_ptr(), line.len() as u32) }, 1);
+    assert_eq!(
+        unsafe { pi_set_delay(h.e, line.as_mut_ptr(), line.len() as u32) },
+        1
+    );
     line
 }
 
@@ -522,17 +609,34 @@ fn hold_to_model(rate: u32, cmds: &[(u64, Cmd)], frames: u64, line: bool) -> usi
 }
 
 /// The same, keeping every frame's seventeen channels in `kept`.
-fn hold_to_model_keeping(rate: u32, cmds: &[(u64, Cmd)], frames: u64, line: bool, kept: &mut Vec<[f32; 17]>) -> usize {
+fn hold_to_model_keeping(
+    rate: u32,
+    cmds: &[(u64, Cmd)],
+    frames: u64,
+    line: bool,
+    kept: &mut Vec<[f32; 17]>,
+) -> usize {
     hold_to_model_with(rate, cmds, frames, line, kept, |_| {})
 }
 
 /// The same, with `setup` given the engine before its first frame (a sample lent, say: the
 /// model's voices are a copy of the engine's taken after it).
-fn hold_to_model_with(rate: u32, cmds: &[(u64, Cmd)], frames: u64, line: bool, kept: &mut Vec<[f32; 17]>, setup: impl Fn(&Host)) -> usize {
+fn hold_to_model_with(
+    rate: u32,
+    cmds: &[(u64, Cmd)],
+    frames: u64,
+    line: bool,
+    kept: &mut Vec<[f32; 17]>,
+    setup: impl Fn(&Host),
+) -> usize {
     let h = Host::new(rate, 1);
     setup(&h);
     let _keep = if line { lend(&h, rate) } else { Vec::new() };
-    let mut m = if line { Model::lent(pi_delay_frames(rate)) } else { Model::new() };
+    let mut m = if line {
+        Model::lent(pi_delay_frames(rate))
+    } else {
+        Model::new()
+    };
     let mut vm = Voicing::of(&h);
     let mut next = 0;
     let mut e_before = 0u32;
@@ -545,14 +649,33 @@ fn hold_to_model_with(rate: u32, cmds: &[(u64, Cmd)], frames: u64, line: bool, k
         }
         let mut out = [0f32; 17];
         let mut ev = [Event::default(); CAP];
-        let n = unsafe { pi_process(h.e, 1, these.as_ptr(), these.len() as u32, ev.as_mut_ptr(), CAP as u32, out.as_mut_ptr(), 17) };
+        let n = unsafe {
+            pi_process(
+                h.e,
+                1,
+                these.as_ptr(),
+                these.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                out.as_mut_ptr(),
+                17,
+            )
+        };
         let v = h.view();
         // The view's tick is the last one emitted: the ticks this frame are its difference.
         let tick = u32::from_le_bytes([v[0], v[1], v[2], v[3]]);
-        let ticks = if f == 0 { 0 } else { tick.wrapping_sub(e_before) };
+        let ticks = if f == 0 {
+            0
+        } else {
+            tick.wrapping_sub(e_before)
+        };
         e_before = tick;
         let heard = v[55];
-        let effect = if SEVEN.contains(&(heard as u32)) || ((heard == 4 || heard == 14) && line) { heard } else { 0 };
+        let effect = if SEVEN.contains(&(heard as u32)) || ((heard == 4 || heard == 14) && line) {
+            heard
+        } else {
+            0
+        };
         let sounds = u16::from_le_bytes([v[58], v[59]]);
         // ABI 14: the voices too, the model's own, slowed by §18's words (D98 item 7: the
         // sixteen track channels carry a slowed voice slowed).
@@ -562,12 +685,29 @@ fn hold_to_model_with(rate: u32, cmds: &[(u64, Cmd)], frames: u64, line: bool, k
         m.advance(effect, ticks, rate);
         let voices = vm.sound(&m);
         for t in 0..16 {
-            assert_eq!(out[t].to_bits(), voices[t].to_bits(), "rate {rate}, frame {f}: track {t} {} against the model's {} (slowed {:#06x})", out[t], voices[t], vm.slowed);
+            assert_eq!(
+                out[t].to_bits(),
+                voices[t].to_bits(),
+                "rate {rate}, frame {f}: track {t} {} against the model's {} (slowed {:#06x})",
+                out[t],
+                voices[t],
+                vm.slowed
+            );
         }
         let want = m.mixed(rate, &voices, sounds, v[27], 0.0);
-        assert_eq!(out[16].to_bits(), want.to_bits(), "rate {rate}, frame {f}: the mix {} against the model's {}", out[16], want);
+        assert_eq!(
+            out[16].to_bits(),
+            want.to_bits(),
+            "rate {rate}, frame {f}: the mix {} against the model's {}",
+            out[16],
+            want
+        );
         running += (m.on != 0) as usize;
-        assert_eq!(bus(&h).probe().0, m.on, "rate {rate}, frame {f}: the effect running");
+        assert_eq!(
+            bus(&h).probe().0,
+            m.on,
+            "rate {rate}, frame {f}: the effect running"
+        );
         kept.push(out);
     }
     running
@@ -586,7 +726,20 @@ fn hold_to_model_with(rate: u32, cmds: &[(u64, Cmd)], frames: u64, line: bool, k
 pub(super) fn tour(step: u64) -> Vec<(u64, Cmd)> {
     let mut edits = beat();
     edits.extend([on(9, 3), on(9, 11), fxsound(1, 0)]);
-    for (s, e) in [(1, 1), (2, 1), (3, 2), (4, 3), (5, 2), (6, 5), (7, 6), (8, 6), (9, 7), (10, 8), (11, 5), (13, 7)] {
+    for (s, e) in [
+        (1, 1),
+        (2, 1),
+        (3, 2),
+        (4, 3),
+        (5, 2),
+        (6, 5),
+        (7, 6),
+        (8, 6),
+        (9, 7),
+        (10, 8),
+        (11, 5),
+        (13, 7),
+    ] {
         edits.push(fx(s, e));
     }
     let mut c = at_zero(&edits);
@@ -594,7 +747,12 @@ pub(super) fn tour(step: u64) -> Vec<(u64, Cmd)> {
     c.insert(0, (0, up(11)));
     c.insert(0, (0, down(11)));
     c.insert(0, (0, down(BPM))); // volume 12
-    for (s, cmds) in [(17, vec![down(FX), down(0)]), (18, vec![down(6)]), (20, vec![up(6)]), (22, vec![up(0), up(FX)])] {
+    for (s, cmds) in [
+        (17, vec![down(FX), down(0)]),
+        (18, vec![down(6)]),
+        (20, vec![up(6)]),
+        (22, vec![up(0), up(FX)]),
+    ] {
         for k in cmds {
             c.push((s * step + 1, k));
         }
@@ -655,15 +813,27 @@ fn the_mix_is_the_model_s_bit_for_bit_at_three_rates() {
     for rate in [44_100u32, 48_000, 96_000] {
         let step = rate as u64 / 8; // 120 bpm
         let running = hold_to_model(rate, &tour(step), 32 * step, false);
-        assert!(running as u64 > 10 * step, "rate {rate}: effects ran on {running} frames");
+        assert!(
+            running as u64 > 10 * step,
+            "rate {rate}: effects ran on {running} frames"
+        );
         // ABI 12: with a line lent, effect 4 echoes in the tour.
         let running = hold_to_model(rate, &tour_with_echo(step), 32 * step, true);
-        assert!(running as u64 > 13 * step, "rate {rate}, a line lent: effects ran on {running} frames");
+        assert!(
+            running as u64 > 13 * step,
+            "rate {rate}, a line lent: effects ran on {running} frames"
+        );
         // ABI 13: and effect 14 feeds back in it, and over a sparse beat stands still.
         let running = hold_to_model(rate, &tour_with_feedback(step), 32 * step, true);
-        assert!(running as u64 > 15 * step, "rate {rate}, 14 in the tour: effects ran on {running} frames");
+        assert!(
+            running as u64 > 15 * step,
+            "rate {rate}, 14 in the tour: effects ran on {running} frames"
+        );
         let running = hold_to_model(rate, &at_zero(&sparse_feedback()), 32 * step, true);
-        assert!(running as u64 > 31 * step, "rate {rate}, 14 over a sparse beat: effects ran on {running} frames");
+        assert!(
+            running as u64 > 31 * step,
+            "rate {rate}, 14 over a sparse beat: effects ran on {running} frames"
+        );
     }
 }
 
@@ -692,14 +862,20 @@ fn effect_1_with_any_one_sound_out_of_the_effects_is_the_model_s_bit_for_bit() {
         let mut c: Vec<(u64, Cmd)> = (0..16u8).map(|s| (0, fx(s, 1))).collect();
         c.extend([(0, fxsound(out, 0)), (0, play())]);
         for i in 0..24u64 {
-            c.push((50 + i * 700, cmd(CMD_FIRE, ((i * 5 + out as u64) % 16) as u8, 0, 0)));
+            c.push((
+                50 + i * 700,
+                cmd(CMD_FIRE, ((i * 5 + out as u64) % 16) as u8, 0, 0),
+            ));
             if i % 3 == 0 {
                 c.push((50 + i * 700, cmd(CMD_FIRE, out, 0, 0)));
             }
         }
         c.sort_by_key(|x| x.0);
         let running = hold_to_model(SR, &c, 20_000, false);
-        assert!(running > 15_000, "sound {out} out: effect 1 ran on {running} frames");
+        assert!(
+            running > 15_000,
+            "sound {out} out: effect 1 ran on {running} frames"
+        );
     }
 }
 
@@ -712,8 +888,14 @@ fn idle_is_the_plain_mix_and_after_an_effect_ramps_out_it_is_again() {
     for effect in SEVEN {
         let mut with = beat();
         with.push(fx(1, effect));
-        let (a, b) = (mix(&with, SR, 4 * STEP as usize), mix(&beat(), SR, 4 * STEP as usize));
-        assert!(same_bits(&a[..STEP as usize], &b[..STEP as usize]), "effect {effect}: before it");
+        let (a, b) = (
+            mix(&with, SR, 4 * STEP as usize),
+            mix(&beat(), SR, 4 * STEP as usize),
+        );
+        assert!(
+            same_bits(&a[..STEP as usize], &b[..STEP as usize]),
+            "effect {effect}: before it"
+        );
         let back = 2 * STEP as usize + 96;
         if effect == 1 {
             // ABI 14 (§18, designed 2026-11-25; D98 item 3): effect 1 slows the voices, and a
@@ -729,13 +911,26 @@ fn idle_is_the_plain_mix_and_after_an_effect_ramps_out_it_is_again() {
                 for x in &fr[1..16] {
                     sum += *x;
                 }
-                assert_eq!(fr[16].to_bits(), sum.to_bits(), "effect 1: frame {f}, from 2 ms after it, the plain sum");
+                assert_eq!(
+                    fr[16].to_bits(),
+                    sum.to_bits(),
+                    "effect 1: frame {f}, from 2 ms after it, the plain sum"
+                );
             }
             assert_eq!(bus(&h).probe().0, 0, "effect 1: idle after");
         } else {
-            assert!(same_bits(&a[back..], &b[back..]), "effect {effect}: from 2 ms after it");
+            assert!(
+                same_bits(&a[back..], &b[back..]),
+                "effect {effect}: from 2 ms after it"
+            );
         }
-        assert!(!same_bits(&a[STEP as usize..2 * STEP as usize], &b[STEP as usize..2 * STEP as usize]), "effect {effect}: heard");
+        assert!(
+            !same_bits(
+                &a[STEP as usize..2 * STEP as usize],
+                &b[STEP as usize..2 * STEP as usize]
+            ),
+            "effect {effect}: heard"
+        );
     }
 }
 
@@ -754,12 +949,25 @@ fn the_ramp_is_two_milliseconds_in_and_out() {
             ws.push(bus(&h).probe().1);
         }
         let first = ws.iter().position(|w| *w > 0.0).unwrap();
-        assert!(ws[first] < 0.02, "rate {rate}: the first heard frame is one step in");
+        assert!(
+            ws[first] < 0.02,
+            "rate {rate}: the first heard frame is one step in"
+        );
         let full = ws[first..].iter().position(|w| *w == 1.0).unwrap() + 1;
-        assert!(full >= frames(2) && full <= frames(2) + 1, "rate {rate}: 1 after {full} frames");
-        let end = first + ws[first..].iter().position(|w| *w < 1.0 && *w > 0.0 && ws[first + full..].contains(w)).unwrap_or(0);
+        assert!(
+            full >= frames(2) && full <= frames(2) + 1,
+            "rate {rate}: 1 after {full} frames"
+        );
+        let end = first
+            + ws[first..]
+                .iter()
+                .position(|w| *w < 1.0 && *w > 0.0 && ws[first + full..].contains(w))
+                .unwrap_or(0);
         let fall = ws[end..].iter().position(|w| *w == 0.0).unwrap() + 1;
-        assert!(fall >= frames(2) && fall <= frames(2) + 1, "rate {rate}: 0 after {fall} frames");
+        assert!(
+            fall >= frames(2) && fall <= frames(2) + 1,
+            "rate {rate}: 0 after {fall} frames"
+        );
         assert_eq!(bus(&h).probe().0, 0, "rate {rate}: idle again");
     }
 }
@@ -769,23 +977,40 @@ fn a_sound_switched_out_of_the_effects_is_the_same_in_the_mix_with_and_without_o
     // The bass drum out, alone: every bit the same. Then with the rest of the beat in the
     // bus: the mix with the drum less the mix without it is the drum, to a float's rounding.
     for effect in SEVEN {
-        let kick: Vec<Cmd> = (0..16).step_by(2).map(|s| on(0, s)).chain([fxsound(0, 0)]).collect();
+        let kick: Vec<Cmd> = (0..16)
+            .step_by(2)
+            .map(|s| on(0, s))
+            .chain([fxsound(0, 0)])
+            .collect();
         let mut lane = kick.clone();
         lane.extend((0..16).map(|s| fx(s, effect)));
-        let (with, without) = (mix(&lane, SR, 2 * STEP as usize), mix(&kick, SR, 2 * STEP as usize));
+        let (with, without) = (
+            mix(&lane, SR, 2 * STEP as usize),
+            mix(&kick, SR, 2 * STEP as usize),
+        );
         // Effect 3 too, since D149 (2026-11-30): on a silent bus it rests on zero, so `rest + 0 +
         // w × (0 − 0)` is the rest, every bit. Until then effect 3 was the drum plus half a step
         // times the ramp (D91 item 7), `w × 0.5 / 4.6`, to a float's rounding, and was held apart.
         assert!(same_bits(&with, &without), "effect {effect}: alone");
 
-        let rest: Vec<Cmd> = beat().into_iter().filter(|c| c.a != 0).chain((0..16).map(|s| fx(s, effect))).collect();
+        let rest: Vec<Cmd> = beat()
+            .into_iter()
+            .filter(|c| c.a != 0)
+            .chain((0..16).map(|s| fx(s, effect)))
+            .collect();
         let mut all = rest.clone();
         all.extend(kick.iter().copied());
-        let (with, without) = (mix(&all, SR, 2 * STEP as usize), mix(&rest, SR, 2 * STEP as usize));
+        let (with, without) = (
+            mix(&all, SR, 2 * STEP as usize),
+            mix(&rest, SR, 2 * STEP as usize),
+        );
         let mut h = Host::new(SR, 1);
         let drum = render(&mut h, 2 * STEP as usize, 128, 1, &at_zero(&kick)).0;
         for f in 0..with.len() {
-            assert!((with[f] - without[f] - drum[f]).abs() < 1e-6, "effect {effect}, frame {f}");
+            assert!(
+                (with[f] - without[f] - drum[f]).abs() < 1e-6,
+                "effect {effect}, frame {f}"
+            );
         }
     }
 }
@@ -826,7 +1051,11 @@ fn every_effect_on_silence_is_exact_silence_3_too() {
             assert_eq!(bus(&h).probe().1, 1.0, "effect 3: the ramp is full");
         }
         for (f, x) in out.iter().enumerate() {
-            assert_eq!(x.to_bits(), 0, "effect {effect}, frame {f}: not exact silence");
+            assert_eq!(
+                x.to_bits(),
+                0,
+                "effect {effect}, frame {f}: not exact silence"
+            );
         }
     }
 }
@@ -845,8 +1074,14 @@ fn effect_3_on_silence_is_silence_through_the_ramp_in_and_out() {
         out.extend(render(&mut h, 1, 1, 1, &[]).0);
         ws.push(bus(&h).probe().1);
     }
-    assert!(ws.iter().any(|w| *w > 0.0 && *w < 1.0), "the ramp was caught part way");
-    assert!(ws.contains(&1.0) && ws.contains(&0.0), "the ramp was full and empty");
+    assert!(
+        ws.iter().any(|w| *w > 0.0 && *w < 1.0),
+        "the ramp was caught part way"
+    );
+    assert!(
+        ws.contains(&1.0) && ws.contains(&0.0),
+        "the ramp was full and empty"
+    );
     for (f, x) in out.iter().enumerate() {
         assert_eq!(x.to_bits(), 0, "frame {f} (w {}): not exact silence", ws[f]);
     }
@@ -866,7 +1101,18 @@ fn steady(effect: u32, x: f32) -> f32 {
         io[0] = x;
         let c: &[Cmd] = if f == 0 { &cmds } else { &[] };
         let mut ev = [Event::default(); CAP];
-        unsafe { pi_process(h.e, 1, c.as_ptr(), c.len() as u32, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), 18) };
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                c.as_ptr(),
+                c.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                io.as_mut_ptr(),
+                18,
+            )
+        };
     }
     io[16]
 }
@@ -887,12 +1133,23 @@ fn full_wet(effect: u32, rate: u32) -> Vec<f32> {
 fn effect_2_is_three_times_the_bus_under_the_ceiling_and_never_past_it() {
     // Replaces "effect 2 is soft clipped under 0.7" (D90 item 2, D91 item 7). The ceiling is
     // 0.88 since Session 26's comparison (±1 as designed). Values whose sums are exact.
-    for (x, want) in [(0.25f32, 0.75f32), (-0.25, -0.75), (0.28125, 0.84375), (-0.28125, -0.84375), (0.5, 0.88), (-1.0, -0.88), (1.0, 0.88)] {
+    for (x, want) in [
+        (0.25f32, 0.75f32),
+        (-0.25, -0.75),
+        (0.28125, 0.84375),
+        (-0.28125, -0.84375),
+        (0.5, 0.88),
+        (-1.0, -0.88),
+        (1.0, 0.88),
+    ] {
         assert_eq!(steady(2, x), want, "effect 2 on a bus of {x}");
     }
     let out = full_wet(2, SR);
     let peak = out.iter().fold(0f32, |m, x| m.max(x.abs()));
-    assert!(peak <= 0.88 + 1e-6 && peak > 0.8, "effect 2 on the beat peaks at {peak}");
+    assert!(
+        peak <= 0.88 + 1e-6 && peak > 0.8,
+        "effect 2 on the beat peaks at {peak}"
+    );
 }
 
 #[test]
@@ -921,7 +1178,11 @@ fn effect_3_rounds_to_whole_steps_and_silence_is_silence() {
     //   x = −1          y = −4.1     k = −5  (a cast gives −4)
     // `steady` gives `x + (wet − x)`: `wet` to a float's rounding, and exact where wet is 0.
     for x in [0.0f32, -1.0 / 1024.0, 0.1, -0.0] {
-        assert_eq!(steady(3, x).to_bits(), 0, "effect 3 on a bus of {x}: level 0 is exact zero");
+        assert_eq!(
+            steady(3, x).to_bits(),
+            0,
+            "effect 3 on a bus of {x}: level 0 is exact zero"
+        );
     }
     let levels = [
         (0.15f32, 1i32),
@@ -940,11 +1201,17 @@ fn effect_3_rounds_to_whole_steps_and_silence_is_silence() {
     for (x, k) in levels {
         let want = k as f32 / 4.6;
         let got = steady(3, x);
-        assert!((got - want).abs() < 1e-6, "effect 3 on a bus of {x}: {got}, not level {k} ({want})");
+        assert!(
+            (got - want).abs() < 1e-6,
+            "effect 3 on a bus of {x}: {got}, not level {k} ({want})"
+        );
     }
     for x in full_wet(3, SR) {
         let h = x * 4.6;
-        assert!((h - h.round()).abs() < 1e-4, "effect 3: {x} is not on a whole step");
+        assert!(
+            (h - h.round()).abs() < 1e-4,
+            "effect 3: {x} is not on a whole step"
+        );
     }
 }
 
@@ -981,13 +1248,23 @@ fn effect_3_rounds_half_way_up_on_both_signs_and_floors_below_zero() {
         }
         for (x, k) in [(x, n), (below, n - 1)] {
             let (want, got) = (k as f32 / 4.6, steady(3, x));
-            assert!((got - want).abs() < 1e-6, "effect 3 on a bus of {x} (edge {n}): {got}, not level {k} ({want})");
+            assert!(
+                (got - want).abs() < 1e-6,
+                "effect 3 on a bus of {x} (edge {n}): {got}, not level {k} ({want})"
+            );
             if k == 0 {
-                assert_eq!(got.to_bits(), 0, "effect 3 on a bus of {x}: level 0 is exact zero");
+                assert_eq!(
+                    got.to_bits(),
+                    0,
+                    "effect 3 on a bus of {x}: level 0 is exact zero"
+                );
             }
         }
     }
-    assert!(exact.0 > 0 && exact.1 > 0, "exact half-way points tried, at or under zero and over it: {exact:?}");
+    assert!(
+        exact.0 > 0 && exact.1 > 0,
+        "exact half-way points tried, at or under zero and over it: {exact:?}"
+    );
 }
 
 #[test]
@@ -999,11 +1276,20 @@ fn the_filter_s_r_goes_with_the_effect_a_third_for_5_a_sixth_for_7_and_1_over_4_
     let mut edits = beat();
     edits.extend([fx(1, 5), fx(2, 7), fx(3, 6), fx(4, 8)]);
     render(&mut h, STEP as usize + 100, 128, 1, &at_zero(&edits));
-    for (effect, r) in [(5u8, 1.0f32 / 3.0), (7, 1.0 / 6.0), (6, 1.0 / 4.5), (8, 1.0 / 4.5)] {
+    for (effect, r) in [
+        (5u8, 1.0f32 / 3.0),
+        (7, 1.0 / 6.0),
+        (6, 1.0 / 4.5),
+        (8, 1.0 / 4.5),
+    ] {
         let (on, ..) = bus(&h).probe();
         let (g, hh) = bus(&h).tuning();
         assert_eq!(on, effect);
-        assert_eq!(hh.to_bits(), (1.0 / (1.0 + r * g + g * g)).to_bits(), "effect {effect}: r {r}");
+        assert_eq!(
+            hh.to_bits(),
+            (1.0 / (1.0 + r * g + g * g)).to_bits(),
+            "effect {effect}: r {r}"
+        );
         render(&mut h, STEP as usize, 128, 1, &[]);
     }
 }
@@ -1014,8 +1300,14 @@ fn the_lowpass_takes_the_hats_away_and_the_hipass_the_drum() {
     let dry = full_wet(0, SR);
     let diff = |o: &[f32]| o.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f32>();
     let level = |o: &[f32]| o.iter().map(|x| x.abs()).sum::<f32>();
-    assert!(diff(&full_wet(5, SR)) < diff(&dry) / 4.0, "the lowpass at 210 Hz leaves little that moves fast");
-    assert!(level(&full_wet(7, SR)) < level(&dry) / 2.0, "the hipass at 1.8 kHz takes the drum's weight");
+    assert!(
+        diff(&full_wet(5, SR)) < diff(&dry) / 4.0,
+        "the lowpass at 210 Hz leaves little that moves fast"
+    );
+    assert!(
+        level(&full_wet(7, SR)) < level(&dry) / 2.0,
+        "the hipass at 1.8 kHz takes the drum's weight"
+    );
 }
 
 /// The cutoff after `steps` steps of `effect` on every step, playing from frame 0, on the
@@ -1046,10 +1338,25 @@ fn cutoff_after(effect: u32, ticks: u64, edges: bool) -> f32 {
         }
         let mut out = [0f32; 1];
         let mut ev = [Event::default(); CAP];
-        unsafe { pi_process(h.e, 1, these.as_ptr(), these.len() as u32, ev.as_mut_ptr(), CAP as u32, out.as_mut_ptr(), 1) };
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                these.as_ptr(),
+                these.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                out.as_mut_ptr(),
+                1,
+            )
+        };
         let v = h.view();
         if u32::from_le_bytes([v[0], v[1], v[2], v[3]]) as u64 >= ticks {
-            assert_eq!(u32::from_le_bytes([v[0], v[1], v[2], v[3]]) as u64, ticks, "a frame landed past the tick");
+            assert_eq!(
+                u32::from_le_bytes([v[0], v[1], v[2], v[3]]) as u64,
+                ticks,
+                "a frame landed past the tick"
+            );
             return bus(&h).probe().2;
         }
         f += 1;
@@ -1062,22 +1369,62 @@ fn a_sweep_turns_at_288_ticks_is_back_at_576_exactly_and_is_the_same_on_both_clo
     // end set exactly. 287 multiplies of 6 reach 166.6 Hz, 287 back 2 673.9 Hz; of 8,
     // 3 269.2 Hz and 222.1 Hz (worked off the engine in f32). Was nine steps (432 and 864),
     // 6 from 3 240 to 190 Hz, 8 from 220 to 2 900 Hz.
-    for (effect, from, to, back) in [(6u32, 2700.0f32, 165.0f32, 1.009_752_3f32), (8, 220.0, 3300.0, 0.990_641_1)] {
+    for (effect, from, to, back) in [
+        (6u32, 2700.0f32, 165.0f32, 1.009_752_3f32),
+        (8, 220.0, 3300.0, 0.990_641_1),
+    ] {
         // Edges come a step at a time, so compare at step boundaries: tick 96 n.
         for steps in [1u64, 5, 9, 15] {
-            let (t, e) = (cutoff_after(effect, steps * 96, false), cutoff_after(effect, steps * 96, true));
-            assert_eq!(t.to_bits(), e.to_bits(), "effect {effect}, {steps} steps: {t} on the table, {e} on edges");
+            let (t, e) = (
+                cutoff_after(effect, steps * 96, false),
+                cutoff_after(effect, steps * 96, true),
+            );
+            assert_eq!(
+                t.to_bits(),
+                e.to_bits(),
+                "effect {effect}, {steps} steps: {t} on the table, {e} on edges"
+            );
         }
-        assert_eq!(cutoff_after(effect, 0, false), from, "effect {effect}: where it starts");
-        let (near_far, near_back) = if effect == 6 { (166.6f32, 2673.9f32) } else { (3269.2, 222.1) };
+        assert_eq!(
+            cutoff_after(effect, 0, false),
+            from,
+            "effect {effect}: where it starts"
+        );
+        let (near_far, near_back) = if effect == 6 {
+            (166.6f32, 2673.9f32)
+        } else {
+            (3269.2, 222.1)
+        };
         let a = cutoff_after(effect, 287, false);
-        assert!((a - near_far).abs() < 1.0, "effect {effect}: {a} Hz after 287 ticks");
-        assert_eq!(cutoff_after(effect, 288, false), to, "effect {effect}: the far end, exactly");
-        assert_eq!(cutoff_after(effect, 289, false).to_bits(), (to * back).to_bits(), "effect {effect}: turned");
+        assert!(
+            (a - near_far).abs() < 1.0,
+            "effect {effect}: {a} Hz after 287 ticks"
+        );
+        assert_eq!(
+            cutoff_after(effect, 288, false),
+            to,
+            "effect {effect}: the far end, exactly"
+        );
+        assert_eq!(
+            cutoff_after(effect, 289, false).to_bits(),
+            (to * back).to_bits(),
+            "effect {effect}: turned"
+        );
         let b = cutoff_after(effect, 575, false);
-        assert!((b - near_back).abs() < 1.0, "effect {effect}: {b} Hz after 575 ticks");
-        assert_eq!(cutoff_after(effect, 576, false), from, "effect {effect}: back at its start, exactly");
-        assert_eq!(cutoff_after(effect, 2 * 576, false), from, "effect {effect}: and again");
+        assert!(
+            (b - near_back).abs() < 1.0,
+            "effect {effect}: {b} Hz after 575 ticks"
+        );
+        assert_eq!(
+            cutoff_after(effect, 576, false),
+            from,
+            "effect {effect}: back at its start, exactly"
+        );
+        assert_eq!(
+            cutoff_after(effect, 2 * 576, false),
+            from,
+            "effect {effect}: and again"
+        );
     }
 }
 
@@ -1147,15 +1494,25 @@ fn the_filter_is_cleared_from_idle_and_kept_from_one_filter_effect_to_the_next()
         assert_eq!((on, cutoff), (7, 1800.0));
         (s1, s2)
     };
-    assert_ne!(first_of_7(&[fx(1, 5), fx(2, 7)]), first_of_7(&[fx(2, 7)]), "kept from 5 to 7");
+    assert_ne!(
+        first_of_7(&[fx(1, 5), fx(2, 7)]),
+        first_of_7(&[fx(2, 7)]),
+        "kept from 5 to 7"
+    );
     // Now from idle: a fresh run of 7 after the ramp has gone out starts from zero, so its
     // first frames are those of an engine that never ran an effect.
     let mut a = beat();
     a.extend([fx(1, 5), fx(3, 7)]);
     let mut b = beat();
     b.push(fx(3, 7));
-    let (x, y) = (mix(&a, SR, 4 * STEP as usize), mix(&b, SR, 4 * STEP as usize));
-    assert!(same_bits(&x[3 * STEP as usize..], &y[3 * STEP as usize..]), "from idle the filter starts clean");
+    let (x, y) = (
+        mix(&a, SR, 4 * STEP as usize),
+        mix(&b, SR, 4 * STEP as usize),
+    );
+    assert!(
+        same_bits(&x[3 * STEP as usize..], &y[3 * STEP as usize..]),
+        "from idle the filter starts clean"
+    );
 }
 
 #[test]
@@ -1181,8 +1538,18 @@ fn sound_changes_no_event_no_snapshot_and_no_generation() {
         let mut b = Host::new(SR, 1);
         let ea = a.run(2 * STEP, 128, &cmds);
         let (_, tb) = render(&mut b, 2 * STEP as usize, 128, 1, &cmds);
-        assert_eq!(ea.iter().filter(|(_, e)| e.kind == EV_TRIG).map(|(f, _)| *f).collect::<Vec<_>>(), tb);
-        assert_eq!((a.save(), a.generation()), (b.save(), b.generation()), "effect {effect}");
+        assert_eq!(
+            ea.iter()
+                .filter(|(_, e)| e.kind == EV_TRIG)
+                .map(|(f, _)| *f)
+                .collect::<Vec<_>>(),
+            tb
+        );
+        assert_eq!(
+            (a.save(), a.generation()),
+            (b.save(), b.generation()),
+            "effect {effect}"
+        );
     }
 }
 
@@ -1194,14 +1561,23 @@ fn sound_changes_no_event_no_snapshot_and_no_generation() {
 /// Runs a fresh engine (`line`: lent one of `pi_delay_frames + extra` floats, the last
 /// `extra` a guard) in the 18-channel loop with `xs[f]` returned as sound 1 on frame `f` and
 /// `cmds` on frame 0. The mix of each frame, and the line.
-fn looped_with(rate: u32, cmds: &[Cmd], xs: &[f32], line: bool, extra: usize) -> (Vec<f32>, Vec<f32>, Host) {
+fn looped_with(
+    rate: u32,
+    cmds: &[Cmd],
+    xs: &[f32],
+    line: bool,
+    extra: usize,
+) -> (Vec<f32>, Vec<f32>, Host) {
     let h = Host::new(rate, 1);
     let mut l = vec![7.0f32; pi_delay_frames(rate) as usize + extra];
     for g in l.iter_mut().rev().take(extra) {
         *g = -12_345.0;
     }
     if line {
-        assert_eq!(unsafe { pi_set_delay(h.e, l.as_mut_ptr(), l.len() as u32) }, 1);
+        assert_eq!(
+            unsafe { pi_set_delay(h.e, l.as_mut_ptr(), l.len() as u32) },
+            1
+        );
     }
     let mut first: Vec<Cmd> = vec![cmd(CMD_ROUTE, 0, 0, 1)];
     first.extend_from_slice(cmds);
@@ -1211,7 +1587,18 @@ fn looped_with(rate: u32, cmds: &[Cmd], xs: &[f32], line: bool, extra: usize) ->
         io[0] = *x;
         let c: &[Cmd] = if f == 0 { &first } else { &[] };
         let mut ev = [Event::default(); CAP];
-        unsafe { pi_process(h.e, 1, c.as_ptr(), c.len() as u32, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), 18) };
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                c.as_ptr(),
+                c.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                io.as_mut_ptr(),
+                18,
+            )
+        };
         out.push(io[16]);
     }
     (out, l, h)
@@ -1219,14 +1606,26 @@ fn looped_with(rate: u32, cmds: &[Cmd], xs: &[f32], line: bool, extra: usize) ->
 
 /// A bus that moves on every frame and is never −0: −1 to 1 in thousandths.
 fn moving(n: usize) -> Vec<f32> {
-    (0..n).map(|f| ((f * 7919) % 2000) as f32 / 1000.0 - 1.0 + 0.0005).collect()
+    (0..n)
+        .map(|f| ((f * 7919) % 2000) as f32 / 1000.0 - 1.0 + 0.0005)
+        .collect()
 }
 
 #[test]
 fn pi_delay_frames_is_the_nearest_frame_to_174_76_ms() {
-    assert_eq!([pi_delay_frames(44_100), pi_delay_frames(48_000), pi_delay_frames(96_000)], [7_707, 8_389, 16_777]);
+    assert_eq!(
+        [
+            pi_delay_frames(44_100),
+            pi_delay_frames(48_000),
+            pi_delay_frames(96_000)
+        ],
+        [7_707, 8_389, 16_777]
+    );
     assert_eq!(pi_delay_frames(46_875), 8_192);
-    assert_eq!(pi_delay_frames(u32::MAX), ((u32::MAX as u64 * 8192 + 23_437) / 46_875) as u32);
+    assert_eq!(
+        pi_delay_frames(u32::MAX),
+        ((u32::MAX as u64 * 8192 + 23_437) / 46_875) as u32
+    );
 }
 
 #[test]
@@ -1245,12 +1644,20 @@ fn pi_set_delay_refuses_null_misaligned_and_short_and_then_holds_no_line() {
     assert!(!bus(&h).lent());
     assert_eq!(ok(room.as_mut_ptr(), need - 1), 0, "short");
     assert!(!bus(&h).lent());
-    assert_eq!(unsafe { pi_set_delay(core::ptr::null_mut(), room.as_mut_ptr(), need) }, 0, "no engine");
+    assert_eq!(
+        unsafe { pi_set_delay(core::ptr::null_mut(), room.as_mut_ptr(), need) },
+        0,
+        "no engine"
+    );
     // With no line effect 4 is no effect of the core's: the mix is the bus as it came in.
     let lane: Vec<Cmd> = (0..16).map(|s| fx(s, 4)).chain([play()]).collect();
     let xs = moving(2 * STEP as usize);
     let (a, _, ha) = looped_with(SR, &lane, &xs, false, 0);
-    assert_eq!(bus(&ha).probe().0, 0, "effect 4 with no line: the bus never ran");
+    assert_eq!(
+        bus(&ha).probe().0,
+        0,
+        "effect 4 with no line: the bus never ran"
+    );
     assert!(same_bits(&a, &xs), "the plain sum");
 }
 
@@ -1271,10 +1678,22 @@ fn with_a_line_4_is_the_bus_for_pi_delay_frames_then_the_bus_and_0_15_of_it_that
             let echo = if f >= d { xs[f - d] } else { 0.0 };
             let x = xs[f];
             let want = (0.0f32 + x + w * ((x + 0.15 * echo) - x)) * 1.0;
-            assert_eq!(got.to_bits(), want.to_bits(), "rate {rate}, frame {f}: {got} against {want}");
+            assert_eq!(
+                got.to_bits(),
+                want.to_bits(),
+                "rate {rate}, frame {f}: {got} against {want}"
+            );
         }
-        assert_eq!(line[d..], [-12_345.0; 3], "rate {rate}: written past its length");
-        assert_eq!(bus(&h).echo_state(), ((out.len() % d) as u32, true), "rate {rate}");
+        assert_eq!(
+            line[d..],
+            [-12_345.0; 3],
+            "rate {rate}: written past its length"
+        );
+        assert_eq!(
+            bus(&h).echo_state(),
+            ((out.len() % d) as u32, true),
+            "rate {rate}"
+        );
     }
 }
 
@@ -1309,14 +1728,25 @@ fn the_echo_is_cleared_from_idle_and_from_another_kind_and_kept_when_heard_again
     // engine whose line never held anything: what steps 1 and 2 wrote is not heard.
     let xs = moving(6 * STEP as usize);
     for (name, gap) in [("idle", vec![]), ("effect 2", vec![fx(3, 2)])] {
-        let a: Vec<Cmd> = [vec![fx(1, 4), fx(2, 4)], gap.clone(), vec![fx(4, 4), fx(5, 4), play()]].concat();
+        let a: Vec<Cmd> = [
+            vec![fx(1, 4), fx(2, 4)],
+            gap.clone(),
+            vec![fx(4, 4), fx(5, 4), play()],
+        ]
+        .concat();
         let b: Vec<Cmd> = [gap.clone(), vec![fx(4, 4), fx(5, 4), play()]].concat();
         let (x, _, _) = looped_with(SR, &a, &xs, true, 0);
         let (y, _, _) = looped_with(SR, &b, &xs, true, 0);
         let from = 4 * STEP as usize;
-        assert!(same_bits(&x[from..], &y[from..]), "from {name}: steps 4 and 5");
+        assert!(
+            same_bits(&x[from..], &y[from..]),
+            "from {name}: steps 4 and 5"
+        );
         let two = 2 * STEP as usize..3 * STEP as usize;
-        assert!(!same_bits(&x[two.clone()], &y[two]), "from {name}: steps 1 and 2 echoed");
+        assert!(
+            !same_bits(&x[two.clone()], &y[two]),
+            "from {name}: steps 1 and 2 echoed"
+        );
     }
     // Heard again 1 ms after it ends, while still ramping out: the line goes on, full.
     let mut h = Host::new(SR, 1);
@@ -1326,7 +1756,11 @@ fn the_echo_is_cleared_from_idle_and_from_another_kind_and_kept_when_heard_again
     render(&mut h, 3 * STEP as usize + 49, 128, 1, &c);
     let (on, w, ..) = bus(&h).probe();
     assert!(on == 4 && w > 0.0 && w < 1.0, "still ramping: {on} at {w}");
-    assert_eq!(bus(&h).echo_state(), (((2 * STEP + 49) % pi_delay_frames(SR) as u64) as u32, true), "kept");
+    assert_eq!(
+        bus(&h).echo_state(),
+        (((2 * STEP + 49) % pi_delay_frames(SR) as u64) as u32, true),
+        "kept"
+    );
 }
 
 #[test]
@@ -1340,12 +1774,27 @@ fn no_echo_outlives_the_ramp_and_a_line_lent_changes_nothing_without_effect_4() 
     let _line = lend(&h, SR);
     let with = render(&mut h, 6 * STEP as usize, 128, 1, &at_zero(&edits)).0;
     let back = 4 * STEP as usize + 97;
-    assert!(same_bits(&with[back..], &plain[back..]), "an echo after the ramp");
-    assert!(!same_bits(&with[3 * STEP as usize..4 * STEP as usize], &plain[3 * STEP as usize..4 * STEP as usize]), "echoed in step 3");
+    assert!(
+        same_bits(&with[back..], &plain[back..]),
+        "an echo after the ramp"
+    );
+    assert!(
+        !same_bits(
+            &with[3 * STEP as usize..4 * STEP as usize],
+            &plain[3 * STEP as usize..4 * STEP as usize]
+        ),
+        "echoed in step 3"
+    );
     assert!(same_bits(&with[..STEP as usize], &plain[..STEP as usize]));
     let mut h = Host::new(SR, 1);
     let _line = lend(&h, SR);
-    assert!(same_bits(&render(&mut h, 6 * STEP as usize, 128, 1, &at_zero(&beat())).0, &plain), "lent, no 4");
+    assert!(
+        same_bits(
+            &render(&mut h, 6 * STEP as usize, 128, 1, &at_zero(&beat())).0,
+            &plain
+        ),
+        "lent, no 4"
+    );
 }
 
 #[test]
@@ -1359,17 +1808,36 @@ fn a_line_lent_again_mid_run_is_never_heard_before_it_is_written() {
     let xs = moving(4 * d);
     let lane: Vec<Cmd> = (0..16).map(|s| fx(s, 4)).chain([play()]).collect();
     let (_, _, h) = looped_with(SR, &lane, &xs[..2 * d], true, 0);
-    assert_eq!(bus(&h).echo_state().1, true, "the first line has gone round");
+    assert!(bus(&h).echo_state().1, "the first line has gone round");
     let mut junk = vec![123.0f32; d];
     assert_eq!(unsafe { pi_set_delay(h.e, junk.as_mut_ptr(), d as u32) }, 1);
     for (f, x) in xs[2 * d..3 * d].iter().enumerate() {
         let mut io = [0f32; 18];
         io[0] = *x;
         let mut ev = [Event::default(); CAP];
-        unsafe { pi_process(h.e, 1, core::ptr::null(), 0, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), 18) };
-        assert_eq!(io[16].to_bits(), (0.0f32 + x + (x - x)).to_bits(), "frame {f} after the second line was lent");
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                core::ptr::null(),
+                0,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                io.as_mut_ptr(),
+                18,
+            )
+        };
+        assert_eq!(
+            io[16].to_bits(),
+            (0.0f32 + x + (x - x)).to_bits(),
+            "frame {f} after the second line was lent"
+        );
     }
-    assert_eq!(bus(&h).echo_state(), (0, true), "the second line has gone round once");
+    assert_eq!(
+        bus(&h).echo_state(),
+        (0, true),
+        "the second line has gone round once"
+    );
 }
 
 // ---- §18, designed 2026-11-24: effect 14, the bus fed back (ABI 13; D93 items 5 to 8) ----
@@ -1394,16 +1862,34 @@ fn looped_at(rate: u32, cmds: &[(u64, Cmd)], xs: &[f32], line: bool) -> (Vec<f32
     let h = Host::new(rate, 1);
     let mut l = vec![7.0f32; pi_delay_frames(rate) as usize];
     if line {
-        assert_eq!(unsafe { pi_set_delay(h.e, l.as_mut_ptr(), l.len() as u32) }, 1);
+        assert_eq!(
+            unsafe { pi_set_delay(h.e, l.as_mut_ptr(), l.len() as u32) },
+            1
+        );
     }
     let mut out = Vec::with_capacity(xs.len());
     for (f, x) in xs.iter().enumerate() {
         let mut io = [0f32; 18];
         io[0] = *x;
-        let mut c: Vec<Cmd> = if f == 0 { vec![cmd(CMD_ROUTE, 0, 0, 1)] } else { vec![] };
+        let mut c: Vec<Cmd> = if f == 0 {
+            vec![cmd(CMD_ROUTE, 0, 0, 1)]
+        } else {
+            vec![]
+        };
         c.extend(cmds.iter().filter(|c| c.0 == f as u64).map(|c| c.1));
         let mut ev = [Event::default(); CAP];
-        unsafe { pi_process(h.e, 1, c.as_ptr(), c.len() as u32, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), 18) };
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                c.as_ptr(),
+                c.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                io.as_mut_ptr(),
+                18,
+            )
+        };
         out.push(io[16]);
     }
     (out, l, h)
@@ -1411,7 +1897,10 @@ fn looped_at(rate: u32, cmds: &[(u64, Cmd)], xs: &[f32], line: bool) -> (Vec<f32
 
 /// 14 on every step and play, at frame 0.
 fn all_14() -> Vec<(u64, Cmd)> {
-    (0..16).map(|s| (0, fx(s, 14))).chain([(0, play())]).collect()
+    (0..16)
+        .map(|s| (0, fx(s, 14)))
+        .chain([(0, play())])
+        .collect()
 }
 
 /// D106 (Session 41): under 28 Hz the loop was 0 frames, so `feedback`'s head went to 1, never
@@ -1422,27 +1911,59 @@ fn under_28_hz_14_loops_in_one_frame_and_writes_nothing_past_a_line_of_one() {
     assert_eq!(comb(3), 1, "never under one frame");
     assert_eq!(comb(27), 1);
     assert_eq!(comb(28), 1, "28 Hz rounds to one already");
-    assert_eq!([comb(44_100), comb(48_000), comb(96_000)], [807, 879, 1757], "nothing moves above");
+    assert_eq!(
+        [comb(44_100), comb(48_000), comb(96_000)],
+        [807, 879, 1757],
+        "nothing moves above"
+    );
     let rate = 3u32;
     let d = pi_delay_frames(rate) as usize;
     assert_eq!(d, 1);
     const GUARD: f32 = 7.25;
     let mut room = vec![GUARD; 8 + d + 8];
     let h = Host::new(rate, 1);
-    assert_eq!(unsafe { pi_set_delay(h.e, room[8..].as_mut_ptr(), d as u32) }, 1);
+    assert_eq!(
+        unsafe { pi_set_delay(h.e, room[8..].as_mut_ptr(), d as u32) },
+        1
+    );
     // Eight frames: the old build's head walks no further than the guards after the line.
     let xs = moving(8);
     for (f, x) in xs.iter().enumerate() {
         let mut io = [0f32; 18];
         io[0] = *x;
-        let c: Vec<Cmd> = if f == 0 { vec![cmd(CMD_ROUTE, 0, 0, 1), down(FX), down(13), play()] } else { vec![] };
+        let c: Vec<Cmd> = if f == 0 {
+            vec![cmd(CMD_ROUTE, 0, 0, 1), down(FX), down(13), play()]
+        } else {
+            vec![]
+        };
         let mut ev = [Event::default(); CAP];
-        unsafe { pi_process(h.e, 1, c.as_ptr(), c.len() as u32, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), 18) };
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                c.as_ptr(),
+                c.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                io.as_mut_ptr(),
+                18,
+            )
+        };
         assert!(io[16].is_finite(), "frame {f}");
     }
     assert_eq!(bus(&h).probe().0, 14, "14 is what runs");
-    assert!(room[..8].iter().chain(&room[8 + d..]).all(|g| g.to_bits() == GUARD.to_bits()), "the guards round the line: {room:?}");
-    assert_ne!(room[8].to_bits(), GUARD.to_bits(), "the line's one float was written");
+    assert!(
+        room[..8]
+            .iter()
+            .chain(&room[8 + d..])
+            .all(|g| g.to_bits() == GUARD.to_bits()),
+        "the guards round the line: {room:?}"
+    );
+    assert_ne!(
+        room[8].to_bits(),
+        GUARD.to_bits(),
+        "the line's one float was written"
+    );
 }
 
 #[test]
@@ -1459,9 +1980,16 @@ fn the_first_comb_frames_of_14_are_the_bus_and_comb_is_807_879_and_1757() {
         for (f, got) in out.iter().enumerate().take(n) {
             w = if w + step > 1.0 { 1.0 } else { w + step };
             let x = xs[f];
-            assert_eq!(got.to_bits(), ((0.0f32 + x + w * (x - x)) * 1.0).to_bits(), "rate {rate}, frame {f}");
+            assert_eq!(
+                got.to_bits(),
+                ((0.0f32 + x + w * (x - x)) * 1.0).to_bits(),
+                "rate {rate}, frame {f}"
+            );
         }
-        assert!(out[n..].iter().zip(&xs[n..]).any(|(o, x)| o != x), "rate {rate}: something came round at {n}");
+        assert!(
+            out[n..].iter().zip(&xs[n..]).any(|(o, x)| o != x),
+            "rate {rate}: something came round at {n}"
+        );
     }
 }
 
@@ -1472,7 +2000,12 @@ fn what_goes_round_is_never_past_a_quarter_whatever_is_played() {
     // volume's gain (1 at 16), but for the rounding of two sums in different orders. And it
     // gets there: the ceiling is reached.
     let all = json::parse(include_str!("../../../harness/render-all.json"));
-    let edits: Vec<Cmd> = all.arr("commands").iter().filter(|c| c.str("cmd") == "step" && c.num("at") == 0).map(|c| on(c.num("track") as u8, c.num("step") as u8)).collect();
+    let edits: Vec<Cmd> = all
+        .arr("commands")
+        .iter()
+        .filter(|c| c.str("cmd") == "step" && c.num("at") == 0)
+        .map(|c| on(c.num("track") as u8, c.num("step") as u8))
+        .collect();
     assert_eq!(edits.len(), 63);
     let frames = 64 * STEP as usize;
     let mut a = Host::new(SR, 1);
@@ -1481,7 +2014,11 @@ fn what_goes_round_is_never_past_a_quarter_whatever_is_played() {
     lane.extend((0..16).map(|s| fx(s, 14)));
     let wet = render(&mut a, frames, 128, 1, &at_zero(&lane)).0;
     let dry = mix(&edits, SR, frames);
-    let most = wet.iter().zip(&dry).map(|(w, d)| (w - d).abs()).fold(0.0f32, f32::max);
+    let most = wet
+        .iter()
+        .zip(&dry)
+        .map(|(w, d)| (w - d).abs())
+        .fold(0.0f32, f32::max);
     assert!(most <= 0.25 + 1e-6, "{most}");
     assert!(most > 0.249, "the ceiling is reached: {most}");
 }
@@ -1523,15 +2060,35 @@ fn it_builds_a_click_comes_round_comb_frames_apart_and_grows_until_the_clip() {
     }
     assert_eq!(peaks[0], 0.0, "round 0: nothing has come round");
     assert!(peaks[1] > 0.1, "round 1: the click is back");
-    let clipped = peaks.iter().position(|p| *p == 0.25).expect("the clip holds it");
-    assert!(clipped > 10 && peaks[clipped..].iter().all(|p| *p == 0.25), "{peaks:?}");
+    let clipped = peaks
+        .iter()
+        .position(|p| *p == 0.25)
+        .expect("the clip holds it");
+    assert!(
+        clipped > 10 && peaks[clipped..].iter().all(|p| *p == 0.25),
+        "{peaks:?}"
+    );
     // It falls while what is off the centre dies, to one lowest round, then rises every round.
-    let lowest = (1..clipped).min_by(|x, y| energy[*x].total_cmp(&energy[*y])).unwrap();
+    let lowest = (1..clipped)
+        .min_by(|x, y| energy[*x].total_cmp(&energy[*y]))
+        .unwrap();
     for r in 1..lowest {
-        assert!(energy[r + 1] < energy[r], "round {}: falling, {} after {}", r + 1, energy[r + 1], energy[r]);
+        assert!(
+            energy[r + 1] < energy[r],
+            "round {}: falling, {} after {}",
+            r + 1,
+            energy[r + 1],
+            energy[r]
+        );
     }
     for r in lowest..clipped {
-        assert!(energy[r + 1] > energy[r], "round {}: {} after {}", r + 1, energy[r + 1], energy[r]);
+        assert!(
+            energy[r + 1] > energy[r],
+            "round {}: {} after {}",
+            r + 1,
+            energy[r + 1],
+            energy[r]
+        );
     }
 }
 
@@ -1553,8 +2110,15 @@ fn after_a_millisecond_of_exact_zero_it_stands_still_and_the_next_sound_brings_i
     // next kick, on bar 2's first frame, brings back what the loop held: the mix is not the
     // dry kick from that first frame, where a fresh loop is the dry kick for `comb` frames.
     let (out, mut h, _line) = sparse_kick(8 * STEP as usize);
-    let quiet = out.chunks(17).rposition(|f| f[..16].iter().any(|x| *x != 0.0)).unwrap() + 1;
-    assert!(quiet + 48 < 8 * STEP as usize, "the kick ends inside the first half bar: {quiet}");
+    let quiet = out
+        .chunks(17)
+        .rposition(|f| f[..16].iter().any(|x| *x != 0.0))
+        .unwrap()
+        + 1;
+    assert!(
+        quiet + 48 < 8 * STEP as usize,
+        "the kick ends inside the first half bar: {quiet}"
+    );
     for (f, frame) in out.chunks(17).enumerate().skip(quiet + 48) {
         assert_eq!(frame[16], 0.0, "frame {f}: still");
     }
@@ -1563,16 +2127,27 @@ fn after_a_millisecond_of_exact_zero_it_stands_still_and_the_next_sound_brings_i
     assert!(out2.chunks(17).all(|f| f[16] == 0.0));
     assert_eq!(bus(&h).echo_state(), head, "the head does not move");
     let (.., t1, t2) = bus(&h).probe();
-    assert_eq!((t1.to_bits(), t2.to_bits()), (s1.to_bits(), s2.to_bits()), "nor the filter");
+    assert_eq!(
+        (t1.to_bits(), t2.to_bits()),
+        (s1.to_bits(), s2.to_bits()),
+        "nor the filter"
+    );
     assert!(head.1, "it had gone round before it stood still");
     // Bar 2: from the kick's first frame the loop gives back what it held.
     let bar2 = render(&mut h, 200, 128, 17, &[]).0;
     let first = bar2.chunks(17).position(|f| f[0] != 0.0).unwrap();
-    let differs = bar2.chunks(17).skip(first).take(comb(SR)).any(|f| f[16] != f[0]);
+    let differs = bar2
+        .chunks(17)
+        .skip(first)
+        .take(comb(SR))
+        .any(|f| f[16] != f[0]);
     assert!(differs, "the next sound brings back what the loop held");
     let (fresh, ..) = sparse_kick(200);
     let first_fresh = fresh.chunks(17).position(|f| f[0] != 0.0).unwrap();
-    assert!(fresh.chunks(17).skip(first_fresh).all(|f| f[16] == f[0]), "a fresh loop is the dry kick at first");
+    assert!(
+        fresh.chunks(17).skip(first_fresh).all(|f| f[16] == f[0]),
+        "a fresh loop is the dry kick at first"
+    );
 }
 
 #[test]
@@ -1597,9 +2172,17 @@ fn a_zero_for_less_than_a_millisecond_does_not_stop_it() {
         let before = b.echo_state().0;
         b.advance(14, 0, SR);
         heard += (made_mix(&mut b, &v) != 0.0) as usize;
-        assert_eq!(b.echo_state().0, (before + 1) % n as u32, "zero {}: the loop runs", i + 1);
+        assert_eq!(
+            b.echo_state().0,
+            (before + 1) % n as u32,
+            "zero {}: the loop runs",
+            i + 1
+        );
     }
-    assert!(heard > 40, "what came round is heard through the gap: {heard} of 47");
+    assert!(
+        heard > 40,
+        "what came round is heard through the gap: {heard} of 47"
+    );
     v[0] = 0.25;
     b.advance(14, 0, SR);
     made_mix(&mut b, &v);
@@ -1622,7 +2205,12 @@ fn a_zero_for_less_than_a_millisecond_does_not_stop_it() {
         let before = b.echo_state().0;
         b.advance(14, 0, SR);
         made_mix(&mut b, &v);
-        assert_eq!(b.echo_state().0, (before + 1) % n as u32, "1e-30, frame {}", i + 1);
+        assert_eq!(
+            b.echo_state().0,
+            (before + 1) % n as u32,
+            "1e-30, frame {}",
+            i + 1
+        );
     }
 }
 
@@ -1657,24 +2245,49 @@ fn fourteen_heard_again_while_it_stands_still_keeps_standing_still() {
 }
 
 #[test]
-fn fourteen_is_cleared_from_idle_and_from_another_kind_and_nothing_of_4_is_heard_in_it_or_of_it_in_4() {
+fn fourteen_is_cleared_from_idle_and_from_another_kind_and_nothing_of_4_is_heard_in_it_or_of_it_in_4()
+ {
     // As the echo's test: a run on steps 4 and 5 sounds as it does in an engine whose line
     // never held anything. From idle (a dry step 3), from effect 4 (14 straight after 4), and
     // 4 straight after 14. The returned bus moves on every frame, so 14 never stands still.
     let xs = moving(6 * STEP as usize);
-    let lanes = |e: &[(u8, u32)]| -> Vec<(u64, Cmd)> { e.iter().map(|(s, x)| (0, fx(*s, *x))).chain([(0, play())]).collect() };
+    let lanes = |e: &[(u8, u32)]| -> Vec<(u64, Cmd)> {
+        e.iter()
+            .map(|(s, x)| (0, fx(*s, *x)))
+            .chain([(0, play())])
+            .collect()
+    };
     for (name, a, b) in [
-        ("14 from idle", lanes(&[(1, 14), (2, 14), (4, 14), (5, 14)]), lanes(&[(4, 14), (5, 14)])),
-        ("14 from 4", lanes(&[(1, 14), (2, 14), (3, 4), (4, 14), (5, 14)]), lanes(&[(3, 4), (4, 14), (5, 14)])),
-        ("4 from 14", lanes(&[(1, 4), (2, 4), (3, 14), (4, 4), (5, 4)]), lanes(&[(3, 14), (4, 4), (5, 4)])),
-        ("14 from a filter", lanes(&[(1, 14), (2, 14), (3, 5), (4, 14), (5, 14)]), lanes(&[(3, 5), (4, 14), (5, 14)])),
+        (
+            "14 from idle",
+            lanes(&[(1, 14), (2, 14), (4, 14), (5, 14)]),
+            lanes(&[(4, 14), (5, 14)]),
+        ),
+        (
+            "14 from 4",
+            lanes(&[(1, 14), (2, 14), (3, 4), (4, 14), (5, 14)]),
+            lanes(&[(3, 4), (4, 14), (5, 14)]),
+        ),
+        (
+            "4 from 14",
+            lanes(&[(1, 4), (2, 4), (3, 14), (4, 4), (5, 4)]),
+            lanes(&[(3, 14), (4, 4), (5, 4)]),
+        ),
+        (
+            "14 from a filter",
+            lanes(&[(1, 14), (2, 14), (3, 5), (4, 14), (5, 14)]),
+            lanes(&[(3, 5), (4, 14), (5, 14)]),
+        ),
     ] {
         let (x, ..) = looped_at(SR, &a, &xs, true);
         let (y, ..) = looped_at(SR, &b, &xs, true);
         let from = 4 * STEP as usize;
         assert!(same_bits(&x[from..], &y[from..]), "{name}: steps 4 and 5");
         let two = 2 * STEP as usize..3 * STEP as usize;
-        assert!(!same_bits(&x[two.clone()], &y[two]), "{name}: the first run was heard");
+        assert!(
+            !same_bits(&x[two.clone()], &y[two]),
+            "{name}: the first run was heard"
+        );
     }
 }
 
@@ -1688,7 +2301,11 @@ fn fourteen_heard_again_inside_its_ramp_keeps_its_place() {
     let (_, _, h) = looped_at(SR, &c, &xs, true);
     let (on, w, ..) = bus(&h).probe();
     assert!(on == 14 && w > 0.0 && w < 1.0, "still ramping: {on} at {w}");
-    assert_eq!(bus(&h).echo_state(), (((2 * STEP + 49) % comb(SR) as u64) as u32, true), "kept");
+    assert_eq!(
+        bus(&h).echo_state(),
+        (((2 * STEP + 49) % comb(SR) as u64) as u32, true),
+        "kept"
+    );
 }
 
 #[test]
@@ -1703,14 +2320,28 @@ fn a_lend_clears_fourteen_s_place_and_what_was_in_the_line_is_never_heard() {
         let (_, _, h) = looped_at(SR, &all_14(), &xs[..2 * n + 5], true);
         assert!(bus(&h).echo_state().1);
         let mut room = vec![junk; pi_delay_frames(SR) as usize];
-        assert_eq!(unsafe { pi_set_delay(h.e, room.as_mut_ptr(), room.len() as u32) }, 1);
+        assert_eq!(
+            unsafe { pi_set_delay(h.e, room.as_mut_ptr(), room.len() as u32) },
+            1
+        );
         assert_eq!(bus(&h).echo_state(), (0, false));
         let mut out = Vec::new();
         for x in &xs[2 * n + 5..] {
             let mut io = [0f32; 18];
             io[0] = *x;
             let mut ev = [Event::default(); CAP];
-            unsafe { pi_process(h.e, 1, core::ptr::null(), 0, ev.as_mut_ptr(), CAP as u32, io.as_mut_ptr(), 18) };
+            unsafe {
+                pi_process(
+                    h.e,
+                    1,
+                    core::ptr::null(),
+                    0,
+                    ev.as_mut_ptr(),
+                    CAP as u32,
+                    io.as_mut_ptr(),
+                    18,
+                )
+            };
             out.push(io[16]);
         }
         out
@@ -1725,8 +2356,14 @@ fn fourteen_never_writes_past_comb() {
         let n = comb(rate);
         let (_, line, h) = looped_at(rate, &all_14(), &moving(10 * n + 3), true);
         assert!(bus(&h).echo_state().1);
-        assert!(line[n..].iter().all(|x| *x == 7.0), "rate {rate}: written at or past {n}");
-        assert!(line[..n].iter().all(|x| *x != 7.0), "rate {rate}: the loop's own floats all written");
+        assert!(
+            line[n..].iter().all(|x| *x == 7.0),
+            "rate {rate}: written at or past {n}"
+        );
+        assert!(
+            line[..n].iter().all(|x| *x != 7.0),
+            "rate {rate}: the loop's own floats all written"
+        );
     }
 }
 
@@ -1773,7 +2410,12 @@ const TONE: u8 = 14;
 /// `rate(f)` on frame `f` (`acc` wrapped to a new rate on its first frame: the ruling below), a sound hit on each frame of `hits` (silent before the first), whose
 /// values at 46 875 Hz from a hit are `bs`. On a fresh frame `from = to`, `to =` the next value;
 /// every frame `from + (to − from) × mu`. Returns the frames' values, the fresh frames and `mu`.
-fn on_the_line(bs: &[f32], rate: impl Fn(usize) -> u32, frames: usize, hits: &[usize]) -> (Vec<f32>, Vec<usize>, Vec<f32>) {
+fn on_the_line(
+    bs: &[f32],
+    rate: impl Fn(usize) -> u32,
+    frames: usize,
+    hits: &[usize],
+) -> (Vec<f32>, Vec<usize>, Vec<f32>) {
     let (mut acc, mut k, mut hit) = (0u64, 0usize, false);
     let (mut from, mut to) = (0f32, 0f32);
     let (mut out, mut fresh, mut mus) = (Vec::new(), Vec::new(), Vec::new());
@@ -1807,7 +2449,9 @@ fn on_the_line(bs: &[f32], rate: impl Fn(usize) -> u32, frames: usize, hits: &[u
 /// The data for a sample: a falling buzz, any data, so long as both engines have it. Leaked:
 /// it must outlive the engines (§12).
 fn buzz() -> &'static [i16] {
-    let data: Vec<i16> = (0..30_000i32).map(|i| ((i * 37 % 200 - 100) * (30_000 - i) / 120) as i16).collect();
+    let data: Vec<i16> = (0..30_000i32)
+        .map(|i| ((i * 37 % 200 - 100) * (30_000 - i) / 120) as i16)
+        .collect();
     Box::leak(data.into_boxed_slice())
 }
 
@@ -1815,9 +2459,15 @@ fn buzz() -> &'static [i16] {
 /// track channel, `n` frames. With `sample`, the track plays a sample.
 fn dry_at_46_875(t: u8, sample: Option<&'static [i16]>, n: usize) -> Vec<f32> {
     let mut b = Host::new(SLOW, 1);
-    let mut c = vec![(0, cmd(CMD_SOUND, t, 1, 65_535)), (0, cmd(CMD_FIRE, t, 0, 0))];
+    let mut c = vec![
+        (0, cmd(CMD_SOUND, t, 1, 65_535)),
+        (0, cmd(CMD_FIRE, t, 0, 0)),
+    ];
     if let Some(d) = sample {
-        assert_eq!(unsafe { pi_set_sample(b.e, t as u32, d.as_ptr(), d.len() as u32) }, 1);
+        assert_eq!(
+            unsafe { pi_set_sample(b.e, t as u32, d.as_ptr(), d.len() as u32) },
+            1
+        );
         c.insert(0, (0, cmd(CMD_VOICE, t, 0, 1)));
     }
     let out = render(&mut b, n, 128, 16, &c).0;
@@ -1826,12 +2476,21 @@ fn dry_at_46_875(t: u8, sample: Option<&'static [i16]>, n: usize) -> Vec<f32> {
 
 /// Effect 1 on every step of the lane from frame 0, track `t` (slider B at its longest) hit on
 /// each frame of `hits`, at `rate`: the sixteen track channels for `frames`, then the engine.
-fn slowed_run(rate: u32, t: u8, sample: Option<&'static [i16]>, hits: &[usize], frames: usize) -> (Vec<f32>, Host) {
+fn slowed_run(
+    rate: u32,
+    t: u8,
+    sample: Option<&'static [i16]>,
+    hits: &[usize],
+    frames: usize,
+) -> (Vec<f32>, Host) {
     let mut a = Host::new(rate, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 1))).collect();
     c.push((0, cmd(CMD_SOUND, t, 1, 65_535)));
     if let Some(d) = sample {
-        assert_eq!(unsafe { pi_set_sample(a.e, t as u32, d.as_ptr(), d.len() as u32) }, 1);
+        assert_eq!(
+            unsafe { pi_set_sample(a.e, t as u32, d.as_ptr(), d.len() as u32) },
+            1
+        );
         c.push((0, cmd(CMD_VOICE, t, 0, 1)));
     }
     c.push((0, play()));
@@ -1848,17 +2507,36 @@ fn track(out: &[f32], t: u8) -> Vec<f32> {
 }
 
 /// Holds track `t`'s channel, slowed, to the line through a dry engine's values at 46 875 Hz.
-fn assert_on_the_line(rate: u32, t: u8, sample: Option<&'static [i16]>, hits: &[usize], frames: usize) {
+fn assert_on_the_line(
+    rate: u32,
+    t: u8,
+    sample: Option<&'static [i16]>,
+    hits: &[usize],
+    frames: usize,
+) {
     let bs = dry_at_46_875(t, sample, frames * 46_875 / (4 * rate as usize) + 64);
     let (out, _) = slowed_run(rate, t, sample, hits, frames);
     let (want, ..) = on_the_line(&bs, |_| rate, frames, hits);
     let got = track(&out, t);
     for f in 0..frames {
-        assert_eq!(got[f].to_bits(), want[f].to_bits(), "rate {rate}, track {t}, sample {}: frame {f}, {} against the line's {}", sample.is_some(), got[f], want[f]);
+        assert_eq!(
+            got[f].to_bits(),
+            want[f].to_bits(),
+            "rate {rate}, track {t}, sample {}: frame {f}, {} against the line's {}",
+            sample.is_some(),
+            got[f],
+            want[f]
+        );
     }
-    assert!(got.iter().any(|x| *x != 0.0), "rate {rate}, track {t}: it sounded");
+    assert!(
+        got.iter().any(|x| *x != 0.0),
+        "rate {rate}, track {t}: it sounded"
+    );
     for u in (0..16u8).filter(|u| *u != t) {
-        assert!(track(&out, u).iter().all(|x| x.to_bits() == 0), "rate {rate}: track {u} silent");
+        assert!(
+            track(&out, u).iter().all(|x| x.to_bits() == 0),
+            "rate {rate}: track {u} silent"
+        );
     }
 }
 
@@ -1874,11 +2552,22 @@ fn effect_1_s_grid_is_fresh_on_the_frames_section_18_lists_by_hand_with_mu_as_it
         let (_, fresh, mu) = on_the_line(&[0.0; 4], |_| rate, 2000, &[]);
         assert_eq!(&fresh[..want.len()], want, "rate {rate}");
         for (k, f) in fresh.iter().enumerate() {
-            assert_eq!(*f as u64, (k as u64 * 4 * rate as u64).div_ceil(46_875), "rate {rate}, fresh frame {k}");
+            assert_eq!(
+                *f as u64,
+                (k as u64 * 4 * rate as u64).div_ceil(46_875),
+                "rate {rate}, fresh frame {k}"
+            );
         }
         if rate == 48_000 {
-            for (f, m) in [0.0f32, 0.2441, 0.4883, 0.7324, 0.9766, 0.2207].iter().enumerate() {
-                assert!((mu[f] - m).abs() < 5e-5, "48 kHz: mu on frame {f} is {}, the section's {m}", mu[f]);
+            for (f, m) in [0.0f32, 0.2441, 0.4883, 0.7324, 0.9766, 0.2207]
+                .iter()
+                .enumerate()
+            {
+                assert!(
+                    (mu[f] - m).abs() < 5e-5,
+                    "48 kHz: mu on frame {f} is {}, the section's {m}",
+                    mu[f]
+                );
             }
         }
         // And the engine is on that grid: the tone hit as effect 1 starts, bit for bit.
@@ -1904,7 +2593,10 @@ fn a_slowed_sound_hit_again_starts_again_as_dry_and_a_hit_waits_for_the_grid() {
     // grid's next fresh frame (frames 9 001 and 12 345 are not fresh at 48 kHz, nor 10 001 at
     // 44.1 kHz; the line runs from what the sound last gave).
     let data = buzz();
-    for (rate, hits) in [(48_000u32, [0usize, 9_001, 12_345]), (44_100, [0, 10_001, 10_002])] {
+    for (rate, hits) in [
+        (48_000u32, [0usize, 9_001, 12_345]),
+        (44_100, [0, 10_001, 10_002]),
+    ] {
         assert_on_the_line(rate, TONE, None, &hits, 20_000);
         assert_on_the_line(rate, 6, Some(data), &hits, 20_000);
     }
@@ -1917,18 +2609,33 @@ fn a_rate_change_while_slowed_leaves_the_slowed_voices_tuning() {
     // for 46 875 Hz, so its grid values go on as the dry engine's, none skipped.
     let bs = dry_at_46_875(TONE, None, 20_000);
     let (n1, n2, end) = (10_007usize, 40_000usize, 60_000usize);
-    let rate = |f: usize| if (n1..n2).contains(&f) { 96_000 } else { 48_000 };
+    let rate = |f: usize| {
+        if (n1..n2).contains(&f) {
+            96_000
+        } else {
+            48_000
+        }
+    };
     let (want, ..) = on_the_line(&bs, rate, end, &[0]);
     let mut a = Host::new(48_000, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 1))).collect();
-    c.extend([(0, cmd(CMD_SOUND, TONE, 1, 65_535)), (0, play()), (0, cmd(CMD_FIRE, TONE, 0, 0))]);
+    c.extend([
+        (0, cmd(CMD_SOUND, TONE, 1, 65_535)),
+        (0, play()),
+        (0, cmd(CMD_FIRE, TONE, 0, 0)),
+    ]);
     let mut got = track(&render(&mut a, n1, 128, 16, &c).0, TONE);
     unsafe { pi_set_sample_rate(a.e, 96_000) };
     got.extend(track(&render(&mut a, n2 - n1, 128, 16, &[]).0, TONE));
     unsafe { pi_set_sample_rate(a.e, 48_000) };
     got.extend(track(&render(&mut a, end - n2, 128, 16, &[]).0, TONE));
     for f in 0..end {
-        assert_eq!(got[f].to_bits(), want[f].to_bits(), "frame {f} ({} Hz)", rate(f));
+        assert_eq!(
+            got[f].to_bits(),
+            want[f].to_bits(),
+            "frame {f} ({} Hz)",
+            rate(f)
+        );
     }
 }
 
@@ -1948,9 +2655,17 @@ fn a_sound_outside_fx_sounds_is_the_same_bytes_with_and_without_effect_1() {
         let x = render(&mut a, 3 * STEP as usize, 128, 17, &at_zero(&lane)).0;
         let y = render(&mut b, 3 * STEP as usize, 128, 17, &at_zero(&edits)).0;
         for f in 0..3 * STEP as usize {
-            assert_eq!(x[f * 17 + TONE as usize].to_bits(), y[f * 17 + TONE as usize].to_bits(), "beat {with_beat}, frame {f}: the tone");
+            assert_eq!(
+                x[f * 17 + TONE as usize].to_bits(),
+                y[f * 17 + TONE as usize].to_bits(),
+                "beat {with_beat}, frame {f}: the tone"
+            );
             if !with_beat {
-                assert_eq!(x[f * 17 + 16].to_bits(), y[f * 17 + 16].to_bits(), "frame {f}: the mix");
+                assert_eq!(
+                    x[f * 17 + 16].to_bits(),
+                    y[f * 17 + 16].to_bits(),
+                    "frame {f}: the mix"
+                );
             }
         }
         if with_beat {
@@ -1962,7 +2677,10 @@ fn a_sound_outside_fx_sounds_is_the_same_bytes_with_and_without_effect_1() {
 /// Zero crossings a second of `x` over `range`.
 fn crossings(x: &[f32], range: core::ops::Range<usize>, rate: u32) -> f32 {
     let n = range.len();
-    let c = x[range].windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count();
+    let c = x[range]
+        .windows(2)
+        .filter(|w| (w[0] < 0.0) != (w[1] < 0.0))
+        .count();
     c as f32 * rate as f32 / n as f32
 }
 
@@ -1976,24 +2694,51 @@ fn a_sound_sounding_when_1_comes_on_falls_two_octaves_and_when_1_goes_off_comes_
     for rate in [44_100u32, 48_000, 96_000] {
         let ms = |m: u64| (m * rate as u64 / 1000) as usize;
         let (on1, release) = (ms(100) + 3, ms(490) + 7);
-        let mut c = vec![(0, cmd(CMD_SOUND, TONE, 1, 65_535)), (0, play()), (0, cmd(CMD_FIRE, TONE, 0, 0))];
-        c.extend([(on1 as u64, down(FX)), (on1 as u64, down(0)), (release as u64, up(0)), (release as u64, up(FX))]);
+        let mut c = vec![
+            (0, cmd(CMD_SOUND, TONE, 1, 65_535)),
+            (0, play()),
+            (0, cmd(CMD_FIRE, TONE, 0, 0)),
+        ];
+        c.extend([
+            (on1 as u64, down(FX)),
+            (on1 as u64, down(0)),
+            (release as u64, up(0)),
+            (release as u64, up(FX)),
+        ]);
         let mut kept = Vec::new();
         hold_to_model_keeping(rate, &c, ms(700) as u64, false, &mut kept);
         let tone: Vec<f32> = kept.iter().map(|fr| fr[TONE as usize]).collect();
         let dry = crossings(&tone, ms(5)..on1, rate);
         let slow = crossings(&tone, on1 + ms(5)..ms(495), rate);
         let back = crossings(&tone, ms(505)..ms(650), rate);
-        assert!((dry / 440.0 - 1.0).abs() < 0.05, "rate {rate}: dry {dry} crossings a second");
-        assert!((slow * 4.0 / dry - 1.0).abs() < 0.05, "rate {rate}: under 1 {slow}, a quarter of {dry}");
-        assert!((back / dry - 1.0).abs() < 0.05, "rate {rate}: after 1 {back}, as dry {dry}");
+        assert!(
+            (dry / 440.0 - 1.0).abs() < 0.05,
+            "rate {rate}: dry {dry} crossings a second"
+        );
+        assert!(
+            (slow * 4.0 / dry - 1.0).abs() < 0.05,
+            "rate {rate}: under 1 {slow}, a quarter of {dry}"
+        );
+        assert!(
+            (back / dry - 1.0).abs() < 0.05,
+            "rate {rate}: after 1 {back}, as dry {dry}"
+        );
         // Nothing cut: no jump at either change is more than two of the voice's own steps
         // (§18: "a step of at most two of the voice's own").
         let step = |f: usize| (tone[f] - tone[f - 1]).abs();
         let near = |f: usize| f.abs_diff(on1) <= 2 || f.abs_diff(ms(500)) <= 2;
-        let biggest = (1..tone.len()).filter(|f| !near(*f)).map(step).fold(0.0, f32::max);
-        let at_changes = (1..tone.len()).filter(|f| near(*f)).map(step).fold(0.0, f32::max);
-        assert!(at_changes <= 2.0 * biggest, "rate {rate}: a jump of {at_changes} at a change, {biggest} elsewhere");
+        let biggest = (1..tone.len())
+            .filter(|f| !near(*f))
+            .map(step)
+            .fold(0.0, f32::max);
+        let at_changes = (1..tone.len())
+            .filter(|f| near(*f))
+            .map(step)
+            .fold(0.0, f32::max);
+        assert!(
+            at_changes <= 2.0 * biggest,
+            "rate {rate}: a jump of {at_changes} at a change, {biggest} elsewhere"
+        );
     }
 }
 
@@ -2006,7 +2751,11 @@ fn a_sound_sounding_when_1_comes_on_falls_two_octaves_and_when_1_goes_off_comes_
 fn grid_across(rates: &[(usize, u32)], frames: usize) -> Vec<(bool, f32)> {
     let mut h = Host::new(rates[0].1, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 1))).collect();
-    c.extend([(0, cmd(CMD_SOUND, TONE, 1, 65_535)), (0, play()), (0, cmd(CMD_FIRE, TONE, 0, 0))]);
+    c.extend([
+        (0, cmd(CMD_SOUND, TONE, 1, 65_535)),
+        (0, play()),
+        (0, cmd(CMD_FIRE, TONE, 0, 0)),
+    ]);
     let mut out = Vec::new();
     for f in 0..frames {
         if let Some((_, r)) = rates.iter().find(|(at, _)| *at == f && f > 0) {
@@ -2020,6 +2769,10 @@ fn grid_across(rates: &[(usize, u32)], frames: usize) -> Vec<(bool, f32)> {
 }
 
 #[test]
+#[allow(
+    clippy::excessive_precision,
+    reason = "the values worked by hand above, digit for digit"
+)]
 fn a_rate_falling_96_to_48_khz_while_slowed_wraps_the_grid_as_the_ruling_has_it_by_hand() {
     // By hand. Five frames at 96 kHz from `acc` 0: acc = 5 × 46 875 = 234 375 (under 4 × 96 000
     // = 384 000). The rate falls to 48 kHz: 4 × rate = 192 000, and the ruling wraps first:
@@ -2051,7 +2804,13 @@ fn mu_never_passes_1_across_a_rate_change() {
     // Every change between the three rates, each made on many phases of the grid (frames 1 to
     // 40, then back on 41 to 80, ...): mu stays in [0, 1) on every frame. Session 32's
     // rate-change test took the code's own formula into its model, so it approved the overshoot.
-    for (a, b) in [(96_000u32, 48_000u32), (96_000, 44_100), (48_000, 44_100), (44_100, 96_000), (48_000, 96_000)] {
+    for (a, b) in [
+        (96_000u32, 48_000u32),
+        (96_000, 44_100),
+        (48_000, 44_100),
+        (44_100, 96_000),
+        (48_000, 96_000),
+    ] {
         let mut rates = vec![(0usize, a)];
         for k in 1..60 {
             rates.push((k * 7 + k % 5, if k % 2 == 1 { b } else { a }));
@@ -2070,10 +2829,20 @@ fn a_rate_change_while_some_sounds_are_slowed_still_retunes_the_ones_that_are_no
     // not slowed is), and the bass drum, slowed, stays on the line through the dry engine's
     // values at 46 875 Hz. (Session 32's test slowed all sixteen, so it could not tell.)
     let (n1, n2, end) = (7_003usize, 19_001usize, 30_000usize);
-    let rate = |f: usize| if (n1..n2).contains(&f) { 96_000 } else { 48_000 };
+    let rate = |f: usize| {
+        if (n1..n2).contains(&f) {
+            96_000
+        } else {
+            48_000
+        }
+    };
     let run = |lane: bool| {
         let mut a = Host::new(48_000, 1);
-        let mut c: Vec<(u64, Cmd)> = if lane { (0..16).map(|s| (0, fx(s, 1))).collect() } else { Vec::new() };
+        let mut c: Vec<(u64, Cmd)> = if lane {
+            (0..16).map(|s| (0, fx(s, 1))).collect()
+        } else {
+            Vec::new()
+        };
         c.extend([
             (0, fxsound(TONE, 0)),
             (0, cmd(CMD_SOUND, TONE, 1, 65_535)),
@@ -2091,17 +2860,33 @@ fn a_rate_change_while_some_sounds_are_slowed_still_retunes_the_ones_that_are_no
     };
     let (slowed, dry) = (run(true), run(false));
     let (tone, tone_dry) = (track(&slowed, TONE), track(&dry, TONE));
-    assert!(tone[n2 - 10..n2].iter().any(|x| *x != 0.0), "the tone still sounds at the second change");
+    assert!(
+        tone[n2 - 10..n2].iter().any(|x| *x != 0.0),
+        "the tone still sounds at the second change"
+    );
     for f in 0..end {
-        assert_eq!(tone[f].to_bits(), tone_dry[f].to_bits(), "frame {f} ({} Hz): the tone, not slowed", rate(f));
+        assert_eq!(
+            tone[f].to_bits(),
+            tone_dry[f].to_bits(),
+            "frame {f} ({} Hz): the tone, not slowed",
+            rate(f)
+        );
     }
     let bs = dry_at_46_875(0, None, 20_000);
     let (want, ..) = on_the_line(&bs, rate, end, &[0]);
     let kick = track(&slowed, 0);
     for f in 0..end {
-        assert_eq!(kick[f].to_bits(), want[f].to_bits(), "frame {f} ({} Hz): the bass drum, slowed", rate(f));
+        assert_eq!(
+            kick[f].to_bits(),
+            want[f].to_bits(),
+            "frame {f} ({} Hz): the bass drum, slowed",
+            rate(f)
+        );
     }
-    assert!(!same_bits(&kick, &track(&dry, 0)), "and the bass drum was slowed");
+    assert!(
+        !same_bits(&kick, &track(&dry, 0)),
+        "and the bass drum was slowed"
+    );
 }
 
 #[test]
@@ -2114,15 +2899,36 @@ fn a_sample_sounding_when_1_comes_on_and_when_it_goes_off_is_the_model_s_frame_b
     for rate in [44_100u32, 48_000, 96_000] {
         let ms = |m: u64| (m * rate as u64 / 1000) as usize;
         let (on1, release) = (ms(100) + 3, ms(490) + 7);
-        let mut c = vec![(0, cmd(CMD_VOICE, 6, 0, 1)), (0, play()), (0, cmd(CMD_FIRE, 6, 0, 0))];
-        c.extend([(on1 as u64, down(FX)), (on1 as u64, down(0)), (release as u64, up(0)), (release as u64, up(FX))]);
+        let mut c = vec![
+            (0, cmd(CMD_VOICE, 6, 0, 1)),
+            (0, play()),
+            (0, cmd(CMD_FIRE, 6, 0, 0)),
+        ];
+        c.extend([
+            (on1 as u64, down(FX)),
+            (on1 as u64, down(0)),
+            (release as u64, up(0)),
+            (release as u64, up(FX)),
+        ]);
         let mut kept = Vec::new();
         hold_to_model_with(rate, &c, ms(700) as u64, false, &mut kept, |h| {
-            assert_eq!(unsafe { pi_set_sample(h.e, 6, data.as_ptr(), data.len() as u32) }, 1);
+            assert_eq!(
+                unsafe { pi_set_sample(h.e, 6, data.as_ptr(), data.len() as u32) },
+                1
+            );
         });
         let s: Vec<f32> = kept.iter().map(|fr| fr[6]).collect();
-        assert!(s[on1 - ms(5)..on1].iter().any(|x| *x != 0.0), "rate {rate}: sounding as 1 comes on");
-        assert!(s[ms(500)..ms(505)].iter().any(|x| *x != 0.0), "rate {rate}: sounding as 1 goes off");
-        assert!(s[ms(600)..].iter().any(|x| *x != 0.0), "rate {rate}: and after");
+        assert!(
+            s[on1 - ms(5)..on1].iter().any(|x| *x != 0.0),
+            "rate {rate}: sounding as 1 comes on"
+        );
+        assert!(
+            s[ms(500)..ms(505)].iter().any(|x| *x != 0.0),
+            "rate {rate}: sounding as 1 goes off"
+        );
+        assert!(
+            s[ms(600)..].iter().any(|x| *x != 0.0),
+            "rate {rate}: and after"
+        );
     }
 }

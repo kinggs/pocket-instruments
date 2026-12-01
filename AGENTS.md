@@ -3,6 +3,32 @@
 Read this before you work. The rules are in `CONTRIBUTING.md` and hold for people and agents
 alike; this file adds the map, the commands and how to work an issue.
 
+## When to run which
+
+| The moment | What to run |
+|---|---|
+| After every edit | `make verify-and-fix`. It formats the Rust, refreshes a stale `web/*.wasm`, and runs only what the change touches, Clippy for those areas included. Seconds |
+| Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two minutes |
+| After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
+| You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
+| `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay Rust out by hand |
+| Clippy found something | Fix it in the code. A lint that fights the code's deliberate style is allowed once, in the workspace's `Cargo.toml`, with its reason. A fix that could move a number the engine computes is not a lint fix: allow the lint on that item, with `reason = "..."`, and list it for the maintainer |
+
+Where formatting and linting run:
+
+| | Formats the Rust | Checks the format | Clippy, warnings denied | Browsers |
+|---|---|---|---|---|
+| `make verify-and-fix` | Yes (`fmt`) | No: `fmt` has just run | The areas the change touches | No |
+| `make verify` | No | Yes (`fmt-check`) | Every package | Yes |
+| CI (`make test`, `.github/workflows/test.yml`) | No | Yes | Every package | No |
+
+Why: five build sessions on 2026-12-01 ran the full gate, browsers included, after nearly
+every edit, and that was most of their command time ([issue 211](https://github.com/kinggs/pocket-instruments/issues/211)).
+CI runs no browser (Kenny, issue 211), so the banner of your own `make verify` is the only
+proof the page was run. rustfmt and Clippy are in both gates so that nobody argues about
+layout and Rust's own linter reads every change ([issue 219](https://github.com/kinggs/pocket-instruments/issues/219)).
+"Commands that work", below, has what each step runs and how long it takes.
+
 ## What this is
 
 Small calculator-format musical instruments, free and open source (MIT). One Rust engine
@@ -99,6 +125,13 @@ merges first.
 - **A planted fault counts only if it built and a named test failed.** Run the unplanted
   copy first.
 - **Stable Rust only.** A nightly feature would block every reproducible build.
+- **Formatted by rustfmt, linted by Clippy, both in the gates.** Why: one layout nobody argues
+  about, and the warnings Rust's own linter finds (issue 219). Never format by hand: `make
+  verify-and-fix` runs `cargo fmt`. Fix a Clippy finding; never scatter `#[allow]`s. A lint
+  that fights the code's style is allowed once in the workspace's `Cargo.toml`, with its reason;
+  a fix that could move a number the engine computes is not a lint fix, so allow it on that item
+  with `reason = "..."` and list it for the maintainer. `#[rustfmt::skip]` only where columns
+  carry meaning, with one line of why.
 - **Efficiency is measured, not guessed.** A change on the audio path says what it costs a
   frame, before and after: `make bench` for the engine, `perf record` on a headless Rack
   for the module's `process` (the commands Kenny used are in `docs/history/PLAN.md`,
@@ -117,28 +150,24 @@ Run the commands below from the repository root. `cargo` resolves through mise, 
 version is set for shim: cargo". For a scratch copy elsewhere, stay inside the repository
 and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 
-**Two speeds of gate: `make verify-and-fix` while you work, `make verify` once before a pull
-request.** Why: five build sessions on 2026-12-01 ran the full gate, browsers included, after
-nearly every edit, and that was most of their command time ([issue 211](https://github.com/kinggs/pocket-instruments/issues/211)).
+**Two speeds of gate.** When to run each is the table at the top of this file. What each does:
 
-- `make verify-and-fix`, after an edit, as often as you like. It asks git what changed against
+- `make verify-and-fix` asks git what changed against
   `origin/main` (`harness/changed.sh`; `BASE=<ref>` for another) and runs only that area's
   steps: no browser, no sound, no network. About 20 to 25 seconds for a change to `core/`,
   `beat/` or `term/`; under a second for `web/`, which it only parses. Its banner says "fast
   path".
-- `make verify`, once, when the work is done: everything `make test` and `make play` run,
-  nothing fixed, about two minutes. **CI runs no browser** (Kenny, issue 211), so a pull request's
-  description pastes the closing banner of a local `make verify`, the line that starts `✅ make
-  verify: all checks passed`. A banner that names a skipped step says what did not run.
+- `make verify` runs everything `make test` and `make play` run, nothing fixed, about two
+  minutes. A banner that names a skipped step says what did not run.
 - Both print each step's time and the wall time. Wait for either to finish before going on.
 
 | Command | What it does |
 |---|---|
 | `mise install` | Once: the pinned Rust (`rust-toolchain.toml`, `mise.toml`) |
-| `make verify-and-fix` | The daily loop: the toolchain check, `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, each step timed |
+| `make verify-and-fix` | The daily loop: the toolchain check, `fmt` (`cargo fmt`, both workspaces), `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, Clippy for those areas among it, each step timed |
 | `make verify` | The full gate: `make test`'s steps, then `make play`'s, each timed, ending in the banner a pull request pastes |
 | `make build` | The static library and the `.wasm`, the core's and the beat file's (`libpi_beat.a`, `pi_beat.wasm`) |
-| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
+| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`) and runs Clippy on each package, warnings denied (`lint-core`, `lint-beat`, `lint-term`). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
 | `make web` | Copies the new `.wasm` files to `web/pi_core.wasm` and `web/pi_beat.wasm`. `make test` fails if a committed copy is stale |
 | `make bench` | Nanoseconds a frame of `pi_process`. Pinned to one CPU: `BENCH_CPU=<n>` |
 | `make pairs OLD=<a bench>` | This build beside another, ten interleaved rounds |

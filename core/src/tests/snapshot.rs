@@ -69,7 +69,11 @@ fn as_v1(v2: &[u8; SNAP]) -> [u8; SNAP_V1] {
 #[test]
 fn version_2_holds_the_sliders_the_switches_the_volume_and_the_chosen_sound() {
     let s = dressed(1).save();
-    assert_eq!(s[4..12], [4, 0, 1, 0, 0xa8, 5, 0, 0], "version 4 (since §20), kind 1, payload 1448");
+    assert_eq!(
+        s[4..12],
+        [4, 0, 1, 0, 0xa8, 5, 0, 0],
+        "version 4 (since §20), kind 1, payload 1448"
+    );
     let mut sliders = [0u8; 64];
     for t in 0..16 {
         sliders[4 * t..4 * t + 4].copy_from_slice(&[0x00, 0x80, 0x00, 0x80]); // 32768, 32768
@@ -90,10 +94,19 @@ fn version_2_holds_the_sliders_the_switches_the_volume_and_the_chosen_sound() {
 
 #[test]
 fn save_then_load_into_a_fresh_engine_gives_the_same_view_and_the_same_sound() {
-    let pack: Vec<Vec<i16>> = (0..16i64).map(|t| (0..3000i64).map(|i| ((i * (t + 3)) % 4000 - 2000) as i16 * 8).collect()).collect();
+    let pack: Vec<Vec<i16>> = (0..16i64)
+        .map(|t| {
+            (0..3000i64)
+                .map(|i| ((i * (t + 3)) % 4000 - 2000) as i16 * 8)
+                .collect()
+        })
+        .collect();
     let give = |h: &Host| {
         for (t, d) in pack.iter().enumerate() {
-            assert_eq!(unsafe { pi_set_sample(h.e, t as u32, d.as_ptr(), d.len() as u32) }, 1);
+            assert_eq!(
+                unsafe { pi_set_sample(h.e, t as u32, d.as_ptr(), d.len() as u32) },
+                1
+            );
         }
     };
     let mut a = dressed(1);
@@ -108,12 +121,22 @@ fn save_then_load_into_a_fresh_engine_gives_the_same_view_and_the_same_sound() {
     assert_eq!(a.view()[4..32], b.view()[4..32]);
 
     // Every track on two steps, playing; both layouts at once, the tracks and the mix.
-    let mut cmds: Vec<(u64, Cmd)> = (0..16u8).flat_map(|t| [(0, cmd(CMD_STEP, t, t % 4, 1)), (0, cmd(CMD_STEP, t, 8 + t % 5, 1))]).collect();
+    let mut cmds: Vec<(u64, Cmd)> = (0..16u8)
+        .flat_map(|t| {
+            [
+                (0, cmd(CMD_STEP, t, t % 4, 1)),
+                (0, cmd(CMD_STEP, t, 8 + t % 5, 1)),
+            ]
+        })
+        .collect();
     cmds.extend([(0, cmd(CMD_RESET, 0, 0, 0)), (0, cmd(CMD_PLAY, 0, 0, 1))]);
     let (x, tx) = render(&mut a, 2 * 16 * 6000, 128, 17, &cmds);
     let (y, ty) = render(&mut b, 2 * 16 * 6000, 128, 17, &cmds);
     assert_eq!(tx, ty);
-    assert!(x.iter().zip(&y).all(|(p, q)| p.to_bits() == q.to_bits()), "the same samples");
+    assert!(
+        x.iter().zip(&y).all(|(p, q)| p.to_bits() == q.to_bits()),
+        "the same samples"
+    );
     // The loaded settings are heard: volume 5 is not the mix at 16.
     let mut plain = Host::new(SR, 999);
     give(&plain);
@@ -129,14 +152,29 @@ fn a_version_1_snapshot_loads_with_pi_init_s_values_in_every_new_field() {
     assert_eq!(h.load(&v1), OK);
     assert_ne!(h.generation(), g);
     let s = h.save();
-    assert_eq!(s[12..312], v1[12..312], "the pattern, tempo, seed, length and swing it holds");
-    assert_eq!(s[..384], {
-        let mut want = Host::new(SR, 1);
-        assert_eq!(want.load(&v1), OK);
-        want.save()
-    }[..384], "the same as into a fresh engine");
-    assert!(s[312..376].chunks(2).all(|v| v == [0x00, 0x80]), "sliders at their middles");
-    assert_eq!(s[376..380], [0, 0, 16, 0], "every key on code, volume 16, key 1 chosen");
+    assert_eq!(
+        s[12..312],
+        v1[12..312],
+        "the pattern, tempo, seed, length and swing it holds"
+    );
+    assert_eq!(
+        s[..384],
+        {
+            let mut want = Host::new(SR, 1);
+            assert_eq!(want.load(&v1), OK);
+            want.save()
+        }[..384],
+        "the same as into a fresh engine"
+    );
+    assert!(
+        s[312..376].chunks(2).all(|v| v == [0x00, 0x80]),
+        "sliders at their middles"
+    );
+    assert_eq!(
+        s[376..380],
+        [0, 0, 16, 0],
+        "every key on code, volume 16, key 1 chosen"
+    );
     // Longer than version 1 is the host's business: still only the first 316 bytes are read.
     let mut long = v1.to_vec();
     long.extend([0xEE; 72]);
@@ -187,7 +225,11 @@ fn a_version_4_is_refused_short_and_a_version_6_or_0_is_refused_however_good() {
     for older in [1u8, 2, 3, 5] {
         let mut lied = s;
         lied[4] = older;
-        assert_eq!(h.load(&lied), ERR_SIZE, "the payload size is version 4's, not {older}'s");
+        assert_eq!(
+            h.load(&lied),
+            ERR_SIZE,
+            "the payload size is version 4's, not {older}'s"
+        );
     }
     for version in [0u16, 6, 0xffff] {
         let mut t = s;
@@ -201,7 +243,13 @@ fn a_version_4_is_refused_short_and_a_version_6_or_0_is_refused_however_good() {
 #[test]
 fn values_no_core_writes_in_the_new_fields_are_clamped_on_load() {
     let base = dressed(1).save();
-    for (volume, sel, want) in [(0u8, 16u8, (1u8, 15u8)), (17, 255, (16, 15)), (255, 15, (16, 15)), (1, 0, (1, 0)), (16, 9, (16, 9))] {
+    for (volume, sel, want) in [
+        (0u8, 16u8, (1u8, 15u8)),
+        (17, 255, (16, 15)),
+        (255, 15, (16, 15)),
+        (1, 0, (1, 0)),
+        (16, 9, (16, 9)),
+    ] {
         let mut s = base;
         s[378] = volume;
         s[379] = sel;
@@ -212,12 +260,19 @@ fn values_no_core_writes_in_the_new_fields_are_clamped_on_load() {
         assert_eq!(h.load(&s), OK, "volume {volume} sel {sel}");
         let t = h.save();
         assert_eq!((t[378], t[379]), want, "volume {volume} sel {sel}");
-        assert_eq!(t[380..384], [0, 0, 0, 0], "the hat cut loads as 0, the rest is not read");
+        assert_eq!(
+            t[380..384],
+            [0, 0, 0, 0],
+            "the hat cut loads as 0, the rest is not read"
+        );
         // The view agrees, and its volume row did not overflow (§14: (1 << volume) - 1).
         h.block(1, &[down(BPM)]);
         let v = h.view();
         assert_eq!((v[27], v[26]), want);
-        assert_eq!(u16::from_le_bytes([v[12], v[13]]) as u32, (1u32 << want.0) - 1);
+        assert_eq!(
+            u16::from_le_bytes([v[12], v[13]]) as u32,
+            (1u32 << want.0) - 1
+        );
     }
     // Every slider value and every switch is one a core can write, so they load as they are.
     let mut s = base;
@@ -235,11 +290,27 @@ fn the_generation_moves_on_each_new_saved_thing_and_only_when_its_value_changes(
     // Each line: what to send, and whether the value it sets is new.
     let lines: Vec<(Vec<Cmd>, bool, &str)> = vec![
         (vec![cmd(CMD_SOUND, 4, 0, 100)], true, "a slider"),
-        (vec![cmd(CMD_SOUND, 4, 0, 100)], false, "the same slider value"),
-        (vec![cmd(CMD_SOUND, 4, 1, 32768)], false, "slider B at its middle already"),
-        (vec![cmd(CMD_SOUND, 4, 1, 1 << 20)], true, "slider B, clamped to 65535"),
+        (
+            vec![cmd(CMD_SOUND, 4, 0, 100)],
+            false,
+            "the same slider value",
+        ),
+        (
+            vec![cmd(CMD_SOUND, 4, 1, 32768)],
+            false,
+            "slider B at its middle already",
+        ),
+        (
+            vec![cmd(CMD_SOUND, 4, 1, 1 << 20)],
+            true,
+            "slider B, clamped to 65535",
+        ),
         (vec![cmd(CMD_SOUND, 4, 1, 65535)], false, "65535 again"),
-        (vec![cmd(CMD_VOICE, 9, 0, 1)], true, "a switch to the sample"),
+        (
+            vec![cmd(CMD_VOICE, 9, 0, 1)],
+            true,
+            "a switch to the sample",
+        ),
         (vec![cmd(CMD_VOICE, 9, 0, 7)], false, "the sample again"),
         (vec![cmd(CMD_VOICE, 9, 0, 0)], true, "back to code"),
         (vec![cmd(CMD_VOICE, 10, 0, 0)], false, "code, already"),
@@ -251,14 +322,30 @@ fn the_generation_moves_on_each_new_saved_thing_and_only_when_its_value_changes(
         (vec![up(SOUND)], false, "letting sound go"),
         // Since §20 a PARAM is a SOUND on each of the sixteen: it moves the generation once
         // for each sound whose value changes. Sound 4's A is 100 here, the rest 32768.
-        (vec![cmd(CMD_PARAM, 0, 0, 500)], true, "a slider by PARAM, on every sound"),
+        (
+            vec![cmd(CMD_PARAM, 0, 0, 500)],
+            true,
+            "a slider by PARAM, on every sound",
+        ),
         (vec![cmd(CMD_PARAM, 0, 0, 500)], false, "the value it shows"),
     ];
     for (cmds, moves, what) in lines {
         let (snap, g) = (h.save(), h.generation());
         h.block(1, &cmds);
-        let by = if what.contains("on every sound") { 16 } else { 1 };
-        assert_eq!(h.generation().wrapping_sub(g), if moves { by } else { 0 }, "{what}");
-        assert_eq!(h.save() != snap, moves, "{what}: the snapshot's bytes change exactly then");
+        let by = if what.contains("on every sound") {
+            16
+        } else {
+            1
+        };
+        assert_eq!(
+            h.generation().wrapping_sub(g),
+            if moves { by } else { 0 },
+            "{what}"
+        );
+        assert_eq!(
+            h.save() != snap,
+            moves,
+            "{what}: the snapshot's bytes change exactly then"
+        );
     }
 }

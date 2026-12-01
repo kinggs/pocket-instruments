@@ -27,6 +27,11 @@ cpal = "0.18"
 # cpal's own PipeWire host beside ALSA (--audio pipewire). Needs libpipewire and clang to build.
 pipewire = ["cpal/pipewire"]
 
+# Clippy's default lints, less these (issue 219; the root Cargo.toml says why each).
+[lints.clippy]
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+
 [workspace]
 
 [profile.release]

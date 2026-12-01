@@ -30,7 +30,11 @@ impl Menu {
             return Choice::Stay;
         }
         if e.ctrl {
-            return if matches!(e.key, Key::Char('q') | Key::Char('c')) { Choice::Quit } else { Choice::Stay };
+            return if matches!(e.key, Key::Char('q') | Key::Char('c')) {
+                Choice::Quit
+            } else {
+                Choice::Stay
+            };
         }
         let question = e.key == Key::Char('/') && e.shift;
         if self.help {
@@ -92,8 +96,16 @@ fn rows(i: &Intro) -> [(&'static str, String, From); 4] {
     [
         ("keys", keys, s.keys.1),
         ("sound", audio.to_string(), s.audio.1),
-        ("colour", if s.mono.0 { "off" } else { "on" }.to_string(), s.mono.1),
-        ("motion", if s.reduced.0 { "reduced" } else { "full" }.to_string(), s.reduced.1),
+        (
+            "colour",
+            if s.mono.0 { "off" } else { "on" }.to_string(),
+            s.mono.1,
+        ),
+        (
+            "motion",
+            if s.reduced.0 { "reduced" } else { "full" }.to_string(),
+            s.reduced.1,
+        ),
     ]
 }
 
@@ -111,7 +123,12 @@ fn footer(g: &mut Grid, y: usize, help: bool, pocket: bool) {
     } else if pocket {
         &[("1", "play"), ("?", "options"), ("q", "quit")]
     } else {
-        &[("1 or enter", "play"), ("?", "options"), ("q", "quit"), ("ctrl+q", "quit from anywhere")]
+        &[
+            ("1 or enter", "play"),
+            ("?", "options"),
+            ("q", "quit"),
+            ("ctrl+q", "quit from anywhere"),
+        ]
     };
     let mut x = 1;
     for (k, w) in parts {
@@ -123,12 +140,22 @@ fn footer(g: &mut Grid, y: usize, help: bool, pocket: bool) {
 fn menu_lines(g: &mut Grid, m: &Menu, x: usize, y: usize, width: usize) {
     for (n, (name, words)) in INSTRUMENTS.iter().enumerate() {
         let lit = n == m.chosen;
-        let (fg, bg) = if lit { (Tok::Ground, Tok::Ecru) } else { (Tok::Ecru, Tok::Ground) };
+        let (fg, bg) = if lit {
+            (Tok::Ground, Tok::Ecru)
+        } else {
+            (Tok::Ecru, Tok::Ground)
+        };
         g.fill(x, y + n, width, 1, bg);
         let xx = g.text(x + 1, y + n, &format!("{}", n + 1), fg, bg);
         let xx = g.text(xx + 2, y + n, name, fg, bg);
         if width > 24 {
-            g.text(xx.max(x + 12), y + n, words, if lit { Tok::Ground } else { Tok::Lilac }, bg);
+            g.text(
+                xx.max(x + 12),
+                y + n,
+                words,
+                if lit { Tok::Ground } else { Tok::Lilac },
+                bg,
+            );
         }
     }
 }
@@ -143,7 +170,13 @@ fn help_text(g: &mut Grid, text: &str, y0: usize, h: usize) {
         g.text(1, y0 + r, &line, Tok::Ecru, Tok::Display);
     }
     if lines.len() > h {
-        g.text(1, y0 + h - 1, "the rest: pocket-instruments --help", Tok::Lilac, Tok::Display);
+        g.text(
+            1,
+            y0 + h - 1,
+            "the rest: pocket-instruments --help",
+            Tok::Lilac,
+            Tok::Display,
+        );
     }
 }
 
@@ -182,7 +215,13 @@ pub fn intro_screen(m: &Menu, i: &Intro) -> Grid {
             path.to_string()
         };
         let x = g.text(x + 1, 20, &shown, Tok::Ecru, Tok::Ground);
-        g.text(x + 1, 20, if there { "read" } else { "not there" }, Tok::Lilac, Tok::Ground);
+        g.text(
+            x + 1,
+            20,
+            if there { "read" } else { "not there" },
+            Tok::Lilac,
+            Tok::Ground,
+        );
     }
     footer(&mut g, 23, false, false);
     g
@@ -200,15 +239,13 @@ pub fn intro_pocket(m: &Menu, i: &Intro) -> Grid {
     }
     menu_lines(&mut g, m, 1, 2, 46);
     let r = rows(i);
-    let mut y = 5;
-    for pair in r.chunks(2) {
+    for (y, pair) in (5..).zip(r.chunks(2)) {
         let mut x = 1;
         for (name, value, _) in pair {
             let v: String = value.split(" (").next().unwrap_or(value).to_string();
             x = g.text(x, y, name, Tok::Lilac, Tok::Ground);
             x = g.text(x + 1, y, &v, Tok::Ecru, Tok::Ground) + 3;
         }
-        y += 1;
     }
     if let Some(note) = i.note {
         let note: String = note.chars().take(46).collect();
@@ -221,6 +258,12 @@ pub fn intro_pocket(m: &Menu, i: &Intro) -> Grid {
 /// Too small for either.
 pub fn intro_tiny(w: usize, h: usize) -> Grid {
     let mut g = Grid::new(w.max(1), h.max(1), Tok::Ground);
-    g.text(0, 0, "pocket instruments needs 48 by 10", Tok::Ecru, Tok::Ground);
+    g.text(
+        0,
+        0,
+        "pocket instruments needs 48 by 10",
+        Tok::Ecru,
+        Tok::Ground,
+    );
     g
 }

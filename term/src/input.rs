@@ -69,9 +69,27 @@ pub const KITTY_FLAGS: u32 = 1 | 2 | 4 | 8;
 /// Shifted symbols on a US layout, and the key each is on (used without the protocol). ⚠ On
 /// another layout these characters come from other keys.
 const US_SHIFTED: [(char, char); 21] = [
-    ('!', '1'), ('@', '2'), ('#', '3'), ('$', '4'), ('%', '5'), ('^', '6'), ('&', '7'), ('*', '8'), ('(', '9'),
-    (')', '0'), ('_', '-'), ('+', '='), ('<', ','), ('>', '.'), ('?', '/'), (':', ';'), ('"', '\''), ('{', '['),
-    ('}', ']'), ('|', '\\'), ('~', '`'),
+    ('!', '1'),
+    ('@', '2'),
+    ('#', '3'),
+    ('$', '4'),
+    ('%', '5'),
+    ('^', '6'),
+    ('&', '7'),
+    ('*', '8'),
+    ('(', '9'),
+    (')', '0'),
+    ('_', '-'),
+    ('+', '='),
+    ('<', ','),
+    ('>', '.'),
+    ('?', '/'),
+    (':', ';'),
+    ('"', '\''),
+    ('{', '['),
+    ('}', ']'),
+    ('|', '\\'),
+    ('~', '`'),
 ];
 
 fn plain(c: char) -> KeyEvent {
@@ -82,11 +100,25 @@ fn plain(c: char) -> KeyEvent {
     } else {
         (c, false)
     };
-    KeyEvent { key: Key::Char(key), shift, ctrl: false, alt: false, kind: Kind::Press, text: Some(c) }
+    KeyEvent {
+        key: Key::Char(key),
+        shift,
+        ctrl: false,
+        alt: false,
+        kind: Kind::Press,
+        text: Some(c),
+    }
 }
 
 fn special(key: Key) -> KeyEvent {
-    KeyEvent { key, shift: false, ctrl: false, alt: false, kind: Kind::Press, text: None }
+    KeyEvent {
+        key,
+        shift: false,
+        ctrl: false,
+        alt: false,
+        kind: Kind::Press,
+        text: None,
+    }
 }
 
 /// Reads bytes as they come, keeping an unfinished escape sequence for the next read.
@@ -104,7 +136,16 @@ impl Reader {
     /// a terminal sends a sequence in one write, so its rest never comes later (`flush_esc`
     /// is for a caller that waits first).
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<Input> {
-        self.feed_events(bytes).into_iter().filter_map(|e| if let Event::Input(i) = e { Some(i) } else { None }).collect()
+        self.feed_events(bytes)
+            .into_iter()
+            .filter_map(|e| {
+                if let Event::Input(i) = e {
+                    Some(i)
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
     /// As `feed`, with each bracketed paste whole, in its place among the keys. A paste not yet
@@ -132,11 +173,16 @@ impl Reader {
                         }
                         if &b[i + 2..j] == b"200" && b[j] == b'~' {
                             let from = j + 1;
-                            let Some(end) = b[from..].windows(PASTE_END.len()).position(|w| w == PASTE_END) else {
+                            let Some(end) = b[from..]
+                                .windows(PASTE_END.len())
+                                .position(|w| w == PASTE_END)
+                            else {
                                 self.pending = b[i..].to_vec();
                                 return out;
                             };
-                            out.push(Event::Paste(Paste(String::from_utf8_lossy(&b[from..from + end]).into_owned())));
+                            out.push(Event::Paste(Paste(
+                                String::from_utf8_lossy(&b[from..from + end]).into_owned(),
+                            )));
                             i = from + end + PASTE_END.len();
                             continue;
                         }
@@ -167,7 +213,15 @@ impl Reader {
                 c => {
                     // A UTF-8 character past ASCII: skipped whole (no key of ours makes one).
                     if c >= 0x80 {
-                        let len = if c >= 0xf0 { 4 } else if c >= 0xe0 { 3 } else if c >= 0xc0 { 2 } else { 1 };
+                        let len = if c >= 0xf0 {
+                            4
+                        } else if c >= 0xe0 {
+                            3
+                        } else if c >= 0xc0 {
+                            2
+                        } else {
+                            1
+                        };
                         if i + len > b.len() {
                             self.pending = b[i..].to_vec();
                             return out;
@@ -191,7 +245,14 @@ impl Reader {
             0x01..=0x1a => {
                 // Ctrl and a letter: 0x11 is Ctrl+Q, 0x03 Ctrl+C.
                 let ch = (b'a' + c - 1) as char;
-                KeyEvent { key: Key::Char(ch), shift: false, ctrl: true, alt: false, kind: Kind::Press, text: None }
+                KeyEvent {
+                    key: Key::Char(ch),
+                    shift: false,
+                    ctrl: true,
+                    alt: false,
+                    kind: Kind::Press,
+                    text: None,
+                }
             }
             0x20..=0x7e => plain(c as char),
             _ => return None,
@@ -230,7 +291,11 @@ fn kitty(p: &str) -> Option<Input> {
     let code = num(codes[0])?;
     let shifted = codes.get(1).and_then(|s| num(s));
     let base = codes.get(2).and_then(|s| num(s));
-    let mods = mods_field.first().and_then(|s| num(s)).unwrap_or(1).saturating_sub(1);
+    let mods = mods_field
+        .first()
+        .and_then(|s| num(s))
+        .unwrap_or(1)
+        .saturating_sub(1);
     let kind = match mods_field.get(1).and_then(|s| num(s)).unwrap_or(1) {
         2 => Kind::Repeat,
         3 => Kind::Release,
@@ -250,10 +315,21 @@ fn kitty(p: &str) -> Option<Input> {
         (Some(s), true) => char::from_u32(s),
         _ => {
             let c = char::from_u32(code).filter(|c| !c.is_control() && (code as usize) < 0xe000);
-            if shift { c.map(|c| c.to_ascii_uppercase()) } else { c }
+            if shift {
+                c.map(|c| c.to_ascii_uppercase())
+            } else {
+                c
+            }
         }
     };
-    Some(Input::Key(KeyEvent { key, shift, ctrl, alt, kind, text: if ctrl || alt { None } else { text } }))
+    Some(Input::Key(KeyEvent {
+        key,
+        shift,
+        ctrl,
+        alt,
+        kind,
+        text: if ctrl || alt { None } else { text },
+    }))
 }
 
 /// The bytes foot sends for a key going down or up (R78), for the tests and the fixtures.
@@ -261,7 +337,14 @@ pub fn kitty_bytes(key: char, shift: bool, kind: Kind) -> Vec<u8> {
     let code = key as u32;
     let mods = 1 + if shift { 1 } else { 0 };
     let shifted = if shift {
-        US_SHIFTED.iter().find(|(_, k)| *k == key).map(|(s, _)| *s as u32).or_else(|| key.is_ascii_lowercase().then(|| key.to_ascii_uppercase() as u32))
+        US_SHIFTED
+            .iter()
+            .find(|(_, k)| *k == key)
+            .map(|(s, _)| *s as u32)
+            .or_else(|| {
+                key.is_ascii_lowercase()
+                    .then(|| key.to_ascii_uppercase() as u32)
+            })
     } else {
         None
     };

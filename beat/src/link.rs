@@ -105,17 +105,28 @@ fn envelope(link: &[u8]) -> Result<Clean<'_>, Refusal> {
     }
     // Step 4: the instrument.
     if &name[..n] != NAME {
-        return Err(link_err(Msg::new().s(b"this link is for ").s(&name[..n]).s(b", not rhythm")));
+        return Err(link_err(
+            Msg::new()
+                .s(b"this link is for ")
+                .s(&name[..n])
+                .s(b", not rhythm"),
+        ));
     }
     // Step 5: the form.
     if form != FORM {
-        let m = Msg::new().s(b"this link is form ").n(form).s(b"; this build reads form 1. A newer Pocket Instruments opens it");
+        let m = Msg::new()
+            .s(b"this link is form ")
+            .n(form)
+            .s(b"; this build reads form 1. A newer Pocket Instruments opens it");
         return Err((ERR_NEWER, m));
     }
     // Step 6: the data's length, before any decoding.
     let len = c.clone().count();
     if len > DATA_MAX {
-        let m = Msg::new().s(b"the link is too long: ").n(len.min(u32::MAX as usize) as u32).s(b" characters of beat, at most 32768");
+        let m = Msg::new()
+            .s(b"the link is too long: ")
+            .n(len.min(u32::MAX as usize) as u32)
+            .s(b" characters of beat, at most 32768");
         return Err(link_err(m));
     }
     Ok(c)
@@ -229,7 +240,10 @@ impl Huff {
     /// From the lengths. Returns the code and what is left unused of the code space: 0
     /// complete, above 0 incomplete; over-subscribed is an error.
     fn new(lengths: &[u8]) -> Result<(Huff, i32), Fail> {
-        let mut h = Huff { count: [0; MAX_BITS + 1], symbol: [0; 288] };
+        let mut h = Huff {
+            count: [0; MAX_BITS + 1],
+            symbol: [0; 288],
+        };
         for &l in lengths {
             h.count[l as usize] += 1;
         }
@@ -276,12 +290,25 @@ impl Huff {
 }
 
 // RFC 1951 section 3.2.5: lengths 3 to 258 and distances 1 to 32 768, a base and extra bits.
-const LBASE: [u16; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
-const LEXT: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-const DBASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
-const DEXT: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const LBASE: [u16; 29] = [
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
+    163, 195, 227, 258,
+];
+const LEXT: [u8; 29] = [
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+];
+const DBASE: [u16; 30] = [
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
+    2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
+];
+const DEXT: [u8; 30] = [
+    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,
+    13,
+];
 /// The order the code-length code's lengths come in (section 3.2.7).
-const ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+const ORDER: [usize; 19] = [
+    16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
+];
 
 fn fixed_lengths() -> [u8; 318] {
     let mut l = [0u8; 318];
@@ -384,11 +411,21 @@ fn dynamic(inp: &mut Input, out: &mut Out) -> Result<(), Fail> {
 /// The text of a zlib stream in base64url, into `out` (at most `TEXT_MAX` bytes of it): its
 /// length, or why not. Exposed to the tests, which read the text back.
 fn inflate(data: Clean, out: &mut [u8]) -> Result<usize, Fail> {
-    let mut inp = Input { src: data, acc: 0, nacc: 0, bits: 0, nbits: 0 };
+    let mut inp = Input {
+        src: data,
+        acc: 0,
+        nacc: 0,
+        bits: 0,
+        nbits: 0,
+    };
     let mut out = Out { buf: out, len: 0 };
     // RFC 1950: deflate (8), a window of at most 32 KiB, its check, no preset dictionary.
     let (cmf, flg) = (inp.need_byte()?, inp.need_byte()?);
-    if cmf & 0x0F != 8 || cmf >> 4 > 7 || (cmf as u32 * 256 + flg as u32) % 31 != 0 || flg & 0x20 != 0 {
+    if cmf & 0x0F != 8
+        || cmf >> 4 > 7
+        || !(cmf as u32 * 256 + flg as u32).is_multiple_of(31)
+        || flg & 0x20 != 0
+    {
         return Err(Fail::Damaged);
     }
     let fixed = fixed_lengths();
@@ -397,7 +434,12 @@ fn inflate(data: Clean, out: &mut [u8]) -> Result<usize, Fail> {
         match inp.take(2)? {
             0 => {
                 inp.align();
-                let (a, b, c, d) = (inp.need_byte()?, inp.need_byte()?, inp.need_byte()?, inp.need_byte()?);
+                let (a, b, c, d) = (
+                    inp.need_byte()?,
+                    inp.need_byte()?,
+                    inp.need_byte()?,
+                    inp.need_byte()?,
+                );
                 let len = u16::from_le_bytes([a, b]);
                 if len != !u16::from_le_bytes([c, d]) {
                     return Err(Fail::Damaged);
@@ -451,13 +493,21 @@ pub fn adler32(bytes: &[u8]) -> u32 {
 pub fn link_text(link: &[u8], work: &mut [u8]) -> Result<usize, Refusal> {
     let data = envelope(link)?;
     if work.len() < TEXT_MAX {
-        let m = Msg::new().s(b"the work buffer takes ").n(TEXT_MAX as u32).s(b" bytes; the room given is ").n(work.len() as u32);
+        let m = Msg::new()
+            .s(b"the work buffer takes ")
+            .n(TEXT_MAX as u32)
+            .s(b" bytes; the room given is ")
+            .n(work.len() as u32);
         return Err((ERR_ROOM, m));
     }
     match inflate(data, work) {
         Ok(n) => Ok(n),
-        Err(Fail::Damaged) => Err(link_err(Msg::new().s(b"the link is damaged: it does not decode. Copy all of it again"))),
-        Err(Fail::Long) => Err(link_err(Msg::new().s(b"the link's beat is longer than a beat file can be (98304 bytes)"))),
+        Err(Fail::Damaged) => Err(link_err(
+            Msg::new().s(b"the link is damaged: it does not decode. Copy all of it again"),
+        )),
+        Err(Fail::Long) => Err(link_err(
+            Msg::new().s(b"the link's beat is longer than a beat file can be (98304 bytes)"),
+        )),
     }
 }
 
@@ -465,7 +515,8 @@ pub fn link_text(link: &[u8], work: &mut [u8]) -> Result<usize, Refusal> {
 /// Nothing is written to `out` unless it succeeds; `work` is scratch.
 pub fn link_read(link: &[u8], work: &mut [u8], out: &mut [u8]) -> Result<crate::Read, Refusal> {
     let n = link_text(link, work)?;
-    read(&work[..n], out).map_err(|(code, m)| (code, Msg::new().s(b"in the link's beat, ").s(m.as_bytes())))
+    read(&work[..n], out)
+        .map_err(|(code, m)| (code, Msg::new().s(b"in the link's beat, ").s(m.as_bytes())))
 }
 
 // --- The encoder. ---
@@ -547,7 +598,11 @@ impl Chains {
             }
             j -= back;
         }
-        if best >= MIN_MATCH { (best, at) } else { (0, 0) }
+        if best >= MIN_MATCH {
+            (best, at)
+        } else {
+            (0, 0)
+        }
     }
 }
 
@@ -564,7 +619,7 @@ fn lz77(t: &[u8], ch: &mut Chains, f: &mut impl FnMut(Token)) {
             None => ch.longest(t, i),
         };
         ch.insert(t, i);
-        if len >= MIN_MATCH && len < LAZY && i + 1 < t.len() {
+        if (MIN_MATCH..LAZY).contains(&len) && i + 1 < t.len() {
             let next = ch.longest(t, i + 1);
             if next.0 > len {
                 f(Token::Lit(t[i]));
@@ -739,14 +794,21 @@ struct Bits<'a> {
 
 impl<'a> Bits<'a> {
     fn new(out: Option<&'a mut [u8]>) -> Bits<'a> {
-        Bits { out, chars: 0, bits: 0, nbits: 0, acc: 0, nacc: 0 }
+        Bits {
+            out,
+            chars: 0,
+            bits: 0,
+            nbits: 0,
+            acc: 0,
+            nacc: 0,
+        }
     }
 
     fn char(&mut self, v: u32) {
-        if let Some(o) = self.out.as_deref_mut() {
-            if let Some(c) = o.get_mut(self.chars) {
-                *c = B64[(v & 63) as usize];
-            }
+        if let Some(o) = self.out.as_deref_mut()
+            && let Some(c) = o.get_mut(self.chars)
+        {
+            *c = B64[(v & 63) as usize];
         }
         self.chars += 1;
     }
@@ -903,23 +965,59 @@ fn plan(text: &[u8], ch: &mut Chains) -> Plan {
         }
     });
     lit[256] = 1;
-    let mut p = Plan { dynamic: true, lit_len: [0; 288], dist_len: [0; 30], lit_code: [0; 288], dist_code: [0; 30], hlit: 257, hdist: 1, cl_len: [0; 19], cl_code: [0; 19], hclen: 4 };
+    let mut p = Plan {
+        dynamic: true,
+        lit_len: [0; 288],
+        dist_len: [0; 30],
+        lit_code: [0; 288],
+        dist_code: [0; 30],
+        hlit: 257,
+        hdist: 1,
+        cl_len: [0; 19],
+        cl_code: [0; 19],
+        hclen: 4,
+    };
     lengths(&lit, 15, &mut p.lit_len);
     lengths(&dist, 15, &mut p.dist_len);
     p.hlit = 257.max(p.lit_len.iter().rposition(|l| *l != 0).map_or(0, |i| i + 1));
-    p.hdist = 1.max(p.dist_len.iter().rposition(|l| *l != 0).map_or(0, |i| i + 1));
+    p.hdist = 1.max(
+        p.dist_len
+            .iter()
+            .rposition(|l| *l != 0)
+            .map_or(0, |i| i + 1),
+    );
     let mut lens = [0u8; 316];
     lens[..p.hlit].copy_from_slice(&p.lit_len[..p.hlit]);
     lens[p.hlit..p.hlit + p.hdist].copy_from_slice(&p.dist_len[..p.hdist]);
     let mut cl = [0u32; 19];
     runs(&lens[..p.hlit + p.hdist], &mut |s, _| cl[s as usize] += 1);
     lengths(&cl, 7, &mut p.cl_len);
-    p.hclen = 4.max(ORDER.iter().rposition(|o| p.cl_len[*o] != 0).map_or(0, |i| i + 1));
+    p.hclen = 4.max(
+        ORDER
+            .iter()
+            .rposition(|o| p.cl_len[*o] != 0)
+            .map_or(0, |i| i + 1),
+    );
     // The two blocks' bits after the header, from the counts.
-    let extra: u64 = (0..29).map(|s| lit[257 + s] as u64 * LEXT[s] as u64).sum::<u64>() + (0..30).map(|d| dist[d] as u64 * DEXT[d] as u64).sum::<u64>();
-    let body = |ll: &[u8], dl: &[u8]| -> u64 { (0..286).map(|s| lit[s] as u64 * ll[s] as u64).sum::<u64>() + (0..30).map(|d| dist[d] as u64 * dl[d] as u64).sum::<u64>() + extra };
+    let extra: u64 = (0..29)
+        .map(|s| lit[257 + s] as u64 * LEXT[s] as u64)
+        .sum::<u64>()
+        + (0..30)
+            .map(|d| dist[d] as u64 * DEXT[d] as u64)
+            .sum::<u64>();
+    let body = |ll: &[u8], dl: &[u8]| -> u64 {
+        (0..286).map(|s| lit[s] as u64 * ll[s] as u64).sum::<u64>()
+            + (0..30).map(|d| dist[d] as u64 * dl[d] as u64).sum::<u64>()
+            + extra
+    };
     let mut head = 5 + 5 + 4 + 3 * p.hclen as u64;
-    runs(&lens[..p.hlit + p.hdist], &mut |s, _| head += p.cl_len[s as usize] as u64 + [2, 3, 7].get((s as usize).wrapping_sub(16)).copied().unwrap_or(0));
+    runs(&lens[..p.hlit + p.hdist], &mut |s, _| {
+        head += p.cl_len[s as usize] as u64
+            + [2, 3, 7]
+                .get((s as usize).wrapping_sub(16))
+                .copied()
+                .unwrap_or(0)
+    });
     let fixed = fixed_lengths();
     if body(&fixed[..286], &fixed[288..]) <= head + body(&p.lit_len, &p.dist_len) {
         p.dynamic = false;
@@ -936,16 +1034,19 @@ fn plan(text: &[u8], ch: &mut Chains) -> Plan {
 /// fits there and is no longer than `most`. Its length in characters, counted before anything is
 /// written.
 fn encode(text: &[u8], out: &mut [u8], at: usize, most: usize) -> usize {
-    let mut ch = Chains { head: [0; 1 << HASH_BITS], prev: [0; WINDOW] };
+    let mut ch = Chains {
+        head: [0; 1 << HASH_BITS],
+        prev: [0; WINDOW],
+    };
     let p = plan(text, &mut ch);
     let mut count = Bits::new(None);
     stream(text, &mut ch, &p, &mut count);
-    if count.chars <= most {
-        if let Some(o) = out.get_mut(at..at + count.chars) {
-            let mut b = Bits::new(Some(o));
-            stream(text, &mut ch, &p, &mut b);
-            debug_assert_eq!(b.chars, count.chars);
-        }
+    if count.chars <= most
+        && let Some(o) = out.get_mut(at..at + count.chars)
+    {
+        let mut b = Bits::new(Some(o));
+        stream(text, &mut ch, &p, &mut b);
+        debug_assert_eq!(b.chars, count.chars);
     }
     count.chars
 }
@@ -970,7 +1071,13 @@ pub fn link_write(snap: &[u8], own: u16, work: &mut [u8], out: &mut [u8]) -> Res
 }
 
 /// `link_write` with the data's cap given: the tests reach `ERR_LONG` with a small one.
-pub fn link_write_capped(snap: &[u8], own: u16, work: &mut [u8], out: &mut [u8], most: usize) -> Result<usize, i32> {
+pub fn link_write_capped(
+    snap: &[u8],
+    own: u16,
+    work: &mut [u8],
+    out: &mut [u8],
+    most: usize,
+) -> Result<usize, i32> {
     let n = write(snap, own, work)?;
     let room = out.len().saturating_sub(PREFIX.len());
     let chars = encode(&work[..n], out, PREFIX.len(), room.min(most));

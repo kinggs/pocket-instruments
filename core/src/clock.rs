@@ -101,10 +101,17 @@ impl Clock {
     /// a bpm, 0 for none: on the table, before a period is measured, and once an edge is a
     /// whole period late. `K × rate` is 150 (a step) or 600 (a beat) times the rate, in 64 bits.
     pub fn ext(&self, rate: u32) -> u16 {
-        if self.source == SOURCE_TABLE || !self.measured || self.since as u64 > 2 * self.period as u64 {
+        if self.source == SOURCE_TABLE
+            || !self.measured
+            || self.since as u64 > 2 * self.period as u64
+        {
             return 0;
         }
-        let k: u64 = if self.source == SOURCE_BEATS { 600 } else { 150 };
+        let k: u64 = if self.source == SOURCE_BEATS {
+            600
+        } else {
+            150
+        };
         let p = self.period as u64;
         let x = (k * rate as u64 + p / 2) / p;
         if x > 65_535 { 65_535 } else { x as u16 }
@@ -118,7 +125,11 @@ impl Clock {
     /// starts a pattern on a multiple of it (§4, ruled 2026-11-25, D101 item 1).
     #[inline]
     pub fn span(&self) -> u32 {
-        if self.source == SOURCE_BEATS { TICKS_PER_BEAT } else { TICKS_PER_STEP }
+        if self.source == SOURCE_BEATS {
+            TICKS_PER_BEAT
+        } else {
+            TICKS_PER_STEP
+        }
     }
 
     /// The period a beat runs at when no edge has measured it: the guess, or if the guess is
@@ -164,7 +175,11 @@ impl Clock {
         }
         self.have_edge = true;
         self.since = 0;
-        let span = if beats { TICKS_PER_BEAT } else { TICKS_PER_STEP };
+        let span = if beats {
+            TICKS_PER_BEAT
+        } else {
+            TICKS_PER_STEP
+        };
         loop {
             self.tick(sink);
             if self.e % span == 1 {
@@ -237,7 +252,13 @@ impl Clock {
                     return 0;
                 }
                 let y = x as u64 * new / old;
-                if y < least { least as u32 } else if y > u32::MAX as u64 { u32::MAX } else { y as u32 }
+                if y < least {
+                    least as u32
+                } else if y > u32::MAX as u64 {
+                    u32::MAX
+                } else {
+                    y as u32
+                }
             };
             self.guess = scale(self.guess, 1);
             self.period = scale(self.period, 1);

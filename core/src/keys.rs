@@ -10,8 +10,8 @@
 use crate::abi::*;
 use crate::clock::SOURCE_TABLE;
 use crate::engine::Engine;
-use crate::weave::families;
 use crate::seq::{NO_WRITE, STEPS, TRACKS};
+use crate::weave::families;
 
 pub const KEYS: usize = 23;
 pub const KEY_SOUND: usize = 16;
@@ -93,7 +93,11 @@ impl Keys {
     }
 
     fn update_lane_write(&mut self) {
-        self.lane_write = if self.down(KEY_FX) { self.punch() } else { NO_WRITE };
+        self.lane_write = if self.down(KEY_FX) {
+            self.punch()
+        } else {
+            NO_WRITE
+        };
     }
 
     fn down(&self, key: usize) -> bool {
@@ -112,7 +116,17 @@ impl Engine {
     /// An edit, exactly as a host's command would make it: one path, so "as `STEP` would"
     /// and "as `FIRE` does" (§13) cannot drift from the commands themselves.
     fn edit(&mut self, kind: u8, a: usize, b: usize, value: u32, out: &mut Out) {
-        self.apply(&Cmd { frame: 0, kind, a: a as u8, b: b as u8, slot: 0, value }, out);
+        self.apply(
+            &Cmd {
+                frame: 0,
+                kind,
+                a: a as u8,
+                b: b as u8,
+                slot: 0,
+                value,
+            },
+            out,
+        );
     }
 
     /// Out of line, as are `key_up`, `param`, `own_out`, `Clock::edge` and every `tune`
@@ -157,7 +171,7 @@ impl Engine {
                 self.keys.bpm_at = self.frames_run.wrapping_add(out.frame as u64);
             }
             KEY_FX => self.keys.update_lane_write(), // only held; fx alone empties arriving steps
-            KEY_SOUND | KEY_FUNCTION => {} // only held
+            KEY_SOUND | KEY_FUNCTION => {}           // only held
             n => self.grid_down(n, out),
         }
     }
@@ -187,7 +201,11 @@ impl Engine {
         } else if self.keys.down(KEY_PATTERN) {
             // §21: the first grid key since pattern went down begins a new chain of that one
             // pattern, as `PATTERN` would; each further one adds to it, as `CHAIN` would.
-            let kind = if self.keys.chained { CMD_CHAIN } else { CMD_PATTERN };
+            let kind = if self.keys.chained {
+                CMD_CHAIN
+            } else {
+                CMD_PATTERN
+            };
             self.keys.chained = true;
             self.edit(kind, 0, 0, n as u32, out);
         } else if self.keys.down(KEY_FUNCTION) {
@@ -263,11 +281,18 @@ impl Engine {
             }
         }
         // D130: down for fewer than half a second of frames is a press; longer is a hold.
-        let held = self.frames_run.wrapping_add(out.frame as u64).wrapping_sub(self.keys.bpm_at);
+        let held = self
+            .frames_run
+            .wrapping_add(out.frame as u64)
+            .wrapping_sub(self.keys.bpm_at);
         if key == KEY_BPM && !self.keys.bpm_used && held < (self.sample_rate / 2) as u64 {
             // A clean press: the next preset, on the release and at once ⚠.
             let now = self.clock.mbpm;
-            let next = PRESETS.iter().copied().find(|p| *p > now).unwrap_or(PRESETS[0]);
+            let next = PRESETS
+                .iter()
+                .copied()
+                .find(|p| *p > now)
+                .unwrap_or(PRESETS[0]);
             self.edit(CMD_TEMPO, 0, 0, next, out);
         }
     }
@@ -398,7 +423,11 @@ impl Engine {
         let (woven, wove) = self.seq.cloth();
         b[48..52].copy_from_slice(&woven.to_le_bytes());
         b[52..54].copy_from_slice(&wove.to_le_bytes());
-        b[54] = if self.seq.started() { self.on_step.count_ones() as u8 } else { 0 };
+        b[54] = if self.seq.started() {
+            self.on_step.count_ones() as u8
+        } else {
+            0
+        };
         b[55] = self.heard();
         let mut steps = 0u16;
         for (s, e) in pat.fx.iter().enumerate() {
@@ -409,14 +438,22 @@ impl Engine {
         b[56..58].copy_from_slice(&steps.to_le_bytes());
         b[58..60].copy_from_slice(&self.fx_sounds.to_le_bytes());
         // §20: the second mark: what the chosen sound was last hit with, its own until then.
-        let [ea, eb] = if self.hit_any >> sel & 1 == 1 { self.hit[sel] } else { self.voices.params[sel] };
+        let [ea, eb] = if self.hit_any >> sel & 1 == 1 {
+            self.hit[sel]
+        } else {
+            self.voices.params[sel]
+        };
         b[60..62].copy_from_slice(&ea.to_le_bytes());
         b[62..64].copy_from_slice(&eb.to_le_bytes());
         // §16, ABI 17 (D156 item 3): where an effect was heard and which families fired, a bit
         // and a nibble a step for the last sixteen woven, the playhead's step so far in bit and
         // nibble 0, taps included. Those two are zero unless a step has arrived, as byte 54 is.
         let (fams, fx_wove) = self.seq.colour();
-        let (fams, fx_wove) = if self.seq.started() { (fams | families(self.on_step) as u64, fx_wove) } else { (fams, fx_wove & !1) };
+        let (fams, fx_wove) = if self.seq.started() {
+            (fams | families(self.on_step) as u64, fx_wove)
+        } else {
+            (fams, fx_wove & !1)
+        };
         b[70..72].copy_from_slice(&fx_wove.to_le_bytes());
         b[88..96].copy_from_slice(&fams.to_le_bytes());
         // §21 (ABI 16): the active pattern, the chain's position and length, the next chain's
@@ -428,7 +465,10 @@ impl Engine {
         b[66] = bank.chain_len;
         b[67] = bank.next_len;
         b[68..70].copy_from_slice(&bank.used().to_le_bytes());
-        for (at, list, len) in [(72, &bank.chain, bank.chain_len), (80, &bank.next, bank.next_len)] {
+        for (at, list, len) in [
+            (72, &bank.chain, bank.chain_len),
+            (80, &bank.next, bank.next_len),
+        ] {
             for (i, p) in list.iter().enumerate().take(len as usize) {
                 b[at + i / 2] |= (p & 15) << (4 * (i & 1));
             }

@@ -10,7 +10,10 @@ const BEATS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../beats");
 #[test]
 fn bank_txt_lists_every_beat_in_the_folder_once_and_every_line_is_a_file_there() {
     let list = std::fs::read_to_string(format!("{BEATS}/bank.txt")).expect("beats/bank.txt");
-    assert!(list.ends_with('\n') && !list.contains('\r'), "bank.txt: one file a line, each ended by a newline");
+    assert!(
+        list.ends_with('\n') && !list.contains('\r'),
+        "bank.txt: one file a line, each ended by a newline"
+    );
     let lines: Vec<&str> = list.lines().collect();
     assert!(!lines.is_empty(), "bank.txt names no beat");
     let mut folder: Vec<String> = std::fs::read_dir(BEATS)
@@ -20,9 +23,21 @@ fn bank_txt_lists_every_beat_in_the_folder_once_and_every_line_is_a_file_there()
         .collect();
     folder.sort();
     for (i, l) in lines.iter().enumerate() {
-        assert!(!l.is_empty() && *l == l.trim() && !l.contains('/'), "bank.txt line {}: {l:?} is not a file name", i + 1);
-        assert!(folder.iter().any(|f| f == l), "bank.txt line {}: {l} is not in beats/", i + 1);
-        assert_eq!(lines.iter().filter(|x| *x == l).count(), 1, "bank.txt: {l} listed more than once");
+        assert!(
+            !l.is_empty() && *l == l.trim() && !l.contains('/'),
+            "bank.txt line {}: {l:?} is not a file name",
+            i + 1
+        );
+        assert!(
+            folder.iter().any(|f| f == l),
+            "bank.txt line {}: {l} is not in beats/",
+            i + 1
+        );
+        assert_eq!(
+            lines.iter().filter(|x| *x == l).count(),
+            1,
+            "bank.txt: {l} listed more than once"
+        );
     }
     for f in &folder {
         assert!(lines.contains(&f.as_str()), "beats/{f} is not in bank.txt");
@@ -34,7 +49,10 @@ fn bank_txt_lists_every_beat_in_the_folder_once_and_every_line_is_a_file_there()
         let name = &snap[112..144];
         let name = &name[..name.iter().position(|b| *b == 0).unwrap_or(32)];
         assert!(!name.is_empty(), "{l} has no name");
-        assert!(!names.contains(&name.to_vec()), "{l}: its name is another beat's");
+        assert!(
+            !names.contains(&name.to_vec()),
+            "{l}: its name is another beat's"
+        );
         names.push(name.to_vec());
     }
 }

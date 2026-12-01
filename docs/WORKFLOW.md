@@ -293,10 +293,15 @@ D22 asks for every one to be listed and explained. So far:
 This file is about the instrument's presses; this one section is about how we change it, because
 Kenny asked for the rule here as well as in `AGENTS.md` (issue 211, 2026-12-01).
 
-- **While working: `make verify-and-fix`.** Only what the change touches, asked of git; no browser,
-  no sound. Seconds, not minutes.
-- **Once, before a pull request: `make verify`.** Everything `make test` and `make play` run.
+- **After every edit: `make verify-and-fix`.** Only what the change touches, asked of git; no browser,
+  no sound. Seconds, not minutes. A change to `web/` is only parsed here.
+- **Once, before saying the work is done or opening a pull request: `make verify`.** Everything
+  `make test` and `make play` run. Never after each edit.
 - **CI runs no browser,** so a pull request's description pastes the closing banner of a local
   `make verify`. Nobody else will have run the page.
+
+- **Rust is formatted by rustfmt and linted by Clippy** (issue 219). `make verify-and-fix`
+  formats the change and lints the areas it touches; `make verify` and CI fail on a file
+  rustfmt would change and on any Clippy warning. Allows and skips carry their reason.
 
 `AGENTS.md`, "Commands that work", says what each runs and how long it takes.

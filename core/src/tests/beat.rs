@@ -16,7 +16,9 @@
 
 use super::fixtures::{fixtures, hex, kept_snapshot_of, old_snapshots, snapshot_of};
 use super::*;
-use pi_beat::{ERR_NEWER, ERR_ROOM, ERR_SNAPSHOT, ERR_TEXT, MSG_MAX, TEXT_MAX, pib_read, pib_write};
+use pi_beat::{
+    ERR_NEWER, ERR_ROOM, ERR_SNAPSHOT, ERR_TEXT, MSG_MAX, TEXT_MAX, pib_read, pib_write,
+};
 use std::fmt::Write as _;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
@@ -44,9 +46,22 @@ pub fn read(text: &[u8]) -> Result<(Vec<u8>, u32), (i32, String)> {
     let mut snap = vec![0u8; SNAP5_MAX];
     let mut own = 0u32;
     let mut msg = [0u8; MSG_MAX];
-    let n = unsafe { pib_read(text.as_ptr(), text.len() as u32, snap.as_mut_ptr(), SNAP5_MAX as u32, &mut own, msg.as_mut_ptr(), MSG_MAX as u32) };
+    let n = unsafe {
+        pib_read(
+            text.as_ptr(),
+            text.len() as u32,
+            snap.as_mut_ptr(),
+            SNAP5_MAX as u32,
+            &mut own,
+            msg.as_mut_ptr(),
+            MSG_MAX as u32,
+        )
+    };
     if n < 0 {
-        let end = msg.iter().position(|b| *b == 0).expect("the message ends with a zero byte");
+        let end = msg
+            .iter()
+            .position(|b| *b == 0)
+            .expect("the message ends with a zero byte");
         return Err((n, String::from_utf8(msg[..end].to_vec()).expect("UTF-8")));
     }
     snap.truncate(n as usize);
@@ -56,7 +71,15 @@ pub fn read(text: &[u8]) -> Result<(Vec<u8>, u32), (i32, String)> {
 /// `pib_write` through the C ABI.
 pub fn write(snap: &[u8], own: u32) -> Result<Vec<u8>, i32> {
     let mut text = vec![0u8; TEXT_MAX];
-    let n = unsafe { pib_write(snap.as_ptr(), snap.len() as u32, own, text.as_mut_ptr(), TEXT_MAX as u32) };
+    let n = unsafe {
+        pib_write(
+            snap.as_ptr(),
+            snap.len() as u32,
+            own,
+            text.as_mut_ptr(),
+            TEXT_MAX as u32,
+        )
+    };
     if n < 0 {
         return Err(n);
     }
@@ -79,11 +102,26 @@ fn core_saves_the_same(bytes: &[u8], label: &str) {
 
 /// Through text and back: the same bytes, the same text again, and the core agrees.
 fn round_trip(s: &[u8], own: u32, label: &str) -> Vec<u8> {
-    let text = write(s, own).unwrap_or_else(|e| panic!("{label}: pib_write refused the core's own snapshot: {e}"));
-    let (back, got_own) = read(&text).unwrap_or_else(|(_, m)| panic!("{label}: {m}\n{}", String::from_utf8_lossy(&text)));
-    assert_eq!(back, s, "{label}: text and back, the same bytes\n{}", String::from_utf8_lossy(&text));
-    assert_eq!(got_own, own & u16::from_le_bytes([s[88], s[89]]) as u32, "{label}: own, for the keys that play a sample");
-    assert_eq!(write(&back, got_own).unwrap(), text, "{label}: the same text again");
+    let text = write(s, own)
+        .unwrap_or_else(|e| panic!("{label}: pib_write refused the core's own snapshot: {e}"));
+    let (back, got_own) = read(&text)
+        .unwrap_or_else(|(_, m)| panic!("{label}: {m}\n{}", String::from_utf8_lossy(&text)));
+    assert_eq!(
+        back,
+        s,
+        "{label}: text and back, the same bytes\n{}",
+        String::from_utf8_lossy(&text)
+    );
+    assert_eq!(
+        got_own,
+        own & u16::from_le_bytes([s[88], s[89]]) as u32,
+        "{label}: own, for the keys that play a sample"
+    );
+    assert_eq!(
+        write(&back, got_own).unwrap(),
+        text,
+        "{label}: the same text again"
+    );
     core_saves_the_same(&back, label);
     text
 }
@@ -101,7 +139,11 @@ fn core_snapshots() -> Vec<(String, Vec<u8>)> {
     }
     for v in 1..=4 {
         for (name, bytes) in old_snapshots(&format!("snapshots-v{v}.txt")) {
-            assert_eq!(write(&bytes, 0), Err(ERR_SNAPSHOT), "{name} v{v}: an old version is the core's to load first (BEAT.md)");
+            assert_eq!(
+                write(&bytes, 0),
+                Err(ERR_SNAPSHOT),
+                "{name} v{v}: an old version is the core's to load first (BEAT.md)"
+            );
             let mut h = Host::new(48_000, 5);
             assert_eq!(h.load(&bytes), OK);
             out.push((format!("{name}-v{v}"), h.snap()));
@@ -115,7 +157,11 @@ fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_
     let all = core_snapshots();
     // 22 fixtures without a beat file since weave-families (§16, ABI 17); 21 since D153's four
     // swing fixtures (17 before).
-    assert_eq!(all.len(), 2 * 22 + 7 + 7 + 9 + 13, "two a fixture, and every old snapshot");
+    assert_eq!(
+        all.len(),
+        2 * 22 + 7 + 7 + 9 + 13,
+        "two a fixture, and every old snapshot"
+    );
     for (label, s) in &all {
         round_trip(s, 0, label);
     }
@@ -125,11 +171,16 @@ fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_
 fn beat_files() -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
     for dir in ["fixtures", "beats"] {
-        let Ok(entries) = std::fs::read_dir(format!("{ROOT}/{dir}")) else { continue };
+        let Ok(entries) = std::fs::read_dir(format!("{ROOT}/{dir}")) else {
+            continue;
+        };
         for e in entries {
             let p = e.unwrap().path();
             if p.extension().is_some_and(|x| x == "beat") {
-                out.push((format!("{dir}/{}", p.file_name().unwrap().to_str().unwrap()), std::fs::read(&p).unwrap()));
+                out.push((
+                    format!("{dir}/{}", p.file_name().unwrap().to_str().unwrap()),
+                    std::fs::read(&p).unwrap(),
+                ));
             }
         }
     }
@@ -140,11 +191,19 @@ fn beat_files() -> Vec<(String, Vec<u8>)> {
 #[test]
 fn every_beat_file_reads_loads_saves_the_same_bytes_and_writes_back_the_same_text() {
     let files = beat_files();
-    assert!(files.iter().any(|(n, _)| n == "fixtures/beat-four-and-a-fill.beat"));
+    assert!(
+        files
+            .iter()
+            .any(|(n, _)| n == "fixtures/beat-four-and-a-fill.beat")
+    );
     for (name, text) in &files {
         let (bytes, own) = read(text).unwrap_or_else(|(_, m)| panic!("{name}: {m}"));
         core_saves_the_same(&bytes, name);
-        assert_eq!(write(&bytes, own).unwrap(), *text, "{name}: pib_write gives the same text, byte for byte");
+        assert_eq!(
+            write(&bytes, own).unwrap(),
+            *text,
+            "{name}: pib_write gives the same text, byte for byte"
+        );
     }
 }
 
@@ -158,11 +217,28 @@ fn the_worked_example_is_3004_bytes_through_pib_read_pi_load_and_pi_save_and_its
     assert_eq!(h.load(&bytes), OK);
     let saved = h.snap();
     assert_eq!(saved, bytes, "pi_save: the same 3 004 bytes");
-    assert_eq!(write(&saved, 0).unwrap(), text, "and pib_write: the same text, byte for byte");
+    assert_eq!(
+        write(&saved, 0).unwrap(),
+        text,
+        "and pib_write: the same text, byte for byte"
+    );
     // What the engine shows of it (§14, §21): the beat's settings, pattern 1 of a chain of four.
     let v = h.view();
-    assert_eq!((v[26], v[27], u32::from_le_bytes(v[4..8].try_into().unwrap()), v[29]), (0, 12, 124_000, 12), "key 1, volume 12, tempo 124, swing 12");
-    assert_eq!((v[64], v[66], &v[72..74]), (0, 4, &[0x00, 0x10][..]), "pattern 1, a chain of four: 1 1 1 2");
+    assert_eq!(
+        (
+            v[26],
+            v[27],
+            u32::from_le_bytes(v[4..8].try_into().unwrap()),
+            v[29]
+        ),
+        (0, 12, 124_000, 12),
+        "key 1, volume 12, tempo 124, swing 12"
+    );
+    assert_eq!(
+        (v[64], v[66], &v[72..74]),
+        (0, 4, &[0x00, 0x10][..]),
+        "pattern 1, a chain of four: 1 1 1 2"
+    );
 }
 
 /// One random edit, of every kind a snapshot holds. A name and a credit come only from a load,
@@ -175,7 +251,16 @@ fn random_cmd(r: &mut Rng) -> Vec<Cmd> {
     match r.below(20) {
         0..=4 => vec![cmd(CMD_STEP, t, s, r.below(2))],
         5 => vec![cmd(CMD_PROB, t, s, r.below(120))],
-        6 | 7 => vec![cmd(CMD_KEEP, t, s, if r.below(2) == 0 { v } else { [0x8000_8000, 0x1234_5678, 0xffff_0000][r.below(3) as usize] })],
+        6 | 7 => vec![cmd(
+            CMD_KEEP,
+            t,
+            s,
+            if r.below(2) == 0 {
+                v
+            } else {
+                [0x8000_8000, 0x1234_5678, 0xffff_0000][r.below(3) as usize]
+            },
+        )],
         8 => vec![cmd(CMD_FX, s, 0, r.below(18))],
         9 => vec![cmd(CMD_FXSOUND, t, 0, r.below(2))],
         10 => vec![cmd(CMD_SWING, 0, 0, r.below(60))],
@@ -183,7 +268,12 @@ fn random_cmd(r: &mut Rng) -> Vec<Cmd> {
         12 => vec![cmd(CMD_PATTERN, 0, 0, r.below(17))],
         13 => vec![cmd(CMD_CHAIN, 0, 0, r.below(17))],
         14 => vec![cmd(CMD_COPY, 0, 0, r.below(17))],
-        15 => vec![cmd(CMD_SOUND, t, r.below(2) as u8, if r.below(2) == 0 { v & 0xffff } else { 32768 })],
+        15 => vec![cmd(
+            CMD_SOUND,
+            t,
+            r.below(2) as u8,
+            if r.below(2) == 0 { v & 0xffff } else { 32768 },
+        )],
         16 => vec![cmd(CMD_VOICE, t, 0, r.below(2))],
         17 => vec![cmd(CMD_TEMPO, 0, 0, 20_000 + r.below(300_000))],
         18 => vec![down(18), down(t), up(t), up(18)], // bpm + a key: the volume
@@ -198,7 +288,11 @@ fn fuzz_snapshot(seed: u64) -> Vec<u8> {
     let mut r = Rng::new(seed);
     let mut h = Host::new(48_000, r.next());
     if r.below(4) == 0 {
-        let name: String = ["Fuzz ", "é", "€", "#", "𝄞", " x"].iter().take(1 + r.below(6) as usize).copied().collect();
+        let name: String = ["Fuzz ", "é", "€", "#", "𝄞", " x"]
+            .iter()
+            .take(1 + r.below(6) as usize)
+            .copied()
+            .collect();
         let text = format!("pocket-instruments beat 1\nname {name}\ncredit seed {seed}; CC0\n");
         assert_eq!(h.load(&read(text.as_bytes()).unwrap().0), OK);
     }
@@ -221,7 +315,10 @@ fn a_differential_fuzz_random_edits_saved_written_and_read_back_are_the_same_byt
         patterns += u16::from_le_bytes([s[92], s[93]]).count_ones();
         round_trip(&s, seed as u32 * 0x9E37, &format!("fuzz seed {seed}"));
     }
-    assert!(patterns as u64 > FUZZ_SEEDS * 2, "the edits reached many patterns: {patterns}");
+    assert!(
+        patterns as u64 > FUZZ_SEEDS * 2,
+        "the edits reached many patterns: {patterns}"
+    );
 }
 
 /// Texts every host reads: each beat file, the refusals the issue names and more, and good
@@ -232,22 +329,41 @@ fn text_cases() -> Vec<(String, Vec<u8>)> {
     let bad = [
         ("newer", "pocket-instruments beat 2\n".to_string()),
         ("unknown-word", format!("{h}bpm 120\n")),
-        ("fifteen-steps", format!("{h}\npattern 1\n1 kick x..............\n")),
-        ("wrong-name", format!("{h}\npattern 1\n1 snare x...............\n")),
+        (
+            "fifteen-steps",
+            format!("{h}\npattern 1\n1 kick x..............\n"),
+        ),
+        (
+            "wrong-name",
+            format!("{h}\npattern 1\n1 snare x...............\n"),
+        ),
         ("value-out-of-range", format!("{h}value a 70000 1\n")),
-        ("letter-never-given", format!("{h}\npattern 1\n1 kick ..c.............\n")),
+        (
+            "letter-never-given",
+            format!("{h}\npattern 1\n1 kick ..c.............\n"),
+        ),
         ("control-character", format!("{h}name a\u{7f}b\n")),
         ("empty", String::new()),
         ("own-code", format!("{h}sound 3 code\nown 3\n")),
         ("quote-cut", format!("{h}chosen {}\n", "é".repeat(20))),
     ];
-    out.extend(bad.into_iter().map(|(n, t)| (format!("refuse-{n}"), t.into_bytes())));
-    out.push(("refuse-not-utf8".to_string(), [h.as_bytes(), b"name a\xffb\n"].concat()));
+    out.extend(
+        bad.into_iter()
+            .map(|(n, t)| (format!("refuse-{n}"), t.into_bytes())),
+    );
+    out.push((
+        "refuse-not-utf8".to_string(),
+        [h.as_bytes(), b"name a\xffb\n"].concat(),
+    ));
     let example = std::fs::read(format!("{ROOT}/fixtures/beat-four-and-a-fill.beat")).unwrap();
     const ALPHABET: &[u8] = b" \n.x*abwAW#0123456789=,\t\xc3\xa9";
     for seed in 1..=300u64 {
         let mut r = Rng::new(seed);
-        let mut t = if seed % 2 == 0 { example.clone() } else { write(&fuzz_snapshot(seed), 0).unwrap() };
+        let mut t = if seed % 2 == 0 {
+            example.clone()
+        } else {
+            write(&fuzz_snapshot(seed), 0).unwrap()
+        };
         for _ in 0..1 + r.below(3) {
             let at = r.below(t.len() as u32 + 1) as usize;
             match r.below(3) {
@@ -266,7 +382,9 @@ fn text_cases() -> Vec<(String, Vec<u8>)> {
 /// FNV-1a, 32 bits: a hash of a case's bytes for the report. (Not the CRC: a snapshot's CRC
 /// over its own bytes, CRC included, is one constant for every snapshot.)
 fn fnv(b: &[u8]) -> u32 {
-    b.iter().fold(0x811C_9DC5u32, |h, x| (h ^ *x as u32).wrapping_mul(0x0100_0193))
+    b.iter().fold(0x811C_9DC5u32, |h, x| {
+        (h ^ *x as u32).wrapping_mul(0x0100_0193)
+    })
 }
 
 /// One line of the hosts' report for a snapshot case: what `pib_write` gave, and what
@@ -275,7 +393,14 @@ fn fnv(b: &[u8]) -> u32 {
 fn snap_line(label: &str, s: &[u8]) -> String {
     let text = write(s, 0x0101).unwrap();
     let (back, own) = read(&text).unwrap();
-    format!("{label} snap {} text {} {:08x} back {} {:08x} own {own}\n", s.len(), text.len(), fnv(&text), back.len(), fnv(&back))
+    format!(
+        "{label} snap {} text {} {:08x} back {} {:08x} own {own}\n",
+        s.len(),
+        text.len(),
+        fnv(&text),
+        back.len(),
+        fnv(&back)
+    )
 }
 
 /// For a text case: refused with its code and message, or read, loaded and saved by the core,
@@ -286,17 +411,29 @@ fn text_line(label: &str, t: &[u8]) -> String {
         Ok((snap, own)) => {
             core_saves_the_same(&snap, label);
             let text = write(&snap, own).unwrap();
-            format!("{label} read {} {:08x} own {own} text {} {:08x}\n", snap.len(), fnv(&snap), text.len(), fnv(&text))
+            format!(
+                "{label} read {} {:08x} own {own} text {} {:08x}\n",
+                snap.len(),
+                fnv(&snap),
+                text.len(),
+                fnv(&text)
+            )
         }
     }
 }
 
 #[test]
 fn the_cases_every_host_runs_and_this_host_s_report() {
-    let mut cases = String::from("# The beat reader's and writer's cases (core/src/tests/beat.rs writes them; each host runs them).\n");
+    let mut cases = String::from(
+        "# The beat reader's and writer's cases (core/src/tests/beat.rs writes them; each host runs them).\n",
+    );
     let mut report = String::new();
     let mut snaps: Vec<(String, Vec<u8>)> = core_snapshots();
-    snaps.extend((1..=FUZZ_SEEDS).step_by(10).map(|seed| (format!("fuzz-{seed}"), fuzz_snapshot(seed))));
+    snaps.extend(
+        (1..=FUZZ_SEEDS)
+            .step_by(10)
+            .map(|seed| (format!("fuzz-{seed}"), fuzz_snapshot(seed))),
+    );
     for (label, s) in &snaps {
         writeln!(cases, "snap {label} {}", hex(s)).unwrap();
         report.push_str(&snap_line(label, s));
@@ -305,15 +442,28 @@ fn the_cases_every_host_runs_and_this_host_s_report() {
     for (label, t) in &text_cases() {
         writeln!(cases, "text {label} {}", hex(t)).unwrap();
         let line = text_line(label, t);
-        if line.contains(" refused ") { refused += 1 } else { taken += 1 }
+        if line.contains(" refused ") {
+            refused += 1
+        } else {
+            taken += 1
+        }
         report.push_str(&line);
     }
-    assert!(refused > 50 && taken > 20, "both kinds reached: {refused} refused, {taken} read");
-    assert!(report.contains(&format!("refuse-newer refused {ERR_NEWER} line 1: this is beat 2; this build reads beat 1\n")));
+    assert!(
+        refused > 50 && taken > 20,
+        "both kinds reached: {refused} refused, {taken} read"
+    );
+    assert!(report.contains(&format!(
+        "refuse-newer refused {ERR_NEWER} line 1: this is beat 2; this build reads beat 1\n"
+    )));
     assert!(report.contains(&format!("refuse-fifteen-steps refused {ERR_TEXT} line 4, column 8: a row takes sixteen steps; this has 15\n")));
     if let Ok(path) = std::env::var("PI_BEAT") {
         std::fs::write(&path, report).unwrap();
-        std::fs::write(std::path::Path::new(&path).with_file_name("beat-cases.txt"), cases).unwrap();
+        std::fs::write(
+            std::path::Path::new(&path).with_file_name("beat-cases.txt"),
+            cases,
+        )
+        .unwrap();
     }
 }
 
@@ -322,14 +472,30 @@ fn the_c_abi_refuses_without_writing_and_says_how() {
     let text = std::fs::read(format!("{ROOT}/fixtures/beat-four-and-a-fill.beat")).unwrap();
     let mut snap = vec![0xEEu8; 3003];
     let mut msg = [0u8; MSG_MAX];
-    let n = unsafe { pib_read(text.as_ptr(), text.len() as u32, snap.as_mut_ptr(), 3003, core::ptr::null_mut(), msg.as_mut_ptr(), MSG_MAX as u32) };
+    let n = unsafe {
+        pib_read(
+            text.as_ptr(),
+            text.len() as u32,
+            snap.as_mut_ptr(),
+            3003,
+            core::ptr::null_mut(),
+            msg.as_mut_ptr(),
+            MSG_MAX as u32,
+        )
+    };
     assert_eq!(n, ERR_ROOM);
     assert!(snap.iter().all(|b| *b == 0xEE), "nothing written");
     let (bytes, _) = read(&text).unwrap();
     let mut out = vec![0xEEu8; 427];
-    assert_eq!(unsafe { pib_write(bytes.as_ptr(), bytes.len() as u32, 0, out.as_mut_ptr(), 427) }, ERR_ROOM);
+    assert_eq!(
+        unsafe { pib_write(bytes.as_ptr(), bytes.len() as u32, 0, out.as_mut_ptr(), 427) },
+        ERR_ROOM
+    );
     assert!(out.iter().all(|b| *b == 0xEE), "nothing written");
-    assert_eq!(unsafe { pib_write(core::ptr::null(), 0, 0, out.as_mut_ptr(), 427) }, ERR_SNAPSHOT);
+    assert_eq!(
+        unsafe { pib_write(core::ptr::null(), 0, 0, out.as_mut_ptr(), 427) },
+        ERR_SNAPSHOT
+    );
     // Bytes after the CRC are the host's, as for pi_load.
     let mut longer = bytes.clone();
     longer.extend_from_slice(&[1, 2, 3]);
@@ -339,4 +505,3 @@ fn the_c_abi_refuses_without_writing_and_says_how() {
         assert_eq!(write(&bytes[..n], 0), Err(ERR_SNAPSHOT), "cut to {n}");
     }
 }
-

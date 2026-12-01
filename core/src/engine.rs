@@ -4,9 +4,9 @@ use crate::abi::*;
 use crate::bus::{Bus, OUTSIDE, is_sound_effect};
 use crate::clock::Clock;
 use crate::keys::Keys;
-use crate::seq::{Bank, FX_MAX, PATTERNS, Rng, SWING_MAX, STEPS, Seq, TRACKS};
-use crate::voice::{LOOP, LOOP_SLIDERS};
+use crate::seq::{Bank, FX_MAX, PATTERNS, Rng, STEPS, SWING_MAX, Seq, TRACKS};
 use crate::voice::Voices;
+use crate::voice::{LOOP, LOOP_SLIDERS};
 
 /// A seed of 0 would leave xorshift stuck on 0.
 pub const SEED_FOR_ZERO: u32 = 0x9E37_79B9;
@@ -129,7 +129,17 @@ impl Engine {
                 next += 1;
                 stale = true;
             }
-            let Engine { clock, seq, bank, swing, fx_sounds, rng, generation, keys, .. } = self;
+            let Engine {
+                clock,
+                seq,
+                bank,
+                swing,
+                fx_sounds,
+                rng,
+                generation,
+                keys,
+                ..
+            } = self;
             let (write, swing, fx_sounds) = (keys.lane_write, *swing, *fx_sounds);
             clock.frame(thr, &mut |k| {
                 out.ticks += 1;
@@ -156,7 +166,11 @@ impl Engine {
                     // effect, and the bus stays idle. Only a loop layout has a host's effect.
                     let host = |mask: u16| heard != 0 && mask >> (heard - 1) & 1 == 1;
                     effect = if channels >= LOOP && host(self.bus.route[1]) {
-                        if host(self.bus.route[4]) { OUTSIDE | heard } else { 0 }
+                        if host(self.bus.route[4]) {
+                            OUTSIDE | heard
+                        } else {
+                            0
+                        }
                     } else if is_sound_effect(heard, self.bus.lent()) {
                         heard
                     } else {
@@ -180,17 +194,25 @@ impl Engine {
             if fired != 0 {
                 // §19's addition: the slider inputs are this frame's channels 18 to 49, read
                 // here, on the hit, before this frame's outputs are written over them.
-                let ins = if channels == LOOP_SLIDERS { audio.as_deref().and_then(|a| a.get(at + LOOP..at + LOOP_SLIDERS)) } else { None };
+                let ins = if channels == LOOP_SLIDERS {
+                    audio
+                        .as_deref()
+                        .and_then(|a| a.get(at + LOOP..at + LOOP_SLIDERS))
+                } else {
+                    None
+                };
                 self.hits(fired, out.stepped, &out.col, ins);
                 if audio.is_some() {
-                    self.voices.trigger(fired, &self.hit, self.sample_rate, self.bus.slowed);
+                    self.voices
+                        .trigger(fired, &self.hit, self.sample_rate, self.bus.slowed);
                 }
             }
             if let Some(audio) = audio.as_deref_mut() {
                 self.bus.advance(effect, out.ticks, self.sample_rate);
                 if let Some(frame) = audio.get_mut(at..at + channels) {
                     // §13: the master volume, read on each frame, so a key changes it at once.
-                    self.voices.render(frame, self.keys.gain(), &mut self.bus, self.fx_sounds);
+                    self.voices
+                        .render(frame, self.keys.gain(), &mut self.bus, self.fx_sounds);
                 }
             }
             out.fired = 0;
@@ -230,10 +252,10 @@ impl Engine {
                 let mut used = own;
                 if let Some(ins) = ins {
                     for (ab, slot) in used.iter_mut().enumerate() {
-                        if self.bus.route[2 + ab] >> t & 1 == 1 {
-                            if let Some(x) = ins.get(ab * TRACKS + t) {
-                                *slot = slider_in(*x);
-                            }
+                        if self.bus.route[2 + ab] >> t & 1 == 1
+                            && let Some(x) = ins.get(ab * TRACKS + t)
+                        {
+                            *slot = slider_in(*x);
                         }
                     }
                 }
@@ -247,7 +269,18 @@ impl Engine {
         let (a, b, v) = (c.a as usize, c.b as usize, c.value);
         let changed = match c.kind {
             CMD_CLOCK => {
-                let Engine { clock, seq, bank, swing, fx_sounds, rng, generation, keys, sample_rate, .. } = self;
+                let Engine {
+                    clock,
+                    seq,
+                    bank,
+                    swing,
+                    fx_sounds,
+                    rng,
+                    generation,
+                    keys,
+                    sample_rate,
+                    ..
+                } = self;
                 let (write, swing, fx_sounds) = (keys.lane_write, *swing, *fx_sounds);
                 clock.edge(*sample_rate, &mut |k| {
                     out.ticks += 1;
@@ -414,6 +447,10 @@ pub(crate) fn slider_out(v: u16) -> f32 {
 /// Anything not a number is 0.
 #[inline]
 pub(crate) fn slider_in(x: f32) -> u16 {
-    let x = if x > 0.0 { if x < 1.0 { x } else { 1.0 } } else { 0.0 };
+    let x = if x > 0.0 {
+        if x < 1.0 { x } else { 1.0 }
+    } else {
+        0.0
+    };
     (x * 65_535.0 + 0.5) as u16
 }

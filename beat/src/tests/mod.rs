@@ -41,7 +41,10 @@ pub fn refusal(text: &str) -> (i32, String) {
         Ok(_) => panic!("read, not refused:\n{text}"),
         Err((code, m)) => {
             assert!(snap.iter().all(|b| *b == 0xEE), "a refusal writes nothing");
-            assert!(m.as_bytes().len() < MSG_MAX, "a message and its zero byte fit PIB_MSG_MAX");
+            assert!(
+                m.as_bytes().len() < MSG_MAX,
+                "a message and its zero byte fit PIB_MSG_MAX"
+            );
             (code, String::from_utf8(m.as_bytes().to_vec()).unwrap())
         }
     }
@@ -52,8 +55,16 @@ pub fn refusal(text: &str) -> (i32, String) {
 fn the_header_s_numbers_are_the_crate_s() {
     let h = include_str!("../../include/pi_beat.h");
     let define = |name: &str| -> i64 {
-        let line = h.lines().find(|l| l.starts_with(&format!("#define {name} "))).unwrap_or_else(|| panic!("no {name}"));
-        line.split_whitespace().nth(2).unwrap().trim_end_matches('u').parse().unwrap()
+        let line = h
+            .lines()
+            .find(|l| l.starts_with(&format!("#define {name} ")))
+            .unwrap_or_else(|| panic!("no {name}"));
+        line.split_whitespace()
+            .nth(2)
+            .unwrap()
+            .trim_end_matches('u')
+            .parse()
+            .unwrap()
     };
     assert_eq!(define("PIB_BEAT_VERSION"), crate::BEAT_VERSION as i64);
     assert_eq!(define("PIB_TEXT_MAX"), TEXT_MAX as i64);

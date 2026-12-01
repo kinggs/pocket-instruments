@@ -74,9 +74,20 @@ pub struct MenuInfo {
 /// The list's facts, as the launcher shows them (`menu.rs`, `rows`; a test in
 /// `term/tests/screens.rs` holds the words the same). D125's launcher is not touched (D157
 /// item 12), so its private `rows` is not shared.
-pub fn menu_info(s: &crate::settings::Settings, mode: Mode, why: &str, config: Option<(&str, bool)>, from_menu: bool, bank: Vec<String>) -> MenuInfo {
+pub fn menu_info(
+    s: &crate::settings::Settings,
+    mode: Mode,
+    why: &str,
+    config: Option<(&str, bool)>,
+    from_menu: bool,
+    bank: Vec<String>,
+) -> MenuInfo {
     let word = if mode == Mode::Hold { "hold" } else { "tap" };
-    let keys = if s.keys.0.is_some() { word.to_string() } else { format!("{word} ({why})") };
+    let keys = if s.keys.0.is_some() {
+        word.to_string()
+    } else {
+        format!("{word} ({why})")
+    };
     let audio = match s.audio.0 {
         crate::audio::Backend::Default => "default",
         crate::audio::Backend::PipeWire => "pipewire",
@@ -85,13 +96,26 @@ pub fn menu_info(s: &crate::settings::Settings, mode: Mode, why: &str, config: O
     let settings = [
         ("keys", keys, s.keys.1),
         ("sound", audio.to_string(), s.audio.1),
-        ("colour", if s.mono.0 { "off" } else { "on" }.to_string(), s.mono.1),
-        ("motion", if s.reduced.0 { "reduced" } else { "full" }.to_string(), s.reduced.1),
+        (
+            "colour",
+            if s.mono.0 { "off" } else { "on" }.to_string(),
+            s.mono.1,
+        ),
+        (
+            "motion",
+            if s.reduced.0 { "reduced" } else { "full" }.to_string(),
+            s.reduced.1,
+        ),
     ]
     .into_iter()
     .map(|(n, v, f)| (n.to_string(), v, f.word().to_string()))
     .collect();
-    MenuInfo { from_menu, bank, settings, config: config.map(|(p, t)| (p.to_string(), t)) }
+    MenuInfo {
+        from_menu,
+        bank,
+        settings,
+        config: config.map(|(p, t)| (p.to_string(), t)),
+    }
 }
 
 /// Something for the program around the host to do.
@@ -134,7 +158,10 @@ pub fn char_of(k: u8) -> char {
 
 /// The five keys Shift latches (D113), and a tap latches in tap mode.
 pub fn latching(k: u8) -> bool {
-    matches!(k, PI_KEY_SOUND | PI_KEY_PATTERN | PI_KEY_BPM | PI_KEY_FUNCTION | PI_KEY_FX)
+    matches!(
+        k,
+        PI_KEY_SOUND | PI_KEY_PATTERN | PI_KEY_BPM | PI_KEY_FUNCTION | PI_KEY_FX
+    )
 }
 
 /// The keys Shift latches since D135 item 2: the five, and write (a modifier for copy). Its
@@ -201,7 +228,9 @@ impl Host {
             Overlay::Command(t) => {
                 let mut cs = t.chars();
                 match (cs.next(), cs.next()) {
-                    (Some(c), None) if MENU_ROWS.iter().any(|&(l, _)| l == c) => Some(Shown::Row(c)),
+                    (Some(c), None) if MENU_ROWS.iter().any(|&(l, _)| l == c) => {
+                        Some(Shown::Row(c))
+                    }
                     _ => Some(Shown::List),
                 }
             }
@@ -219,7 +248,9 @@ impl Host {
 
     /// Keys this host holds down, by finger or latch.
     pub fn down_mask(&self) -> u32 {
-        (0..PI_KEYS).filter(|&k| self.holders[k] != 0).fold(0, |m, k| m | 1 << k)
+        (0..PI_KEYS)
+            .filter(|&k| self.holders[k] != 0)
+            .fold(0, |m, k| m | 1 << k)
     }
 
     fn send(&mut self, c: Cmd) {
@@ -285,7 +316,11 @@ impl Host {
     }
 
     fn toggle_latch(&mut self, k: u8) {
-        if self.is_latched(k) { self.unlatch(k) } else { self.latch(k) }
+        if self.is_latched(k) {
+            self.unlatch(k)
+        } else {
+            self.latch(k)
+        }
     }
 
     /// esc: every latch lets go, fx's too (D119 item 3). In tap mode the keyboard holds an
@@ -328,7 +363,11 @@ impl Host {
     /// moved it; otherwise where the hand left it (the page's `capOf`).
     pub fn cap(&self, which: usize) -> u16 {
         let shown = u16_at(&self.view, if which == 0 { PI_VIEW_A } else { PI_VIEW_B });
-        if self.held_in_view(PI_KEY_BPM) { shown } else { self.hand[which].unwrap_or(shown) }
+        if self.held_in_view(PI_KEY_BPM) {
+            shown
+        } else {
+            self.hand[which].unwrap_or(shown)
+        }
     }
 
     /// A slider set to `value`, as a drag would (the page's `slide`). The fixtures use it for
@@ -374,19 +413,32 @@ impl Host {
 
     fn tempo(&mut self, d: i32) {
         let t = u32_at(&self.view, PI_VIEW_TEMPO) as i32;
-        self.send(Cmd::new(PI_CMD_TEMPO, 0, 0, (t + d).clamp(TEMPO_MIN, TEMPO_MAX) as u32));
+        self.send(Cmd::new(
+            PI_CMD_TEMPO,
+            0,
+            0,
+            (t + d).clamp(TEMPO_MIN, TEMPO_MAX) as u32,
+        ));
     }
 
     fn swing(&mut self, d: i32) {
         let s = self.view[PI_VIEW_SWING] as i32;
-        self.send(Cmd::new(PI_CMD_SWING, 0, 0, (s + d).clamp(0, PI_SWING_MAX as i32) as u32));
+        self.send(Cmd::new(
+            PI_CMD_SWING,
+            0,
+            0,
+            (s + d).clamp(0, PI_SWING_MAX as i32) as u32,
+        ));
     }
 
     /// The volume has no edit of its own: bpm held and a key (§13), sent as one gesture. Not
     /// while bpm, or the key it would press, is down (the page's and Rack's rule).
     fn volume(&mut self, d: i32) {
         let n = self.view[PI_VIEW_VOLUME] as i32 + d;
-        if !(1..=16).contains(&n) || self.holders[PI_KEY_BPM as usize] != 0 || self.holders[(n - 1) as usize] != 0 {
+        if !(1..=16).contains(&n)
+            || self.holders[PI_KEY_BPM as usize] != 0
+            || self.holders[(n - 1) as usize] != 0
+        {
             return;
         }
         let k = (n - 1) as u8;
@@ -410,7 +462,9 @@ impl Host {
         match self.overlay.clone() {
             Overlay::Command(text) => return self.command_key(e, text),
             Overlay::Helper => {
-                if e.kind == Kind::Press && (e.key == Key::Esc || (e.key == Key::Char('/') && e.shift)) {
+                if e.kind == Kind::Press
+                    && (e.key == Key::Esc || (e.key == Key::Char('/') && e.shift))
+                {
                     self.overlay = Overlay::None;
                 }
                 return;
@@ -463,7 +517,9 @@ impl Host {
         // key ends (a latch of write). Shift latches it too, as in hold (D135 item 2). A tap on
         // `p` while write is so held lets it go, as a second tap lets any latch go (⚠ ours: the
         // design is silent on a second tap).
-        if k == PI_KEY_WRITE && (shift || self.is_latched(PI_KEY_PATTERN) || self.is_latched(PI_KEY_WRITE)) {
+        if k == PI_KEY_WRITE
+            && (shift || self.is_latched(PI_KEY_PATTERN) || self.is_latched(PI_KEY_WRITE))
+        {
             return self.toggle_latch(k);
         }
         if k >= 16 {
@@ -477,7 +533,9 @@ impl Host {
                 return self.release(k, KBD);
             }
             // A tap starts it; on another key it switches: the new key first, so fx stays down.
-            let others: Vec<u8> = (0..16u8).filter(|&j| j != k && self.holders[j as usize] & KBD != 0).collect();
+            let others: Vec<u8> = (0..16u8)
+                .filter(|&j| j != k && self.holders[j as usize] & KBD != 0)
+                .collect();
             self.press(k, KBD);
             for j in others {
                 self.release(j, KBD);
@@ -587,11 +645,16 @@ impl Host {
             Key::Enter => {
                 self.overlay = Overlay::None;
                 let t = text.trim();
-                let (cmd, arg) = t.split_once(' ').map(|(a, b)| (a, Some(b.trim().to_string()))).unwrap_or((t, None));
+                let (cmd, arg) = t
+                    .split_once(' ')
+                    .map(|(a, b)| (a, Some(b.trim().to_string())))
+                    .unwrap_or((t, None));
                 match cmd {
                     "q" | "quit" => self.actions.push(Action::Quit),
                     "w" | "save" => self.actions.push(Action::Save(arg)),
-                    "p" | "t" | "v" if arg.is_none() => self.overlay = Overlay::Row(cmd.chars().next().unwrap_or('p')),
+                    "p" | "t" | "v" if arg.is_none() => {
+                        self.overlay = Overlay::Row(cmd.chars().next().unwrap_or('p'))
+                    }
                     "k" if arg.is_none() => self.overlay = Overlay::Helper,
                     "s" if arg.is_none() => self.overlay = Overlay::Sheet,
                     "l" if arg.is_none() => self.actions.push(Action::Link),
@@ -600,19 +663,27 @@ impl Host {
                         self.actions.push(Action::Quit);
                     }
                     "e" | "open" => match arg {
-                        Some(l) if crate::link::is_link(&l) => self.actions.push(Action::OpenLink(l)),
+                        Some(l) if crate::link::is_link(&l) => {
+                            self.actions.push(Action::OpenLink(l))
+                        }
                         Some(f) => self.actions.push(Action::Open(f)),
-                        None => self.actions.push(Action::Say("open what? :e <file>".into())),
+                        None => self
+                            .actions
+                            .push(Action::Say("open what? :e <file>".into())),
                     },
                     "bank" | "b" => match arg.as_deref().map(str::parse::<usize>) {
                         None => self.actions.push(Action::Bank(None)),
                         Some(Ok(n)) => self.actions.push(Action::Bank(Some(n))),
-                        Some(Err(_)) => self.actions.push(Action::Say("which beat? :bank lists them, :bank <n> loads one".into())),
+                        Some(Err(_)) => self.actions.push(Action::Say(
+                            "which beat? :bank lists them, :bank <n> loads one".into(),
+                        )),
                     },
                     "new" => self.actions.push(Action::New),
                     "link" => self.actions.push(Action::Link),
                     "" => {}
-                    other => self.actions.push(Action::Say(format!("not a command: {other} (w, e, q, bank, new, link, open)"))),
+                    other => self.actions.push(Action::Say(format!(
+                        "not a command: {other} (w, e, q, bank, new, link, open)"
+                    ))),
                 }
             }
             Key::Backspace => {

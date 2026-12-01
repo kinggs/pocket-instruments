@@ -4,8 +4,8 @@
 use crate::engine::Engine;
 use crate::keys;
 use crate::seq::TRACKS;
-use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::snapshot;
+use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::weave;
 
 pub const ABI_VERSION: u32 = 17;
@@ -104,7 +104,19 @@ pub struct Out<'a> {
 
 impl<'a> Out<'a> {
     pub fn new(buf: &'a mut [Event], fires: [u8; TRACKS], on_step: u16, active: u8) -> Self {
-        Out { buf, n: 0, frame: 0, dropped: 0, fired: 0, fires, ticks: 0, stepped: 0, col: [0; TRACKS], on_step, active }
+        Out {
+            buf,
+            n: 0,
+            frame: 0,
+            dropped: 0,
+            fired: 0,
+            fires,
+            ticks: 0,
+            stepped: 0,
+            col: [0; TRACKS],
+            on_step,
+            active,
+        }
     }
 
     #[inline]
@@ -119,7 +131,14 @@ impl<'a> Out<'a> {
         }
         match self.buf.get_mut(self.n) {
             Some(slot) => {
-                *slot = Event { frame: self.frame, tick, kind, track, step, slot: 0 };
+                *slot = Event {
+                    frame: self.frame,
+                    tick,
+                    kind,
+                    track,
+                    step,
+                    slot: 0,
+                };
                 self.n += 1;
             }
             None => self.dropped = self.dropped.saturating_add(1),
@@ -140,6 +159,10 @@ impl<'a> Out<'a> {
         self.push(tick, EV_TRIG, track, column);
     }
 
+    #[allow(
+        clippy::len_without_is_empty,
+        reason = "the count of events written, not a collection"
+    )]
     pub fn len(&self) -> u32 {
         self.n as u32
     }
@@ -163,9 +186,18 @@ pub extern "C" fn pi_align() -> u32 {
 /// # Safety
 /// `mem` is null or points to `size` writable bytes that outlive the engine.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pi_init(mem: *mut u8, size: u32, sample_rate: u32, seed: u32) -> *mut Engine {
+pub unsafe extern "C" fn pi_init(
+    mem: *mut u8,
+    size: u32,
+    sample_rate: u32,
+    seed: u32,
+) -> *mut Engine {
     let engine = mem.cast::<Engine>();
-    if mem.is_null() || (size as usize) < size_of::<Engine>() || !engine.is_aligned() || sample_rate == 0 {
+    if mem.is_null()
+        || (size as usize) < size_of::<Engine>()
+        || !engine.is_aligned()
+        || sample_rate == 0
+    {
         return core::ptr::null_mut();
     }
     // SAFETY: non-null, big enough and aligned, checked above; writable by the contract.
@@ -309,7 +341,12 @@ pub unsafe extern "C" fn pi_view(engine: *const Engine, buf: *mut u8, cap: u32) 
 /// stay readable and unchanged until this track's sample is set again, or the engine is
 /// re-initialised or dropped. The only pointer the core keeps.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pi_set_sample(engine: *mut Engine, track: u32, data: *const i16, frames: u32) -> u32 {
+pub unsafe extern "C" fn pi_set_sample(
+    engine: *mut Engine,
+    track: u32,
+    data: *const i16,
+    frames: u32,
+) -> u32 {
     // SAFETY: null or a live engine, by the contract.
     let Some(e) = (unsafe { engine.as_mut() }) else {
         return 0;
@@ -370,8 +407,18 @@ pub unsafe extern "C" fn pi_set_delay(engine: *mut Engine, line: *mut f32, frame
 /// `view` is null or points to `len` readable bytes; `out` is null or points to `cap`
 /// writable bytes; they do not overlap.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pi_weave(view: *const u8, len: u32, flags: u32, out: *mut u8, cap: u32) -> u32 {
-    if view.is_null() || out.is_null() || (len as usize) < weave::VIEW_MIN || (cap as usize) < weave::CELLS {
+pub unsafe extern "C" fn pi_weave(
+    view: *const u8,
+    len: u32,
+    flags: u32,
+    out: *mut u8,
+    cap: u32,
+) -> u32 {
+    if view.is_null()
+        || out.is_null()
+        || (len as usize) < weave::VIEW_MIN
+        || (cap as usize) < weave::CELLS
+    {
         return 0;
     }
     // SAFETY: non-null and `len` readable bytes, at least VIEW_MIN, checked above; no more than

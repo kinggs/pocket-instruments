@@ -46,7 +46,10 @@ pub const SKY: u8 = 7;
 pub const FERN: u8 = 8;
 /// How many palette numbers there are (`PI_WEAVE_COLOURS`).
 pub const COLOURS: u8 = 9;
-const _: () = assert!(FERN + 1 == COLOURS, "a new palette number moves PI_WEAVE_COLOURS");
+const _: () = assert!(
+    FERN + 1 == COLOURS,
+    "a new palette number moves PI_WEAVE_COLOURS"
+);
 
 // ---- THE FAMILIES (D155 item 1, D156 item 2): the drawing's, read by nothing on the sound path ----
 
@@ -141,11 +144,16 @@ const FLASH_FROM: u8 = 2;
 /// refuses it first). Bytes 70, 71 and 88 to 95 are read only from a view of `VIEW_FULL`.
 #[inline(never)]
 pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
-    let Some(v) = view.first_chunk::<VIEW_MIN>() else { return };
+    let Some(v) = view.first_chunk::<VIEW_MIN>() else {
+        return;
+    };
     // §16, ABI 17: which families fired on each of the last sixteen steps woven, a nibble a
     // step, and where an effect was heard, a bit a step; the newest in nibble and bit 0.
     let (fams, fx_wove) = match view.get(..VIEW_FULL) {
-        Some(w) => (u64::from_le_bytes([w[88], w[89], w[90], w[91], w[92], w[93], w[94], w[95]]), u16::from_le_bytes([w[70], w[71]])),
+        Some(w) => (
+            u64::from_le_bytes([w[88], w[89], w[90], w[91], w[92], w[93], w[94], w[95]]),
+            u16::from_le_bytes([w[70], w[71]]),
+        ),
         None => (0, 0),
     };
     let tick = u32::from_le_bytes([v[0], v[1], v[2], v[3]]);
@@ -163,7 +171,10 @@ pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
     // cloth has scrolled left a diamond a beat.
     let (before, quarters) = match woven {
         0 => (0, 0),
-        n => ((((n - 1) / 4) as usize).min(BEATS - 1), ((n - 1) % 4) as usize + 1),
+        n => (
+            (((n - 1) / 4) as usize).min(BEATS - 1),
+            ((n - 1) % 4) as usize + 1,
+        ),
     };
     let edge = before * BEAT + quarters * QUARTER;
     // The cloth's steps shown, oldest first: a cell's step is woven `newest - x / QUARTER`
@@ -175,15 +186,24 @@ pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
     // `quarters` of them (bits 0 up), each beat before it the four bits above.
     let mut reach = [0i32; BEATS];
     for (slot, r) in reach.iter_mut().enumerate().take(before + 1) {
-        let (shift, count) = if slot == before { (0, quarters) } else { (quarters + 4 * (before - slot - 1), 4) };
+        let (shift, count) = if slot == before {
+            (0, quarters)
+        } else {
+            (quarters + 4 * (before - slot - 1), 4)
+        };
         let steps = (wove >> shift) & ((1 << count) - 1);
         *r = REACH[(steps.count_ones() as usize).min(4)];
     }
 
     // Rule 6: the newest rows flash white as two or more sounds fire together. A swung
     // step's sounds fire late (§5), so the flash starts with them.
-    let swung = if (tick / TICKS_PER_STEP) & 1 == 1 { v[29] as u32 } else { 0 };
-    let flash = moving && !reduced && fired >= FLASH_FROM && phase >= swung && phase - swung < FLASH_TICKS;
+    let swung = if (tick / TICKS_PER_STEP) & 1 == 1 {
+        v[29] as u32
+    } else {
+        0
+    };
+    let flash =
+        moving && !reduced && fired >= FLASH_FROM && phase >= swung && phase - swung < FLASH_TICKS;
 
     // Rule 4: the beater, at the cloth's edge.
     let beater = (1 + fired as usize).min(BEATER_MAX);
@@ -194,7 +214,11 @@ pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
     let travel = (H - SHUTTLE_H) as u32;
     let (mut top, mut trail) = (0, 0..0);
     if moving {
-        let gone = if reduced { travel } else { phase * (travel + 1) / TICKS_PER_STEP };
+        let gone = if reduced {
+            travel
+        } else {
+            phase * (travel + 1) / TICKS_PER_STEP
+        };
         let down = woven & 1 == 1;
         top = if down { gone } else { travel - gone } as usize;
         trail = if down { 0..top } else { top + SHUTTLE_H..H };
@@ -228,7 +252,8 @@ pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
         } else {
             // The bare warp, and the shuttle crossing it.
             let dx = x - edge;
-            let body = dx + 1 >= SHUTTLE_AT && dx <= SHUTTLE_AT + 1 && y >= top && y < top + SHUTTLE_H;
+            let body =
+                dx + 1 >= SHUTTLE_AT && dx <= SHUTTLE_AT + 1 && y >= top && y < top + SHUTTLE_H;
             if body || (dx == SHUTTLE_AT && trail.contains(&y)) {
                 ECRU
             } else if y % WARP_EVERY == WARP_FROM {

@@ -56,6 +56,10 @@ const LN_1000: f32 = 6.907_755_4;
 /// sin(2 pi * phase / 2^32): `phase` over the whole u32 is one turn.
 /// The odd Taylor series to x^9 on the folded quarter turn; its error is under 4e-6.
 #[inline]
+#[allow(
+    clippy::approx_constant,
+    reason = "a fitted coefficient of the polynomial, not pi (issue 219)"
+)]
 fn sine(phase: u32) -> f32 {
     // -1.0 ..< 1.0, standing for -pi ..< pi.
     let mut x = (phase as i32) as f32 * (1.0 / 2_147_483_648.0);
@@ -65,7 +69,8 @@ fn sine(phase: u32) -> f32 {
         x = -1.0 - x;
     }
     let x2 = x * x;
-    x * (3.141_592_7 + x2 * (-5.167_712_8 + x2 * (2.550_164 + x2 * (-0.599_264_5 + x2 * 0.082_145_89))))
+    x * (3.141_592_7
+        + x2 * (-5.167_712_8 + x2 * (2.550_164 + x2 * (-0.599_264_5 + x2 * 0.082_145_89))))
 }
 
 /// A slider, 0 to 65535, across `lo ..= hi` in whole units.
@@ -91,7 +96,11 @@ fn frames(microseconds: u64, rate: u32) -> u32 {
 #[inline]
 fn fall(tau: f32) -> f32 {
     let two_tau = 2.0 * tau;
-    if two_tau > 1.0 { (two_tau - 1.0) / (two_tau + 1.0) } else { 0.0 }
+    if two_tau > 1.0 {
+        (two_tau - 1.0) / (two_tau + 1.0)
+    } else {
+        0.0
+    }
 }
 
 /// The per-frame multiplier that falls 60 dB in `microseconds`.
@@ -192,7 +201,14 @@ enum Pass {
 
 impl Svf {
     const fn new() -> Self {
-        Svf { a1: 0.0, a2: 0.0, a3: 0.0, k: 0.0, ic1: 0.0, ic2: 0.0 }
+        Svf {
+            a1: 0.0,
+            a2: 0.0,
+            a3: 0.0,
+            k: 0.0,
+            ic1: 0.0,
+            ic2: 0.0,
+        }
     }
 
     /// `millihertz` is held below 0.45 of the rate, where the tangent stays finite. `k` is
@@ -256,7 +272,13 @@ pub struct Click {
 
 impl Click {
     pub const fn new() -> Self {
-        Click { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0 }
+        Click {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            inc: 0,
+            env: 0.0,
+            k: 0.0,
+        }
     }
 
     /// Slider A is pitch, 500 Hz to 2 kHz. Slider B is length, 5 to 40 ms, the time the
@@ -388,7 +410,8 @@ impl Kick {
         if self.env == 0.0 {
             return 0.0;
         }
-        let mut s = soft_clip(Self::DRIVE * sine(self.phase) * step_env(&mut self.env, self.k)) * Self::LEVEL;
+        let mut s = soft_clip(Self::DRIVE * sine(self.phase) * step_env(&mut self.env, self.k))
+            * Self::LEVEL;
         if self.click != 0.0 {
             s += self.noise.next() * step_env(&mut self.click, self.k_click);
         }
@@ -397,8 +420,14 @@ impl Kick {
         // step is `base_inc`, what `base × (1 + 2 × 0)` cast gives. The snap is 0 by then
         // (its -80 dB cut is at 14 ms, the sweep's at 184), and `+ 4 × 0` leaves a sum alone.
         let step = if self.sweep != 0.0 {
-            let snap = if self.snap != 0.0 { step_env(&mut self.snap, self.k_snap) } else { 0.0 };
-            (self.base * (1.0 + 2.0 * step_env(&mut self.sweep, self.k_sweep) + Self::SNAP_DEPTH * snap)) as u32
+            let snap = if self.snap != 0.0 {
+                step_env(&mut self.snap, self.k_snap)
+            } else {
+                0.0
+            };
+            (self.base
+                * (1.0 + 2.0 * step_env(&mut self.sweep, self.k_sweep) + Self::SNAP_DEPTH * snap))
+                as u32
         } else {
             self.base_inc
         };
@@ -480,7 +509,10 @@ impl Snare {
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let low = span(130_000, 230_000, a);
-        self.inc = [inc(low, rate), inc(low * Self::UPPER.0 / Self::UPPER.1, rate)];
+        self.inc = [
+            inc(low, rate),
+            inc(low * Self::UPPER.0 / Self::UPPER.1, rate),
+        ];
         self.k_body = fall_60db(Self::BODY_US, rate);
         self.k_crack = fall(frames(Self::CRACK_US, rate) as f32);
         self.k_wires = fall_60db(span(50_000, 250_000, b), rate);
@@ -520,7 +552,10 @@ impl Snare {
             // once the crack is cut at -80 dB (46 ms) the exact `inc` of before.
             let step = if self.crack != 0.0 {
                 let c = 1.0 + Self::CRACK_DEPTH * step_env(&mut self.crack, self.k_crack);
-                [(self.inc[0] as f32 * c) as u32, (self.inc[1] as f32 * c) as u32]
+                [
+                    (self.inc[0] as f32 * c) as u32,
+                    (self.inc[1] as f32 * c) as u32,
+                ]
             } else {
                 self.inc
             };
@@ -567,9 +602,19 @@ struct HatSpec {
 const HAT_SPECS: [HatSpec; 2] = [
     // Key 3, the closed hat: 10 to 60 ms; the hats' corner, 5 to 10 kHz (7.5 at the middle);
     // two stages; matched by 0.830.
-    HatSpec { length_us: (10_000, 60_000), corner: (5_000_000, 10_000_000), late: 3, level: 0.4 * 3.2 * 0.830 },
+    HatSpec {
+        length_us: (10_000, 60_000),
+        corner: (5_000_000, 10_000_000),
+        late: 3,
+        level: 0.4 * 3.2 * 0.830,
+    },
     // Key 4, the open hat: 100 to 500 ms, the same corner, one stage; matched by 1.223.
-    HatSpec { length_us: (100_000, 500_000), corner: (5_000_000, 10_000_000), late: 1, level: 0.4 * 3.2 * 1.223 },
+    HatSpec {
+        length_us: (100_000, 500_000),
+        corner: (5_000_000, 10_000_000),
+        late: 1,
+        level: 0.4 * 3.2 * 1.223,
+    },
 ];
 
 /// The six squares, in thousandths of a hertz: our own uneven set, none a simple ratio of
@@ -608,7 +653,17 @@ impl Hat {
     const HALF: f32 = 0.5;
 
     const fn new(kind: u8) -> Self {
-        Hat { ab: [PARAM_DEFAULT; 2], kind, phase: [0; 6], inc: [0; 6], env: 0.0, k: 0.0, k_late: 0.0, band: Svf::new(), high: Svf::new() }
+        Hat {
+            ab: [PARAM_DEFAULT; 2],
+            kind,
+            phase: [0; 6],
+            inc: [0; 6],
+            env: 0.0,
+            k: 0.0,
+            k_late: 0.0,
+            band: Svf::new(),
+            high: Svf::new(),
+        }
     }
 
     /// Key 3: 10 to 60 ms, in two stages.
@@ -641,7 +696,11 @@ impl Hat {
         self.k_late = fall_60db(length / spec.late, rate);
         let corner = span(spec.corner.0, spec.corner.1, a);
         self.band.tune(corner, Self::BAND_K, rate);
-        self.high.tune(corner * Self::HIGH_OF_CORNER.0 / Self::HIGH_OF_CORNER.1, Self::HIGH_K, rate);
+        self.high.tune(
+            corner * Self::HIGH_OF_CORNER.0 / Self::HIGH_OF_CORNER.1,
+            Self::HIGH_K,
+            rate,
+        );
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
@@ -665,8 +724,15 @@ impl Hat {
             return 0.0;
         }
         // The squares' sum, -6 ..= 6, as -1 ..= 1.
-        let metal = self.band.next(squares(&mut self.phase, &self.inc) * (1.0 / 6.0), Pass::Band);
-        let k = if self.env < Self::HALF { self.k_late } else { self.k };
+        let metal = self.band.next(
+            squares(&mut self.phase, &self.inc) * (1.0 / 6.0),
+            Pass::Band,
+        );
+        let k = if self.env < Self::HALF {
+            self.k_late
+        } else {
+            self.k
+        };
         let bent = swing(2.0 * metal) * step_env(&mut self.env, k);
         let s = self.high.next(bent, Pass::High) * self.spec().level;
         if self.env == 0.0 {
@@ -736,8 +802,10 @@ impl Cymbal {
         let length = span(200_000, 1_200_000, b);
         self.k_low = fall_60db(length, rate);
         self.k_high = fall_60db(length / Self::HIGH_SHARE, rate);
-        self.low_band.tune(span(2_400_000, 4_400_000, a), Self::LOW_K, rate);
-        self.high_band.tune(span(5_500_000, 9_000_000, a), Self::HIGH_K, rate);
+        self.low_band
+            .tune(span(2_400_000, 4_400_000, a), Self::LOW_K, rate);
+        self.high_band
+            .tune(span(5_500_000, 9_000_000, a), Self::HIGH_K, rate);
         self.after.tune(Self::AFTER_MHZ, Self::AFTER_K, rate);
     }
 
@@ -765,10 +833,12 @@ impl Cymbal {
             return 0.0;
         }
         let metal = squares(&mut self.phase, &self.inc) * (1.0 / 6.0);
-        let low = swing(2.0 * self.low_band.next(metal, Pass::Band)) * step_env(&mut self.low, self.k_low);
+        let low = swing(2.0 * self.low_band.next(metal, Pass::Band))
+            * step_env(&mut self.low, self.k_low);
         // Once the high band is cut it adds nothing, and its filter is not run.
         let high = if self.high != 0.0 {
-            swing(2.0 * self.high_band.next(metal, Pass::High)) * step_env(&mut self.high, self.k_high)
+            swing(2.0 * self.high_band.next(metal, Pass::High))
+                * step_env(&mut self.high, self.k_high)
         } else {
             0.0
         };
@@ -814,7 +884,20 @@ impl SynthSnare {
     const NOISE: f32 = 0.5;
 
     pub const fn new() -> Self {
-        SynthSnare { ab: [PARAM_DEFAULT; 2], phase: 0, base: 0.0, base_inc: 0, sweep: 0.0, k_sweep: 0.0, env: 0.0, k: 0.0, hiss: 0.0, k_hiss: 0.0, noise: Noise(Noise::SEED), filter: Svf::new() }
+        SynthSnare {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            base: 0.0,
+            base_inc: 0,
+            sweep: 0.0,
+            k_sweep: 0.0,
+            env: 0.0,
+            k: 0.0,
+            hiss: 0.0,
+            k_hiss: 0.0,
+            noise: Noise(Noise::SEED),
+            filter: Svf::new(),
+        }
     }
 
     /// Slider A is the pitch, 200 to 460 Hz (330 at the middle). Slider B is the length, 20 to
@@ -828,7 +911,8 @@ impl SynthSnare {
         self.k = fall_60db(length, rate);
         self.k_hiss = fall_60db(length / 3, rate);
         self.k_sweep = fall(frames(Self::SWEEP_US, rate) as f32);
-        self.filter.tune(Self::NOISE_CORNER_MHZ, Self::NOISE_K, rate);
+        self.filter
+            .tune(Self::NOISE_CORNER_MHZ, Self::NOISE_K, rate);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
@@ -855,7 +939,8 @@ impl SynthSnare {
         }
         let mut s = sine(self.phase) * step_env(&mut self.env, self.k);
         if self.hiss != 0.0 {
-            s += self.filter.next(self.noise.next(), Pass::High) * step_env(&mut self.hiss, self.k_hiss);
+            s += self.filter.next(self.noise.next(), Pass::High)
+                * step_env(&mut self.hiss, self.k_hiss);
             if self.hiss == 0.0 {
                 self.filter.clear();
             }
@@ -898,7 +983,16 @@ impl Sticks {
     const LEVEL: f32 = 0.75;
 
     pub const fn new() -> Self {
-        Sticks { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0, click: 0.0, k_click: 0.0, noise: Noise(Noise::SEED) }
+        Sticks {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            inc: 0,
+            env: 0.0,
+            k: 0.0,
+            click: 0.0,
+            k_click: 0.0,
+            noise: Noise(Noise::SEED),
+        }
     }
 
     /// Slider A is the pitch, 500 Hz to 1 kHz (750 at the middle). Slider B is the length, 10
@@ -961,7 +1055,13 @@ impl Wash {
     const LEVEL: f32 = 0.9;
 
     pub const fn new() -> Self {
-        Wash { ab: [PARAM_DEFAULT; 2], env: 0.0, k: 0.0, noise: Noise(Noise::SEED), filter: Svf::new() }
+        Wash {
+            ab: [PARAM_DEFAULT; 2],
+            env: 0.0,
+            k: 0.0,
+            noise: Noise(Noise::SEED),
+            filter: Svf::new(),
+        }
     }
 
     /// Slider A is the low-pass's corner, 500 Hz to 8.5 kHz (4.5 kHz at the middle). Slider B
@@ -970,7 +1070,8 @@ impl Wash {
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         self.k = fall_60db(span(50_000, 600_000, b), rate);
-        self.filter.tune(span(500_000, 8_500_000, a), Self::FILTER_K, rate);
+        self.filter
+            .tune(span(500_000, 8_500_000, a), Self::FILTER_K, rate);
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
@@ -1080,7 +1181,11 @@ impl Clap {
     /// The band at burst `n`'s centre. Out of line in `Svf::tune`: four times a hit.
     #[inline]
     fn retune_band(&mut self, n: usize) {
-        self.filter.tune(self.centre * Self::SHIFT[n % 4] / 100, Self::FILTER_K, self.rate);
+        self.filter.tune(
+            self.centre * Self::SHIFT[n % 4] / 100,
+            Self::FILTER_K,
+            self.rate,
+        );
     }
 
     fn trigger(&mut self, ab: [u16; 2], rate: u32) {
@@ -1153,7 +1258,17 @@ impl Tom {
     const LEVEL: f32 = 0.9;
 
     const fn new(high: bool) -> Self {
-        Tom { ab: [PARAM_DEFAULT; 2], phase: 0, base: 0.0, base_inc: 0, env: 0.0, k: 0.0, sweep: 0.0, k_sweep: 0.0, high }
+        Tom {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            base: 0.0,
+            base_inc: 0,
+            env: 0.0,
+            k: 0.0,
+            sweep: 0.0,
+            k_sweep: 0.0,
+            high,
+        }
     }
 
     /// Key 11: 60 to 120 Hz, 150 to 600 ms.
@@ -1238,7 +1353,14 @@ impl Cowbell {
     const LEVEL: f32 = 0.45;
 
     pub const fn new() -> Self {
-        Cowbell { ab: [PARAM_DEFAULT; 2], phase: [0; 2], inc: [0; 2], env: 0.0, k: 0.0, filter: Svf::new() }
+        Cowbell {
+            ab: [PARAM_DEFAULT; 2],
+            phase: [0; 2],
+            inc: [0; 2],
+            env: 0.0,
+            k: 0.0,
+            filter: Svf::new(),
+        }
     }
 
     /// Slider A is the pitch of both, the lower 400 to 680 Hz (540 at the middle). Slider B is
@@ -1247,7 +1369,10 @@ impl Cowbell {
     fn tune(&mut self, rate: u32) {
         let [a, b] = self.ab;
         let low = span(400_000, 680_000, a);
-        self.inc = [inc(low, rate), inc(low * Self::UPPER.0 / Self::UPPER.1, rate)];
+        self.inc = [
+            inc(low, rate),
+            inc(low * Self::UPPER.0 / Self::UPPER.1, rate),
+        ];
         self.k = fall_60db(span(30_000, 300_000, b), rate);
         self.filter.tune(2 * low, Self::FILTER_K, rate);
     }
@@ -1302,7 +1427,15 @@ impl Blip {
     const LEVEL: f32 = 0.8;
 
     pub const fn new() -> Self {
-        Blip { ab: [PARAM_DEFAULT; 2], phase: 0, base: 0.0, rise: 0.0, k_rise: 0.0, env: 0.0, k: 0.0 }
+        Blip {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            base: 0.0,
+            rise: 0.0,
+            k_rise: 0.0,
+            env: 0.0,
+            k: 0.0,
+        }
     }
 
     /// Slider A is the starting pitch, 1 to 3 kHz (2 kHz at the middle). Slider B is the
@@ -1348,7 +1481,10 @@ impl Blip {
 
 /// A2 to G#3 in thousandths of a hertz, equal temperament from A = 110 Hz, rounded. A note's
 /// pitch is one of these shifted by octaves: integers to the last step, like every pitch here.
-const SEMITONES: [u64; 12] = [110_000, 116_541, 123_471, 130_813, 138_591, 146_832, 155_563, 164_814, 174_614, 184_997, 195_998, 207_652];
+const SEMITONES: [u64; 12] = [
+    110_000, 116_541, 123_471, 130_813, 138_591, 146_832, 155_563, 164_814, 174_614, 184_997,
+    195_998, 207_652,
+];
 
 /// Slider A as a note: 0 to 24 semitones above the bottom, the middle 12 (an octave up).
 /// `octaves_down` moves the whole range down from A2.
@@ -1374,7 +1510,13 @@ impl Tone {
     const LEVEL: f32 = 0.8;
 
     pub const fn new() -> Self {
-        Tone { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0 }
+        Tone {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            inc: 0,
+            env: 0.0,
+            k: 0.0,
+        }
     }
 
     /// Slider A is the note. Slider B is the length, 50 to 500 ms to fall 60 dB.
@@ -1451,7 +1593,19 @@ impl Bass {
     const ENV: f32 = 0.8;
 
     pub const fn new() -> Self {
-        Bass { ab: [PARAM_DEFAULT; 2], phase: 0, inc: 0, env: 0.0, k: 0.0, sweep: 0.0, k_sweep: 0.0, g_end: 0.0, g_span: 0.0, g: 0.0, filter: Svf::new() }
+        Bass {
+            ab: [PARAM_DEFAULT; 2],
+            phase: 0,
+            inc: 0,
+            env: 0.0,
+            k: 0.0,
+            sweep: 0.0,
+            k_sweep: 0.0,
+            g_end: 0.0,
+            g_span: 0.0,
+            g: 0.0,
+            filter: Svf::new(),
+        }
     }
 
     /// Slider A is the note. Slider B is the length, 50 to 500 ms to fall 60 dB.
@@ -1513,8 +1667,8 @@ pub const SAMPLE_RATE: u32 = 44_100;
 
 /// 2^(n/12) for n = -12 ..= 12, in 1/65536ths, rounded: slider A's 25 semitones.
 const RATIOS: [u32; 25] = [
-    32768, 34716, 36781, 38968, 41285, 43740, 46341, 49097, 52016, 55109, 58386, 61858, 65536, 69433, 73562,
-    77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072,
+    32768, 34716, 36781, 38968, 41285, 43740, 46341, 49097, 52016, 55109, 58386, 61858, 65536,
+    69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072,
 ];
 
 // TUNING SAMPLES. The numbers below are first settings, to move by ear (VOICES.md,
@@ -1523,6 +1677,8 @@ const RATIOS: [u32; 25] = [
 /// Slider B on a sample, from the middle up: the whole sample. Below the middle it plays
 /// for less, down to this many microseconds at 0: each track's shortest code length
 /// (VOICES.md, "As built"). A sample shorter than this plays whole at every setting.
+// Eight a row, tracks 1 to 8 then 9 to 16, so a track is found by its column.
+#[rustfmt::skip]
 const SHORTEST_US: [u64; TRACKS] = [
     100_000, 50_000, 10_000, 100_000, 20_000, 10_000, 200_000, 50_000,
     50_000, 5_000, 150_000, 100_000, 30_000, 20_000, 50_000, 50_000,
@@ -1560,8 +1716,18 @@ pub struct Sample {
 impl Sample {
     pub const fn new(track: u8) -> Self {
         Sample {
-            data: core::ptr::null(), len: 0, track, active: false, ab: [PARAM_DEFAULT; 2],
-            pos: 0, step: 0, t: 0, hold: 0, rate: 0, env: 0.0, k: 0.0,
+            data: core::ptr::null(),
+            len: 0,
+            track,
+            active: false,
+            ab: [PARAM_DEFAULT; 2],
+            pos: 0,
+            step: 0,
+            t: 0,
+            hold: 0,
+            rate: 0,
+            env: 0.0,
+            k: 0.0,
         }
     }
 
@@ -1569,7 +1735,11 @@ impl Sample {
     pub fn set(&mut self, data: *const i16, len: u32) {
         self.active = false;
         self.env = 0.0;
-        (self.data, self.len) = if data.is_null() || len == 0 { (core::ptr::null(), 0) } else { (data, len) };
+        (self.data, self.len) = if data.is_null() || len == 0 {
+            (core::ptr::null(), 0)
+        } else {
+            (data, len)
+        };
     }
 
     pub fn loaded(&self) -> bool {
@@ -1630,10 +1800,18 @@ impl Sample {
         }
         // SAFETY: i < len, and `pi_set_sample`'s contract keeps `len` frames readable at `data`.
         let a = (unsafe { *self.data.add(i) }) as f32;
-        let b = if i + 1 < self.len as usize { (unsafe { *self.data.add(i + 1) }) as f32 } else { 0.0 };
+        let b = if i + 1 < self.len as usize {
+            (unsafe { *self.data.add(i + 1) }) as f32
+        } else {
+            0.0
+        };
         let frac = (self.pos as u32) as f32 * (1.0 / 4_294_967_296.0);
         let raw = (a + (b - a) * frac) * (1.0 / 32_768.0);
-        let gain = if self.t < self.hold { self.env } else { step_env(&mut self.env, self.k) };
+        let gain = if self.t < self.hold {
+            self.env
+        } else {
+            step_env(&mut self.env, self.k)
+        };
         self.t = self.t.saturating_add(1);
         self.pos = self.pos.wrapping_add(self.step);
         if self.env == 0.0 {
@@ -1651,7 +1829,6 @@ impl Sample {
 fn line(from: f32, to: f32, mu: f32) -> f32 {
     from + (to - from) * mu
 }
-
 
 #[cfg_attr(test, derive(Clone, Copy))]
 pub struct Voices {
@@ -1744,10 +1921,22 @@ impl Voices {
             bass: Bass::new(),
             params: [[PARAM_DEFAULT; 2]; TRACKS],
             samples: [
-                Sample::new(0), Sample::new(1), Sample::new(2), Sample::new(3),
-                Sample::new(4), Sample::new(5), Sample::new(6), Sample::new(7),
-                Sample::new(8), Sample::new(9), Sample::new(10), Sample::new(11),
-                Sample::new(12), Sample::new(13), Sample::new(14), Sample::new(15),
+                Sample::new(0),
+                Sample::new(1),
+                Sample::new(2),
+                Sample::new(3),
+                Sample::new(4),
+                Sample::new(5),
+                Sample::new(6),
+                Sample::new(7),
+                Sample::new(8),
+                Sample::new(9),
+                Sample::new(10),
+                Sample::new(11),
+                Sample::new(12),
+                Sample::new(13),
+                Sample::new(14),
+                Sample::new(15),
             ],
             sampled: 0,
             quiet: true,
@@ -1783,7 +1972,11 @@ impl Voices {
         for t in 0..TRACKS {
             if fired >> t & 1 == 1 {
                 let p = hit[t];
-                let rate = if slowed >> t & 1 == 1 { SLOW_RATE } else { rate };
+                let rate = if slowed >> t & 1 == 1 {
+                    SLOW_RATE
+                } else {
+                    rate
+                };
                 // A track switched to its sample with none given plays its code voice.
                 if self.sampled >> t & 1 == 1 && self.samples[t].loaded() {
                     self.samples[t].trigger(p, rate);
@@ -2018,7 +2211,11 @@ impl Voices {
     #[inline(never)]
     fn sound_slow(&mut self, v: &mut [f32; TRACKS], bus: &mut Bus) {
         let (slowed, fresh, mu) = (bus.slowed, bus.fresh, bus.mu);
-        let asked = if fresh { self.active_tracks } else { self.active_tracks & !slowed };
+        let asked = if fresh {
+            self.active_tracks
+        } else {
+            self.active_tracks & !slowed
+        };
         let mut bits = 0u32;
         if slowed == u16::MAX {
             // Every sound slowed, which is what effect 1 on a whole beat is: the sixteen lines

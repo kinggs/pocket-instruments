@@ -10,10 +10,10 @@ mod json;
 mod keep;
 mod keys;
 mod patterns;
+mod quiet;
 mod route;
 mod rules;
 mod samples;
-mod quiet;
 mod snapshot;
 mod sound;
 mod sum;
@@ -44,14 +44,28 @@ pub const VIEW: usize = 96; // ABI 17 (§16, D156): 88 since ABI 16, 64 before
 /// snapshot ever written loads, saves as version 5 and comes back here to the same bytes.
 pub fn as_v4(s: &[u8]) -> [u8; SNAP] {
     let u16_at = |i: usize| u16::from_le_bytes([s[i], s[i + 1]]);
-    assert_eq!(s[..8], [b'P', b'K', b'I', b'N', 5, 0, 1, 0], "a version 5 snapshot");
+    assert_eq!(
+        s[..8],
+        [b'P', b'K', b'I', b'N', 5, 0, 1, 0],
+        "a version 5 snapshot"
+    );
     let written = u16_at(92);
     assert_eq!(written & !1, 0, "only pattern 1 written");
     let n = written.count_ones() as usize;
     assert_eq!(s.len(), SNAP5_MIN + SNAP5_BLOCK * n);
-    assert_eq!(u32::from_le_bytes(s[8..12].try_into().unwrap()) as usize, s.len() - 16);
-    assert_eq!(s[s.len() - 4..], crate::crc::crc32(&s[..s.len() - 4]).to_le_bytes());
-    assert_eq!((s[94], s[95], &s[96..112]), (1, 0, &[0u8; 16][..]), "the chain pattern 1 alone");
+    assert_eq!(
+        u32::from_le_bytes(s[8..12].try_into().unwrap()) as usize,
+        s.len() - 16
+    );
+    assert_eq!(
+        s[s.len() - 4..],
+        crate::crc::crc32(&s[..s.len() - 4]).to_le_bytes()
+    );
+    assert_eq!(
+        (s[94], s[95], &s[96..112]),
+        (1, 0, &[0u8; 16][..]),
+        "the chain pattern 1 alone"
+    );
     assert!(s[112..272].iter().all(|b| *b == 0), "no name or credit");
     assert_eq!(s[23], 0, "the hat cut");
     let mut v = [0u8; SNAP];
@@ -98,18 +112,44 @@ impl Host {
     pub fn new(sample_rate: u32, seed: u32) -> Host {
         let words = (pi_size() as usize).div_ceil(8);
         let mut mem = vec![0u64; words];
-        let e = unsafe { pi_init(mem.as_mut_ptr().cast(), (words * 8) as u32, sample_rate, seed) };
+        let e = unsafe {
+            pi_init(
+                mem.as_mut_ptr().cast(),
+                (words * 8) as u32,
+                sample_rate,
+                seed,
+            )
+        };
         assert!(!e.is_null());
-        Host { _mem: mem, e, now: 0 }
+        Host {
+            _mem: mem,
+            e,
+            now: 0,
+        }
     }
 
     /// One block. Events come back with absolute frames.
     pub fn block(&mut self, frames: u32, cmds: &[Cmd]) -> Vec<Event> {
         let mut ev = [Event::default(); CAP];
         let n = unsafe {
-            pi_process(self.e, frames, cmds.as_ptr(), cmds.len() as u32, ev.as_mut_ptr(), CAP as u32, core::ptr::null_mut(), 0)
+            pi_process(
+                self.e,
+                frames,
+                cmds.as_ptr(),
+                cmds.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                core::ptr::null_mut(),
+                0,
+            )
         };
-        let out = ev[..n as usize].iter().map(|x| Event { frame: x.frame, ..*x }).collect();
+        let out = ev[..n as usize]
+            .iter()
+            .map(|x| Event {
+                frame: x.frame,
+                ..*x
+            })
+            .collect();
         self.now += frames as u64;
         out
     }
@@ -119,13 +159,19 @@ impl Host {
     pub fn run(&mut self, frames: u64, block: u32, cmds: &[(u64, Cmd)]) -> Vec<(u64, Event)> {
         let end = self.now + frames;
         let mut out = Vec::new();
-        let mut next = cmds.iter().position(|c| c.0 >= self.now).unwrap_or(cmds.len());
+        let mut next = cmds
+            .iter()
+            .position(|c| c.0 >= self.now)
+            .unwrap_or(cmds.len());
         while self.now < end {
             let start = self.now;
             let n = (end - start).min(block as u64) as u32;
             let mut these = Vec::new();
             while next < cmds.len() && cmds[next].0 < start + n as u64 {
-                these.push(Cmd { frame: (cmds[next].0 - start) as u32, ..cmds[next].1 });
+                these.push(Cmd {
+                    frame: (cmds[next].0 - start) as u32,
+                    ..cmds[next].1
+                });
                 next += 1;
             }
             for ev in self.block(n, &these) {
@@ -146,7 +192,10 @@ impl Host {
     /// §14: the view block, as a host reads it: 88 bytes since ABI 16 (§21).
     pub fn view(&self) -> [u8; VIEW] {
         let mut b = [0u8; VIEW];
-        assert_eq!(unsafe { pi_view(self.e, b.as_mut_ptr(), VIEW as u32) }, VIEW as u32);
+        assert_eq!(
+            unsafe { pi_view(self.e, b.as_mut_ptr(), VIEW as u32) },
+            VIEW as u32
+        );
         b
     }
 
@@ -154,7 +203,10 @@ impl Host {
     pub fn snap(&self) -> Vec<u8> {
         let mut b = vec![0u8; SNAP5_MAX];
         let n = unsafe { pi_save(self.e, b.as_mut_ptr(), SNAP5_MAX as u32) } as usize;
-        assert!(n >= SNAP5_MIN && (n - SNAP5_MIN) % SNAP5_BLOCK == 0, "pi_save returned {n}");
+        assert!(
+            n >= SNAP5_MIN && (n - SNAP5_MIN).is_multiple_of(SNAP5_BLOCK),
+            "pi_save returned {n}"
+        );
         b.truncate(n);
         b
     }
@@ -171,7 +223,14 @@ impl Host {
 }
 
 pub fn cmd(kind: u8, a: u8, b: u8, value: u32) -> Cmd {
-    Cmd { frame: 0, kind, a, b, slot: 0, value }
+    Cmd {
+        frame: 0,
+        kind,
+        a,
+        b,
+        slot: 0,
+        value,
+    }
 }
 
 pub fn line(ev: &Event) -> String {
@@ -192,7 +251,12 @@ pub fn trace(events: &[(u64, Event)]) -> String {
 pub fn view_text_colour(b: &[u8]) -> String {
     let mut fam = [0u8; 8];
     fam.copy_from_slice(&b[88..96]);
-    format!("{} fam={:016x} fxw={:04x}", view_text_pat(b), u64::from_le_bytes(fam), u16::from_le_bytes([b[70], b[71]]))
+    format!(
+        "{} fam={:016x} fxw={:04x}",
+        view_text_pat(b),
+        u64::from_le_bytes(fam),
+        u16::from_le_bytes([b[70], b[71]])
+    )
 }
 
 /// §21's text line for a view block: format 5's, which is format 4's with the patterns, bytes
@@ -200,12 +264,23 @@ pub fn view_text_colour(b: &[u8]) -> String {
 /// as a lowercase hex digit an entry (`-` for no next chain), the used patterns.
 pub fn view_text_pat(b: &[u8]) -> String {
     let nibbles = |at: usize, len: u8| -> String {
-        (0..len as usize).map(|i| format!("{:x}", b[at + i / 2] >> (4 * (i & 1)) & 15)).collect()
+        (0..len as usize)
+            .map(|i| format!("{:x}", b[at + i / 2] >> (4 * (i & 1)) & 15))
+            .collect()
     };
-    let next = if b[67] == 0 { "-".to_string() } else { nibbles(80, b[67]) };
+    let next = if b[67] == 0 {
+        "-".to_string()
+    } else {
+        nibbles(80, b[67])
+    };
     format!(
         "{} pat={} pos={} chain={} next={} used={:04x}",
-        view_text_keep(b), b[64], b[65], nibbles(72, b[66]), next, u16::from_le_bytes([b[68], b[69]]),
+        view_text_keep(b),
+        b[64],
+        b[65],
+        nibbles(72, b[66]),
+        next,
+        u16::from_le_bytes([b[68], b[69]]),
     )
 }
 
@@ -219,7 +294,13 @@ pub fn view_text_keep(b: &[u8]) -> String {
 /// §17's text line for a view block: format 3's, which is §14's with the effects on its end.
 pub fn view_text_fx(b: &[u8]) -> String {
     let u16_at = |i: usize| u16::from_le_bytes([b[i], b[i + 1]]);
-    format!("{} fx={} fxsteps={:04x} fxsounds={:04x}", view_text(b), b[55], u16_at(56), u16_at(58))
+    format!(
+        "{} fx={} fxsteps={:04x} fxsounds={:04x}",
+        view_text(b),
+        b[55],
+        u16_at(56),
+        u16_at(58)
+    )
 }
 
 /// §14's text line for a view block: what a format 2 fixture holds. The tick and bytes 48 to
@@ -228,11 +309,31 @@ pub fn view_text(b: &[u8]) -> String {
     let u16_at = |i: usize| u16::from_le_bytes([b[i], b[i + 1]]);
     let u32_at = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
     let flag = |bit: u8| b[24] >> bit & 1;
-    let step = if flag(3) == 1 { b[25].to_string() } else { "-".to_string() };
+    let step = if flag(3) == 1 {
+        b[25].to_string()
+    } else {
+        "-".to_string()
+    };
     let fires: Vec<String> = b[32..48].iter().map(|n| n.to_string()).collect();
     format!(
         "view play={} write={} edges={} sounds={} step={} sel={} vol={} tempo={} len={} swing={} held={:06x} field={:04x} stitch={:04x} bar={:04x} sampled={:04x} a={} b={} fires={}",
-        flag(0), flag(1), flag(2), flag(4), step, b[26], b[27], u32_at(4), b[28], b[29],
-        u32_at(8), u16_at(12), u16_at(14), u16_at(16), u16_at(18), u16_at(20), u16_at(22), fires.join(","),
+        flag(0),
+        flag(1),
+        flag(2),
+        flag(4),
+        step,
+        b[26],
+        b[27],
+        u32_at(4),
+        b[28],
+        b[29],
+        u32_at(8),
+        u16_at(12),
+        u16_at(14),
+        u16_at(16),
+        u16_at(18),
+        u16_at(20),
+        u16_at(22),
+        fires.join(","),
     )
 }
