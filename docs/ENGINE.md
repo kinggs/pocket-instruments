@@ -1467,6 +1467,98 @@ as bit 0 (item 15). `make play` reads every drawing's cells back off the page by
 holds them to `pi_weave` for the view they came from. The Rack drawing has no checker; it
 was seen in screenshot mode (`design/rack-weave-*.png`).
 
+### §16, proposed 2026-12-01: a family's colour in the diamond, a twill where an effect was heard (ABI 17; D155 items 1 and 2, D156, accepted in D160; issue 175; built 2026-12-01, pull request 209)
+
+Kenny ruled what the weave shows (D155); how the view carries it is proposed (D156, O45).
+Nothing here is built. Where this and the section above differ, this is the later reading
+for the cells it names; the beater, the shuttle, the warp, the flash, rule 7 and reduced
+motion are untouched.
+
+**The families** (`core/src/weave.rs`, one table of sixteen; the drawing's, read by nothing
+on the sound path):
+
+| Family | Bit | Tracks (keys) | Palette |
+|---|---|---|---|
+| drums | 0 | 0, 1, 4, 10, 11 (1 kick, 2 snare, 5 synth snare, 11 low tom, 12 high tom) | 6 madder |
+| metal | 1 | 2, 3, 6, 12 (3 hat, 4 open hat, 7 cymbal, 13 cowbell) | 4 ochre |
+| hands and noise | 2 | 5, 7, 8, 9 (6 sticks, 8 noise, 9 clap, 10 click) | 2 ecru |
+| tones | 3 | 13, 14, 15 (14 blip, 15 tone, 16 bass) | 7 sky |
+
+**The view (§14, changed; `PI_VIEW_SIZE` 96).** Bytes 0 to 69 and 72 to 87 keep their meaning.
+
+| Offset | Size | Field |
+|---|---|---|
+| 70 | 2 | `PI_VIEW_FX_WOVE`, a u16: bit *i*, an effect was heard (byte 55 not 0) at some tick of the step woven *i* steps ago. Bit 0 is the playhead's step so far |
+| 88 | 8 | `PI_VIEW_FAMILIES`, a u64, little-endian: nibble *i* (bits 4*i* to 4*i* + 3) is the families of the tracks that fired on the step woven *i* steps ago. Nibble 0 is the playhead's step so far: the families of byte 54's tracks, taps included |
+
+Both follow bytes 48 to 54: zero at play and at a reset while playing, held when stopped
+(the cloth is left as it was, but nibble 0 and bit 0 are zero unless flag 3, as byte 54
+is), moved up a step as a step is woven, in no snapshot. Fired, not set: a repeat's
+firing and a tap count; a step set and not fired leaves its nibble zero.
+
+**As text, fixture format 6:** format 5's line with ` fam=<sixteen hex digits> fxw=<four hex digits>`
+on its end, the u64 and the u16 as numbers. Formats 1 to 5 are unchanged: every existing
+fixture's views stay the same bytes.
+
+**`pi_weave`** takes any `len` of at least 64 still. Under 96 it reads both fields as
+zero. It reads, besides what it read: bytes 70, 71 and 88 to 95.
+
+**The cells.** Palette 7 is sky and 8 is fern (`PI_WEAVE_COLOURS` 9). On the cloth
+(`x < edge`), for the cell's beat `b = x / 16`, its step `s = (x % 16) / 4` of that beat,
+`ago` the number of steps between that step and the newest woven, `d` the cell's distance
+from the diamond's middle as today, and `r` the beat's reach (rule 3, unchanged):
+
+1. Rule 6's flash, as today: white.
+2. Inside the diamond (`d ≤ r`):
+   - the ring, `r > 0` and `d > r − 2`: the colour of the first family in nibble `ago`, in
+     the order drums, metal, hands and noise, tones; thread (1) if the nibble is zero;
+   - else the heart, `d ≤ 2`: ecru;
+   - else: display (0).
+3. Outside it: fern (8) if bit `ago` of `PI_VIEW_FX_WOVE` is set and `(x + y) % 4 = 0`;
+   else tile.
+
+A reach of 0 is the centre stitch, ecru; a reach of 2 is all ring but its middle cell.
+⚠ Every number is a first value for Kenny's eye, as D84's are; the order of the families
+is D156 item 4's.
+
+**What must not move, and what it costs.** No trace: the sound path, the clock and the
+events are untouched (`sha256sum` of `target/render-*.f32` before and after;
+`make fuzz OLD=` holds every byte but the view's new ones). The view's bytes 0 to 69 and
+72 to 87 of every existing fixture. The cells do move, for every view with a diamond, by
+D155: `fixtures/weave-views.txt` is a set of inputs and no picture is held. The history
+is written once a step and on a firing, not once a frame; the build measures a frame of
+`pi_process` before and after (`make bench`, `make pairs`).
+
+**What settles it.** Tests of the rules, written before the code (`core/src/tests/weave.rs`):
+a ring's colour for each family alone; the order when two fire; thread for none; a tap
+colours the newest quarter; the twill's cells and that a diamond covers them; both fields
+cleared by play and by a reset while playing, and held when stopped; a view of 64 bytes
+weaves with thread rings and no twill; the function reads what this section says and no
+more. One fixture in format 6, its views worked by hand first (`fixtures/designed/`).
+
+**Built (2026-12-01; issue 175, pull request 209).** As this section says, with nothing decided
+in the build. `core/src/weave.rs` holds `FAMILY` and the ring's order; `Seq` keeps nibbles 1 to
+15 and the heard bits, moved back a step as a step arrives (the step left takes the families of
+the tracks fired on it, taps included, except at the first step since play or a reset); the view
+takes nibble 0 from the tracks fired on the playhead's step so far. The engine marks bit 0 on
+every frame with a command or a tick, where what is heard can change, with or without an audio
+buffer. `pi_weave` reads at most 96 bytes of the `len` it is given.
+
+- The tests of the rules were committed before the code (`core/src/tests/weave.rs`, "The
+  colour"), and `fixtures/weave-families.json` (format 6) was worked by hand in
+  `fixtures/designed/` first and moved up unchanged. Planted, each built and caught by a named
+  test: a track in the wrong family; the highest family taken in place of the first.
+- What must not move did not: every `target/render-*.f32` the same `sha256sum`; no line of
+  `target/report-rust.txt` removed; `make fuzz` with `-DFUZZ_VIEW_AS_ABI16` (the colour's bytes
+  and `pi_view`'s length masked), 400 seeds of the ABI 16 library and this one, every line the
+  same. The cells moved for 52 of `weave-views.txt`'s sixty 64-byte views, as D155 says.
+- Cost: `make pairs`, ten rounds, no case slower beyond its spread (beat 15.5 and 15.5 ns a
+  frame, all 50.6 and 50.4).
+- ⚠ Readings: stopped, the newest quarter's ring reads thread, since nibble 0 is zero unless
+  flag 3 is set; an edge that brings several ticks in one frame is read for what is heard once.
+- Pictures: `design/rack-weave-colour-*.png`, `design/phone-weave-colour-*.png`,
+  `design/term/term-weave-colour-*.ans`.
+
 ## 17. Effects: the lane, the keys and the repeats (ABI 6; designed in Session 15; D66, D67; built in Session 16)
 
 The fx key comes alive. What the PO-12 does is in `REFERENCES.md` R48 to R54; what we take

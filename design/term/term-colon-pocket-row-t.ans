@@ -1,0 +1,10 @@
+[1m[38;2;242;232;208m[48;2;20;19;31m rhythm [38;2;201;194;221mpattern 1 1/4[38;2;242;232;208m                 - 136 bpm
+[48;2;11;10;18m [48;2;43;41;66mt[48;2;11;10;18m  [38;2;240;180;41msettings[38;2;242;232;208m                         [38;2;201;194;221mesc closes[38;2;242;232;208m
+  keys    tap  default
+  sound   none, silent  option
+  colour  on  default
+  motion  full  default
+  config …ket-instruments/config.toml not there
+ [38;2;201;194;221mA setting is changed in that file or on the[38;2;242;232;208m
+ [38;2;201;194;221mcommand line (pocket-instruments --help).[38;2;242;232;208m
+[48;2;20;19;31m :t[38;2;20;19;31m[48;2;242;232;208m [38;2;242;232;208m[48;2;20;19;31m

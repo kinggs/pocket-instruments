@@ -20,9 +20,21 @@
 //     answers at its centre and 2 px inside its corners;
 //   - a slider's column is 48 px; its cap 48 by 44 px, and a press on the cap's centre and 2 px
 //     inside its corners lands in that slider;
-//   - (issue 7, D145) Share's tile is 28 px square at (316, 10), 8 px left of the ?'s at (352, 10);
-//     a press at its 44 by 44 px target's centre and 2 px inside its corners (x 308 to 352, y 10
-//     to 54) is Share; just right of it, the ?; left of it and under it, nothing.
+//   - (issue 178; D155 item 3, D157 items 1 and 5; written before the page's code ran) the menu
+//     target is 48 by 48 px in the display's top right corner, at (332, 10): the display's
+//     padding box runs from x 10 to 380 and from y 10. A press at its centre and 2 px inside its
+//     corners is the menu; just left of it (x 330) and just under it (y 60), nothing. The
+//     tempo's numerals 34 px. Opened, the menu is the board's box: (8, 144) to (382, 836), 374
+//     by 692, a border of 2 and a head of 56, so eight rows of 370 by 64 from (10, 202), in the
+//     order Playing it, Keys, Beat, Sounds, Settings, Share, Watch a PO-12 played, Credits;
+//     each answers at its centre and 2 px inside its corners; the head's esc 48 by 48;
+//   - every target the page shows (a button, a link, an input, a slider), shut, open and on each
+//     sheet, and on the link's prompt and the share's sheet, is at least 48 by 48 px; and no word
+//     in the menu is wider than its box (found by the first pictures: `function` in Keys);
+//   - the page does not scroll (document.scrollingElement's scrollHeight is the window's height,
+//     and scrolling it moves nothing) at 390 by 844 and at 360 by 640, shut and on every sheet;
+//     the sheets too long for the menu (Playing it, Keys, Sounds, Credits) scroll inside it; at
+//     390 by 600 the list scrolls inside itself.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
 //
 // SPDX-License-Identifier: MIT
@@ -42,7 +54,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const profile = mkdtempSync(join(tmpdir(), "pi-hit-"));
-const chrome = spawn("chromium", ["--headless=new", "--no-first-run", "--disable-gpu", "--remote-debugging-port=0",
+const chrome = spawn("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu", "--remote-debugging-port=0",
   `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 chrome.on("error", () => { console.log("hit: no chromium on the PATH"); process.exit(2); });
 const wsUrl = await new Promise((res, rej) => {
@@ -79,8 +91,10 @@ const m = await run(`
   const at = (x, y) => {
     const el = document.elementFromPoint(x, y);
     const k = el?.closest(".k"), f = el?.closest(".f"), s = el?.closest(".sl");
-    if (el?.closest("#sharemark")) return "share";
-    if (el?.closest("#helpmark")) return "help";
+    if (el?.closest("#menumark")) return "menu";
+    if (el?.closest("#menuClose")) return "esc";
+    const row = el?.closest(".mrow");
+    if (row) return row.id;
     return k ? "key " + (keys.indexOf(k) + 1) : f ? "fn " + fkeys.indexOf(f) : s ? s.id : "nothing";
   };
   return {
@@ -88,7 +102,7 @@ const m = await run(`
     keys: keys.map((el) => ({ ...box(el), font: parseFloat(getComputedStyle(el).fontSize) })),
     fkeys: fkeys.map((el) => ({ ...box(el), font: parseFloat(getComputedStyle(el).fontSize), word: el.textContent.trim() })),
     sliders: sliders.map((el) => ({ ...box(el), id: el.id, cap: box(el.querySelector(".cap")) })),
-    share: box(document.getElementById("sharemark")), help: box(document.getElementById("helpmark")),
+    mark: box(document.getElementById("menumark")), tempo: parseFloat(getComputedStyle(document.getElementById("tempo")).fontSize),
     at: (() => { window.__at = at; return true; })(),
   };`);
 const at = (pts) => run(`return ${JSON.stringify(pts)}.map(([x, y]) => window.__at(x, y));`);
@@ -143,17 +157,102 @@ m.sliders.forEach((s) => {
     points.push([px, py]); want.push(s.id);
   }
 });
-// Share (issue 7, D145 item 1; a stand-in until issue 178 places it): the display's padding box
-// runs from x 10 to 380 and from y 10 (the edge 8 px, its border 2), so the ? is 28 px square at
-// (352, 10) and Share's tile 28 px square at (316, 10), 8 px left of it. Share answers over 44 by
-// 44 px, x 308 to 352 and y 10 to 54: its centre and 2 px inside its corners. Just past its right
-// edge is the ?; past its left and under it, nothing.
-hold(`the ? at (${m.help.x}, ${m.help.y}) ${m.help.w} by ${m.help.h}, not (352, 10) 28 by 28`, near(m.help.x, 352) && near(m.help.y, 10) && near(m.help.w, 28) && near(m.help.h, 28));
-hold(`Share's tile at (${m.share.x}, ${m.share.y}) ${m.share.w} by ${m.share.h}, not (316, 10) 28 by 28`, near(m.share.x, 316) && near(m.share.y, 10) && near(m.share.w, 28) && near(m.share.h, 28));
-for (const [px, py] of [[330, 32], [310, 12], [350, 12], [310, 52], [350, 52]]) { points.push([px, py]); want.push("share"); }
-for (const [px, py, w] of [[354, 12, "help"], [366, 24, "help"], [306, 30, "nothing"], [330, 56, "nothing"]]) { points.push([px, py]); want.push(w); }
+// The menu target (D157 item 1): 48 by 48 px at (332, 10); its centre and corners; nothing just
+// left of it or under it. The tempo 34 px.
+const mk = m.mark;
+hold(`the menu target at (${mk.x}, ${mk.y}) ${mk.w} by ${mk.h}, not (332, 10) 48 by 48`, near(mk.x, 332) && near(mk.y, 10) && near(mk.w, 48) && near(mk.h, 48));
+hold(`the tempo's numerals ${m.tempo} px, not 34`, m.tempo === 34);
+for (const [px, py] of [[356, 34], [334, 12], [378, 12], [334, 56], [378, 56]]) { points.push([px, py]); want.push("menu"); }
+for (const [px, py] of [[330, 30], [356, 60]]) { points.push([px, py]); want.push("nothing"); }
 const got = await at(points);
 points.forEach(([x, y], i) => hold(`a press at (${x}, ${y}) reached ${got[i]}, not ${want[i]}`, got[i] === want[i]));
+
+// Opened: the box, the head's esc and the eight rows by position.
+const ROWS = ["rowPlaying", "rowKeys", "rowBeat", "rowSounds", "rowSettings", "rowShare", "rowWatch", "rowCredits"];
+const o = await run(`
+  document.getElementById("menumark").click();
+  const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+  return { menu: box(document.getElementById("menu")), esc: box(document.getElementById("menuClose")),
+    rows: [...document.querySelectorAll("#menuList .mrow")].map((el) => ({ id: el.id, ...box(el) })) };`);
+hold(`the menu at (${o.menu.x}, ${o.menu.y}) ${o.menu.w} by ${o.menu.h}, not (8, 144) 374 by 692`, near(o.menu.x, 8) && near(o.menu.y, 144) && near(o.menu.w, 374) && near(o.menu.h, 692));
+hold(`the head's esc at (${o.esc.x}, ${o.esc.y}) ${o.esc.w} by ${o.esc.h}, not (328, 150) 48 by 48`, near(o.esc.x, 328) && near(o.esc.y, 150) && near(o.esc.w, 48) && near(o.esc.h, 48));
+hold(`the rows are ${o.rows.map((r) => r.id).join(" ")}`, o.rows.map((r) => r.id).join() === ROWS.join());
+const rowPts = [], rowWant = [];
+o.rows.forEach((r, i) => {
+  const y = 202 + 64 * i;
+  hold(`${r.id} at (${r.x}, ${r.y}) ${r.w} by ${r.h}, not (10, ${y}) 370 by 64`, near(r.x, 10) && near(r.y, y) && near(r.w, 370) && near(r.h, 64));
+  for (const [px, py] of [[10 + 185, y + 32], [12, y + 2], [378, y + 2], [12, y + 62], [378, y + 62]]) { rowPts.push([px, py]); rowWant.push(ROWS[i]); }
+});
+for (const [px, py] of [[352, 174]]) { rowPts.push([px, py]); rowWant.push("esc"); }
+const rowGot = await at(rowPts);
+rowPts.forEach(([x, y], i) => hold(`a press at (${x}, ${y}) on the open menu reached ${rowGot[i]}, not ${rowWant[i]}`, rowGot[i] === rowWant[i]));
+points.push(...rowPts);
+
+// Every target the page shows, in each state, at least 48 by 48; and the page never scrolls.
+const SHEETS = ["sheetPlaying", "helper", "sheetBeat", "sheetSounds", "sheetSettings", "sheetWatch", "sheetCredits"];
+const sweep = (sheets) => run(`
+  await Promise.race([window.rhythm.ready.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+  for (let i = 0; i < 200 && document.querySelectorAll("#beats button").length < 3; i++) await new Promise((r) => setTimeout(r, 20));
+  const $ = (id) => document.getElementById(id), small = [], scrolls = [], inside = {};
+  const sel = "button, a[href], input:not([type=hidden]), textarea, select, [role=slider], [role=radio]";
+  const look = (state) => {
+    for (const el of document.querySelectorAll(sel)) {
+      const b = el.getBoundingClientRect();
+      if (!el.getClientRects().length || b.width === 0 || el.closest("[hidden]")) continue;
+      if (b.width < 48 || b.height < 48) small.push(state + ": " + (el.id || el.className || el.tagName) + " " + Math.round(b.width) + " by " + Math.round(b.height));
+    }
+    const d = document.scrollingElement;
+    d.scrollTop = 400;
+    // A word wider than its box (a function key's word in Keys, a row's line).
+    for (const el of document.querySelectorAll("#menu b, #menu button, #menu span, #menu i, #menu a")) {
+      if (!el.getClientRects().length || el.closest("[hidden]")) continue;
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline") small.push(state + ": a word overflows " + (el.id || el.textContent.trim().slice(0, 20)) + ", " + el.scrollWidth + " in " + el.clientWidth);
+    }
+    if (d.scrollHeight > innerHeight || d.scrollTop !== 0) scrolls.push(state + ": the page is " + d.scrollHeight + " tall and scrolled to " + d.scrollTop);
+    d.scrollTop = 0;
+  };
+  if (!$("menu").hidden) $("menuClose").click();
+  look("shut");
+  $("menumark").click();
+  look("the list");
+  const body = $("menuBody");
+  inside.list = body.scrollHeight > body.clientHeight;
+  for (const s of ${JSON.stringify(sheets)}) {
+    $("menuBack").hidden || $("menuBack").click();
+    document.querySelector('[data-sheet="' + s + '"]').click();
+    look(s);
+    body.scrollTop = 0; body.scrollTop = 200;
+    inside[s] = body.scrollHeight > body.clientHeight ? body.scrollTop > 0 && document.scrollingElement.scrollTop === 0 : null;
+  }
+  $("menuClose").click();
+  // The two sheets over everything, shown only to be measured.
+  for (const id of ["linkAsk", "notice"]) { $(id).hidden = false; if (id === "notice") $("shareField").hidden = false; look(id); $(id).hidden = true; }
+  $("shareField").hidden = true;
+  return { small, scrolls, inside, focus: document.activeElement.id };`);
+const s844 = await sweep(SHEETS);
+for (const t of s844.small) hold(`390 by 844: under 48 by 48, or a word too wide: ${t}`, false);
+for (const t of s844.scrolls) hold(`390 by 844: ${t}`, false);
+n++; // one check: the page does not scroll at 390 by 844, in every state above
+hold(`390 by 844: focus went back to the menu target, not ${s844.focus}`, s844.focus === "menumark");
+for (const sh of ["sheetPlaying", "helper", "sheetSounds", "sheetCredits"]) hold(`390 by 844: ${sh} does not scroll inside the menu (${s844.inside[sh]})`, s844.inside[sh] === true);
+hold(`390 by 844: the list scrolls, and need not (${s844.inside.list})`, s844.inside.list === false);
+const reload = async (w, h) => {
+  await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 3, mobile: true });
+  await cdp("Page.reload", {});
+  await new Promise((r) => setTimeout(r, 1500));
+  await run("await document.fonts.ready;");
+};
+await reload(360, 640);
+const s640 = await sweep(SHEETS);
+for (const t of s640.scrolls) hold(`360 by 640: ${t}`, false);
+for (const t of s640.small) hold(`360 by 640: under 48 by 48, or a word too wide: ${t}`, false);
+n++;
+hold(`360 by 640: the list does not scroll inside itself (${s640.inside.list})`, s640.inside.list === true);
+await reload(390, 600);
+const s600 = await sweep([]);
+hold(`390 by 600: the list does not scroll inside itself (${s600.inside.list})`, s600.inside.list === true);
+await reload(390, 844);
+
 if (process.argv[2]) {
   const { result } = await cdp("Page.captureScreenshot", { format: "png" });
   writeFileSync(process.argv[2], Buffer.from(result.data, "base64"));
@@ -164,6 +263,6 @@ server.close();
 await new Promise((r) => setTimeout(r, 300));
 rmSync(profile, { recursive: true, force: true });
 for (const b of bad) console.log(`  ${b}`);
-console.log(`hit (Chromium, 390 by 844): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
+console.log(`hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
   `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both)`);
 process.exit(bad.length ? 1 : 0);

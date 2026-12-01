@@ -22,7 +22,12 @@
 //   written keeps-what-it-was-written-with (format 4) by touch: its views.
 //   fxlatch D78 by a mouse, fx + key by the computer keys, and the sounds sheet's "through
 //           fx" switch (D69); each gesture held to the commands it sent.
-//   keys    the one-key shortcuts and the keys helper (D116, D119 items 3 and 6).
+//   keys    the one-key shortcuts and the keys helper (D116, D119 items 3 and 6), in the menu
+//           since D157: ? and m at once, esc, the target's corner, focus kept in and given back.
+//   menu    (issue 178; D157 items 2 to 4) every row opens its sheet; the ids inside Beat and
+//           Sounds; the two videos as links out.
+//   motion, motionkept   (D157 item 3) Settings' reduced motion: on, off, kept across a reload,
+//           and the weave woven with the flag in force.
 //   still   the weave (Session 14, ENGINE.md §16): two sounds a step played as it is, then
 //           with reduced motion asked for, then stopped.
 //   pchoose, pchain, pcopy, pchange   (issue 141, ENGINE.md §21) the four patterns-* fixtures
@@ -103,6 +108,9 @@ function weaveOf(v, flags) {
 }
 const prefers = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let askStill = false;
+// Settings' reduced motion (D157 item 3): while a phase sets it, the flag every drawing must have
+// been woven with (true, false); null, the browser's or askStill.
+let forceStill = null;
 const tally = () => ({ drawings: 0, whites: 0, travel: 0, steps: new Map() });
 let seen = tally();
 out.weave = { checked: 0, bad: [], prefers };
@@ -111,7 +119,7 @@ function cloth(v) {
   const c = r.cloth, w = out.weave;
   const fail = (s) => { if (w.bad.length < 5) w.bad.push(`${s} (woven ${u32(v, 48)}, wove ${u16(v, 52).toString(16)}, fired ${v[54]}, tick ${u32(v, 0)}; ${viewText(v, 4)})`); };
   if (c.hidden || !c.width || !c.height) return fail("the weave is not shown");
-  const want = weaveOf(v, prefers || askStill ? 1 : 0);
+  const want = weaveOf(v, (forceStill ?? (prefers || askStill)) ? 1 : 0);
   const cw = c.width / WEAVE_W, px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
   const got = new Uint8Array(CELLS);
   for (let i = 0; i < CELLS; i++) {
@@ -567,24 +575,53 @@ async function phaseKeys() {
   K.sliders = [];
   for (const c of ["KeyT", "KeyG", "KeyY", "KeyH"]) { await press(c); K.sliders.push(...take()); }
   K.capA = capA();
-  window.scrollTo(0, 0);
+  // D157 item 6: m opens the menu on Sounds at once, and esc shuts it.
+  const menuOpen = () => !byId("menu").hidden, sheet = () => r.menuSheet();
   await press("KeyM");
   await sleep(50);
-  K.sheetTop = Math.round(document.querySelector(".sheet").getBoundingClientRect().top);
-  window.scrollTo(0, 0);
-  // The helper: ? opens it, esc closes it; the ? mark opens it too.
-  const open = () => !document.getElementById("helper").hidden;
+  K.m = { open: menuOpen(), sheet: sheet(), sounds: !byId("sheetSounds").hidden && !!byId("sounds").children.length };
+  key("keydown", "Escape", { key: "Escape" });
+  K.m.shut = !menuOpen();
+  // The helper: ? opens Keys at once, ? or esc shuts it; the menu target in the corner opens the
+  // list, and its Keys row the helper. Shut, focus is back on the target.
+  const open = () => menuOpen() && !byId("helper").hidden;
   key("keydown", "Slash", { shiftKey: true, key: "?" });
   K.helper = { byKey: open() };
   key("keydown", "Escape", { key: "Escape" });
-  K.helper.escClosed = !open();
-  const mark = document.getElementById("helpmark"), glass = document.querySelector(".display");
+  K.helper.escClosed = !menuOpen();
+  K.helper.focusBack = document.activeElement === byId("menumark");
+  key("keydown", "Slash", { shiftKey: true, key: "?" });
+  key("keydown", "Slash", { shiftKey: true, key: "?" });
+  K.helper.queryClosed = !menuOpen();
+  const mark = byId("menumark"), glass = document.querySelector(".display");
   const mr = mark.getBoundingClientRect(), gr = glass.getBoundingClientRect();
-  K.helper.corner = Math.round(gr.right - mr.right) <= 2 && Math.round(mr.top - gr.top) <= 2 && mr.width >= 24;
+  K.helper.corner = Math.round(gr.right - mr.right) <= 2 && Math.round(mr.top - gr.top) <= 2 && mr.width >= 48 && mr.height >= 48;
   mark.click();
+  K.helper.list = menuOpen() && !byId("menuList").hidden && sheet() === null && mark.getAttribute("aria-expanded") === "true";
+  byId("rowKeys").click();
   K.helper.byMark = open();
+  // The dialog: modal, named by its head, and Tab goes round inside it both ways.
+  const dlg = byId("menu"), can = [...dlg.querySelectorAll("button, a[href], input, textarea")].filter((el) => !el.disabled && el.getClientRects().length);
+  K.dialog = { role: dlg.getAttribute("role"), modal: dlg.getAttribute("aria-modal"), name: byId(dlg.getAttribute("aria-labelledby"))?.textContent };
+  can[can.length - 1].focus();
+  key("keydown", "Tab", { key: "Tab" });
+  K.dialog.wrap = document.activeElement === can[0];
+  key("keydown", "Tab", { key: "Tab", shiftKey: true });
+  K.dialog.wrapBack = document.activeElement === can[can.length - 1];
+  mark.focus();
+  key("keydown", "Tab", { key: "Tab" });
+  K.dialog.held = dlg.contains(document.activeElement);
+  // Back to the list, then esc.
+  byId("menuBack").click();
+  K.helper.back = menuOpen() && !byId("menuList").hidden && document.activeElement === byId("rowKeys");
+  // While the menu is open the instrument's keys play nothing.
+  take();
+  key("keydown", "KeyQ", { key: "q" }); key("keyup", "KeyQ", { key: "q" });
+  await sleep(30);
+  K.helper.quiet = take().filter((c) => c.startsWith("32 ")).length === 0;
   key("keydown", "Escape", { key: "Escape" });
-  K.helper.escClosed2 = !open();
+  K.helper.escClosed2 = !menuOpen();
+  K.helper.focusBack2 = document.activeElement === mark && mark.getAttribute("aria-expanded") === "false";
   // esc lets every latch go, fx's too.
   shiftClick(r.fkeys[0]);
   shiftClick(r.fkeys[4]);
@@ -1338,13 +1375,15 @@ async function phaseShare() {
   S.isAmen = same(await savedNow(), amen);
   const read = await myLinks();
   const page = location.href.split(/[?#]/)[0];
-  const tile = byId("sharemark").getBoundingClientRect(), help = byId("helpmark").getBoundingClientRect();
-  S.tile = { w: tile.width, h: tile.height, gap: help.left - tile.right, top: tile.top - help.top, label: byId("sharemark").getAttribute("aria-label") };
+  // D157 item 2: Share is a row of the menu, and it shares at once; the menu shuts first.
+  const shareRow = () => { byId("menumark").click(); clickId("rowShare"); };
+  S.row = { text: byId("rowShare").textContent };
   // 1. The system's share sheet.
   let data = null;
   Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { data = d; } });
   byId("beatMsg").textContent = "";
-  clickId("sharemark");
+  shareRow();
+  S.row.shut = byId("menu").hidden;
   for (let i = 0; i < 500 && !data; i++) await sleep(10);
   const back = data ? read(data.url) : {};
   S.sheet = { title: data?.title, text: data?.text, page: data?.url?.startsWith(`${page}#beat=rhythm.1.`), opens: same(back.snap, amen), length: data?.url?.length,
@@ -1353,20 +1392,21 @@ async function phaseShare() {
   // Closed without sharing: nothing more is said.
   Object.defineProperty(navigator, "share", { configurable: true, value: async () => { throw new DOMException("closed", "AbortError"); } });
   byId("beatMsg").textContent = "";
-  clickId("sharemark");
+  shareRow();
   await sleep(600);
   S.closed = { said: beatMsg(), notice: !byId("notice").hidden };
   // 2. No share sheet: the clipboard.
   let clip = null;
   Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { clip = t; } } });
-  clickId("sharemark");
+  shareRow();
   S.clip = { shown: await opened("notice"), same: clip === S.link, text: byId("noticeText").textContent, field: !byId("shareField").hidden };
   clickId("noticeClose");
   S.clip.closed = byId("notice").hidden;
+  S.clip.focus = document.activeElement?.id;
   // 3. A clipboard that refuses: the link in a field, selected.
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new DOMException("refused", "NotAllowedError"); } } });
-  clickId("sharemark");
+  shareRow();
   const f = byId("shareField");
   S.field = { shown: await opened("notice"), same: f.value === S.link, visible: !f.hidden, selected: document.activeElement === f && f.selectionStart === 0 && f.selectionEnd === f.value.length,
     text: byId("noticeText").textContent };
@@ -1604,8 +1644,103 @@ async function phaseStill() {
   S.stoppedPaints = r.paints - paints;
 }
 
+// The menu (issue 178; D155 item 3, D157 items 2 to 4): each row opens its sheet in the menu's
+// place and names it in the head; the ids the checks press in Beat and Sounds are inside those
+// sheets; the two videos are links out, credited, under one line, and nothing of them is loaded.
+async function phaseMenu() {
+  await r.ready;
+  const M = (out.menu = { rows: [], sheets: {} });
+  byId("menumark").click();
+  for (const row of document.querySelectorAll("#menuList .mrow")) {
+    M.rows.push([row.id, row.querySelector("span").textContent]);
+    if (!row.dataset.sheet) continue;
+    row.click();
+    const sh = byId(row.dataset.sheet);
+    M.sheets[row.id] = { shown: !sh.hidden && byId("menuList").hidden && r.menuSheet() === sh.id,
+      others: [...document.querySelectorAll("#menu .msheet")].filter((x) => !x.hidden).length,
+      head: byId("menuHead").textContent, back: !byId("menuBack").hidden, focus: document.activeElement?.id };
+    byId("menuBack").click();
+  }
+  const inside = (sheet, ids) => ids.every((id) => byId(id) && byId(sheet).contains(byId(id)));
+  M.beatIds = inside("sheetBeat", ["beatOpen", "beatSave", "beatFile", "beatAsk", "beatYes", "beatNo", "beatMsg", "beats"]);
+  M.soundIds = inside("sheetSounds", ["allCode", "allSample", "sounds", "status"]) && byId("sounds").querySelectorAll(".row").length === 16;
+  M.credits = inside("sheetCredits", ["built"]);
+  M.five = byId("sheetPlaying").querySelectorAll("ol > li").length;
+  M.motions = [...byId("sheetSettings").querySelectorAll("[role=radio]")].map((b) => b.textContent);
+  M.links = ["watch1", "watch2"].map((id) => { const a = byId(id); return { href: a.href, target: a.target, rel: a.rel, ref: a.referrerPolicy, text: a.querySelector("span").textContent }; });
+  M.line = byId("watchLine").textContent.replace(/\s+/g, " ").trim();
+  M.lineFirst = byId("sheetWatch").firstElementChild === byId("watchLine");
+  M.embeds = document.querySelectorAll("iframe, embed, object, video").length;
+  M.loaded = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => /youtube|ytimg|googlevideo/.test(n));
+  byId("menuClose").click();
+}
+// Settings (D157 item 3): reduced motion as the system asks, on, off. With it on, every drawing
+// is woven still (the weave check holds each to pi_weave with flag 1) and nothing flashes white;
+// off, woven moving, and with two sounds a step the white flash is drawn, whatever the system
+// asks. Left on, for the reload.
+async function phaseMotion() {
+  await r.ready;
+  await r.ctx.resume();
+  const M = (out.motion = {});
+  const take = () => { const t = seen; seen = tally(); return { drawings: t.drawings, whites: t.whites }; };
+  const state = () => ({ motion: r.motion(), reduced: r.reduced(), stored: localStorage.getItem("pocket-instruments/rhythm/motion"),
+    checked: [...byId("sheetSettings").querySelectorAll("[role=radio]")].filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.id),
+    css: document.documentElement.dataset.motion, said: byId("motionSaid").textContent });
+  M.first = state();
+  r.send(...Array.from({ length: 16 }, (_, s) => [16, 0, s, 1]), ...Array.from({ length: 16 }, (_, s) => [16, 1, s, 1]));
+  await settle();
+  byId("menumark").click();
+  byId("rowSettings").click();
+  forceStill = true;
+  clickId("motionOn");
+  M.on = state();
+  byId("menuClose").click();
+  tap(r.fkeys[5], pid++);
+  await settle((v) => v[24] & 1 && u32(v, 48) >= 2, "two steps woven", 15000);
+  take();
+  await settle((v) => u32(v, 48) >= 18, "sixteen more steps woven", 15000);
+  M.on.drawn = take();
+  // Off: the setting changes while it plays; the step the change fell in is not counted.
+  byId("menumark").click(); byId("rowSettings").click();
+  forceStill = false;
+  clickId("motionOff");
+  M.off = state();
+  byId("menuClose").click();
+  await settle((v) => u32(v, 48) >= 20, "the change taken", 15000);
+  take();
+  await settle((v) => u32(v, 48) >= 36, "sixteen more steps woven", 15000);
+  M.off.drawn = take();
+  byId("menumark").click(); byId("rowSettings").click();
+  forceStill = true;
+  clickId("motionOn");
+  byId("menuClose").click();
+  tap(r.fkeys[5], pid++);
+  await settle((v) => !(v[24] & 1), "stopped");
+  await frames2();
+  M.left = state();
+}
+// After a reload the setting is what was left; back to the system's, it is kept as that.
+async function phaseMotionKept() {
+  await r.ready;
+  const M = (out.motionkept = {});
+  const state = () => ({ motion: r.motion(), reduced: r.reduced(), stored: localStorage.getItem("pocket-instruments/rhythm/motion"),
+    checked: [...byId("sheetSettings").querySelectorAll("[role=radio]")].filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.id),
+    css: document.documentElement.dataset.motion });
+  M.kept = state();
+  forceStill = true;
+  await settle();
+  await frames2();
+  byId("menumark").click(); byId("rowSettings").click();
+  forceStill = null;
+  clickId("motionSystem");
+  M.system = { ...state(), prefers: matchMedia("(prefers-reduced-motion: reduce)").matches };
+  byId("menuClose").click();
+  await frames2();
+  localStorage.removeItem("pocket-instruments/rhythm/motion");
+}
+
 const PHASES = { 1: [phase1, "reload"], reload: [phaseReload, "bpm"], bpm: [phaseBpm, "latch"], latch: [phaseLatch, "keep"],
-  keep: [phaseKeep, "punch"], punch: [phasePunch, "shuffle"], shuffle: [phaseShuffle, "written"], written: [phaseWritten, "fxlatch"], fxlatch: [phaseFxLatch, "keys"], keys: [phaseKeys, "still"], still: [phaseStill, "pchoose"],
+  keep: [phaseKeep, "punch"], punch: [phasePunch, "shuffle"], shuffle: [phaseShuffle, "written"], written: [phaseWritten, "fxlatch"], fxlatch: [phaseFxLatch, "keys"], keys: [phaseKeys, "menu"], menu: [phaseMenu, "motion"], motion: [phaseMotion, "motionkept"], motionkept: [phaseMotionKept, "still"], still: [phaseStill, "pchoose"],
   pchoose: [phasePatterns("patterns-choose-and-play", "pchoose"), "pchain"], pchain: [phasePatterns("patterns-chain", "pchain"), "pcopy"],
   pcopy: [phasePatterns("patterns-copy-and-clear", "pcopy"), "pchange"], pchange: [phasePatterns("patterns-change-playing", "pchange"), "pshift"],
   pshift: [phaseShift, "old"], old: [phaseOld, "beat"], beat: [phaseBeat, "first"],

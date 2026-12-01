@@ -68,7 +68,7 @@ touches them.
 read Loom's brand book, the design system's `project/README.md` ([Loom](https://claude.ai/artifact/EzTa2cGzc2duUV25f9Huo1); with the
 Artifact tool, action `read`, `path` `project/README.md`), and the page of [the design
 canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK) for the instrument. Why: the canvas is where the maintainer rules a look, and
-it is ahead of `design/tui/`. A session whose user cannot open them says so and works from
+the repository keeps no copy of its boards (D160). A session whose user cannot open them says so and works from
 `design/DESIGN.md`. Where they differ, `design/DESIGN.md` and `docs/DECISIONS.md` are right.
 
 ## Rules, and how to keep them

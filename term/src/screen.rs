@@ -6,7 +6,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 use crate::ffi::*;
-use crate::host::{Host, Mode, Overlay, char_of};
+use crate::host::{Host, MENU_ROWS, Mode, Overlay, QUIT_ALONE, Shown, char_of};
 use std::fmt::Write as _;
 
 /// Loom's tokens (`design/DESIGN.md`, "Tokens").
@@ -882,6 +882,127 @@ fn sheet(g: &mut Grid, s: &Scene, y0: usize, h: usize) {
     }
 }
 
+/// "Playing it", five lines (D157 item 8; the page's "Playing it" in the terminal's keys). Each
+/// fits the pocket's 46 cells. Stand-ins for Kenny ⚠.
+pub const PLAYING: [&str; 5] = [
+    "7+key chooses a sound; p writes its steps",
+    "space plays, stops; t g / y h: sliders A, B",
+    "9 held: key volume, A swing, B tempo",
+    "i+key as it plays: an effect, kept on steps",
+    "8+keys: a pattern, then a chain; u 8 clears",
+];
+
+/// R53's two videos: maker and year, then the address (D157 item 11). Nothing is fetched and
+/// the terminal opens no browser.
+pub const VIDEOS: [(&str, &str); 2] = [
+    ("Ricky Tinez, 2018", "https://www.youtube.com/watch?v=nlD7HYoXkLE"),
+    ("XNB, 2022", "https://www.youtube.com/watch?v=suClJvy4rX0"),
+];
+pub const VIDEOS_LINE: &str = "These are other people's videos of Teenage Engineering's instrument; this project is not affiliated with either.";
+
+/// The colon's list, or one of its rows, over the display's rows (docs/TERMINAL.md, "The map",
+/// "Ruled 2026-12-01"; D155 item 3, D157 items 7, 8, 10, 11 and 13, proposed ⚠). At 80 by 24
+/// it has the display's ten rows and the keys stay lit below; in the pocket size the eight.
+/// Words only, a stand-in until Kenny rules a look ⚠: a row's letter is a key's legend on tile,
+/// as the sounds sheet draws one.
+fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h: usize) {
+    let pocket = h < 10;
+    match shown {
+        Shown::Row('k') => return helper(g, y0, h),
+        Shown::Row('s') => return sheet(g, s, y0, h),
+        _ => {}
+    }
+    g.fill(x0, y0, w, h, Tok::Display);
+    let title = |c: char, t: &'static str| if c == 'q' && !s.host.menu.from_menu { QUIT_ALONE } else { t };
+    let right = |g: &mut Grid, y: usize, help: &str| {
+        g.text((x0 + w).saturating_sub(help.chars().count() + 1), y, help, Tok::Lilac, Tok::Display);
+    };
+    let room = w.saturating_sub(2);
+    let cut = |t: &str| -> String { t.chars().take(room).collect() };
+    let Shown::Row(c) = shown else {
+        let mut y = y0;
+        if !pocket {
+            g.text(x0 + 1, y, "the menu", Tok::Ochre, Tok::Display);
+            right(g, y, "a letter shows its row   enter does it   esc closes");
+            y += 1;
+        }
+        for (l, t) in MENU_ROWS {
+            g.put(x0 + 1, y, Cell::text(l, Tok::Ecru, Tok::Tile));
+            g.text(x0 + 4, y, title(l, t), Tok::Ecru, Tok::Display);
+            y += 1;
+        }
+        return;
+    };
+    let t = MENU_ROWS.iter().find(|&&(l, _)| l == c).map_or("", |&(l, t)| title(l, t));
+    g.put(x0 + 1, y0, Cell::text(c, Tok::Ecru, Tok::Tile));
+    let mut hx = g.text(x0 + 4, y0, t, Tok::Ochre, Tok::Display);
+    let help = match c {
+        'b' if pocket => "b <n> loads",
+        'b' => "b <n> and enter loads one   esc closes",
+        'l' if pocket => "enter copies",
+        'l' => "enter copies   esc closes",
+        'q' if pocket => "enter leaves",
+        'q' => "enter leaves   esc closes",
+        _ => "esc closes",
+    };
+    let mut lines: Vec<(String, Tok)> = Vec::new();
+    match c {
+        'p' => lines.extend(PLAYING.iter().map(|l| (l.to_string(), Tok::Ecru))),
+        'b' => {
+            let words = ":w saves  :e <file> opens  :new empties";
+            if pocket {
+                hx = g.text(hx + 2, y0, ":w  :e <file>  :new", Tok::Lilac, Tok::Display);
+            } else {
+                lines.push((words.into(), Tok::Lilac));
+            }
+            lines.extend(s.host.menu.bank.iter().map(|l| (format!(" {l}"), Tok::Ecru)));
+        }
+        't' => {
+            for (name, value, from) in &s.host.menu.settings {
+                let value = if pocket { value.split(" (").next().unwrap_or(value) } else { value };
+                lines.push((format!(" {name:<8}{value}  {from}"), Tok::Ecru));
+            }
+            if let Some((path, there)) = &s.host.menu.config {
+                let end = if *there { "read" } else { "not there" };
+                let fits = room.saturating_sub(" config ".len() + end.len() + 1);
+                let n = path.chars().count();
+                let shown: String = if n > fits { std::iter::once('…').chain(path.chars().skip(n + 1 - fits)).collect() } else { path.clone() };
+                lines.push((format!(" config {shown} {end}"), Tok::Ecru));
+            }
+            lines.extend(wrap("A setting is changed in that file or on the command line (pocket-instruments --help).", room).into_iter().map(|l| (l, Tok::Lilac)));
+        }
+        'l' => {
+            let t = "Enter copies this beat's link, as :link: it is shown here a row at a time, for the terminal's own selection, and offered to the terminal's clipboard (OSC 52).";
+            lines.extend(wrap(t, room).into_iter().map(|l| (l, Tok::Ecru)));
+        }
+        'v' => {
+            for (who, at) in VIDEOS {
+                lines.push((who.into(), Tok::Ecru));
+                lines.push((at.into(), Tok::Lilac));
+            }
+            if !pocket {
+                lines.push((String::new(), Tok::Ecru));
+            }
+            lines.extend(wrap(VIDEOS_LINE, room).into_iter().map(|l| (l, Tok::Lilac)));
+            if !pocket {
+                lines.push(("The terminal opens no browser: copy an address to watch.".into(), Tok::Lilac));
+            }
+        }
+        'q' => {
+            let t = if s.host.menu.from_menu { "Enter leaves rhythm for the menu of instruments, as :q." } else { "Enter quits, as :q." };
+            lines.extend(wrap(t, room).into_iter().map(|l| (l, Tok::Ecru)));
+            lines.push(("ctrl+q leaves the program from anywhere.".into(), Tok::Lilac));
+        }
+        _ => {}
+    }
+    if hx + 3 + help.chars().count() <= x0 + w {
+        right(g, y0, help);
+    }
+    for (i, (l, tok)) in lines.iter().take(h.saturating_sub(1)).enumerate() {
+        g.text(x0 + 1, y0 + 1 + i, &cut(l), *tok, Tok::Display);
+    }
+}
+
 /// The main screen, 80 by 24 (D117 item 1; `Main`).
 pub fn main_screen(s: &Scene) -> Grid {
     let mut g = Grid::new(80, 24, Tok::Ground);
@@ -893,6 +1014,8 @@ pub fn main_screen(s: &Scene) -> Grid {
         Overlay::Sheet => sheet(&mut g, s, 1, 22),
         Overlay::Bank(ref l) => bank(&mut g, l, 1, 22),
         Overlay::Link(ref l) => link(&mut g, l, 1, 22),
+        // The colon's `k`: the helper, as `?` (D157 item 8), over the same rows.
+        _ if s.host.shown() == Some(Shown::Row('k')) => helper(&mut g, 1, 22),
         _ => {
             g.fill(0, 1, 80, 10, Tok::Ground);
             g.fill(1, 1, 78, 10, Tok::Display);
@@ -902,6 +1025,11 @@ pub fn main_screen(s: &Scene) -> Grid {
                     weave(&mut g, s);
                     marks(&mut g, s, Some(9), 10, 1, 3, 2);
                 }
+            }
+            // The colon's list takes the display's rows, as a held key's meanings do (D157 item 7).
+            if let Some(m) = s.host.shown() {
+                g.fill(0, 1, 80, 10, Tok::Ground);
+                menu(&mut g, s, m, 1, 1, 78, 10);
             }
             for n in 0..16 {
                 let k = key_lights(v, s.cores, latched, s.flicker, n);
@@ -936,6 +1064,8 @@ pub fn pocket_screen(s: &Scene) -> Grid {
         Overlay::Sheet => sheet(&mut g, s, 1, 8),
         Overlay::Bank(ref l) => bank(&mut g, l, 1, 8),
         Overlay::Link(ref l) => link(&mut g, l, 1, 8),
+        // The colon's list has the eight display rows; the line keeps the last (D157 item 13).
+        _ if s.host.shown().is_some() => menu(&mut g, s, s.host.shown().unwrap_or(Shown::List), 0, 1, 48, 8),
         _ => {
             g.fill(0, 1, 48, 1, Tok::Display);
             marks(&mut g, s, None, 1, 1, 1, 2);
