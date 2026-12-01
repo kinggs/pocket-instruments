@@ -65,7 +65,12 @@ pub enum Level {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cell {
     /// A character in `fg` on `bg`; `under` underlines it in that colour.
-    Text { ch: char, fg: Tok, bg: Tok, under: Option<Tok> },
+    Text {
+        ch: char,
+        fg: Tok,
+        bg: Tok,
+        under: Option<Tok>,
+    },
     /// Upper half `top`, lower half `bottom` (drawn `▀`).
     Half { top: Tok, bottom: Tok },
     /// Left half `left`, right half `right` (drawn `▌`).
@@ -74,10 +79,20 @@ pub enum Cell {
 
 impl Cell {
     pub const fn blank(bg: Tok) -> Cell {
-        Cell::Text { ch: ' ', fg: Tok::Ecru, bg, under: None }
+        Cell::Text {
+            ch: ' ',
+            fg: Tok::Ecru,
+            bg,
+            under: None,
+        }
     }
     pub const fn text(ch: char, fg: Tok, bg: Tok) -> Cell {
-        Cell::Text { ch, fg, bg, under: None }
+        Cell::Text {
+            ch,
+            fg,
+            bg,
+            under: None,
+        }
     }
     pub fn ch(&self) -> char {
         match *self {
@@ -96,9 +111,27 @@ impl Cell {
             let bold = la.max(lb) == Level::Bold;
             match (la == Level::None, lb == Level::None) {
                 (true, true) => (' ', Attr::default()),
-                (false, true) => (first, Attr { bold: la == Level::Bold, ..Attr::default() }),
-                (true, false) => (second, Attr { bold: lb == Level::Bold, ..Attr::default() }),
-                (false, false) => (both, Attr { bold, ..Attr::default() }),
+                (false, true) => (
+                    first,
+                    Attr {
+                        bold: la == Level::Bold,
+                        ..Attr::default()
+                    },
+                ),
+                (true, false) => (
+                    second,
+                    Attr {
+                        bold: lb == Level::Bold,
+                        ..Attr::default()
+                    },
+                ),
+                (false, false) => (
+                    both,
+                    Attr {
+                        bold,
+                        ..Attr::default()
+                    },
+                ),
             }
         };
         match *self {
@@ -107,11 +140,31 @@ impl Cell {
             Cell::Text { ch, fg, bg, under } => {
                 let u = under.is_some_and(|u| u.level() != Level::None);
                 if bg.level() != Level::None {
-                    (ch, Attr { reverse: true, bold: bg.level() == Level::Bold, underline: u })
+                    (
+                        ch,
+                        Attr {
+                            reverse: true,
+                            bold: bg.level() == Level::Bold,
+                            underline: u,
+                        },
+                    )
                 } else if fg.level() == Level::None || ch == ' ' {
-                    (' ', Attr { underline: u, ..Attr::default() })
+                    (
+                        ' ',
+                        Attr {
+                            underline: u,
+                            ..Attr::default()
+                        },
+                    )
                 } else {
-                    (ch, Attr { bold: fg.level() == Level::Bold, underline: u, ..Attr::default() })
+                    (
+                        ch,
+                        Attr {
+                            bold: fg.level() == Level::Bold,
+                            underline: u,
+                            ..Attr::default()
+                        },
+                    )
                 }
             }
         }
@@ -133,7 +186,11 @@ pub struct Grid {
 
 impl Grid {
     pub fn new(w: usize, h: usize, bg: Tok) -> Grid {
-        Grid { w, h, cells: vec![Cell::blank(bg); w * h] }
+        Grid {
+            w,
+            h,
+            cells: vec![Cell::blank(bg); w * h],
+        }
     }
     pub fn at(&self, x: usize, y: usize) -> Cell {
         self.cells[y * self.w + x]
@@ -184,13 +241,40 @@ impl Grid {
 }
 
 pub const NAMES: [&str; 16] = [
-    "bass drum", "snare drum", "closed hat", "open hat", "synth snare", "sticks", "cymbal", "noise", "hand clap", "click",
-    "low tom", "high tom", "cow bell", "blip", "tone", "bass tone",
+    "bass drum",
+    "snare drum",
+    "closed hat",
+    "open hat",
+    "synth snare",
+    "sticks",
+    "cymbal",
+    "noise",
+    "hand clap",
+    "click",
+    "low tom",
+    "high tom",
+    "cow bell",
+    "blip",
+    "tone",
+    "bass tone",
 ];
 /// Each effect in our words (`rack/src/Rhythm.cpp`, `FX_NAMES`; `ENGINE.md` §17, §18).
 pub const FX_NAMES: [&str; 16] = [
-    "low sample rate", "distortion", "bit crush", "delay", "lowpass", "lowpass sweep", "hipass", "hipass sweep",
-    "repeat 4 a beat", "repeat 3 a beat", "repeat 8 a beat", "repeat 6 a beat", "note shuffle", "feedback", "15 (none yet)",
+    "low sample rate",
+    "distortion",
+    "bit crush",
+    "delay",
+    "lowpass",
+    "lowpass sweep",
+    "hipass",
+    "hipass sweep",
+    "repeat 4 a beat",
+    "repeat 3 a beat",
+    "repeat 8 a beat",
+    "repeat 6 a beat",
+    "note shuffle",
+    "feedback",
+    "15 (none yet)",
     "16 (none yet)",
 ];
 const FN_WORDS: [&str; 7] = ["sound", "pattern", "bpm", "function", "fx", "play", "write"];
@@ -208,7 +292,11 @@ pub fn fn_colour(k: u8) -> Tok {
 
 /// Dark ink on a lit ground, ecru on a dark one.
 pub fn ink(bg: Tok) -> Tok {
-    if bg.level() == Level::None { Tok::Ecru } else { Tok::Ground }
+    if bg.level() == Level::None {
+        Tok::Ecru
+    } else {
+        Tok::Ground
+    }
 }
 
 /// The core's clock (§14: a firing lights the core for half a step at the view's tempo, held
@@ -223,7 +311,12 @@ impl Cores {
     /// Takes a view at `now_ms` and returns the sounds whose core is lit.
     pub fn update(&mut self, v: &[u8; PI_VIEW_SIZE], now_ms: u64) -> u16 {
         let ext = u16_at(v, PI_VIEW_EXT) as u64;
-        let mbpm = if ext != 0 { ext * 100 } else { u32_at(v, PI_VIEW_TEMPO) as u64 }.max(1);
+        let mbpm = if ext != 0 {
+            ext * 100
+        } else {
+            u32_at(v, PI_VIEW_TEMPO) as u64
+        }
+        .max(1);
         // Half a step: 60 000 ms / (bpm × 4) / 2 = 7 500 000 / mbpm.
         let hold = (7_500_000 / mbpm).clamp(40, 120);
         let fires: [u8; 16] = v[PI_VIEW_FIRES..PI_VIEW_FIRES + 16].try_into().unwrap();
@@ -235,7 +328,9 @@ impl Cores {
             }
         }
         self.seen = Some(fires);
-        (0..16).filter(|&t| now_ms < self.until[t]).fold(0, |m, t| m | 1 << t)
+        (0..16)
+            .filter(|&t| now_ms < self.until[t])
+            .fold(0, |m, t| m | 1 << t)
     }
 }
 
@@ -270,7 +365,13 @@ pub fn pattern_shown(v: &[u8; PI_VIEW_SIZE], latched: u32) -> bool {
 
 /// `flicker` is the flicker's half now (`flicker_lit`): the active pattern's field while the
 /// grid shows the patterns.
-pub fn key_lights(v: &[u8; PI_VIEW_SIZE], cores: u16, latched: u32, flicker: bool, n: usize) -> KeyLights {
+pub fn key_lights(
+    v: &[u8; PI_VIEW_SIZE],
+    cores: u16,
+    latched: u32,
+    flicker: bool,
+    n: usize,
+) -> KeyLights {
     let flags = v[PI_VIEW_FLAGS];
     let held = u32_at(v, PI_VIEW_HELD);
     let bit = |m: u16| m >> n & 1 != 0;
@@ -279,12 +380,41 @@ pub fn key_lights(v: &[u8; PI_VIEW_SIZE], cores: u16, latched: u32, flicker: boo
     // shown) and bar (the active pattern); the host draws no frame, core or twill (R90) and
     // flickers the active pattern's field, used or not (⚠ open (empty flicker), its default).
     let patterns = pattern_shown(v, latched);
-    let lit = if patterns && v[PI_VIEW_PATTERN] as usize == n { flicker } else { bit(u16_at(v, PI_VIEW_FIELD)) };
-    let playhead = !patterns && flags & PI_VIEW_FLAG_PLAYING != 0 && flags & PI_VIEW_FLAG_STEP != 0 && v[PI_VIEW_STEP] as usize == n;
-    let face = if pressed { Tok::White } else if lit { Tok::Ecru } else { Tok::Tile };
-    let frame = if pressed { Tok::Ground } else if playhead { Tok::Ochre } else { face };
-    let heard = if patterns { 0 } else { v[PI_VIEW_HEARD] as usize };
-    let core = (!patterns && cores >> n & 1 != 0).then(|| if heard != 0 && bit(u16_at(v, PI_VIEW_FX_SOUNDS)) { Tok::Fern } else { Tok::White });
+    let lit = if patterns && v[PI_VIEW_PATTERN] as usize == n {
+        flicker
+    } else {
+        bit(u16_at(v, PI_VIEW_FIELD))
+    };
+    let playhead = !patterns
+        && flags & PI_VIEW_FLAG_PLAYING != 0
+        && flags & PI_VIEW_FLAG_STEP != 0
+        && v[PI_VIEW_STEP] as usize == n;
+    let face = if pressed {
+        Tok::White
+    } else if lit {
+        Tok::Ecru
+    } else {
+        Tok::Tile
+    };
+    let frame = if pressed {
+        Tok::Ground
+    } else if playhead {
+        Tok::Ochre
+    } else {
+        face
+    };
+    let heard = if patterns {
+        0
+    } else {
+        v[PI_VIEW_HEARD] as usize
+    };
+    let core = (!patterns && cores >> n & 1 != 0).then(|| {
+        if heard != 0 && bit(u16_at(v, PI_VIEW_FX_SOUNDS)) {
+            Tok::Fern
+        } else {
+            Tok::White
+        }
+    });
     let bar = bit(u16_at(v, PI_VIEW_BAR)).then(|| if patterns { Tok::Ochre } else { Tok::Madder });
     // The source mark (D112 item 4; §14): while sound, or fx, is held or latched; sound's
     // first. A terminal sends no ROUTE, so only the dash can show (a sample).
@@ -314,23 +444,58 @@ pub fn key_lights(v: &[u8; PI_VIEW_SIZE], cores: u16, latched: u32, flicker: boo
 fn inner(k: &KeyLights, under: Option<Tok>) -> [Cell; 3] {
     let dark_flank = k.core.is_some() && k.face != Tok::Tile;
     let flank_bg = if dark_flank { Tok::Ground } else { k.face };
-    let twill = Cell::Text { ch: '╱', fg: Tok::Fern, bg: Tok::Ground, under };
+    let twill = Cell::Text {
+        ch: '╱',
+        fg: Tok::Fern,
+        bg: Tok::Ground,
+        under,
+    };
     let left = match k.mark {
-        Some(m) => Cell::Text { ch: m, fg: ink(flank_bg), bg: flank_bg, under },
+        Some(m) => Cell::Text {
+            ch: m,
+            fg: ink(flank_bg),
+            bg: flank_bg,
+            under,
+        },
         None if k.twill => twill,
-        None => Cell::Text { ch: ' ', fg: ink(flank_bg), bg: flank_bg, under },
+        None => Cell::Text {
+            ch: ' ',
+            fg: ink(flank_bg),
+            bg: flank_bg,
+            under,
+        },
     };
     let centre = match k.core {
-        Some(c) => Cell::Text { ch: k.legend, fg: Tok::Ground, bg: c, under },
-        None => Cell::Text { ch: k.legend, fg: ink(k.face), bg: k.face, under },
+        Some(c) => Cell::Text {
+            ch: k.legend,
+            fg: Tok::Ground,
+            bg: c,
+            under,
+        },
+        None => Cell::Text {
+            ch: k.legend,
+            fg: ink(k.face),
+            bg: k.face,
+            under,
+        },
     };
     // The stitch is not drawn under the twill (`Lights`' terminal rule ⚠).
     let right = if k.twill {
         twill
     } else if k.stitch {
-        Cell::Text { ch: '▪', fg: ink(flank_bg), bg: flank_bg, under }
+        Cell::Text {
+            ch: '▪',
+            fg: ink(flank_bg),
+            bg: flank_bg,
+            under,
+        }
     } else {
-        Cell::Text { ch: ' ', fg: ink(flank_bg), bg: flank_bg, under }
+        Cell::Text {
+            ch: ' ',
+            fg: ink(flank_bg),
+            bg: flank_bg,
+            under,
+        }
     };
     [left, centre, right]
 }
@@ -338,15 +503,43 @@ fn inner(k: &KeyLights, under: Option<Tok>) -> [Cell; 3] {
 /// A key in 5 by 3 cells (D115 item 3), its top left at (x, y), on `ground`.
 pub fn draw_key(g: &mut Grid, x: usize, y: usize, k: &KeyLights, ground: Tok) {
     for i in 0..5 {
-        g.put(x + i, y, Cell::Half { top: ground, bottom: k.frame });
-        g.put(x + i, y + 2, Cell::Half { top: k.frame, bottom: k.bar.unwrap_or(ground) });
+        g.put(
+            x + i,
+            y,
+            Cell::Half {
+                top: ground,
+                bottom: k.frame,
+            },
+        );
+        g.put(
+            x + i,
+            y + 2,
+            Cell::Half {
+                top: k.frame,
+                bottom: k.bar.unwrap_or(ground),
+            },
+        );
     }
-    g.put(x, y + 1, Cell::Side { left: k.frame, right: k.face });
+    g.put(
+        x,
+        y + 1,
+        Cell::Side {
+            left: k.frame,
+            right: k.face,
+        },
+    );
     let [a, b, c] = inner(k, None);
     g.put(x + 1, y + 1, a);
     g.put(x + 2, y + 1, b);
     g.put(x + 3, y + 1, c);
-    g.put(x + 4, y + 1, Cell::Side { left: k.face, right: k.frame });
+    g.put(
+        x + 4,
+        y + 1,
+        Cell::Side {
+            left: k.face,
+            right: k.frame,
+        },
+    );
 }
 
 /// A key in one row of 5 cells (the pocket size): the frame is the two side cells, the bar an
@@ -376,7 +569,9 @@ pub fn fn_state(v: &[u8; PI_VIEW_SIZE], latched: u32, k: u8) -> FnState {
         FnState::Latched
     } else if held {
         FnState::Pressed
-    } else if (k == PI_KEY_PLAY && flags & PI_VIEW_FLAG_PLAYING != 0) || (k == PI_KEY_WRITE && flags & PI_VIEW_FLAG_WRITE != 0) {
+    } else if (k == PI_KEY_PLAY && flags & PI_VIEW_FLAG_PLAYING != 0)
+        || (k == PI_KEY_WRITE && flags & PI_VIEW_FLAG_WRITE != 0)
+    {
         FnState::Lit
     } else {
         FnState::Idle
@@ -391,7 +586,13 @@ fn fn_look(k: u8, s: FnState) -> (Tok, Tok, Tok, Tok, Tok) {
     let latched_face = if k <= PI_KEY_BPM { colour } else { Tok::Ecru };
     match s {
         FnState::Idle => (colour, Tok::Tile, Tok::Lilac, Tok::Tile, Tok::Ecru),
-        FnState::Pressed => (Tok::Ground, Tok::White, Tok::Ground, Tok::White, Tok::Ground),
+        FnState::Pressed => (
+            Tok::Ground,
+            Tok::White,
+            Tok::Ground,
+            Tok::White,
+            Tok::Ground,
+        ),
         FnState::Latched => (colour, latched_face, latched_face, Tok::Ground, Tok::Ground),
         FnState::Lit => (colour, Tok::Ecru, Tok::Ground, Tok::Ecru, Tok::Ground),
     }
@@ -400,11 +601,25 @@ fn fn_look(k: u8, s: FnState) -> (Tok, Tok, Tok, Tok, Tok) {
 fn draw_fn_key(g: &mut Grid, x: usize, y: usize, w: usize, k: u8, s: FnState) {
     let (band, face, cap_ink, cap_bg, word_ink) = fn_look(k, s);
     for i in 0..w {
-        g.put(x + i, y, Cell::Half { top: Tok::Ground, bottom: band });
+        g.put(
+            x + i,
+            y,
+            Cell::Half {
+                top: Tok::Ground,
+                bottom: band,
+            },
+        );
         for r in 1..4 {
             g.put(x + i, y + r, Cell::blank(face));
         }
-        g.put(x + i, y + 4, Cell::Half { top: face, bottom: Tok::Ground });
+        g.put(
+            x + i,
+            y + 4,
+            Cell::Half {
+                top: face,
+                bottom: Tok::Ground,
+            },
+        );
     }
     g.put(x + 1, y + 1, Cell::text(char_of(k), cap_ink, cap_bg));
     g.text(x + 1, y + 2, FN_WORDS[k as usize - 16], word_ink, face);
@@ -412,7 +627,11 @@ fn draw_fn_key(g: &mut Grid, x: usize, y: usize, w: usize, k: u8, s: FnState) {
 
 fn draw_pocket_fn(g: &mut Grid, x: usize, y: usize, w: usize, k: u8, s: FnState) {
     let (band, face, cap_ink, cap_bg, word_ink) = fn_look(k, s);
-    let band = if s == FnState::Pressed { Tok::White } else { band };
+    let band = if s == FnState::Pressed {
+        Tok::White
+    } else {
+        band
+    };
     g.put(x, y, Cell::blank(band));
     g.fill(x + 1, y, w - 1, 1, face);
     g.put(x + 2, y, Cell::text(char_of(k), cap_ink, cap_bg));
@@ -451,13 +670,25 @@ fn weave_tok(c: u8) -> Tok {
 /// then bpm, pattern, function, fx.
 fn shown_fn(v: &[u8; PI_VIEW_SIZE], latched: u32) -> Option<u8> {
     let held = u32_at(v, PI_VIEW_HELD) | latched;
-    [PI_KEY_SOUND, PI_KEY_BPM, PI_KEY_PATTERN, PI_KEY_FUNCTION, PI_KEY_FX].into_iter().find(|&k| held >> k & 1 != 0)
+    [
+        PI_KEY_SOUND,
+        PI_KEY_BPM,
+        PI_KEY_PATTERN,
+        PI_KEY_FUNCTION,
+        PI_KEY_FX,
+    ]
+    .into_iter()
+    .find(|&k| held >> k & 1 != 0)
 }
 
 fn tempo_text(v: &[u8; PI_VIEW_SIZE]) -> String {
     let ext = u16_at(v, PI_VIEW_EXT);
     if v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_EDGES != 0 {
-        if ext == 0 { "--".into() } else { format!("{}", (ext as u32 + 5) / 10) }
+        if ext == 0 {
+            "--".into()
+        } else {
+            format!("{}", (ext as u32 + 5) / 10)
+        }
     } else {
         format!("{}", u32_at(v, PI_VIEW_TEMPO) / 1000)
     }
@@ -469,8 +700,16 @@ fn tempo_text(v: &[u8; PI_VIEW_SIZE]) -> String {
 /// that fits.
 pub fn pattern_words(v: &[u8; PI_VIEW_SIZE]) -> [String; 3] {
     let p = format!("pattern {}", v[PI_VIEW_PATTERN] as u32 + 1);
-    let place = if v[PI_VIEW_CHAIN_LEN] > 1 { format!(" {}/{}", v[PI_VIEW_POS] as u32 + 1, v[PI_VIEW_CHAIN_LEN]) } else { String::new() };
-    let next = if v[PI_VIEW_NEXT_LEN] > 0 { format!(" → {}", (v[PI_VIEW_NEXT] & 15) as u32 + 1) } else { String::new() };
+    let place = if v[PI_VIEW_CHAIN_LEN] > 1 {
+        format!(" {}/{}", v[PI_VIEW_POS] as u32 + 1, v[PI_VIEW_CHAIN_LEN])
+    } else {
+        String::new()
+    };
+    let next = if v[PI_VIEW_NEXT_LEN] > 0 {
+        format!(" → {}", (v[PI_VIEW_NEXT] & 15) as u32 + 1)
+    } else {
+        String::new()
+    };
     [format!("{p}{place}{next}"), format!("{p}{next}"), p]
 }
 
@@ -481,7 +720,10 @@ fn entry(v: &[u8; PI_VIEW_SIZE], at: usize, i: usize) -> usize {
 
 /// A chain as a player counts it: `1 2 3`.
 fn chain_text(v: &[u8; PI_VIEW_SIZE], at: usize, len: u8) -> String {
-    (0..len as usize).map(|i| format!("{}", entry(v, at, i) + 1)).collect::<Vec<_>>().join(" ")
+    (0..len as usize)
+        .map(|i| format!("{}", entry(v, at, i) + 1))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn in_chain(v: &[u8; PI_VIEW_SIZE], at: usize, len: u8, p: usize) -> bool {
@@ -496,13 +738,27 @@ fn status(g: &mut Grid, s: &Scene, pocket: bool) {
     g.fill(0, 0, w, 1, Tok::Ground);
     let x = g.text(1, 0, "rhythm", Tok::Ecru, Tok::Ground);
     let flags = v[PI_VIEW_FLAGS];
-    let step = if flags & PI_VIEW_FLAG_STEP != 0 { format!("{}", v[PI_VIEW_STEP] + 1) } else { "-".into() };
+    let step = if flags & PI_VIEW_FLAG_STEP != 0 {
+        format!("{}", v[PI_VIEW_STEP] + 1)
+    } else {
+        "-".into()
+    };
     let ext = flags & PI_VIEW_FLAG_EDGES != 0;
     let mut right: Vec<(String, Tok, Tok)> = Vec::new();
     let held = u32_at(v, PI_VIEW_HELD) | s.host.latched_mask();
-    for k in [PI_KEY_SOUND, PI_KEY_PATTERN, PI_KEY_BPM, PI_KEY_FUNCTION, PI_KEY_FX] {
+    for k in [
+        PI_KEY_SOUND,
+        PI_KEY_PATTERN,
+        PI_KEY_BPM,
+        PI_KEY_FUNCTION,
+        PI_KEY_FX,
+    ] {
         if held >> k & 1 != 0 && !pocket {
-            right.push((format!(" {} ", FN_WORDS[k as usize - 16]), Tok::Ground, fn_colour(k)));
+            right.push((
+                format!(" {} ", FN_WORDS[k as usize - 16]),
+                Tok::Ground,
+                fn_colour(k),
+            ));
         }
     }
     if v[PI_VIEW_HEARD] != 0 {
@@ -511,14 +767,29 @@ fn status(g: &mut Grid, s: &Scene, pocket: bool) {
     if flags & PI_VIEW_FLAG_WRITE != 0 {
         right.push((" write ".into(), Tok::Ground, Tok::Ochre));
     }
-    right.push((if pocket { step.clone() } else { format!("step {step}") }, Tok::Ecru, Tok::Ground));
-    right.push((format!("{} {}", tempo_text(v), if ext { "ext" } else { "bpm" }), Tok::Ecru, Tok::Ground));
+    right.push((
+        if pocket {
+            step.clone()
+        } else {
+            format!("step {step}")
+        },
+        Tok::Ecru,
+        Tok::Ground,
+    ));
+    right.push((
+        format!("{} {}", tempo_text(v), if ext { "ext" } else { "bpm" }),
+        Tok::Ecru,
+        Tok::Ground,
+    ));
     let total: usize = right.iter().map(|(t, ..)| t.chars().count() + 1).sum();
     let right_x = w.saturating_sub(total);
     // The pattern after `rhythm`, as much as fits before the right side (⚠ ours: on the pocket
     // size, or beside many blocks, the chain's place goes first, then the next).
     let gap = if pocket { 1 } else { 2 };
-    if let Some(p) = pattern_words(v).into_iter().find(|p| x + gap + p.chars().count() < right_x) {
+    if let Some(p) = pattern_words(v)
+        .into_iter()
+        .find(|p| x + gap + p.chars().count() < right_x)
+    {
         g.text(x + gap, 0, &p, Tok::Lilac, Tok::Ground);
     }
     let mut x = right_x;
@@ -532,14 +803,26 @@ fn weave(g: &mut Grid, s: &Scene) {
     for r in 0..8 {
         for c in 0..PI_WEAVE_W {
             let top = weave_tok(s.weave[(2 * r) * PI_WEAVE_W + c]);
-            let bottom = if 2 * r + 1 < PI_WEAVE_H { weave_tok(s.weave[(2 * r + 1) * PI_WEAVE_W + c]) } else { Tok::Display };
+            let bottom = if 2 * r + 1 < PI_WEAVE_H {
+                weave_tok(s.weave[(2 * r + 1) * PI_WEAVE_W + c])
+            } else {
+                Tok::Display
+            };
             g.put(1 + c, 1 + r, Cell::Half { top, bottom });
         }
     }
 }
 
 /// The lane's ticks (fern) and the sixteen step marks, each mark 3 cells with 2 between.
-fn marks(g: &mut Grid, s: &Scene, ticks_row: Option<usize>, marks_row: usize, x0: usize, width: usize, gap: usize) {
+fn marks(
+    g: &mut Grid,
+    s: &Scene,
+    ticks_row: Option<usize>,
+    marks_row: usize,
+    x0: usize,
+    width: usize,
+    gap: usize,
+) {
     let v = s.view;
     let flags = v[PI_VIEW_FLAGS];
     let playing = flags & PI_VIEW_FLAG_PLAYING != 0 && flags & PI_VIEW_FLAG_STEP != 0;
@@ -563,7 +846,15 @@ fn marks(g: &mut Grid, s: &Scene, ticks_row: Option<usize>, marks_row: usize, x0
         }
         if ticks_row.is_none() && lane >> st & 1 != 0 {
             // The pocket size has no row for the ticks: the mark's own cell takes fern above.
-            g.put(x, marks_row, Cell::text(ch, if ch == '█' { Tok::Ochre } else { Tok::Fern }, Tok::Display));
+            g.put(
+                x,
+                marks_row,
+                Cell::text(
+                    ch,
+                    if ch == '█' { Tok::Ochre } else { Tok::Fern },
+                    Tok::Display,
+                ),
+            );
         }
     }
 }
@@ -574,14 +865,42 @@ fn meanings(g: &mut Grid, s: &Scene, k: u8, x: usize, y: usize, w: usize, h: usi
     let v = s.view;
     g.fill(x, y, w, h, Tok::Display);
     let (title, about): (&str, String) = match k {
-        PI_KEY_SOUND => ("sound", "the grid is sixteen sounds: a key chooses one and plays it".into()),
-        PI_KEY_BPM => ("bpm", format!("a key sets the volume; A swing {}, B tempo {}", v[PI_VIEW_SWING], tempo_text(v))),
-        PI_KEY_PATTERN => ("pattern", "a key chooses; more keys chain; with write, a key copies".into()),
-        PI_KEY_FUNCTION => ("function", format!("with pattern: clears pattern {}, the one playing", v[PI_VIEW_PATTERN] as u32 + 1)),
-        _ => ("fx", "hold a key for its effect; alone, it takes effects off the steps".into()),
+        PI_KEY_SOUND => (
+            "sound",
+            "the grid is sixteen sounds: a key chooses one and plays it".into(),
+        ),
+        PI_KEY_BPM => (
+            "bpm",
+            format!(
+                "a key sets the volume; A swing {}, B tempo {}",
+                v[PI_VIEW_SWING],
+                tempo_text(v)
+            ),
+        ),
+        PI_KEY_PATTERN => (
+            "pattern",
+            "a key chooses; more keys chain; with write, a key copies".into(),
+        ),
+        PI_KEY_FUNCTION => (
+            "function",
+            format!(
+                "with pattern: clears pattern {}, the one playing",
+                v[PI_VIEW_PATTERN] as u32 + 1
+            ),
+        ),
+        _ => (
+            "fx",
+            "hold a key for its effect; alone, it takes effects off the steps".into(),
+        ),
     };
     let tx = g.text(x + 1, y, title, fn_colour(k), Tok::Display);
-    g.text(tx + 1, y, &about[..about.len().min(w.saturating_sub(tx - x + 2))], Tok::Lilac, Tok::Display);
+    g.text(
+        tx + 1,
+        y,
+        &about[..about.len().min(w.saturating_sub(tx - x + 2))],
+        Tok::Lilac,
+        Tok::Display,
+    );
     if k == PI_KEY_PATTERN {
         return pattern_list(g, s, x, y, w, h);
     }
@@ -592,21 +911,37 @@ fn meanings(g: &mut Grid, s: &Scene, k: u8, x: usize, y: usize, w: usize, h: usi
     let rows = (h - 1).min(8);
     let step = (rows / 4).max(1);
     for n in 0..16usize {
-        let (cx, cy) = (x + 1 + (n % 4) * col, y + 1 + (n / 4) * step + if step > 1 { 1 } else { 0 });
+        let (cx, cy) = (
+            x + 1 + (n % 4) * col,
+            y + 1 + (n / 4) * step + if step > 1 { 1 } else { 0 },
+        );
         if cy >= y + h {
             continue;
         }
         let (label, on): (String, bool) = match k {
             PI_KEY_SOUND => (NAMES[n].into(), v[PI_VIEW_SEL] as usize == n),
-            PI_KEY_BPM => (format!("volume {}", n + 1), (v[PI_VIEW_VOLUME] as usize) == n + 1),
+            PI_KEY_BPM => (
+                format!("volume {}", n + 1),
+                (v[PI_VIEW_VOLUME] as usize) == n + 1,
+            ),
             _ => (FX_NAMES[n].into(), v[PI_VIEW_HEARD] as usize == n + 1),
         };
         let colour = fn_colour(k);
-        let (cap_fg, cap_bg) = if on { (Tok::Ground, colour) } else { (Tok::Ecru, Tok::Tile) };
+        let (cap_fg, cap_bg) = if on {
+            (Tok::Ground, colour)
+        } else {
+            (Tok::Ecru, Tok::Tile)
+        };
         g.put(cx, cy, Cell::text(char_of(n as u8), cap_fg, cap_bg));
         let room = col.saturating_sub(3);
         let label: String = label.chars().take(room).collect();
-        g.text(cx + 2, cy, &label, if on { colour } else { Tok::Ecru }, Tok::Display);
+        g.text(
+            cx + 2,
+            cy,
+            &label,
+            if on { colour } else { Tok::Ecru },
+            Tok::Display,
+        );
     }
 }
 
@@ -638,12 +973,25 @@ fn pattern_list(g: &mut Grid, s: &Scene, x: usize, y: usize, w: usize, h: usize)
             continue;
         }
         let on = n == active;
-        let (cap_fg, cap_bg) = if on { (Tok::Ground, Tok::Ochre) } else { (Tok::Ecru, Tok::Tile) };
+        let (cap_fg, cap_bg) = if on {
+            (Tok::Ground, Tok::Ochre)
+        } else {
+            (Tok::Ecru, Tok::Tile)
+        };
         g.put(cx, cy, Cell::text(char_of(n as u8), cap_fg, cap_bg));
         let name: String = format!("pattern {}", n + 1).chars().take(room).collect();
         for (i, ch) in name.chars().enumerate() {
             let fg = if on { Tok::Ochre } else { Tok::Ecru };
-            g.put(cx + 2 + i, cy, Cell::Text { ch, fg, bg: Tok::Display, under: on.then_some(Tok::Ochre) });
+            g.put(
+                cx + 2 + i,
+                cy,
+                Cell::Text {
+                    ch,
+                    fg,
+                    bg: Tok::Display,
+                    under: on.then_some(Tok::Ochre),
+                },
+            );
         }
         let mut marks = Vec::new();
         if used >> n & 1 != 0 {
@@ -668,7 +1016,13 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
         // end, after an ellipsis, so the cursor and the last characters typed stay in sight.
         let room = w.saturating_sub(3);
         let n = t.chars().count();
-        let shown: String = if n > room { std::iter::once('…').chain(t.chars().skip(n + 1 - room)).collect() } else { t.clone() };
+        let shown: String = if n > room {
+            std::iter::once('…')
+                .chain(t.chars().skip(n + 1 - room))
+                .collect()
+        } else {
+            t.clone()
+        };
         let x = g.text(1, y, ":", Tok::Ecru, Tok::Ground);
         let x = g.text(x, y, &shown, Tok::Ecru, Tok::Ground);
         g.put(x, y, Cell::text(' ', Tok::Ground, Tok::Ecru));
@@ -683,21 +1037,59 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
     let playing = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING != 0;
     let tap = s.host.mode == Mode::Tap;
     let hints: Vec<(&str, &str)> = if pocket {
-        vec![("?", "keys"), (":", "command"), ("esc", "let go"), ("^q", "quit")]
+        vec![
+            ("?", "keys"),
+            (":", "command"),
+            ("esc", "let go"),
+            ("^q", "quit"),
+        ]
     } else if shown_fn(v, s.host.latched_mask()) == Some(PI_KEY_PATTERN) {
         // D135: in tap mode 8 is latched; Shift with a key keeps it for a chain; a tap on p
         // holds write down for a copy. In hold, 8 is held under the keys.
         if tap {
-            vec![("key", "choose"), ("shift+key", "chain"), ("p, key", "copy"), ("esc", "let go"), ("?", "keys")]
+            vec![
+                ("key", "choose"),
+                ("shift+key", "chain"),
+                ("p, key", "copy"),
+                ("esc", "let go"),
+                ("?", "keys"),
+            ]
         } else {
-            vec![("1…v", "choose, then chain"), ("p+key", "copy"), ("esc", "let go"), ("?", "keys")]
+            vec![
+                ("1…v", "choose, then chain"),
+                ("p+key", "copy"),
+                ("esc", "let go"),
+                ("?", "keys"),
+            ]
         }
     } else if shown_fn(v, s.host.latched_mask()).is_some() {
-        vec![("1…v", "choose"), (if tap { "tap" } else { "shift+key" }, "latch"), ("esc", "let go"), ("?", "keys")]
+        vec![
+            ("1…v", "choose"),
+            (if tap { "tap" } else { "shift+key" }, "latch"),
+            ("esc", "let go"),
+            ("?", "keys"),
+        ]
     } else if write {
-        vec![("1…v", "step"), ("7+key", "sound"), ("t g", "A"), ("y h", "B"), ("space", if playing { "stop" } else { "play" }), ("?", "keys"), (":", "command"), ("^q", "quit")]
+        vec![
+            ("1…v", "step"),
+            ("7+key", "sound"),
+            ("t g", "A"),
+            ("y h", "B"),
+            ("space", if playing { "stop" } else { "play" }),
+            ("?", "keys"),
+            (":", "command"),
+            ("^q", "quit"),
+        ]
     } else {
-        vec![("1…v", "play"), ("7+key", "sound"), ("p", "write"), ("i+key", "effect"), ("space", if playing { "stop" } else { "play" }), ("?", "keys"), (":", "command")]
+        vec![
+            ("1…v", "play"),
+            ("7+key", "sound"),
+            ("p", "write"),
+            ("i+key", "effect"),
+            ("space", if playing { "stop" } else { "play" }),
+            ("?", "keys"),
+            (":", "command"),
+        ]
     };
     let mut x = 1;
     let room = if tap && !pocket { w - 5 } else { w };
@@ -714,13 +1106,26 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
 }
 
 /// A slider in a column: a thread, the cap and the second mark (bytes 60 to 63).
-fn slider(g: &mut Grid, x: usize, y: usize, rows: usize, width: usize, cap: u16, hit: u16, name: char) {
+fn slider(
+    g: &mut Grid,
+    x: usize,
+    y: usize,
+    rows: usize,
+    width: usize,
+    cap: u16,
+    hit: u16,
+    name: char,
+) {
     let row_of = |v: u16| y + (rows - 1) - (v as usize * (rows - 1) + 32767) / 65535;
     for r in 0..rows {
         for i in 0..width {
             g.put(x + i, y + r, Cell::blank(Tok::Ground));
         }
-        g.put(x + width / 2, y + r, Cell::text('│', Tok::Thread, Tok::Ground));
+        g.put(
+            x + width / 2,
+            y + r,
+            Cell::text('│', Tok::Thread, Tok::Ground),
+        );
     }
     let hr = row_of(hit);
     for i in 0..width {
@@ -744,12 +1149,24 @@ fn helper(g: &mut Grid, y0: usize, h: usize) {
         ("7 8 9", "sound, pattern, bpm"),
         ("u i o p", "function, fx, play, write"),
         ("two keys at once", ""),
-        ("hold one, press the other", "or shift and a function key to latch it"),
-        ("fx stays latched", "until shifted again; the rest let go after a key"),
-        ("no key-up here?", "a tap latches; with fx: tap starts, stops, switches"),
+        (
+            "hold one, press the other",
+            "or shift and a function key to latch it",
+        ),
+        (
+            "fx stays latched",
+            "until shifted again; the rest let go after a key",
+        ),
+        (
+            "no key-up here?",
+            "a tap latches; with fx: tap starts, stops, switches",
+        ),
         ("patterns", ""),
         ("8 and keys", "the first chooses a pattern, the rest chain"),
-        ("shift+key", "keeps a latched pattern: a chain, a key at a time"),
+        (
+            "shift+key",
+            "keeps a latched pattern: a chain, a key at a time",
+        ),
         ("8 p and a key", "copies the pattern there; u 8 clears it"),
         ("one key each", ""),
         ("t g / y h", "slider A / B up, down"),
@@ -773,7 +1190,13 @@ fn helper(g: &mut Grid, y0: usize, h: usize) {
         }
         y += 1;
     }
-    g.text(w.saturating_sub(16), y0, "esc or ? closes", Tok::Lilac, Tok::Display);
+    g.text(
+        w.saturating_sub(16),
+        y0,
+        "esc or ? closes",
+        Tok::Lilac,
+        Tok::Display,
+    );
 }
 
 /// `:link`: the beat's link over the display (docs/LINK.md, "Sharing"; D145 item 3, D147), wrapped
@@ -840,8 +1263,18 @@ fn bank(g: &mut Grid, lines: &[String], y0: usize, h: usize) {
     let w = g.w;
     g.fill(0, y0, w, h, Tok::Display);
     g.text(1, y0, "the bank", Tok::Ochre, Tok::Display);
-    let help = if w >= 80 { ":bank <n> loads one, keeping this beat   esc closes" } else { ":bank <n> loads   esc closes" };
-    g.text(w.saturating_sub(help.chars().count() + 1), y0, help, Tok::Lilac, Tok::Display);
+    let help = if w >= 80 {
+        ":bank <n> loads one, keeping this beat   esc closes"
+    } else {
+        ":bank <n> loads   esc closes"
+    };
+    g.text(
+        w.saturating_sub(help.chars().count() + 1),
+        y0,
+        help,
+        Tok::Lilac,
+        Tok::Display,
+    );
     for (i, l) in lines.iter().enumerate().take(h.saturating_sub(1)) {
         let l: String = l.chars().take(w.saturating_sub(3)).collect();
         g.text(2, y0 + 1 + i, &l, Tok::Ecru, Tok::Display);
@@ -871,8 +1304,18 @@ fn sheet(g: &mut Grid, s: &Scene, y0: usize, h: usize) {
         let fired = s.cores >> n & 1 != 0;
         g.put(x, y, Cell::text(char_of(n as u8), Tok::Ecru, Tok::Tile));
         let name: String = NAMES[n].chars().take(12).collect();
-        g.text(x + 2, y, &name, if fired { Tok::White } else { Tok::Ecru }, Tok::Display);
-        let (vtxt, vtok) = if sampled >> n & 1 != 0 { ("sample", Tok::Ecru) } else { ("code", Tok::Lilac) };
+        g.text(
+            x + 2,
+            y,
+            &name,
+            if fired { Tok::White } else { Tok::Ecru },
+            Tok::Display,
+        );
+        let (vtxt, vtok) = if sampled >> n & 1 != 0 {
+            ("sample", Tok::Ecru)
+        } else {
+            ("code", Tok::Lilac)
+        };
         g.text(x + 15, y, vtxt, vtok, Tok::Display);
         if fx >> n & 1 != 0 {
             g.text(x + 23, y, "through fx", Tok::Ground, Tok::Fern);
@@ -895,7 +1338,10 @@ pub const PLAYING: [&str; 5] = [
 /// R53's two videos: maker and year, then the address (D157 item 11). Nothing is fetched and
 /// the terminal opens no browser.
 pub const VIDEOS: [(&str, &str); 2] = [
-    ("Ricky Tinez, 2018", "https://www.youtube.com/watch?v=nlD7HYoXkLE"),
+    (
+        "Ricky Tinez, 2018",
+        "https://www.youtube.com/watch?v=nlD7HYoXkLE",
+    ),
     ("XNB, 2022", "https://www.youtube.com/watch?v=suClJvy4rX0"),
 ];
 pub const VIDEOS_LINE: &str = "These are other people's videos of Teenage Engineering's instrument; this project is not affiliated with either.";
@@ -913,9 +1359,21 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
         _ => {}
     }
     g.fill(x0, y0, w, h, Tok::Display);
-    let title = |c: char, t: &'static str| if c == 'q' && !s.host.menu.from_menu { QUIT_ALONE } else { t };
+    let title = |c: char, t: &'static str| {
+        if c == 'q' && !s.host.menu.from_menu {
+            QUIT_ALONE
+        } else {
+            t
+        }
+    };
     let right = |g: &mut Grid, y: usize, help: &str| {
-        g.text((x0 + w).saturating_sub(help.chars().count() + 1), y, help, Tok::Lilac, Tok::Display);
+        g.text(
+            (x0 + w).saturating_sub(help.chars().count() + 1),
+            y,
+            help,
+            Tok::Lilac,
+            Tok::Display,
+        );
     };
     let room = w.saturating_sub(2);
     let cut = |t: &str| -> String { t.chars().take(room).collect() };
@@ -933,7 +1391,10 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
         }
         return;
     };
-    let t = MENU_ROWS.iter().find(|&&(l, _)| l == c).map_or("", |&(l, t)| title(l, t));
+    let t = MENU_ROWS
+        .iter()
+        .find(|&&(l, _)| l == c)
+        .map_or("", |&(l, t)| title(l, t));
     g.put(x0 + 1, y0, Cell::text(c, Tok::Ecru, Tok::Tile));
     let mut hx = g.text(x0 + 4, y0, t, Tok::Ochre, Tok::Display);
     let help = match c {
@@ -955,18 +1416,34 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
             } else {
                 lines.push((words.into(), Tok::Lilac));
             }
-            lines.extend(s.host.menu.bank.iter().map(|l| (format!(" {l}"), Tok::Ecru)));
+            lines.extend(
+                s.host
+                    .menu
+                    .bank
+                    .iter()
+                    .map(|l| (format!(" {l}"), Tok::Ecru)),
+            );
         }
         't' => {
             for (name, value, from) in &s.host.menu.settings {
-                let value = if pocket { value.split(" (").next().unwrap_or(value) } else { value };
+                let value = if pocket {
+                    value.split(" (").next().unwrap_or(value)
+                } else {
+                    value
+                };
                 lines.push((format!(" {name:<8}{value}  {from}"), Tok::Ecru));
             }
             if let Some((path, there)) = &s.host.menu.config {
                 let end = if *there { "read" } else { "not there" };
                 let fits = room.saturating_sub(" config ".len() + end.len() + 1);
                 let n = path.chars().count();
-                let shown: String = if n > fits { std::iter::once('…').chain(path.chars().skip(n + 1 - fits)).collect() } else { path.clone() };
+                let shown: String = if n > fits {
+                    std::iter::once('…')
+                        .chain(path.chars().skip(n + 1 - fits))
+                        .collect()
+                } else {
+                    path.clone()
+                };
                 lines.push((format!(" config {shown} {end}"), Tok::Ecru));
             }
             lines.extend(wrap("A setting is changed in that file or on the command line (pocket-instruments --help).", room).into_iter().map(|l| (l, Tok::Lilac)));
@@ -985,13 +1462,23 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
             }
             lines.extend(wrap(VIDEOS_LINE, room).into_iter().map(|l| (l, Tok::Lilac)));
             if !pocket {
-                lines.push(("The terminal opens no browser: copy an address to watch.".into(), Tok::Lilac));
+                lines.push((
+                    "The terminal opens no browser: copy an address to watch.".into(),
+                    Tok::Lilac,
+                ));
             }
         }
         'q' => {
-            let t = if s.host.menu.from_menu { "Enter leaves rhythm for the menu of instruments, as :q." } else { "Enter quits, as :q." };
+            let t = if s.host.menu.from_menu {
+                "Enter leaves rhythm for the menu of instruments, as :q."
+            } else {
+                "Enter quits, as :q."
+            };
             lines.extend(wrap(t, room).into_iter().map(|l| (l, Tok::Ecru)));
-            lines.push(("ctrl+q leaves the program from anywhere.".into(), Tok::Lilac));
+            lines.push((
+                "ctrl+q leaves the program from anywhere.".into(),
+                Tok::Lilac,
+            ));
         }
         _ => {}
     }
@@ -1037,14 +1524,38 @@ pub fn main_screen(s: &Scene) -> Grid {
             }
             g.text(31, 11, "t", Tok::Lilac, Tok::Ground);
             g.text(35, 11, "y", Tok::Lilac, Tok::Ground);
-            slider(&mut g, 30, 12, 10, 3, s.host.cap(0), u16_at(v, PI_VIEW_HIT_A), 'A');
-            slider(&mut g, 34, 12, 10, 3, s.host.cap(1), u16_at(v, PI_VIEW_HIT_B), 'B');
+            slider(
+                &mut g,
+                30,
+                12,
+                10,
+                3,
+                s.host.cap(0),
+                u16_at(v, PI_VIEW_HIT_A),
+                'A',
+            );
+            slider(
+                &mut g,
+                34,
+                12,
+                10,
+                3,
+                s.host.cap(1),
+                u16_at(v, PI_VIEW_HIT_B),
+                'B',
+            );
             g.text(31, 22, "g", Tok::Lilac, Tok::Ground);
             g.text(35, 22, "h", Tok::Lilac, Tok::Ground);
-            for (i, k) in [PI_KEY_SOUND, PI_KEY_PATTERN, PI_KEY_BPM].into_iter().enumerate() {
+            for (i, k) in [PI_KEY_SOUND, PI_KEY_PATTERN, PI_KEY_BPM]
+                .into_iter()
+                .enumerate()
+            {
                 draw_fn_key(&mut g, 39 + i * 14, 11, 11, k, fn_state(v, latched, k));
             }
-            for (i, k) in [PI_KEY_FUNCTION, PI_KEY_FX, PI_KEY_PLAY, PI_KEY_WRITE].into_iter().enumerate() {
+            for (i, k) in [PI_KEY_FUNCTION, PI_KEY_FX, PI_KEY_PLAY, PI_KEY_WRITE]
+                .into_iter()
+                .enumerate()
+            {
                 draw_fn_key(&mut g, 39 + i * 10, 17, 9, k, fn_state(v, latched, k));
             }
         }
@@ -1065,25 +1576,47 @@ pub fn pocket_screen(s: &Scene) -> Grid {
         Overlay::Bank(ref l) => bank(&mut g, l, 1, 8),
         Overlay::Link(ref l) => link(&mut g, l, 1, 8),
         // The colon's list has the eight display rows; the line keeps the last (D157 item 13).
-        _ if s.host.shown().is_some() => menu(&mut g, s, s.host.shown().unwrap_or(Shown::List), 0, 1, 48, 8),
+        _ if s.host.shown().is_some() => menu(
+            &mut g,
+            s,
+            s.host.shown().unwrap_or(Shown::List),
+            0,
+            1,
+            48,
+            8,
+        ),
         _ => {
             g.fill(0, 1, 48, 1, Tok::Display);
             marks(&mut g, s, None, 1, 1, 1, 2);
             match shown_fn(v, latched) {
-                Some(k) if k == PI_KEY_SOUND || k == PI_KEY_FX || k == PI_KEY_BPM || k == PI_KEY_PATTERN => {
+                Some(k)
+                    if k == PI_KEY_SOUND
+                        || k == PI_KEY_FX
+                        || k == PI_KEY_BPM
+                        || k == PI_KEY_PATTERN =>
+                {
                     // The pocket size has no display rows: the chosen name goes in the marks' row.
                     // For pattern that hides the playhead, as §21 asks while pattern is held.
                     let name = match k {
                         PI_KEY_SOUND => NAMES[v[PI_VIEW_SEL] as usize].to_string(),
                         PI_KEY_BPM => format!("volume {}", v[PI_VIEW_VOLUME]),
                         PI_KEY_PATTERN => {
-                            let mut t = format!("pattern {}  chain {}", v[PI_VIEW_PATTERN] as u32 + 1, chain_text(v, PI_VIEW_CHAIN, v[PI_VIEW_CHAIN_LEN]));
+                            let mut t = format!(
+                                "pattern {}  chain {}",
+                                v[PI_VIEW_PATTERN] as u32 + 1,
+                                chain_text(v, PI_VIEW_CHAIN, v[PI_VIEW_CHAIN_LEN])
+                            );
                             if v[PI_VIEW_NEXT_LEN] > 0 {
-                                t += &format!("  next {}", chain_text(v, PI_VIEW_NEXT, v[PI_VIEW_NEXT_LEN]));
+                                t += &format!(
+                                    "  next {}",
+                                    chain_text(v, PI_VIEW_NEXT, v[PI_VIEW_NEXT_LEN])
+                                );
                             }
                             t.chars().take(46).collect()
                         }
-                        _ if v[PI_VIEW_HEARD] != 0 => FX_NAMES[v[PI_VIEW_HEARD] as usize - 1].to_string(),
+                        _ if v[PI_VIEW_HEARD] != 0 => {
+                            FX_NAMES[v[PI_VIEW_HEARD] as usize - 1].to_string()
+                        }
                         _ => "fx: hold a key".into(),
                     };
                     g.fill(0, 1, 48, 1, Tok::Display);
@@ -1095,8 +1628,26 @@ pub fn pocket_screen(s: &Scene) -> Grid {
                 let k = key_lights(v, s.cores, latched, s.flicker, n);
                 draw_pocket_key(&mut g, 1 + (n % 4) * 7, 2 + (n / 4) * 2, &k);
             }
-            slider(&mut g, 28, 2, 7, 1, s.host.cap(0), u16_at(v, PI_VIEW_HIT_A), 'A');
-            slider(&mut g, 30, 2, 7, 1, s.host.cap(1), u16_at(v, PI_VIEW_HIT_B), 'B');
+            slider(
+                &mut g,
+                28,
+                2,
+                7,
+                1,
+                s.host.cap(0),
+                u16_at(v, PI_VIEW_HIT_A),
+                'A',
+            );
+            slider(
+                &mut g,
+                30,
+                2,
+                7,
+                1,
+                s.host.cap(1),
+                u16_at(v, PI_VIEW_HIT_B),
+                'B',
+            );
             for (i, k) in (PI_KEY_SOUND..=PI_KEY_WRITE).enumerate() {
                 draw_pocket_fn(&mut g, 33, 2 + i, 14, k, fn_state(v, latched, k));
             }
@@ -1147,7 +1698,11 @@ impl Painter {
                     let _ = write!(out, "\x1b[{};{}H", y + 1, x + 1);
                     cursor_ok = true;
                 }
-                let (ch, sgr) = if self.mono { mono_sgr(&c) } else { colour_sgr(&c) };
+                let (ch, sgr) = if self.mono {
+                    mono_sgr(&c)
+                } else {
+                    colour_sgr(&c)
+                };
                 if style.as_deref() != Some(sgr.as_str()) {
                     out.push_str(&sgr);
                     style = Some(sgr);
@@ -1175,10 +1730,17 @@ fn colour_sgr(c: &Cell) -> (char, String) {
                 }
                 None => String::new(),
             };
-            (ch, format!("\x1b[0;1;{};{}{}m", rgb(fg, 38), rgb(bg, 48), u))
+            (
+                ch,
+                format!("\x1b[0;1;{};{}{}m", rgb(fg, 38), rgb(bg, 48), u),
+            )
         }
-        Cell::Half { top, bottom } => ('▀', format!("\x1b[0;{};{}m", rgb(top, 38), rgb(bottom, 48))),
-        Cell::Side { left, right } => ('▌', format!("\x1b[0;{};{}m", rgb(left, 38), rgb(right, 48))),
+        Cell::Half { top, bottom } => {
+            ('▀', format!("\x1b[0;{};{}m", rgb(top, 38), rgb(bottom, 48)))
+        }
+        Cell::Side { left, right } => {
+            ('▌', format!("\x1b[0;{};{}m", rgb(left, 38), rgb(right, 48)))
+        }
     }
 }
 

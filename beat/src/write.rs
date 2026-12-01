@@ -54,7 +54,9 @@ fn check(snap: &[u8]) -> Option<&[u8]> {
     let written = u16_at(snap, AT_WRITTEN);
     let size = SIZE_MIN + BLOCK * written.count_ones() as usize;
     let s = snap.get(..size)?;
-    if u32_at(s, AT_PAYLOAD) as usize != size - HEADER - 4 || u32_at(s, size - 4) != crc32(&s[..size - 4]) {
+    if u32_at(s, AT_PAYLOAD) as usize != size - HEADER - 4
+        || u32_at(s, size - 4) != crc32(&s[..size - 4])
+    {
         return None;
     }
     let tempo = u32_at(s, AT_TEMPO);
@@ -67,7 +69,9 @@ fn check(snap: &[u8]) -> Option<&[u8]> {
         && s[AT_HAT_CUT] == 0
         && (1..=PATTERNS_V5).contains(&chain_len)
         && s[AT_CHAIN_LEN + 1] == 0
-        && s[AT_CHAIN..AT_CHAIN + chain_len].iter().all(|p| (*p as usize) < PATTERNS_V5)
+        && s[AT_CHAIN..AT_CHAIN + chain_len]
+            .iter()
+            .all(|p| (*p as usize) < PATTERNS_V5)
         && s[AT_CHAIN + chain_len..AT_NAME].iter().all(|b| *b == 0)
         && text_ok(&s[AT_NAME..AT_NAME + NAME_LEN])
         && text_ok(&s[AT_CREDIT..AT_CREDIT + CREDIT_LEN]);
@@ -115,7 +119,10 @@ struct Letters {
 
 impl Letters {
     fn of(s: &[u8]) -> Letters {
-        let mut l = Letters { pairs: [[0; 2]; 46], n: 0 };
+        let mut l = Letters {
+            pairs: [[0; 2]; 46],
+            n: 0,
+        };
         let written = u16_at(s, AT_WRITTEN);
         for i in 0..written.count_ones() as usize {
             let b = block(s, i);
@@ -147,7 +154,11 @@ fn value(b: &[u8], t: usize, st: usize) -> [u16; 2] {
 
 /// Whether a track has a row in a block: something on, kept, or a probability not 100.
 fn has_row(b: &[u8], t: usize) -> bool {
-    u16_at(b, B_STEPS + 2 * t) != 0 || u16_at(b, B_KEEPS + 2 * t) != 0 || b[B_PROB + 16 * t..B_PROB + 16 * (t + 1)].iter().any(|p| *p != 100)
+    u16_at(b, B_STEPS + 2 * t) != 0
+        || u16_at(b, B_KEEPS + 2 * t) != 0
+        || b[B_PROB + 16 * t..B_PROB + 16 * (t + 1)]
+            .iter()
+            .any(|p| *p != 100)
 }
 
 /// ⚠ `docs/BEAT.md` does not say which value the `sliders` line gives when the sounds' own
@@ -181,7 +192,10 @@ fn tempo(o: &mut Sink, mbpm: u32) {
 
 fn emit(s: &[u8], own: u16, o: &mut Sink) {
     o.s(b"pocket-instruments beat 1\n");
-    for (word, at, len) in [(&b"name "[..], AT_NAME, NAME_LEN), (&b"credit "[..], AT_CREDIT, CREDIT_LEN)] {
+    for (word, at, len) in [
+        (&b"name "[..], AT_NAME, NAME_LEN),
+        (&b"credit "[..], AT_CREDIT, CREDIT_LEN),
+    ] {
         let t = text_of(&s[at..at + len]);
         if !t.is_empty() {
             o.s(word);
@@ -224,7 +238,10 @@ fn emit(s: &[u8], own: u16, o: &mut Sink) {
     let sampled = u16_at(s, AT_SAMPLED);
     let fx_sounds = u16_at(s, AT_FX_SOUNDS);
     for t in 0..TRACKS_V5 {
-        let (a, b) = (u16_at(s, AT_SLIDERS + 4 * t), u16_at(s, AT_SLIDERS + 4 * t + 2));
+        let (a, b) = (
+            u16_at(s, AT_SLIDERS + 4 * t),
+            u16_at(s, AT_SLIDERS + 4 * t + 2),
+        );
         let sample = sampled >> t & 1 == 1;
         let dry = fx_sounds >> t & 1 == 0;
         if !sample && !dry && a == ba && b == bb {

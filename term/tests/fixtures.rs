@@ -15,15 +15,42 @@ use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 // The beat file's reader (beat/include/pi_beat.h; issue 140), from the static library build.rs
 // links: a fixture with a "beat" starts from its file.
 unsafe extern "C" {
-    fn pib_read(text: *const u8, len: u32, snap: *mut u8, cap: u32, own: *mut u32, msg: *mut u8, msg_cap: u32) -> i32;
+    fn pib_read(
+        text: *const u8,
+        len: u32,
+        snap: *mut u8,
+        cap: u32,
+        own: *mut u32,
+        msg: *mut u8,
+        msg_cap: u32,
+    ) -> i32;
 }
 
 fn read_beat(file: &str) -> Vec<u8> {
-    let text = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures").join(file)).unwrap();
+    let text = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../fixtures")
+            .join(file),
+    )
+    .unwrap();
     let mut snap = vec![0u8; 22_100];
     let mut msg = [0u8; 192];
-    let n = unsafe { pib_read(text.as_ptr(), text.len() as u32, snap.as_mut_ptr(), snap.len() as u32, std::ptr::null_mut(), msg.as_mut_ptr(), 192) };
-    assert!(n > 0, "{file}: {}", String::from_utf8_lossy(&msg[..msg.iter().position(|b| *b == 0).unwrap()]));
+    let n = unsafe {
+        pib_read(
+            text.as_ptr(),
+            text.len() as u32,
+            snap.as_mut_ptr(),
+            snap.len() as u32,
+            std::ptr::null_mut(),
+            msg.as_mut_ptr(),
+            192,
+        )
+    };
+    assert!(
+        n > 0,
+        "{file}: {}",
+        String::from_utf8_lossy(&msg[..msg.iter().position(|b| *b == 0).unwrap()])
+    );
     snap.truncate(n as usize);
     snap
 }
@@ -162,7 +189,11 @@ impl Parser<'_> {
 
 fn fixtures() -> Vec<(String, Json)> {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures");
-    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect();
+    let mut files: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .collect();
     files.sort();
     assert!(files.len() >= 9, "expected the fixtures");
     files
@@ -183,12 +214,28 @@ fn is_key(name: &str) -> bool {
 
 fn is_edit(name: &str) -> bool {
     // Format 5's three (ENGINE.md §21) are edits too: at step 0 they come from the snapshot.
-    matches!(name, "step" | "prob" | "swing" | "length" | "fx" | "fxsound" | "keep" | "pattern" | "chain" | "copy")
+    matches!(
+        name,
+        "step"
+            | "prob"
+            | "swing"
+            | "length"
+            | "fx"
+            | "fxsound"
+            | "keep"
+            | "pattern"
+            | "chain"
+            | "copy"
+    )
 }
 
 fn to_cmd(c: &Json) -> Cmd {
     let name = c.s("cmd");
-    let (track, step, value) = (c.n_or("track", 0) as u8, c.n_or("step", 0) as u8, c.n_or("value", 0) as u32);
+    let (track, step, value) = (
+        c.n_or("track", 0) as u8,
+        c.n_or("step", 0) as u8,
+        c.n_or("value", 0) as u32,
+    );
     match name {
         "play" => Cmd::new(PI_CMD_PLAY, 0, 0, value),
         "reset" => Cmd::new(PI_CMD_RESET, 0, 0, 0),
@@ -198,7 +245,12 @@ fn to_cmd(c: &Json) -> Cmd {
         "length" => Cmd::new(PI_CMD_LENGTH, 0, 0, value),
         "fx" => Cmd::new(PI_CMD_FX, step, 0, value),
         "fxsound" => Cmd::new(PI_CMD_FXSOUND, track, 0, value),
-        "keep" => Cmd::new(PI_CMD_KEEP, track, step, (c.n("a") as u32) << 16 | c.n("b") as u32),
+        "keep" => Cmd::new(
+            PI_CMD_KEEP,
+            track,
+            step,
+            (c.n("a") as u32) << 16 | c.n("b") as u32,
+        ),
         "pattern" => Cmd::new(PI_CMD_PATTERN, 0, 0, value),
         "chain" => Cmd::new(PI_CMD_CHAIN, 0, 0, value),
         "copy" => Cmd::new(PI_CMD_COPY, 0, 0, value),
@@ -211,7 +263,11 @@ fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
     match c.s("cmd") {
         "param" => host.slide(c.n("slider") as usize, c.n_or("value", 0) as i32),
         name => {
-            let kind = if name == "key_down" { Kind::Press } else { Kind::Release };
+            let kind = if name == "key_down" {
+                Kind::Press
+            } else {
+                Kind::Release
+            };
             let bytes = kitty_bytes(char_of(c.n("key") as u8), false, kind);
             for i in reader.feed(&bytes) {
                 match i {
@@ -228,7 +284,12 @@ type Timed = (u64, Cmd);
 
 /// What to send and when, the views to read, and the frame the run ends before
 /// (fixtures/README.md, "How a harness runs one").
-fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> (Vec<Timed>, Vec<(u64, String)>, u64) {
+fn schedule(
+    fx: &Json,
+    rate: u32,
+    source: u32,
+    from_snapshot: bool,
+) -> (Vec<Timed>, Vec<(u64, String)>, u64) {
     let (mbpm, steps) = (fx.n("mbpm"), fx.n("steps"));
     let f = |n: u64| (n * rate as u64 * 15000).div_ceil(mbpm);
     let (mut anchor, mut anchor_step) = (0u64, 0u64);
@@ -276,7 +337,14 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> (Vec<Time
             if source == PI_SOURCE_EDGES {
                 text = text.replacen(" edges=0 ", " edges=1 ", 1);
             }
-            views.push((if at + 1 < steps { step_frames[at as usize + 1] } else { end }, text));
+            views.push((
+                if at + 1 < steps {
+                    step_frames[at as usize + 1]
+                } else {
+                    end
+                },
+                text,
+            ));
         }
     }
     (cmds, views, end)
@@ -285,7 +353,11 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> (Vec<Time
 fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
     let flags = b[PI_VIEW_FLAGS];
     let fl = |bit: u8| if flags & bit != 0 { 1 } else { 0 };
-    let step = if flags & PI_VIEW_FLAG_STEP != 0 { b[PI_VIEW_STEP].to_string() } else { "-".into() };
+    let step = if flags & PI_VIEW_FLAG_STEP != 0 {
+        b[PI_VIEW_STEP].to_string()
+    } else {
+        "-".into()
+    };
     let mut s = format!(
         "view play={} write={} edges={} sounds={} step={} sel={} vol={} tempo={} len={} swing={} held={:06x} field={:04x} stitch={:04x} bar={:04x} sampled={:04x} a={} b={} fires=",
         fl(PI_VIEW_FLAG_PLAYING),
@@ -306,17 +378,37 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
         u16_at(b, PI_VIEW_A),
         u16_at(b, PI_VIEW_B)
     );
-    s += &(0..16).map(|t| b[PI_VIEW_FIRES + t].to_string()).collect::<Vec<_>>().join(",");
+    s += &(0..16)
+        .map(|t| b[PI_VIEW_FIRES + t].to_string())
+        .collect::<Vec<_>>()
+        .join(",");
     if format >= 3 {
-        s += &format!(" fx={} fxsteps={:04x} fxsounds={:04x}", b[PI_VIEW_HEARD], u16_at(b, PI_VIEW_FX_STEPS), u16_at(b, PI_VIEW_FX_SOUNDS));
+        s += &format!(
+            " fx={} fxsteps={:04x} fxsounds={:04x}",
+            b[PI_VIEW_HEARD],
+            u16_at(b, PI_VIEW_FX_STEPS),
+            u16_at(b, PI_VIEW_FX_SOUNDS)
+        );
     }
     if format >= 4 {
-        s += &format!(" ea={} eb={}", u16_at(b, PI_VIEW_HIT_A), u16_at(b, PI_VIEW_HIT_B));
+        s += &format!(
+            " ea={} eb={}",
+            u16_at(b, PI_VIEW_HIT_A),
+            u16_at(b, PI_VIEW_HIT_B)
+        );
     }
     if format >= 5 {
         // §21 (ABI 16): the patterns, the chain and the next chain a hex digit an entry.
-        let nibbles = |at: usize, len: u8| -> String { (0..len as usize).map(|i| format!("{:x}", b[at + i / 2] >> (4 * (i & 1)) & 15)).collect() };
-        let next = if b[PI_VIEW_NEXT_LEN] == 0 { "-".to_string() } else { nibbles(PI_VIEW_NEXT, b[PI_VIEW_NEXT_LEN]) };
+        let nibbles = |at: usize, len: u8| -> String {
+            (0..len as usize)
+                .map(|i| format!("{:x}", b[at + i / 2] >> (4 * (i & 1)) & 15))
+                .collect()
+        };
+        let next = if b[PI_VIEW_NEXT_LEN] == 0 {
+            "-".to_string()
+        } else {
+            nibbles(PI_VIEW_NEXT, b[PI_VIEW_NEXT_LEN])
+        };
         s += &format!(
             " pat={} pos={} chain={} next={} used={:04x}",
             b[PI_VIEW_PATTERN],
@@ -328,7 +420,11 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
     }
     if format >= 6 {
         // §16 (ABI 17): the weave's colour, the u64 and the u16 as hex numbers.
-        let fam = u64::from_le_bytes(b[PI_VIEW_FAMILIES..PI_VIEW_FAMILIES + 8].try_into().unwrap());
+        let fam = u64::from_le_bytes(
+            b[PI_VIEW_FAMILIES..PI_VIEW_FAMILIES + 8]
+                .try_into()
+                .unwrap(),
+        );
         s += &format!(" fam={:016x} fxw={:04x}", fam, u16_at(b, PI_VIEW_FX_WOVE));
     }
     s
@@ -347,7 +443,14 @@ fn crc32(bytes: &[u8]) -> u32 {
 }
 
 /// Runs to `end` in blocks of `block`, ending a block wherever a view is read.
-fn run(e: &mut Engine, cmds: &[Timed], end: u64, block: u64, views: &[(u64, String)], format: u64) -> (String, String, bool) {
+fn run(
+    e: &mut Engine,
+    cmds: &[Timed],
+    end: u64,
+    block: u64,
+    views: &[(u64, String)],
+    format: u64,
+) -> (String, String, bool) {
     let mut out = String::new();
     let mut seen = String::new();
     let mut ok = true;
@@ -355,7 +458,11 @@ fn run(e: &mut Engine, cmds: &[Timed], end: u64, block: u64, views: &[(u64, Stri
     let (mut next, mut view) = (0, 0);
     let mut start = 0u64;
     while start < end {
-        let stop = if view < views.len() { views[view].0 } else { end };
+        let stop = if view < views.len() {
+            views[view].0
+        } else {
+            end
+        };
         let n = block.min(stop - start);
         let mut these = Vec::new();
         while next < cmds.len() && cmds[next].0 < start + n {
@@ -399,14 +506,32 @@ fn every_fixture_through_the_terminal_host() {
     let all = fixtures();
     // Issue 143: the four patterns fixtures (ENGINE.md §21) are among them, their keys played
     // through this host's reader, map and latches like every other's.
-    for want in ["patterns-chain", "patterns-change-playing", "patterns-choose-and-play", "patterns-copy-and-clear"] {
-        assert!(all.iter().any(|(n, _)| n == want), "{want} is not in fixtures/");
+    for want in [
+        "patterns-chain",
+        "patterns-change-playing",
+        "patterns-choose-and-play",
+        "patterns-copy-and-clear",
+    ] {
+        assert!(
+            all.iter().any(|(n, _)| n == want),
+            "{want} is not in fixtures/"
+        );
     }
     let mut beats = 0;
     for (name, fx) in &all {
         let seed = fx.n("seed") as u32;
         let format = fx.n("format");
-        let want: String = fx.arr("expect").iter().map(|l| if let Json::Str(s) = l { format!("{s}\n") } else { panic!() }).collect();
+        let want: String = fx
+            .arr("expect")
+            .iter()
+            .map(|l| {
+                if let Json::Str(s) = l {
+                    format!("{s}\n")
+                } else {
+                    panic!()
+                }
+            })
+            .collect();
         if let Some(Json::Str(file)) = fx.get("beat") {
             report += &format!("# {name} beat {}\n", hex(&read_beat(file)));
         }
@@ -428,7 +553,12 @@ fn every_fixture_through_the_terminal_host() {
                         let mut e = Engine::new(rate, seed + 12345);
                         assert_eq!(e.load(&snap), PI_OK);
                         let (got, seen, ok) = run(&mut e, &cmds, end, block, &views, format);
-                        check(format!("{name} {source_name} {rate} {block}"), got, seen, ok);
+                        check(
+                            format!("{name} {source_name} {rate} {block}"),
+                            got,
+                            seen,
+                            ok,
+                        );
                     }
                 }
             }
@@ -472,10 +602,13 @@ fn every_fixture_through_the_terminal_host() {
                     for _ in 0..written.count_ones() {
                         for t in 0..16usize {
                             let (on, has) = (u16_at(&k, at + 2 * t), u16_at(&k, at + 304 + 2 * t));
-                            for st in (0..16usize).filter(|st| on >> st & 1 != 0 && has >> st & 1 == 0) {
+                            for st in
+                                (0..16usize).filter(|st| on >> st & 1 != 0 && has >> st & 1 == 0)
+                            {
                                 k.copy_within(24 + 4 * t..28 + 4 * t, at + 336 + 4 * (16 * t + st));
                             }
-                            k[at + 304 + 2 * t..at + 306 + 2 * t].copy_from_slice(&(on | has).to_le_bytes());
+                            k[at + 304 + 2 * t..at + 306 + 2 * t]
+                                .copy_from_slice(&(on | has).to_le_bytes());
                         }
                         at += 1364;
                     }
@@ -490,7 +623,12 @@ fn every_fixture_through_the_terminal_host() {
                 let mut c = Engine::new(rate, seed + 12345);
                 assert_eq!(c.load(&kept), PI_OK);
                 let (got, seen, ok) = run(&mut c, &cmds, end, 128, &views, format);
-                check(format!("{where_} kept snapshot {}", hex(&kept)), got, seen, ok);
+                check(
+                    format!("{where_} kept snapshot {}", hex(&kept)),
+                    got,
+                    seen,
+                    ok,
+                );
                 // One flipped bit is refused.
                 let mut bad = snap.clone();
                 bad[40] ^= 1;
@@ -501,7 +639,12 @@ fn every_fixture_through_the_terminal_host() {
     if let Ok(path) = std::env::var("PI_REPORT") {
         std::fs::write(path, &report).unwrap();
     }
-    assert!(failed.is_empty(), "{} of {runs} runs did not match: {:?}", failed.len(), &failed[..failed.len().min(10)]);
+    assert!(
+        failed.is_empty(),
+        "{} of {runs} runs did not match: {:?}",
+        failed.len(),
+        &failed[..failed.len().min(10)]
+    );
     assert_eq!(runs, (all.len() - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
 }
 
@@ -519,17 +662,46 @@ fn a_first_start_with_no_beat_file_plays_beat_amen_break() {
     let o = pi_term::beat::open_or_default(Some(&path), &pi_term::bank::Bank::compiled());
     let snap = o.snapshot.expect("the default");
     let all = fixtures();
-    let (_, fx) = all.iter().find(|(n, _)| n == "beat-amen-break").expect("fixtures/beat-amen-break.json");
-    let Some(Json::Str(file)) = fx.get("beat") else { panic!() };
-    let first = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../beats/bank.txt")).unwrap();
-    assert_eq!(file.as_str(), format!("../beats/{}", first.lines().next().unwrap()), "the default is bank.txt's first line: the fixture must be its beat");
-    assert_eq!(snap, read_beat(file), "the start-up's snapshot is pib_read of the file");
-    let want: String = fx.arr("expect").iter().map(|l| if let Json::Str(s) = l { format!("{s}\n") } else { panic!() }).collect();
+    let (_, fx) = all
+        .iter()
+        .find(|(n, _)| n == "beat-amen-break")
+        .expect("fixtures/beat-amen-break.json");
+    let Some(Json::Str(file)) = fx.get("beat") else {
+        panic!()
+    };
+    let first = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../beats/bank.txt"),
+    )
+    .unwrap();
+    assert_eq!(
+        file.as_str(),
+        format!("../beats/{}", first.lines().next().unwrap()),
+        "the default is bank.txt's first line: the fixture must be its beat"
+    );
+    assert_eq!(
+        snap,
+        read_beat(file),
+        "the start-up's snapshot is pib_read of the file"
+    );
+    let want: String = fx
+        .arr("expect")
+        .iter()
+        .map(|l| {
+            if let Json::Str(s) = l {
+                format!("{s}\n")
+            } else {
+                panic!()
+            }
+        })
+        .collect();
     for source in [PI_SOURCE_TABLE, PI_SOURCE_EDGES] {
         let (cmds, views, end) = schedule(fx, 48000, source, true);
         let mut e = Engine::new(48000, 1);
         assert_eq!(e.load(&snap), PI_OK);
         let (got, _, ok) = run(&mut e, &cmds, end, 128, &views, fx.n("format"));
-        assert!(ok && got == want, "source {source}: the default did not play beat-amen-break");
+        assert!(
+            ok && got == want,
+            "source {source}: the default did not play beat-amen-break"
+        );
     }
 }

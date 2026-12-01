@@ -10,7 +10,11 @@ struct Aligned<T: ?Sized>(T);
 
 macro_rules! raw {
     ($name:literal) => {{
-        static A: &Aligned<[u8]> = &Aligned(*include_bytes!(concat!("../../samples/raw/", $name, ".s16")));
+        static A: &Aligned<[u8]> = &Aligned(*include_bytes!(concat!(
+            "../../samples/raw/",
+            $name,
+            ".s16"
+        )));
         &A.0
     }};
 }

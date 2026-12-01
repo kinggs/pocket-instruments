@@ -47,8 +47,8 @@ pub const ERR_SNAPSHOT: i32 = -4;
 
 /// The sounds' names, for keys 1 to 16 (`docs/VOICES.md`'s roles; `docs/BEAT.md`).
 pub const NAMES: [&str; 16] = [
-    "kick", "snare", "hat", "openhat", "synsnare", "sticks", "cymbal", "noise", "clap", "click", "lowtom", "hitom", "cowbell",
-    "blip", "tone", "bass",
+    "kick", "snare", "hat", "openhat", "synsnare", "sticks", "cymbal", "noise", "clap", "click",
+    "lowtom", "hitom", "cowbell", "blip", "tone", "bass",
 ];
 
 /// The letters a `value` line can give, in the order the writer hands them out: `a` first,
@@ -64,11 +64,31 @@ pub const LETTERS: &[u8; 46] = b"abcdefghijklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW"
 /// Each pointer, if not null, is valid for its length: `text` for `len` bytes to read, `snap`
 /// for `cap` and `msg` for `msg_cap` bytes to write, `own` for one `u32`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pib_read(text: *const u8, len: u32, snap: *mut u8, cap: u32, own: *mut u32, msg: *mut u8, msg_cap: u32) -> i32 {
+pub unsafe extern "C" fn pib_read(
+    text: *const u8,
+    len: u32,
+    snap: *mut u8,
+    cap: u32,
+    own: *mut u32,
+    msg: *mut u8,
+    msg_cap: u32,
+) -> i32 {
     // SAFETY: the caller's promise, above; a null pointer stands for an empty buffer.
-    let text: &[u8] = if text.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(text, len as usize) } };
-    let out: &mut [u8] = if snap.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(snap, cap as usize) } };
-    let msg: &mut [u8] = if msg.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(msg, msg_cap as usize) } };
+    let text: &[u8] = if text.is_null() || len == 0 {
+        &[]
+    } else {
+        unsafe { core::slice::from_raw_parts(text, len as usize) }
+    };
+    let out: &mut [u8] = if snap.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(snap, cap as usize) }
+    };
+    let msg: &mut [u8] = if msg.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(msg, msg_cap as usize) }
+    };
     match read(text, out) {
         Ok(r) => {
             if !own.is_null() {
@@ -98,10 +118,24 @@ pub unsafe extern "C" fn pib_read(text: *const u8, len: u32, snap: *mut u8, cap:
 /// Each pointer, if not null, is valid for its length: `snap` for `len` bytes to read, `text`
 /// for `cap` bytes to write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pib_write(snap: *const u8, len: u32, own: u32, text: *mut u8, cap: u32) -> i32 {
+pub unsafe extern "C" fn pib_write(
+    snap: *const u8,
+    len: u32,
+    own: u32,
+    text: *mut u8,
+    cap: u32,
+) -> i32 {
     // SAFETY: the caller's promise, above.
-    let snap: &[u8] = if snap.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(snap, len as usize) } };
-    let out: &mut [u8] = if text.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(text, cap as usize) } };
+    let snap: &[u8] = if snap.is_null() || len == 0 {
+        &[]
+    } else {
+        unsafe { core::slice::from_raw_parts(snap, len as usize) }
+    };
+    let out: &mut [u8] = if text.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(text, cap as usize) }
+    };
     match write(snap, own as u16, out) {
         Ok(n) => n as i32,
         Err(code) => code,
@@ -120,12 +154,38 @@ pub unsafe extern "C" fn pib_write(snap: *const u8, len: u32, own: u32, text: *m
 /// Each pointer, if not null, is valid for its length: `link` for `len` bytes to read, `work`
 /// for `work_cap`, `snap` for `cap` and `msg` for `msg_cap` bytes to write, `own` for one `u32`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pib_link_read(link: *const u8, len: u32, work: *mut u8, work_cap: u32, snap: *mut u8, cap: u32, own: *mut u32, msg: *mut u8, msg_cap: u32) -> i32 {
+pub unsafe extern "C" fn pib_link_read(
+    link: *const u8,
+    len: u32,
+    work: *mut u8,
+    work_cap: u32,
+    snap: *mut u8,
+    cap: u32,
+    own: *mut u32,
+    msg: *mut u8,
+    msg_cap: u32,
+) -> i32 {
     // SAFETY: the caller's promise, above; a null pointer stands for an empty buffer.
-    let link: &[u8] = if link.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(link, len as usize) } };
-    let work: &mut [u8] = if work.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(work, work_cap as usize) } };
-    let out: &mut [u8] = if snap.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(snap, cap as usize) } };
-    let msg: &mut [u8] = if msg.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(msg, msg_cap as usize) } };
+    let link: &[u8] = if link.is_null() || len == 0 {
+        &[]
+    } else {
+        unsafe { core::slice::from_raw_parts(link, len as usize) }
+    };
+    let work: &mut [u8] = if work.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(work, work_cap as usize) }
+    };
+    let out: &mut [u8] = if snap.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(snap, cap as usize) }
+    };
+    let msg: &mut [u8] = if msg.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(msg, msg_cap as usize) }
+    };
     match link_read(link, work, out) {
         Ok(r) => {
             if !own.is_null() {
@@ -154,11 +214,31 @@ pub unsafe extern "C" fn pib_link_read(link: *const u8, len: u32, work: *mut u8,
 /// Each pointer, if not null, is valid for its length: `snap` for `len` bytes to read, `work`
 /// for `work_cap` and `link` for `cap` bytes to write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pib_link_write(snap: *const u8, len: u32, own: u32, work: *mut u8, work_cap: u32, link: *mut u8, cap: u32) -> i32 {
+pub unsafe extern "C" fn pib_link_write(
+    snap: *const u8,
+    len: u32,
+    own: u32,
+    work: *mut u8,
+    work_cap: u32,
+    link: *mut u8,
+    cap: u32,
+) -> i32 {
     // SAFETY: the caller's promise, above.
-    let snap: &[u8] = if snap.is_null() || len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(snap, len as usize) } };
-    let work: &mut [u8] = if work.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(work, work_cap as usize) } };
-    let out: &mut [u8] = if link.is_null() { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(link, cap as usize) } };
+    let snap: &[u8] = if snap.is_null() || len == 0 {
+        &[]
+    } else {
+        unsafe { core::slice::from_raw_parts(snap, len as usize) }
+    };
+    let work: &mut [u8] = if work.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(work, work_cap as usize) }
+    };
+    let out: &mut [u8] = if link.is_null() {
+        &mut []
+    } else {
+        unsafe { core::slice::from_raw_parts_mut(link, cap as usize) }
+    };
     match link_write(snap, own as u16, work, out) {
         Ok(n) => n as i32,
         Err(code) => code,

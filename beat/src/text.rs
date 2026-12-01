@@ -13,7 +13,10 @@ pub struct Msg {
 
 impl Msg {
     pub const fn new() -> Msg {
-        Msg { buf: [0; ROOM], len: 0 }
+        Msg {
+            buf: [0; ROOM],
+            len: 0,
+        }
     }
 
     pub fn as_bytes(&self) -> &[u8] {
@@ -39,7 +42,11 @@ impl Msg {
     pub fn q(self, bytes: &[u8]) -> Msg {
         let n = cut(bytes, 24);
         let m = self.s(b"'").s(&bytes[..n]);
-        if n < bytes.len() { m.s(b"...'") } else { m.s(b"'") }
+        if n < bytes.len() {
+            m.s(b"...'")
+        } else {
+            m.s(b"'")
+        }
     }
 
     /// Into a caller's buffer, ended by a zero byte, cut on a character boundary to fit.
@@ -97,7 +104,10 @@ impl<'a> Sink<'a> {
     }
 
     pub fn into(buf: &'a mut [u8]) -> Sink<'a> {
-        Sink { buf: Some(buf), len: 0 }
+        Sink {
+            buf: Some(buf),
+            len: 0,
+        }
     }
 
     pub fn s(&mut self, bytes: &[u8]) {

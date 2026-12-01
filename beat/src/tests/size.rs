@@ -17,7 +17,10 @@ fn bound() -> usize {
     let seed = "seed 4294967295\n".len();
     let chosen = "chosen 16\n".len();
     let sliders = "sliders 65535 65535\n".len();
-    let sounds = keys("sound 9 sample dry a 65535 b 65535\n".len(), "sound 16 sample dry a 65535 b 65535\n".len());
+    let sounds = keys(
+        "sound 9 sample dry a 65535 b 65535\n".len(),
+        "sound 16 sample dry a 65535 b 65535\n".len(),
+    );
     let own = "own".len() + keys(2, 3) + 1;
     let values = 46 * "value W 65535 65535\n".len();
     let chain = "chain".len() + 16 * " 16".len() + 1;
@@ -26,8 +29,24 @@ fn bound() -> usize {
     let keep = " keep".len() + keys(" 9=65535,65535".len(), " 16=65535,65535".len());
     let row = 3 + width + 16 + prob + keep + 1;
     let fx = "fx".len() + keys(" 9=16".len(), " 16=16".len()) + 1;
-    let patterns = keys("\npattern 9 length 15\n".len(), "\npattern 16 length 15\n".len()) + 16 * (16 * row + fx);
-    header + name + credit + tempo + swing + volume + seed + chosen + sliders + sounds + own + values + chain + patterns
+    let patterns = keys(
+        "\npattern 9 length 15\n".len(),
+        "\npattern 16 length 15\n".len(),
+    ) + 16 * (16 * row + fx);
+    header
+        + name
+        + credit
+        + tempo
+        + swing
+        + volume
+        + seed
+        + chosen
+        + sliders
+        + sounds
+        + own
+        + values
+        + chain
+        + patterns
 }
 
 /// A snapshot as long in text as can be: every field at its widest, sixteen patterns with every
@@ -80,11 +99,21 @@ fn the_worst_text_is_measured_and_text_max_holds_it() {
     let s = worst();
     let text = text_of(&s, 0xffff);
     let b = bound();
-    println!("the worst text measured: {} bytes; the bound: {b}; PIB_TEXT_MAX: {TEXT_MAX}", text.len());
+    println!(
+        "the worst text measured: {} bytes; the bound: {b}; PIB_TEXT_MAX: {TEXT_MAX}",
+        text.len()
+    );
     assert!(text.len() <= b, "the bound is a bound");
     assert!(b <= TEXT_MAX, "PIB_TEXT_MAX holds the bound");
-    assert!(text.len() > 64 * 1024, "BEAT.md's 64 KiB guess is too little: the reason PIB_TEXT_MAX is larger");
-    assert!(b - text.len() < 1024, "and the snapshot comes within a KiB of it: {} bytes short", b - text.len());
+    assert!(
+        text.len() > 64 * 1024,
+        "BEAT.md's 64 KiB guess is too little: the reason PIB_TEXT_MAX is larger"
+    );
+    assert!(
+        b - text.len() < 1024,
+        "and the snapshot comes within a KiB of it: {} bytes short",
+        b - text.len()
+    );
     assert_eq!(bytes_of(&text), s, "and it reads back");
     // One byte short of it is refused for room, writing nothing.
     let mut out = vec![0xEEu8; text.len() - 1];

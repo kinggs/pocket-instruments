@@ -127,7 +127,13 @@ pub struct Runner {
 
 impl Runner {
     pub fn new(engine: Engine, shared: Arc<Shared>) -> Runner {
-        let r = Runner { engine, shared, cmds: vec![Cmd::default(); 256], events: vec![Event::default(); 256], mono: vec![0.0; 4096] };
+        let r = Runner {
+            engine,
+            shared,
+            cmds: vec![Cmd::default(); 256],
+            events: vec![Event::default(); 256],
+            mono: vec![0.0; 4096],
+        };
         r.shared.publish(&r.engine.view());
         r
     }
@@ -144,7 +150,13 @@ impl Runner {
             let cmds = if done == 0 { &self.cmds[..n] } else { &[][..] };
             match out.as_deref_mut() {
                 Some(o) => {
-                    self.engine.process(k as u32, cmds, &mut self.events, Some(&mut self.mono[..k]), PI_AUDIO_MIX);
+                    self.engine.process(
+                        k as u32,
+                        cmds,
+                        &mut self.events,
+                        Some(&mut self.mono[..k]),
+                        PI_AUDIO_MIX,
+                    );
                     for i in 0..k {
                         // The mix as the page plays it, held to ±1 (O14: each host's ceiling).
                         let s = self.mono[i].clamp(-1.0, 1.0);
@@ -155,7 +167,8 @@ impl Runner {
                     }
                 }
                 None => {
-                    self.engine.process(k as u32, cmds, &mut self.events, None, PI_AUDIO_NONE);
+                    self.engine
+                        .process(k as u32, cmds, &mut self.events, None, PI_AUDIO_NONE);
                 }
             }
             done += k;
@@ -173,7 +186,8 @@ impl Runner {
                 *res = Some(self.engine.load(bytes));
             }
         }
-        sh.generation.store(self.engine.generation(), Ordering::Release);
+        sh.generation
+            .store(self.engine.generation(), Ordering::Release);
         sh.dropped.store(self.engine.dropped(), Ordering::Relaxed);
         sh.publish(&self.engine.view());
     }
@@ -206,7 +220,12 @@ impl Drop for Output {
 
 /// Builds the engine at the device's rate, lends it the line and the samples, and starts it.
 /// `setup` is called with the engine before it starts (to load the beat).
-pub fn start(backend: Backend, seed: u32, shared: Arc<Shared>, setup: impl FnOnce(&mut Engine)) -> Result<(Output, String), String> {
+pub fn start(
+    backend: Backend,
+    seed: u32,
+    shared: Arc<Shared>,
+    setup: impl FnOnce(&mut Engine),
+) -> Result<(Output, String), String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let make = |rate: u32, setup: Box<dyn FnOnce(&mut Engine)>| {
         let mut e = Engine::new(rate, seed);
@@ -246,8 +265,12 @@ pub fn start(backend: Backend, seed: u32, shared: Arc<Shared>, setup: impl FnOnc
         Backend::PipeWire => return Err("this build has no PipeWire host: build with --features pipewire, or use --audio default".into()),
         _ => cpal::default_host(),
     };
-    let dev = host.default_output_device().ok_or("no sound output device (try --audio none)")?;
-    let sc = dev.default_output_config().map_err(|e| format!("the output device: {e}"))?;
+    let dev = host
+        .default_output_device()
+        .ok_or("no sound output device (try --audio none)")?;
+    let sc = dev
+        .default_output_config()
+        .map_err(|e| format!("the output device: {e}"))?;
     let mut cfg = sc.config();
     let rate = cfg.sample_rate as u32;
     let channels = cfg.channels as usize;
@@ -269,9 +292,18 @@ pub fn start(backend: Backend, seed: u32, shared: Arc<Shared>, setup: impl FnOnc
             None,
         )
         .map_err(|e| format!("could not open sound ({e}); try --audio none"))?;
-    stream.play().map_err(|e| format!("could not start sound: {e}"))?;
+    stream
+        .play()
+        .map_err(|e| format!("could not start sound: {e}"))?;
     shared.rate.store(rate, Ordering::Relaxed);
     shared.running.store(true, Ordering::Release);
-    let name = dev.description().ok().map(|d| d.name().to_string()).unwrap_or_else(|| "?".into());
-    Ok((Output::Stream(stream), format!("{:?}, {name}, {rate} Hz, {channels} ch", host.id())))
+    let name = dev
+        .description()
+        .ok()
+        .map(|d| d.name().to_string())
+        .unwrap_or_else(|| "?".into());
+    Ok((
+        Output::Stream(stream),
+        format!("{:?}, {name}, {rate} Hz, {channels} ch", host.id()),
+    ))
 }

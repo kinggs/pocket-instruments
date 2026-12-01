@@ -37,14 +37,21 @@ pub struct Bank<'a> {
 impl Bank<'static> {
     /// The bank compiled into this binary from `beats/`.
     pub fn compiled() -> Bank<'static> {
-        Bank { list: compiled::LIST, files: compiled::FILES }
+        Bank {
+            list: compiled::LIST,
+            files: compiled::FILES,
+        }
     }
 }
 
 impl<'a> Bank<'a> {
     /// The files, in the menu's order: `bank.txt`'s lines.
     pub fn order(&self) -> Vec<String> {
-        String::from_utf8_lossy(self.list).lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()
+        String::from_utf8_lossy(self.list)
+            .lines()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+            .collect()
     }
 
     /// The n-th beat (counted from 1, as the menu numbers them), read: its file's name and what
@@ -60,7 +67,9 @@ impl<'a> Bank<'a> {
         let Some((_, text)) = self.files.iter().find(|(f, _)| *f == file) else {
             return Err(format!("{file} is not in this build's bank"));
         };
-        beat::from_file(text).map(|r| (file.clone(), r)).map_err(|why| format!("{file}: {why}"))
+        beat::from_file(text)
+            .map(|r| (file.clone(), r))
+            .map_err(|why| format!("{file}: {why}"))
     }
 
     /// The beat a new player opens on: the first line's.
@@ -93,7 +102,10 @@ pub fn name_of(snap: &[u8]) -> String {
 /// Where the beat a load replaced is kept: `rhythm.previous.beat` beside the beat file (or beside
 /// the `--beat` file: `<stem>.previous.beat`).
 pub fn previous_path(beat: &Path) -> PathBuf {
-    let stem = beat.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "rhythm".into());
+    let stem = beat
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "rhythm".into());
     beat.with_file_name(format!("{stem}.previous.beat"))
 }
 
@@ -124,7 +136,12 @@ pub fn load(shared: &Shared, bytes: Vec<u8>) -> Option<i32> {
     let mut r = None;
     while Instant::now() < until && r.is_none() {
         std::thread::sleep(Duration::from_millis(2));
-        r = shared.to_load.lock().unwrap().as_ref().and_then(|(_, r)| *r);
+        r = shared
+            .to_load
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|(_, r)| *r);
     }
     *shared.to_load.lock().unwrap() = None;
     r
@@ -135,8 +152,12 @@ pub fn load(shared: &Shared, bytes: Vec<u8>) -> Option<i32> {
 pub fn replace(shared: &Shared, previous: &Path, snap: Vec<u8>) -> Result<(), String> {
     let now = snapshot_now(shared)?;
     let text = beat::to_file(&now)?;
-    let name = previous.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    beat::write(previous, &text).map_err(|e| format!("not loaded: the beat here could not be kept in {name}: {e}"))?;
+    let name = previous
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    beat::write(previous, &text)
+        .map_err(|e| format!("not loaded: the beat here could not be kept in {name}: {e}"))?;
     match load(shared, snap) {
         Some(PI_OK) => Ok(()),
         Some(code) => Err(format!("the engine refused it ({code})")),

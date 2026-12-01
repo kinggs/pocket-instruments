@@ -34,8 +34,18 @@ fn draw(v: &[u8; PI_VIEW_SIZE], cores: u16, host: &Host) -> Drawn {
 /// The same with the flicker in the half given (`flicker_lit`): lit, or dark.
 fn draw_at(v: &[u8; PI_VIEW_SIZE], cores: u16, host: &Host, flicker: bool) -> Drawn {
     let weave = [0u8; PI_WEAVE_CELLS];
-    let s = Scene { view: v, weave: &weave, cores, flicker, host, message: None };
-    Drawn { main: main_screen(&s), pocket: pocket_screen(&s) }
+    let s = Scene {
+        view: v,
+        weave: &weave,
+        cores,
+        flicker,
+        host,
+        message: None,
+    };
+    Drawn {
+        main: main_screen(&s),
+        pocket: pocket_screen(&s),
+    }
 }
 
 /// Key n's 15 cells on the main screen (5 by 3, rows top to bottom) and its 5 on the pocket.
@@ -67,13 +77,42 @@ fn an_unlit_key_is_tile_with_its_legend_and_draws_nothing_with_no_colour() {
     let v = blank();
     let d = draw(&v, 0, &host());
     let k = main_key(&d.main, 4);
-    assert_eq!(k[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Tile });
-    assert_eq!(k[1][0], Cell::Side { left: Tok::Tile, right: Tok::Tile });
-    assert_eq!(k[1][2], Cell::text('q', Tok::Ecru, Tok::Tile), "the legend is the key you press");
-    assert_eq!(k[2][2], Cell::Half { top: Tok::Tile, bottom: Tok::Ground });
+    assert_eq!(
+        k[0][0],
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Tile
+        }
+    );
+    assert_eq!(
+        k[1][0],
+        Cell::Side {
+            left: Tok::Tile,
+            right: Tok::Tile
+        }
+    );
+    assert_eq!(
+        k[1][2],
+        Cell::text('q', Tok::Ecru, Tok::Tile),
+        "the legend is the key you press"
+    );
+    assert_eq!(
+        k[2][2],
+        Cell::Half {
+            top: Tok::Tile,
+            bottom: Tok::Ground
+        }
+    );
     let m: Vec<char> = k.iter().flatten().map(|c| c.mono().0).collect();
-    assert_eq!(m.iter().collect::<String>(), "       q       ", "with no colour only the legend shows");
-    assert_eq!(pocket_key(&d.pocket, 4)[2], Cell::text('q', Tok::Ecru, Tok::Tile));
+    assert_eq!(
+        m.iter().collect::<String>(),
+        "       q       ",
+        "with no colour only the legend shows"
+    );
+    assert_eq!(
+        pocket_key(&d.pocket, 4)[2],
+        Cell::text('q', Tok::Ecru, Tok::Tile)
+    );
 }
 
 #[test]
@@ -84,19 +123,62 @@ fn frame_the_playhead_is_ochre_and_bold() {
     let d = draw(&v, 0, &host());
     let k = main_key(&d.main, 12);
     for c in 0..5 {
-        assert_eq!(k[0][c], Cell::Half { top: Tok::Ground, bottom: Tok::Ochre });
-        assert_eq!(k[2][c], Cell::Half { top: Tok::Ochre, bottom: Tok::Ground });
+        assert_eq!(
+            k[0][c],
+            Cell::Half {
+                top: Tok::Ground,
+                bottom: Tok::Ochre
+            }
+        );
+        assert_eq!(
+            k[2][c],
+            Cell::Half {
+                top: Tok::Ochre,
+                bottom: Tok::Ground
+            }
+        );
     }
-    assert_eq!(k[1][0], Cell::Side { left: Tok::Ochre, right: Tok::Tile });
-    assert_eq!(k[1][4], Cell::Side { left: Tok::Tile, right: Tok::Ochre });
-    let a = Attr { bold: true, ..Attr::default() };
-    assert_eq!(mono(&[k[0][0], k[1][0], k[1][4], k[2][0]]), vec![('▄', a), ('▌', a), ('▐', a), ('▀', a)]);
+    assert_eq!(
+        k[1][0],
+        Cell::Side {
+            left: Tok::Ochre,
+            right: Tok::Tile
+        }
+    );
+    assert_eq!(
+        k[1][4],
+        Cell::Side {
+            left: Tok::Tile,
+            right: Tok::Ochre
+        }
+    );
+    let a = Attr {
+        bold: true,
+        ..Attr::default()
+    };
+    assert_eq!(
+        mono(&[k[0][0], k[1][0], k[1][4], k[2][0]]),
+        vec![('▄', a), ('▌', a), ('▐', a), ('▀', a)]
+    );
     let p = pocket_key(&d.pocket, 12);
     assert_eq!((bg(p[0]), bg(p[4])), (Tok::Ochre, Tok::Ochre));
-    assert_eq!(mono(&[p[0]])[0].1, Attr { bold: true, reverse: true, ..Attr::default() });
+    assert_eq!(
+        mono(&[p[0]])[0].1,
+        Attr {
+            bold: true,
+            reverse: true,
+            ..Attr::default()
+        }
+    );
     // Stopped, or before the first step, there is no playhead (§14, flag 3).
     v[PI_VIEW_FLAGS] &= !PI_VIEW_FLAG_STEP;
-    assert_eq!(main_key(&draw(&v, 0, &host()).main, 12)[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Tile });
+    assert_eq!(
+        main_key(&draw(&v, 0, &host()).main, 12)[0][0],
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Tile
+        }
+    );
 }
 
 #[test]
@@ -106,15 +188,49 @@ fn field_a_lit_face_is_ecru_and_reversed() {
     let d = draw(&v, 0, &host());
     let k = main_key(&d.main, 4);
     assert_eq!(k[1][2], Cell::text('q', Tok::Ground, Tok::Ecru));
-    assert_eq!(k[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Ecru }, "the frame takes the face's colour");
-    assert_eq!(mono(&[k[1][2]])[0], ('q', Attr { reverse: true, ..Attr::default() }));
-    assert_eq!(pocket_key(&d.pocket, 4)[2], Cell::text('q', Tok::Ground, Tok::Ecru));
+    assert_eq!(
+        k[0][0],
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Ecru
+        },
+        "the frame takes the face's colour"
+    );
+    assert_eq!(
+        mono(&[k[1][2]])[0],
+        (
+            'q',
+            Attr {
+                reverse: true,
+                ..Attr::default()
+            }
+        )
+    );
+    assert_eq!(
+        pocket_key(&d.pocket, 4)[2],
+        Cell::text('q', Tok::Ground, Tok::Ecru)
+    );
     // Lit and on the playhead: the frame is told from the field by lightness (D115 item 4).
     v[PI_VIEW_FLAGS] |= PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_STEP;
     v[PI_VIEW_STEP] = 4;
     let k = main_key(&draw(&v, 0, &host()).main, 4);
-    assert_eq!(k[1][0], Cell::Side { left: Tok::Ochre, right: Tok::Ecru });
-    assert_eq!(k[1][0].mono(), ('█', Attr { bold: true, ..Attr::default() }));
+    assert_eq!(
+        k[1][0],
+        Cell::Side {
+            left: Tok::Ochre,
+            right: Tok::Ecru
+        }
+    );
+    assert_eq!(
+        k[1][0].mono(),
+        (
+            '█',
+            Attr {
+                bold: true,
+                ..Attr::default()
+            }
+        )
+    );
 }
 
 #[test]
@@ -124,7 +240,17 @@ fn core_white_while_sounding_fern_through_the_effect_with_dark_neighbours_on_a_l
     let k = main_key(&d.main, 4);
     assert_eq!(k[1][2], Cell::text('q', Tok::Ground, Tok::White));
     assert_eq!(bg(k[1][1]), Tok::Tile, "on a dark face no flank is needed");
-    assert_eq!(k[1][2].mono(), ('q', Attr { reverse: true, bold: true, ..Attr::default() }));
+    assert_eq!(
+        k[1][2].mono(),
+        (
+            'q',
+            Attr {
+                reverse: true,
+                bold: true,
+                ..Attr::default()
+            }
+        )
+    );
     // Through the effect being heard: fern (heard 6, sound 4 in the effects).
     v[PI_VIEW_HEARD] = 6;
     set16(&mut v, PI_VIEW_FX_SOUNDS, 1 << 4);
@@ -132,17 +258,32 @@ fn core_white_while_sounding_fern_through_the_effect_with_dark_neighbours_on_a_l
     assert_eq!(bg(k[1][2]), Tok::Fern);
     // Not in the effects: white though one is heard.
     set16(&mut v, PI_VIEW_FX_SOUNDS, 0);
-    assert_eq!(bg(main_key(&draw(&v, 1 << 4, &host()).main, 4)[1][2]), Tok::White);
+    assert_eq!(
+        bg(main_key(&draw(&v, 1 << 4, &host()).main, 4)[1][2]),
+        Tok::White
+    );
     // On a lit face the two beside it go dark, for Loom's dark line.
     let mut v = blank();
     set16(&mut v, PI_VIEW_FIELD, 1 << 4);
     let d = draw(&v, 1 << 4, &host());
     let k = main_key(&d.main, 4);
-    assert_eq!((bg(k[1][1]), bg(k[1][2]), bg(k[1][3])), (Tok::Ground, Tok::White, Tok::Ground));
+    assert_eq!(
+        (bg(k[1][1]), bg(k[1][2]), bg(k[1][3])),
+        (Tok::Ground, Tok::White, Tok::Ground)
+    );
     let p = pocket_key(&d.pocket, 4);
-    assert_eq!((bg(p[1]), bg(p[2]), bg(p[3])), (Tok::Ground, Tok::White, Tok::Ground));
+    assert_eq!(
+        (bg(p[1]), bg(p[2]), bg(p[3])),
+        (Tok::Ground, Tok::White, Tok::Ground)
+    );
     // No colour: reverse bold between two cells that are not reversed.
-    assert_eq!(mono(&k[1][1..4]).iter().map(|(_, a)| a.reverse).collect::<Vec<_>>(), vec![false, true, false]);
+    assert_eq!(
+        mono(&k[1][1..4])
+            .iter()
+            .map(|(_, a)| a.reverse)
+            .collect::<Vec<_>>(),
+        vec![false, true, false]
+    );
 }
 
 #[test]
@@ -171,7 +312,11 @@ fn twill_the_effect_heard_is_hatched_fern_either_side_of_the_legend_and_hides_th
     let k = main_key(&d.main, 4);
     let tw = Cell::text('╱', Tok::Fern, Tok::Ground);
     assert_eq!((k[1][1], k[1][3]), (tw, tw));
-    assert_eq!(k[1][3].mono(), ('╱', Attr::default()), "hatched with no colour too");
+    assert_eq!(
+        k[1][3].mono(),
+        ('╱', Attr::default()),
+        "hatched with no colour too"
+    );
     let p = pocket_key(&d.pocket, 4);
     assert_eq!((p[1], p[3]), (tw, tw));
     assert_ne!(main_key(&d.main, 5)[1][1], tw, "only effect n's key");
@@ -183,11 +328,29 @@ fn stitch_another_sound_s_step_is_a_square_dark_on_ecru_ecru_on_dark() {
     set16(&mut v, PI_VIEW_STITCH, 1 << 4 | 1 << 5);
     set16(&mut v, PI_VIEW_FIELD, 1 << 5);
     let d = draw(&v, 0, &host());
-    assert_eq!(main_key(&d.main, 4)[1][3], Cell::text('▪', Tok::Ecru, Tok::Tile));
-    assert_eq!(main_key(&d.main, 5)[1][3], Cell::text('▪', Tok::Ground, Tok::Ecru));
+    assert_eq!(
+        main_key(&d.main, 4)[1][3],
+        Cell::text('▪', Tok::Ecru, Tok::Tile)
+    );
+    assert_eq!(
+        main_key(&d.main, 5)[1][3],
+        Cell::text('▪', Tok::Ground, Tok::Ecru)
+    );
     assert_eq!(main_key(&d.main, 4)[1][3].mono(), ('▪', Attr::default()));
-    assert_eq!(main_key(&d.main, 5)[1][3].mono(), ('▪', Attr { reverse: true, ..Attr::default() }));
-    assert_eq!(pocket_key(&d.pocket, 4)[3], Cell::text('▪', Tok::Ecru, Tok::Tile));
+    assert_eq!(
+        main_key(&d.main, 5)[1][3].mono(),
+        (
+            '▪',
+            Attr {
+                reverse: true,
+                ..Attr::default()
+            }
+        )
+    );
+    assert_eq!(
+        pocket_key(&d.pocket, 4)[3],
+        Cell::text('▪', Tok::Ecru, Tok::Tile)
+    );
 }
 
 #[test]
@@ -197,18 +360,36 @@ fn bar_madder_under_the_chosen_sound_ochre_while_pattern_is_held() {
     let d = draw(&v, 0, &host());
     let k = main_key(&d.main, 2);
     for c in 0..5 {
-        assert_eq!(k[2][c], Cell::Half { top: Tok::Tile, bottom: Tok::Madder });
+        assert_eq!(
+            k[2][c],
+            Cell::Half {
+                top: Tok::Tile,
+                bottom: Tok::Madder
+            }
+        );
     }
     assert_eq!(k[2][0].mono(), ('▄', Attr::default()));
     // The pocket size underlines the three between the sides (⚠ D123 item 6).
     let p = pocket_key(&d.pocket, 2);
-    assert!(p[1..4].iter().all(|c| matches!(c, Cell::Text { under: Some(Tok::Madder), .. })));
+    assert!(p[1..4].iter().all(|c| matches!(
+        c,
+        Cell::Text {
+            under: Some(Tok::Madder),
+            ..
+        }
+    )));
     assert!(p[1..4].iter().all(|c| c.mono().1.underline));
     set32(&mut v, PI_VIEW_HELD, 1 << PI_KEY_PATTERN);
     set16(&mut v, PI_VIEW_BAR, 1);
     // Since patterns (§21) key 1 here is also the active pattern, whose field flickers: read in
     // the flicker's dark half, where the face is as it was before.
-    assert_eq!(main_key(&draw_at(&v, 0, &host(), false).main, 0)[2][0], Cell::Half { top: Tok::Tile, bottom: Tok::Ochre });
+    assert_eq!(
+        main_key(&draw_at(&v, 0, &host(), false).main, 0)[2][0],
+        Cell::Half {
+            top: Tok::Tile,
+            bottom: Tok::Ochre
+        }
+    );
 }
 
 #[test]
@@ -218,10 +399,33 @@ fn pressed_is_white_with_a_ground_edge() {
     let d = draw(&v, 0, &host());
     let k = main_key(&d.main, 4);
     assert_eq!(k[1][2], Cell::text('q', Tok::Ground, Tok::White));
-    assert_eq!(k[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Ground });
-    assert_eq!(k[1][0], Cell::Side { left: Tok::Ground, right: Tok::White });
-    assert_eq!(k[1][2].mono().1, Attr { reverse: true, bold: true, ..Attr::default() });
-    assert_eq!(k[0][0].mono().0, ' ', "with no colour the edge is the dark around a bold face");
+    assert_eq!(
+        k[0][0],
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Ground
+        }
+    );
+    assert_eq!(
+        k[1][0],
+        Cell::Side {
+            left: Tok::Ground,
+            right: Tok::White
+        }
+    );
+    assert_eq!(
+        k[1][2].mono().1,
+        Attr {
+            reverse: true,
+            bold: true,
+            ..Attr::default()
+        }
+    );
+    assert_eq!(
+        k[0][0].mono().0,
+        ' ',
+        "with no colour the edge is the dark around a bold face"
+    );
 }
 
 #[test]
@@ -229,10 +433,17 @@ fn source_mark_a_dash_for_a_sample_while_sound_is_held_or_latched() {
     let mut v = blank();
     set16(&mut v, PI_VIEW_SAMPLED, 1 << 4);
     let h = host();
-    assert_eq!(main_key(&draw(&v, 0, &h).main, 4)[1][1].ch(), ' ', "not shown unless sound is down");
+    assert_eq!(
+        main_key(&draw(&v, 0, &h).main, 4)[1][1].ch(),
+        ' ',
+        "not shown unless sound is down"
+    );
     set32(&mut v, PI_VIEW_HELD, 1 << PI_KEY_SOUND);
     let d = draw(&v, 0, &h);
-    assert_eq!(main_key(&d.main, 4)[1][1], Cell::text('-', Tok::Ecru, Tok::Tile));
+    assert_eq!(
+        main_key(&d.main, 4)[1][1],
+        Cell::text('-', Tok::Ecru, Tok::Tile)
+    );
     assert_eq!(pocket_key(&d.pocket, 4)[1].ch(), '-');
     assert_eq!(main_key(&d.main, 4)[1][1].mono(), ('-', Attr::default()));
 }
@@ -242,7 +453,10 @@ fn every_light_differs_from_an_unlit_key_with_no_colour() {
     // D115 item 2: no state told by hue alone. Each light alone, against the unlit key.
     let off = {
         let d = draw(&blank(), 0, &host());
-        (mono(&main_key(&d.main, 4).concat()), mono(&pocket_key(&d.pocket, 4)))
+        (
+            mono(&main_key(&d.main, 4).concat()),
+            mono(&pocket_key(&d.pocket, 4)),
+        )
     };
     let mut cases: Vec<(&str, [u8; PI_VIEW_SIZE], u16)> = Vec::new();
     let mut v = blank();
@@ -283,22 +497,45 @@ fn function_keys_idle_pressed_latched_and_lit() {
     assert_eq!(fn_state(&v, 0, PI_KEY_SOUND), FnState::Idle);
     set32(&mut v, PI_VIEW_HELD, 1 << PI_KEY_SOUND);
     assert_eq!(fn_state(&v, 0, PI_KEY_SOUND), FnState::Pressed);
-    assert_eq!(fn_state(&v, 1 << PI_KEY_SOUND, PI_KEY_SOUND), FnState::Latched);
+    assert_eq!(
+        fn_state(&v, 1 << PI_KEY_SOUND, PI_KEY_SOUND),
+        FnState::Latched
+    );
     v[PI_VIEW_FLAGS] |= PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_WRITE;
     assert_eq!(fn_state(&v, 0, PI_KEY_PLAY), FnState::Lit);
     assert_eq!(fn_state(&v, 0, PI_KEY_WRITE), FnState::Lit);
     // Drawn: sound's band madder, fx's fern (D112 item 3), the letter in the face.
     let d = draw(&blank(), 0, &h);
-    assert_eq!(d.main.at(39, 11), Cell::Half { top: Tok::Ground, bottom: Tok::Madder });
-    assert_eq!(d.main.at(49, 17), Cell::Half { top: Tok::Ground, bottom: Tok::Fern });
+    assert_eq!(
+        d.main.at(39, 11),
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Madder
+        }
+    );
+    assert_eq!(
+        d.main.at(49, 17),
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Fern
+        }
+    );
     assert_eq!(d.main.at(40, 12), Cell::text('7', Tok::Lilac, Tok::Tile));
-    assert_eq!(bg(d.pocket.at(33, 6)), Tok::Fern, "the pocket's fx band is fern, not the board's ecru");
+    assert_eq!(
+        bg(d.pocket.at(33, 6)),
+        Tok::Fern,
+        "the pocket's fx band is fern, not the board's ecru"
+    );
     // Latched: its own face, the letter reversed.
     h.view = blank();
     let mut v = blank();
     set32(&mut v, PI_VIEW_HELD, 1 << PI_KEY_SOUND);
     let mut t = pi_term::input::Reader::new();
-    for i in t.feed(&pi_term::input::kitty_bytes('7', true, pi_term::input::Kind::Press)) {
+    for i in t.feed(&pi_term::input::kitty_bytes(
+        '7',
+        true,
+        pi_term::input::Kind::Press,
+    )) {
         if let pi_term::input::Input::Key(e) = i {
             h.key(e);
         }
@@ -333,9 +570,20 @@ fn the_status_line_says_write_the_effect_heard_the_step_and_the_tempo() {
     v[PI_VIEW_HEARD] = 3;
     let d = draw(&v, 0, &host());
     let top: String = d.main.plain().lines().next().unwrap().into();
-    assert!(top.contains("rhythm") && top.contains("pattern 1") && top.contains(" write ") && top.contains(" fx 3 ") && top.contains("step 13") && top.contains("120 bpm"), "{top}");
+    assert!(
+        top.contains("rhythm")
+            && top.contains("pattern 1")
+            && top.contains(" write ")
+            && top.contains(" fx 3 ")
+            && top.contains("step 13")
+            && top.contains("120 bpm"),
+        "{top}"
+    );
     let top: String = d.pocket.plain().lines().next().unwrap().into();
-    assert!(top.contains("write") && top.contains("13") && top.contains("120"), "{top}");
+    assert!(
+        top.contains("write") && top.contains("13") && top.contains("120"),
+        "{top}"
+    );
 }
 
 #[test]
@@ -343,13 +591,22 @@ fn the_helper_and_the_sheet_open_over_the_instrument() {
     let mut h = host();
     h.overlay = Overlay::Helper;
     let text = draw(&blank(), 0, &h).main.plain();
-    assert!(text.contains("1234 qwer asdf zxcv") && text.contains("latch") && text.contains("esc or ? closes"));
+    assert!(
+        text.contains("1234 qwer asdf zxcv")
+            && text.contains("latch")
+            && text.contains("esc or ? closes")
+    );
     h.overlay = Overlay::Sheet;
     let mut v = blank();
     set16(&mut v, PI_VIEW_SAMPLED, 1);
     set16(&mut v, PI_VIEW_FX_SOUNDS, 0xffff);
     let text = draw(&v, 0, &h).main.plain();
-    assert!(text.contains("bass drum") && text.contains("sample") && text.contains("code") && text.contains("through fx"));
+    assert!(
+        text.contains("bass drum")
+            && text.contains("sample")
+            && text.contains("code")
+            && text.contains("through fx")
+    );
 }
 
 /// `:bank` (D141, proposed): the bank's beats, numbered, on the display at both sizes; words only.
@@ -360,7 +617,10 @@ fn the_bank_s_list_opens_over_the_instrument_at_both_sizes() {
     h.overlay = Overlay::Bank(menu.clone());
     let d = draw(&blank(), 0, &h);
     for text in [d.main.plain(), d.pocket.plain()] {
-        assert!(text.contains("the bank") && text.contains("esc closes"), "{text}");
+        assert!(
+            text.contains("the bank") && text.contains("esc closes"),
+            "{text}"
+        );
         for l in &menu {
             assert!(text.contains(l.as_str()), "{l} not drawn:\n{text}");
         }
@@ -374,7 +634,10 @@ fn colour_is_truecolour_and_no_colour_sends_no_colour() {
     assert!(colour.contains("48;2;20;19;31"), "ground as truecolour");
     let d = draw(&blank(), 0, &host());
     let plain = Painter::new(true).paint(d.main);
-    assert!(!plain.contains("38;2") && !plain.contains("48;2") && !plain.contains("58;2"), "no colour at all");
+    assert!(
+        !plain.contains("38;2") && !plain.contains("48;2") && !plain.contains("58;2"),
+        "no colour at all"
+    );
     // Only what changed is sent the second time.
     let mut p = Painter::new(false);
     p.paint(draw(&blank(), 0, &host()).main);
@@ -417,27 +680,62 @@ fn pattern_held_draws_no_frame_core_or_twill_on_either_screen() {
         let d = draw_at(&v, cores, &host(), flicker);
         // Key 6 is under the playhead, sounding, and its effect is heard: none of it shows.
         let k = main_key(&d.main, 5);
-        assert_eq!(k[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Ecru }, "no ochre frame: the frame is the face (used: lit)");
+        assert_eq!(
+            k[0][0],
+            Cell::Half {
+                top: Tok::Ground,
+                bottom: Tok::Ecru
+            },
+            "no ochre frame: the frame is the face (used: lit)"
+        );
         assert_eq!(k[1][2], Cell::text('w', Tok::Ground, Tok::Ecru), "no core");
         assert!(k[1].iter().all(|c| c.ch() != '╱'), "no twill");
         let p = pocket_key(&d.pocket, 5);
         assert_eq!((bg(p[0]), bg(p[2])), (Tok::Ecru, Tok::Ecru));
         assert!(p.iter().all(|c| c.ch() != '╱'));
         // Key 2 sounds and is used: lit, no core.
-        assert_eq!(main_key(&d.main, 1)[1][2], Cell::text('2', Tok::Ground, Tok::Ecru));
+        assert_eq!(
+            main_key(&d.main, 1)[1][2],
+            Cell::text('2', Tok::Ground, Tok::Ecru)
+        );
         // Unused and not active: dark.
-        assert_eq!(main_key(&d.main, 3)[1][2], Cell::text('4', Tok::Ecru, Tok::Tile));
+        assert_eq!(
+            main_key(&d.main, 3)[1][2],
+            Cell::text('4', Tok::Ecru, Tok::Tile)
+        );
         // No colour: key 6 reads as a lit field (reverse, not bold), with no bold frame.
         let m = mono(&main_key(&d.main, 5).concat());
-        assert!(m.iter().all(|(_, a)| !a.bold), "no ochre (bold) anywhere on key 6: {m:?}");
-        assert_eq!(m[7], ('w', Attr { reverse: true, ..Attr::default() }));
+        assert!(
+            m.iter().all(|(_, a)| !a.bold),
+            "no ochre (bold) anywhere on key 6: {m:?}"
+        );
+        assert_eq!(
+            m[7],
+            (
+                'w',
+                Attr {
+                    reverse: true,
+                    ..Attr::default()
+                }
+            )
+        );
     }
     // The same view with pattern let go shows them all again: the frame, the core, the twill.
     let d = draw(&patterns_view(false), cores, &host());
     let k = main_key(&d.main, 5);
-    assert_eq!(k[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Ochre });
+    assert_eq!(
+        k[0][0],
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Ochre
+        }
+    );
     assert_eq!(k[1][1], Cell::text('╱', Tok::Fern, Tok::Ground));
-    assert_eq!(bg(main_key(&d.main, 1)[1][2]), Tok::Fern, "the core, through the effect");
+    assert_eq!(
+        bg(main_key(&d.main, 1)[1][2]),
+        Tok::Fern,
+        "the core, through the effect"
+    );
 }
 
 #[test]
@@ -448,34 +746,85 @@ fn pattern_held_the_used_are_lit_the_chain_stitched_the_active_barred_and_flicke
     for d in [&lit, &dark] {
         // Used: patterns 1, 2 and 6, steady in both halves.
         for n in [0, 1, 5] {
-            assert_eq!(bg(main_key(&d.main, n)[1][2]), Tok::Ecru, "pattern {} used", n + 1);
+            assert_eq!(
+                bg(main_key(&d.main, n)[1][2]),
+                Tok::Ecru,
+                "pattern {} used",
+                n + 1
+            );
             assert_eq!(bg(pocket_key(&d.pocket, n)[2]), Tok::Ecru);
         }
         // The next chain (pattern 5) stitched; the bar ochre under pattern 3.
-        assert_eq!(main_key(&d.main, 4)[1][3], Cell::text('▪', Tok::Ecru, Tok::Tile));
-        assert_eq!(pocket_key(&d.pocket, 4)[3], Cell::text('▪', Tok::Ecru, Tok::Tile));
+        assert_eq!(
+            main_key(&d.main, 4)[1][3],
+            Cell::text('▪', Tok::Ecru, Tok::Tile)
+        );
+        assert_eq!(
+            pocket_key(&d.pocket, 4)[3],
+            Cell::text('▪', Tok::Ecru, Tok::Tile)
+        );
         assert_eq!(main_key(&d.main, 2)[2][0].ch(), '▀');
-        assert!(matches!(main_key(&d.main, 2)[2][0], Cell::Half { bottom: Tok::Ochre, .. }));
-        assert!(pocket_key(&d.pocket, 2)[1..4].iter().all(|c| matches!(c, Cell::Text { under: Some(Tok::Ochre), .. })));
+        assert!(matches!(
+            main_key(&d.main, 2)[2][0],
+            Cell::Half {
+                bottom: Tok::Ochre,
+                ..
+            }
+        ));
+        assert!(pocket_key(&d.pocket, 2)[1..4].iter().all(|c| matches!(
+            c,
+            Cell::Text {
+                under: Some(Tok::Ochre),
+                ..
+            }
+        )));
     }
     // Pattern 3 is empty and active: it flickers, lit then dark (⚠ open (empty flicker)'s default).
-    assert_eq!(main_key(&lit.main, 2)[1][2], Cell::text('3', Tok::Ground, Tok::Ecru));
-    assert_eq!(main_key(&dark.main, 2)[1][2], Cell::text('3', Tok::Ecru, Tok::Tile));
+    assert_eq!(
+        main_key(&lit.main, 2)[1][2],
+        Cell::text('3', Tok::Ground, Tok::Ecru)
+    );
+    assert_eq!(
+        main_key(&dark.main, 2)[1][2],
+        Cell::text('3', Tok::Ecru, Tok::Tile)
+    );
     assert_eq!(bg(pocket_key(&lit.pocket, 2)[2]), Tok::Ecru);
     assert_eq!(bg(pocket_key(&dark.pocket, 2)[2]), Tok::Tile);
     // With no colour the two halves differ: reverse, then not; the bar under it in both.
-    let (ml, md) = (mono(&main_key(&lit.main, 2).concat()), mono(&main_key(&dark.main, 2).concat()));
+    let (ml, md) = (
+        mono(&main_key(&lit.main, 2).concat()),
+        mono(&main_key(&dark.main, 2).concat()),
+    );
     assert_ne!(ml, md);
     assert_eq!((ml[7].1.reverse, md[7].1.reverse), (true, false));
-    assert_eq!(md[10], ('▄', Attr { bold: true, ..Attr::default() }), "the bar, ochre, is bold");
-    let (pl, pd) = (mono(&pocket_key(&lit.pocket, 2)), mono(&pocket_key(&dark.pocket, 2)));
+    assert_eq!(
+        md[10],
+        (
+            '▄',
+            Attr {
+                bold: true,
+                ..Attr::default()
+            }
+        ),
+        "the bar, ochre, is bold"
+    );
+    let (pl, pd) = (
+        mono(&pocket_key(&lit.pocket, 2)),
+        mono(&pocket_key(&dark.pocket, 2)),
+    );
     assert_eq!((pl[2].1.reverse, pd[2].1.reverse), (true, false));
     assert!(pd[1..4].iter().all(|(_, a)| a.underline));
     // A used active pattern flickers too: dark in the dark half though the core lit its field.
     let mut v = patterns_view(true);
     v[PI_VIEW_PATTERN] = 0;
-    assert_eq!(bg(main_key(&draw_at(&v, 0, &host(), false).main, 0)[1][2]), Tok::Tile);
-    assert_eq!(bg(main_key(&draw_at(&v, 0, &host(), true).main, 0)[1][2]), Tok::Ecru);
+    assert_eq!(
+        bg(main_key(&draw_at(&v, 0, &host(), false).main, 0)[1][2]),
+        Tok::Tile
+    );
+    assert_eq!(
+        bg(main_key(&draw_at(&v, 0, &host(), true).main, 0)[1][2]),
+        Tok::Ecru
+    );
 }
 
 #[test]
@@ -493,9 +842,23 @@ fn pattern_latched_by_this_host_shows_the_patterns_as_held_does() {
     }
     assert!(h.is_latched(PI_KEY_PATTERN));
     let d = draw_at(&v, 1 << 5, &h, false);
-    assert_eq!(main_key(&d.main, 5)[0][0], Cell::Half { top: Tok::Ground, bottom: Tok::Ecru }, "no frame");
-    assert_eq!(main_key(&d.main, 2)[1][2], Cell::text('3', Tok::Ecru, Tok::Tile), "the flicker's dark half");
-    assert!(d.main.plain().contains("pattern 16"), "the display lists the patterns");
+    assert_eq!(
+        main_key(&d.main, 5)[0][0],
+        Cell::Half {
+            top: Tok::Ground,
+            bottom: Tok::Ecru
+        },
+        "no frame"
+    );
+    assert_eq!(
+        main_key(&d.main, 2)[1][2],
+        Cell::text('3', Tok::Ecru, Tok::Tile),
+        "the flicker's dark half"
+    );
+    assert!(
+        d.main.plain().contains("pattern 16"),
+        "the display lists the patterns"
+    );
 }
 
 #[test]
@@ -503,7 +866,10 @@ fn the_flicker_is_a_quarter_second_lit_and_a_quarter_dark_and_still_with_reduced
     assert!(flicker_lit(0, false) && flicker_lit(249, false));
     assert!(!flicker_lit(250, false) && !flicker_lit(499, false));
     assert!(flicker_lit(500, false));
-    assert!((0..2000).step_by(50).all(|t| flicker_lit(t, true)), "nothing flashes with reduced motion");
+    assert!(
+        (0..2000).step_by(50).all(|t| flicker_lit(t, true)),
+        "nothing flashes with reduced motion"
+    );
 }
 
 #[test]
@@ -511,10 +877,16 @@ fn the_status_line_says_the_pattern_its_place_in_the_chain_and_the_one_waiting()
     let mut v = blank();
     let top = |v: &[u8; PI_VIEW_SIZE]| -> (String, String) {
         let d = draw(v, 0, &host());
-        (d.main.plain().lines().next().unwrap().into(), d.pocket.plain().lines().next().unwrap().into())
+        (
+            d.main.plain().lines().next().unwrap().into(),
+            d.pocket.plain().lines().next().unwrap().into(),
+        )
     };
     let (m, p) = top(&v);
-    assert!(m.contains("rhythm  pattern 1 ") && !m.contains('/') && !m.contains('→'), "{m}");
+    assert!(
+        m.contains("rhythm  pattern 1 ") && !m.contains('/') && !m.contains('→'),
+        "{m}"
+    );
     assert!(p.contains("rhythm pattern 1 "), "{p}");
     // Pattern 3, second of a chain of four, pattern 5 waiting.
     v[PI_VIEW_PATTERN] = 2;
@@ -530,11 +902,27 @@ fn the_status_line_says_the_pattern_its_place_in_the_chain_and_the_one_waiting()
     v[PI_VIEW_STEP] = 12;
     v[PI_VIEW_HEARD] = 14;
     let (m, p) = top(&v);
-    assert!(m.contains("pattern 3 2/4 → 5") && m.contains(" fx 14 ") && m.contains(" write "), "{m}");
-    assert!(p.contains("rhythm pattern 3 ") && p.contains(" write ") && p.contains(" fx 14 ") && p.contains("13"), "{p}");
+    assert!(
+        m.contains("pattern 3 2/4 → 5") && m.contains(" fx 14 ") && m.contains(" write "),
+        "{m}"
+    );
+    assert!(
+        p.contains("rhythm pattern 3 ")
+            && p.contains(" write ")
+            && p.contains(" fx 14 ")
+            && p.contains("13"),
+        "{p}"
+    );
     // With no colour the words are the same characters (the status line is lettering).
     let d = draw(&v, 0, &host());
-    assert!(d.main.plain_mono().lines().next().unwrap().contains("pattern 3 2/4 → 5"));
+    assert!(
+        d.main
+            .plain_mono()
+            .lines()
+            .next()
+            .unwrap()
+            .contains("pattern 3 2/4 → 5")
+    );
 }
 
 #[test]
@@ -548,20 +936,58 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
     assert!(text.contains("chain 1 3, playing 2 of 2; next 5"), "{text}");
     // Each by its key, the marks as words under the name: in the display's rows 3 to 10.
     let row = |y: usize| -> String { (0..80).map(|x| d.main.at(x, y).ch()).collect() };
-    assert!(row(3).contains("1 pattern 1") && row(3).contains("3 pattern 3") && row(3).contains("4 pattern 4"), "{}", row(3));
+    assert!(
+        row(3).contains("1 pattern 1")
+            && row(3).contains("3 pattern 3")
+            && row(3).contains("4 pattern 4"),
+        "{}",
+        row(3)
+    );
     let marks = row(4);
-    assert!(marks.contains("used chain"), "pattern 1: used and in the chain: {marks}");
-    assert_eq!(marks.matches("used").count(), 2, "patterns 1 and 2: {marks}");
-    assert!(marks.contains("chain") && !marks.contains("next"), "{marks}");
-    assert!(row(6).contains("next") && row(6).contains("used"), "pattern 5 waits, 6 is used: {}", row(6));
+    assert!(
+        marks.contains("used chain"),
+        "pattern 1: used and in the chain: {marks}"
+    );
+    assert_eq!(
+        marks.matches("used").count(),
+        2,
+        "patterns 1 and 2: {marks}"
+    );
+    assert!(
+        marks.contains("chain") && !marks.contains("next"),
+        "{marks}"
+    );
+    assert!(
+        row(6).contains("next") && row(6).contains("used"),
+        "pattern 5 waits, 6 is used: {}",
+        row(6)
+    );
     // The playing one: its key lit in ochre (reverse and bold with no colour), its name underlined.
     let x = 1 + 2 * 19 + 1; // the third column's cap: pattern 3, on key 3
     assert_eq!(d.main.at(x, 3), Cell::text('3', Tok::Ground, Tok::Ochre));
-    assert_eq!(d.main.at(x, 3).mono().1, Attr { reverse: true, bold: true, ..Attr::default() });
-    assert!(matches!(d.main.at(x + 2, 3), Cell::Text { ch: 'p', under: Some(Tok::Ochre), .. }));
+    assert_eq!(
+        d.main.at(x, 3).mono().1,
+        Attr {
+            reverse: true,
+            bold: true,
+            ..Attr::default()
+        }
+    );
+    assert!(matches!(
+        d.main.at(x + 2, 3),
+        Cell::Text {
+            ch: 'p',
+            under: Some(Tok::Ochre),
+            ..
+        }
+    ));
     assert!(d.main.at(x + 2, 3).mono().1.underline);
     let y = (0..80).find(|&x| d.main.at(x, 3).ch() == '1').unwrap();
-    assert_eq!(d.main.at(y, 3).mono().1, Attr::default(), "another key's cap is plain");
+    assert_eq!(
+        d.main.at(y, 3).mono().1,
+        Attr::default(),
+        "another key's cap is plain"
+    );
     // The pocket size: the marks' row says the pattern, the chain and the next; no playhead.
     let p = d.pocket.plain();
     let line = p.lines().nth(1).unwrap();
@@ -571,7 +997,12 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
     let mut f = blank();
     f[PI_VIEW_PATTERN] = 6;
     set32(&mut f, PI_VIEW_HELD, 1 << PI_KEY_FUNCTION);
-    assert!(draw(&f, 0, &host()).main.plain().contains("clears pattern 7"));
+    assert!(
+        draw(&f, 0, &host())
+            .main
+            .plain()
+            .contains("clears pattern 7")
+    );
 }
 
 #[test]
@@ -580,12 +1011,26 @@ fn the_pattern_footer_says_how_to_choose_chain_and_copy_in_each_mode() {
     let foot = |mode: Mode| -> String {
         let mut h = Host::new(mode);
         h.view = v;
-        draw(&v, 0, &h).main.plain().lines().nth(23).unwrap().to_string()
+        draw(&v, 0, &h)
+            .main
+            .plain()
+            .lines()
+            .nth(23)
+            .unwrap()
+            .to_string()
     };
     let hold = foot(Mode::Hold);
-    assert!(hold.contains("choose, then chain") && hold.contains("p+key copy"), "{hold}");
+    assert!(
+        hold.contains("choose, then chain") && hold.contains("p+key copy"),
+        "{hold}"
+    );
     let tap = foot(Mode::Tap);
-    assert!(tap.contains("shift+key chain") && tap.contains("p, key copy") && tap.trim_end().ends_with("tap"), "{tap}");
+    assert!(
+        tap.contains("shift+key chain")
+            && tap.contains("p, key copy")
+            && tap.trim_end().ends_with("tap"),
+        "{tap}"
+    );
 }
 
 // ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
@@ -601,12 +1046,28 @@ fn rows_of(g: &Grid) -> Vec<String> {
 fn colon(typed: &str, from_menu: bool) -> Host {
     let mut h = host();
     let s = resolve(&Args::default(), &Config::default(), false);
-    h.menu = menu_info(&s, Mode::Hold, "this terminal reports key-up", Some(("/c/pocket-instruments/config.toml", true)), from_menu, pi_term::bank::Bank::compiled().menu());
+    h.menu = menu_info(
+        &s,
+        Mode::Hold,
+        "this terminal reports key-up",
+        Some(("/c/pocket-instruments/config.toml", true)),
+        from_menu,
+        pi_term::bank::Bank::compiled().menu(),
+    );
     h.overlay = Overlay::Command(typed.into());
     h
 }
 
-const TITLES: [&str; 8] = ["playing it", "keys", "beat", "sounds", "settings", "copy this beat's link", "two videos of a PO-12", "back to the instruments"];
+const TITLES: [&str; 8] = [
+    "playing it",
+    "keys",
+    "beat",
+    "sounds",
+    "settings",
+    "copy this beat's link",
+    "two videos of a PO-12",
+    "back to the instruments",
+];
 
 /// The list takes the display's rows at 80 by 24 (1 to 10) with the keys lit under it, and the
 /// eight display rows at 48 by 10; the line stays on the footer (D157 items 7 and 13).
@@ -617,18 +1078,49 @@ fn the_colon_s_list_is_drawn_in_the_display_with_the_keys_lit_at_both_sizes() {
     let main = rows_of(&d.main);
     for (i, (letter, title)) in "pkbstlvq".chars().zip(TITLES).enumerate() {
         let r = &main[2 + i];
-        assert!(r.starts_with(&format!("  {letter}  {title}")), "main row {}: {r}", 2 + i);
+        assert!(
+            r.starts_with(&format!("  {letter}  {title}")),
+            "main row {}: {r}",
+            2 + i
+        );
         let p = &rows_of(&d.pocket)[1 + i];
-        assert!(p.starts_with(&format!(" {letter}  {title}")), "pocket row {}: {p}", 1 + i);
+        assert!(
+            p.starts_with(&format!(" {letter}  {title}")),
+            "pocket row {}: {p}",
+            1 + i
+        );
     }
-    assert!(main[1].contains("the menu") && main[1].contains("esc closes"), "{}", main[1]);
+    assert!(
+        main[1].contains("the menu") && main[1].contains("esc closes"),
+        "{}",
+        main[1]
+    );
     for r in &main[11..23] {
-        assert!(!TITLES.iter().any(|t| r.contains(t)), "the list stays in the display: {r}");
+        assert!(
+            !TITLES.iter().any(|t| r.contains(t)),
+            "the list stays in the display: {r}"
+        );
     }
-    assert_eq!(main_key(&d.main, 4)[1][2], Cell::text('q', Tok::Ecru, Tok::Tile), "the keys are drawn under the list");
-    assert_eq!(d.main.at(1, 23), Cell::text(':', Tok::Ecru, Tok::Ground), "the line on the footer, as today");
-    assert_eq!(d.main.at(2, 23), Cell::text(' ', Tok::Ground, Tok::Ecru), "and its cursor");
-    assert_eq!(d.pocket.at(1, 9), Cell::text(':', Tok::Ecru, Tok::Ground), "the pocket's line on its last row");
+    assert_eq!(
+        main_key(&d.main, 4)[1][2],
+        Cell::text('q', Tok::Ecru, Tok::Tile),
+        "the keys are drawn under the list"
+    );
+    assert_eq!(
+        d.main.at(1, 23),
+        Cell::text(':', Tok::Ecru, Tok::Ground),
+        "the line on the footer, as today"
+    );
+    assert_eq!(
+        d.main.at(2, 23),
+        Cell::text(' ', Tok::Ground, Tok::Ecru),
+        "and its cursor"
+    );
+    assert_eq!(
+        d.pocket.at(1, 9),
+        Cell::text(':', Tok::Ecru, Tok::Ground),
+        "the pocket's line on its last row"
+    );
     // The row's letter is a key's legend, on tile, as the sounds sheet draws a key.
     assert_eq!(d.main.at(2, 2), Cell::text('p', Tok::Ecru, Tok::Tile));
 }
@@ -656,19 +1148,32 @@ fn each_letter_shows_its_row_at_both_sizes() {
             }
             if c == 'b' {
                 for l in &bank {
-                    assert!(text.contains(l.as_str()), "{c} at {size}: {l} not drawn\n{text}");
+                    assert!(
+                        text.contains(l.as_str()),
+                        "{c} at {size}: {l} not drawn\n{text}"
+                    );
                 }
             }
             for (l, t) in "pkbstlvq".chars().zip(TITLES).filter(|&(l, _)| l != c) {
-                assert!(!text.contains(&format!("{l}  {t}")), "{c} at {size}: the list is gone\n{text}");
+                assert!(
+                    !text.contains(&format!("{l}  {t}")),
+                    "{c} at {size}: the list is gone\n{text}"
+                );
             }
         }
         if !matches!(c, 'k') {
-            assert_eq!(main_key(&d.main, 4)[1][2], Cell::text('q', Tok::Ecru, Tok::Tile), "{c}: the keys stay lit at 80 by 24");
+            assert_eq!(
+                main_key(&d.main, 4)[1][2],
+                Cell::text('q', Tok::Ecru, Tok::Tile),
+                "{c}: the keys stay lit at 80 by 24"
+            );
         }
     }
     let d = draw(&blank(), 0, &colon("bank 3", true));
-    assert!(d.main.plain().contains("the menu"), "typed on, the list again");
+    assert!(
+        d.main.plain().contains("the menu"),
+        "typed on, the list again"
+    );
 }
 
 /// `v` holds R53's two addresses and their makers, and the line that neither is ours.
@@ -677,11 +1182,28 @@ fn v_holds_r53_s_two_addresses_and_makers_and_the_line() {
     let d = draw(&blank(), 0, &colon("v", true));
     for g in [&d.main, &d.pocket] {
         let text = g.plain();
-        for w in ["Ricky Tinez, 2018", "https://www.youtube.com/watch?v=nlD7HYoXkLE", "XNB, 2022", "https://www.youtube.com/watch?v=suClJvy4rX0"] {
-            assert!(rows_of(g).iter().any(|r| r.trim() == w || r.trim_start().starts_with(w)), "{w} on a row of its own:\n{text}");
+        for w in [
+            "Ricky Tinez, 2018",
+            "https://www.youtube.com/watch?v=nlD7HYoXkLE",
+            "XNB, 2022",
+            "https://www.youtube.com/watch?v=suClJvy4rX0",
+        ] {
+            assert!(
+                rows_of(g)
+                    .iter()
+                    .any(|r| r.trim() == w || r.trim_start().starts_with(w)),
+                "{w} on a row of its own:\n{text}"
+            );
         }
-        let joined = rows_of(g).iter().map(|r| r.trim()).collect::<Vec<_>>().join(" ");
-        assert!(joined.contains("other people's videos of Teenage Engineering's instrument"), "{joined}");
+        let joined = rows_of(g)
+            .iter()
+            .map(|r| r.trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            joined.contains("other people's videos of Teenage Engineering's instrument"),
+            "{joined}"
+        );
         assert!(joined.contains("not affiliated with either"), "{joined}");
     }
 }
@@ -690,29 +1212,82 @@ fn v_holds_r53_s_two_addresses_and_makers_and_the_line() {
 /// and the config file's path; a setting is still changed in the file (D125 item 5).
 #[test]
 fn t_names_each_setting_s_source_as_the_launcher_does() {
-    let file = Config { audio: Some(pi_term::audio::Backend::None), ..Config::default() };
-    let s = resolve(&pi_term::settings::parse_args(&["--reduced-motion".to_string()]).unwrap(), &file, true);
+    let file = Config {
+        audio: Some(pi_term::audio::Backend::None),
+        ..Config::default()
+    };
+    let s = resolve(
+        &pi_term::settings::parse_args(&["--reduced-motion".to_string()]).unwrap(),
+        &file,
+        true,
+    );
     let mut h = host();
-    h.menu = menu_info(&s, Mode::Hold, "this terminal reports key-up", Some(("/c/pocket-instruments/config.toml", false)), true, vec![]);
+    h.menu = menu_info(
+        &s,
+        Mode::Hold,
+        "this terminal reports key-up",
+        Some(("/c/pocket-instruments/config.toml", false)),
+        true,
+        vec![],
+    );
     h.overlay = Overlay::Command("t".into());
     let d = draw(&blank(), 0, &h);
     let main = d.main.plain();
-    for (name, value, from) in [("keys", "hold (this terminal reports key-up)", "default"), ("sound", "none, silent", "config"), ("colour", "off", "NO_COLOR"), ("motion", "reduced", "option")] {
-        let line = main.lines().find(|l| l.trim_start().starts_with(name)).unwrap_or_else(|| panic!("no {name}:\n{main}"));
-        assert!(line.contains(value) && line.trim_end().ends_with(from), "{line}");
+    for (name, value, from) in [
+        ("keys", "hold (this terminal reports key-up)", "default"),
+        ("sound", "none, silent", "config"),
+        ("colour", "off", "NO_COLOR"),
+        ("motion", "reduced", "option"),
+    ] {
+        let line = main
+            .lines()
+            .find(|l| l.trim_start().starts_with(name))
+            .unwrap_or_else(|| panic!("no {name}:\n{main}"));
+        assert!(
+            line.contains(value) && line.trim_end().ends_with(from),
+            "{line}"
+        );
     }
-    assert!(main.contains("/c/pocket-instruments/config.toml not there"), "{main}");
-    assert!(main.contains("changed in that file or on the command line"), "{main}");
+    assert!(
+        main.contains("/c/pocket-instruments/config.toml not there"),
+        "{main}"
+    );
+    assert!(
+        main.contains("changed in that file or on the command line"),
+        "{main}"
+    );
     let pocket = d.pocket.plain();
-    for w in ["keys", "hold", "default", "sound", "config", "colour", "NO_COLOR", "motion", "option", "config.toml"] {
+    for w in [
+        "keys",
+        "hold",
+        "default",
+        "sound",
+        "config",
+        "colour",
+        "NO_COLOR",
+        "motion",
+        "option",
+        "config.toml",
+    ] {
         assert!(pocket.contains(w), "pocket: no {w}\n{pocket}");
     }
     // The same words the launcher shows for the same settings.
-    let i = pi_term::menu::Intro { settings: &s, mode: Mode::Hold, why: "this terminal reports key-up", config: None, note: None, version: "0", help: "" };
+    let i = pi_term::menu::Intro {
+        settings: &s,
+        mode: Mode::Hold,
+        why: "this terminal reports key-up",
+        config: None,
+        note: None,
+        version: "0",
+        help: "",
+    };
     let launcher = pi_term::menu::intro_screen(&pi_term::menu::Menu::default(), &i).plain();
     for (name, value, from) in &h.menu.settings {
         let line = format!("{name:<8}{value}  {from}");
-        assert!(launcher.contains(&line), "the launcher says {line:?}:\n{launcher}");
+        assert!(
+            launcher.contains(&line),
+            "the launcher says {line:?}:\n{launcher}"
+        );
     }
 }
 
@@ -720,13 +1295,22 @@ fn t_names_each_setting_s_source_as_the_launcher_does() {
 /// quit when `pocket-instruments rhythm` started it (D157 item 8).
 #[test]
 fn q_s_words_by_how_the_instrument_was_started() {
-    for (from_menu, word, not) in [(true, "back to the instruments", "quit"), (false, "quit", "back to the instruments")] {
+    for (from_menu, word, not) in [
+        (true, "back to the instruments", "quit"),
+        (false, "quit", "back to the instruments"),
+    ] {
         for typed in ["", "q"] {
             let d = draw(&blank(), 0, &colon(typed, from_menu));
             for g in [&d.main, &d.pocket] {
                 let text = g.plain();
-                let row = text.lines().find(|l| l.trim_start().starts_with("q  ")).unwrap_or_else(|| panic!("no q row:\n{text}"));
-                assert!(row.contains(word) && !row.contains(not), "{from_menu} {typed:?}: {row}");
+                let row = text
+                    .lines()
+                    .find(|l| l.trim_start().starts_with("q  "))
+                    .unwrap_or_else(|| panic!("no q row:\n{text}"));
+                assert!(
+                    row.contains(word) && !row.contains(not),
+                    "{from_menu} {typed:?}: {row}"
+                );
             }
         }
     }
@@ -742,14 +1326,26 @@ fn with_no_colour_the_list_is_normal_bold_and_reverse_only() {
         for g in [d.main, d.pocket] {
             // The display's rows (1 to 10 at 80 by 24; 1 to 8 in the pocket, 1 to 22 for k's
             // helper) are words only: every character survives no colour.
-            let rows = if typed == "k" && g.h == 24 { 22 } else if g.h == 24 { 10 } else { 8 };
+            let rows = if typed == "k" && g.h == 24 {
+                22
+            } else if g.h == 24 {
+                10
+            } else {
+                8
+            };
             let (plain, mono) = (g.plain(), g.plain_mono());
             for (a, b) in plain.lines().zip(mono.lines()).skip(1).take(rows) {
                 assert_eq!(a, b, "{typed:?}: the words survive no colour");
             }
             let sent = Painter::new(true).paint(g);
-            assert!(!sent.contains("38;2") && !sent.contains("48;2") && !sent.contains("58;2"), "{typed:?}: no colour at all");
-            assert!(!sent.contains("\x1b[4m") && !sent.contains(";4m") && !sent.contains(";4;"), "{typed:?}: no underline");
+            assert!(
+                !sent.contains("38;2") && !sent.contains("48;2") && !sent.contains("58;2"),
+                "{typed:?}: no colour at all"
+            );
+            assert!(
+                !sent.contains("\x1b[4m") && !sent.contains(";4m") && !sent.contains(";4;"),
+                "{typed:?}: no underline"
+            );
         }
     }
     let d = draw(&blank(), 0, &colon("", true));

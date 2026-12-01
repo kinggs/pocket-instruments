@@ -177,8 +177,23 @@ impl Bank {
     /// then each cleared in a loop (`Pattern::clear`): a constant bank of sixteen would be 21 KB
     /// of stores or of data in the `.wasm`.
     pub fn new() -> Self {
-        const ZERO: Pattern = Pattern { on: [0; TRACKS], prob: [[0; STEPS]; TRACKS], length: 0, fx: [0; STEPS], keep: [0; TRACKS], kept: [[[0; 2]; STEPS]; TRACKS] };
-        let mut b = Bank { pats: [ZERO; PATTERNS], active: 0, chain: [0; PATTERNS], chain_len: 1, pos: 0, next: [0; PATTERNS], next_len: 0 };
+        const ZERO: Pattern = Pattern {
+            on: [0; TRACKS],
+            prob: [[0; STEPS]; TRACKS],
+            length: 0,
+            fx: [0; STEPS],
+            keep: [0; TRACKS],
+            kept: [[[0; 2]; STEPS]; TRACKS],
+        };
+        let mut b = Bank {
+            pats: [ZERO; PATTERNS],
+            active: 0,
+            chain: [0; PATTERNS],
+            chain_len: 1,
+            pos: 0,
+            next: [0; PATTERNS],
+            next_len: 0,
+        };
         for pat in &mut b.pats {
             pat.clear();
         }
@@ -199,7 +214,11 @@ impl Bank {
     /// §21: the chain a snapshot saves and the grid shows while pattern is held: the next chain
     /// if one waits, else the chain. Zero past its length.
     pub fn shown(&self) -> ([u8; PATTERNS], u8) {
-        if self.next_len > 0 { (self.next, self.next_len) } else { (self.chain, self.chain_len) }
+        if self.next_len > 0 {
+            (self.next, self.next_len)
+        } else {
+            (self.chain, self.chain_len)
+        }
     }
 
     /// §21's view byte 68: bit `p`, pattern `p` is used.
@@ -231,7 +250,11 @@ impl Bank {
     /// §21's `CHAIN`: `n` added to the end of the next chain if one waits, else of the chain;
     /// nothing when that chain already holds sixteen. Says whether anything was added.
     pub fn add(&mut self, n: u8) -> bool {
-        let (list, len) = if self.next_len > 0 { (&mut self.next, &mut self.next_len) } else { (&mut self.chain, &mut self.chain_len) };
+        let (list, len) = if self.next_len > 0 {
+            (&mut self.next, &mut self.next_len)
+        } else {
+            (&mut self.chain, &mut self.chain_len)
+        };
         if *len as usize >= PATTERNS {
             return false; // a seventeenth is ignored ⚠ (R86: "up to 16")
         }
@@ -326,7 +349,26 @@ pub struct Seq {
 
 impl Seq {
     pub const fn new() -> Self {
-        Seq { playing: false, fresh: false, pending: false, cur: 0, offset: 0, eff: 0, last: 0, period: 0, run_step: 0, run_tick: 0, wrote: NO_WRITE, down: NO_DOWN, woven: 0, wove: 0, fams: 0, fx_wove: 0, beats: false, phase: 0 }
+        Seq {
+            playing: false,
+            fresh: false,
+            pending: false,
+            cur: 0,
+            offset: 0,
+            eff: 0,
+            last: 0,
+            period: 0,
+            run_step: 0,
+            run_tick: 0,
+            wrote: NO_WRITE,
+            down: NO_DOWN,
+            woven: 0,
+            wove: 0,
+            fams: 0,
+            fx_wove: 0,
+            beats: false,
+            phase: 0,
+        }
     }
 
     /// §16: how many steps the cloth holds, and which of the last sixteen had a sound set.
@@ -418,7 +460,16 @@ impl Seq {
     /// (§21) it plays the bank's active pattern, and moves the chain on where it wraps; the
     /// swing and `fx_sounds` are the beat's.
     #[inline]
-    pub fn tick(&mut self, k: u32, bank: &mut Bank, swing: u8, fx_sounds: u16, rng: &mut Rng, out: &mut Out, write: u8) -> bool {
+    pub fn tick(
+        &mut self,
+        k: u32,
+        bank: &mut Bank,
+        swing: u8,
+        fx_sounds: u16,
+        rng: &mut Rng,
+        out: &mut Out,
+        write: u8,
+    ) -> bool {
         if !self.playing {
             return false;
         }
@@ -453,7 +504,11 @@ impl Seq {
             // included) and whether an effect was heard on it, moves a step back. Not at the
             // first step since play or a reset: no step was being woven, and a tap while
             // stopped is not the cloth's.
-            let left = if self.fresh { 0 } else { families(out.on_step) as u64 };
+            let left = if self.fresh {
+                0
+            } else {
+                families(out.on_step) as u64
+            };
             self.fams = (self.fams | left) << 4;
             self.fx_wove <<= 1;
 
@@ -477,7 +532,11 @@ impl Seq {
             }
             out.push(k, EV_STEP, 0, self.cur);
             // §5: swing follows the grid, counted since D153 from the last start or reset.
-            self.offset = if (g as u8 ^ self.phase) & 1 == 1 { swing } else { 0 };
+            self.offset = if (g as u8 ^ self.phase) & 1 == 1 {
+                swing
+            } else {
+                0
+            };
             let pat = bank.pat_mut();
             self.pending = true;
 
@@ -510,7 +569,11 @@ impl Seq {
                     // the key came down on, so an empty step repeats as silence. Begun from the
                     // lane, with no punch held, it repeats its own first step, as built in
                     // Session 16. A new repeat is a new run, from its own key's step.
-                    self.run_step = if write == self.eff && self.down != NO_DOWN { self.down } else { self.cur };
+                    self.run_step = if write == self.eff && self.down != NO_DOWN {
+                        self.down
+                    } else {
+                        self.cur
+                    };
                     self.run_tick = k;
                 }
                 self.last = self.eff;
@@ -546,7 +609,15 @@ impl Seq {
     /// §17's four repeats. A sound in the effects fires from the run's column on the run's
     /// own grid, unswung; one outside plays its own step as §5 says. Rising track order, one
     /// draw a firing at under 100, repeats and plain firings together.
-    fn repeat(&mut self, k: u32, t: u8, pat: &Pattern, fx_sounds: u16, rng: &mut Rng, out: &mut Out) {
+    fn repeat(
+        &mut self,
+        k: u32,
+        t: u8,
+        pat: &Pattern,
+        fx_sounds: u16,
+        rng: &mut Rng,
+        out: &mut Out,
+    ) {
         let hit = k.wrapping_sub(self.run_tick) % self.period as u32 == 0;
         let plain = self.pending && t == self.offset;
         if plain {

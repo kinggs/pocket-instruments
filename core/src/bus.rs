@@ -528,9 +528,19 @@ impl Bus {
             // A sweep moves in musical time: a multiply a tick, never an exponential. Out to
             // the far end, back, and again; each end set exactly (§18, designed 2026-11-24).
             let (from, to, out, back) = if self.on == 6 {
-                (LOW_SWEEP_FROM_HZ, LOW_SWEEP_TO_HZ, LOW_SWEEP_OUT, LOW_SWEEP_BACK)
+                (
+                    LOW_SWEEP_FROM_HZ,
+                    LOW_SWEEP_TO_HZ,
+                    LOW_SWEEP_OUT,
+                    LOW_SWEEP_BACK,
+                )
             } else {
-                (HIGH_SWEEP_FROM_HZ, HIGH_SWEEP_TO_HZ, HIGH_SWEEP_OUT, HIGH_SWEEP_BACK)
+                (
+                    HIGH_SWEEP_FROM_HZ,
+                    HIGH_SWEEP_TO_HZ,
+                    HIGH_SWEEP_OUT,
+                    HIGH_SWEEP_BACK,
+                )
             };
             for _ in 0..ticks {
                 self.swept += 1;
@@ -569,7 +579,8 @@ impl Bus {
             // through its ramp out too. In 64 bits, kept as a u32: below 4 × rate.
             self.fresh = self.acc < SLOW_RATE;
             self.mu = self.acc as f32 * self.inv;
-            self.acc = ((self.acc as u64 + SLOW_RATE as u64) % (QUARTER * self.rate.max(1) as u64)) as u32;
+            self.acc =
+                ((self.acc as u64 + SLOW_RATE as u64) % (QUARTER * self.rate.max(1) as u64)) as u32;
         }
 
         if (family(self.on) == 5 || self.on == FEEDBACK) && !self.tuned {
@@ -718,7 +729,11 @@ impl Bus {
     /// an insert in a loop layout.
     #[inline(always)]
     fn dry(&mut self, rest: f32, bus: f32, outside: f32) -> f32 {
-        let wet = if self.on == FEEDBACK { self.feedback(bus) } else { self.wet(bus, outside) };
+        let wet = if self.on == FEEDBACK {
+            self.feedback(bus)
+        } else {
+            self.wet(bus, outside)
+        };
         rest + bus + self.w * (wet - bus)
     }
 
@@ -728,14 +743,25 @@ impl Bus {
     /// pairs`, CPU 2: the first way fx 2 to 8 and 14 1.4 to 2.4 ns a frame less, fx 1 2.1.
     #[inline(always)]
     fn sums(v: &[f32; TRACKS], sum: Sum, mask: u16, fx_sounds: u16) -> (f32, f32) {
-        if fx_sounds == u16::MAX { (0.0, sum.bus_all()) } else { Sum::split(v, mask, fx_sounds) }
+        if fx_sounds == u16::MAX {
+            (0.0, sum.bus_all())
+        } else {
+            Sum::split(v, mask, fx_sounds)
+        }
     }
 
     /// §18's mix while an effect runs, times the volume: `dry × gain`, each sum in track
     /// order. `sum` is the frame's over `v`, `mask` the tracks it may not be +0 in. Out of
     /// line, as `frame` is.
     #[inline(never)]
-    pub fn mix(&mut self, v: &[f32; TRACKS], sum: Sum, mask: u16, fx_sounds: u16, gain: f32) -> f32 {
+    pub fn mix(
+        &mut self,
+        v: &[f32; TRACKS],
+        sum: Sum,
+        mask: u16,
+        fx_sounds: u16,
+        gain: f32,
+    ) -> f32 {
         let (rest, bus) = Bus::sums(v, sum, mask, fx_sounds);
         // No loop in this layout, so an insert still ramping out (its host's cables pulled)
         // ducks nothing: the bus as it is (§19, designed 2026-11-24).
@@ -753,7 +779,14 @@ impl Bus {
     /// number is silence: one NaN would otherwise stay in a filter. And in the layout that has
     /// them, the thirty-two slider outputs after those.
     #[inline(never)]
-    pub fn looped(&mut self, frame: &mut [f32], v: &[f32; TRACKS], mask: u16, fx_sounds: u16, gain: f32) {
+    pub fn looped(
+        &mut self,
+        frame: &mut [f32],
+        v: &[f32; TRACKS],
+        mask: u16,
+        fx_sounds: u16,
+        gain: f32,
+    ) {
         let returned = self.route[0];
         let Some((io, sliders)) = frame.split_first_chunk_mut::<{ TRACKS + 2 }>() else {
             return;
@@ -794,7 +827,11 @@ impl Bus {
             self.dry(rest, bus, 0.0)
         };
         let back = clean(io[TRACKS + 1]);
-        let mix = if back == 0.0 { dry * gain } else { (dry + back) * gain };
+        let mix = if back == 0.0 {
+            dry * gain
+        } else {
+            (dry + back) * gain
+        };
         io[..TRACKS].copy_from_slice(v);
         io[TRACKS] = mix;
         io[TRACKS + 1] = bus;
