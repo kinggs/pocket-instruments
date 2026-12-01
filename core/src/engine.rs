@@ -142,26 +142,32 @@ impl Engine {
             // read before this frame's hits sound (§18, designed 2026-11-25: a frame's
             // commands, then its ticks, then this, then its hits). Idle (no sound effect heard,
             // the ramp at 0) costs a comparison in `advance` and one in the mix.
-            if audio.is_some() && (stale || out.ticks != 0) {
+            if stale || out.ticks != 0 {
                 let heard = self.heard();
-                // §19 (ABI 11; D88): an effect `ROUTE` 1 names is the host's, so the core
-                // does not sound it. Named in `ROUTE` 4 too, it takes the dry's place: an
-                // insert, an effect whose sound is silence. Named in 1 alone it is no
-                // effect, and the bus stays idle. Only a loop layout has a host's effect.
-                let host = |mask: u16| heard != 0 && mask >> (heard - 1) & 1 == 1;
-                effect = if channels >= LOOP && host(self.bus.route[1]) {
-                    if host(self.bus.route[4]) { OUTSIDE | heard } else { 0 }
-                } else if is_sound_effect(heard, self.bus.lent()) {
-                    heard
-                } else {
-                    0
-                };
-                // Effect 1 slows the sounds in the effects while the core sounds it (D98 item 2).
-                let slowed = if effect == 1 { self.fx_sounds } else { 0 };
-                if slowed != self.bus.slowed {
-                    self.voices.slow(slowed, &mut self.bus, self.sample_rate);
-                }
+                // §16, ABI 17: the weave's twill marks a step any effect was heard on, read
+                // where what is heard can change, so no frame between misses one; with no
+                // audio buffer as well, as the view says the same either way.
+                self.seq.hear(heard);
                 stale = false;
+                if audio.is_some() {
+                    // §19 (ABI 11; D88): an effect `ROUTE` 1 names is the host's, so the core
+                    // does not sound it. Named in `ROUTE` 4 too, it takes the dry's place: an
+                    // insert, an effect whose sound is silence. Named in 1 alone it is no
+                    // effect, and the bus stays idle. Only a loop layout has a host's effect.
+                    let host = |mask: u16| heard != 0 && mask >> (heard - 1) & 1 == 1;
+                    effect = if channels >= LOOP && host(self.bus.route[1]) {
+                        if host(self.bus.route[4]) { OUTSIDE | heard } else { 0 }
+                    } else if is_sound_effect(heard, self.bus.lent()) {
+                        heard
+                    } else {
+                        0
+                    };
+                    // Effect 1 slows the sounds in the effects while the core sounds it (D98 item 2).
+                    let slowed = if effect == 1 { self.fx_sounds } else { 0 };
+                    if slowed != self.bus.slowed {
+                        self.voices.slow(slowed, &mut self.bus, self.sample_rate);
+                    }
+                }
             }
 
             // §20: what each track that fired on this frame is hit with, sound or no sound,

@@ -171,7 +171,7 @@ fn fixtures() -> Vec<(String, Json)> {
             let text = std::fs::read(&p).unwrap();
             let fx = Parser { s: &text, i: 0 }.value();
             let format = fx.n("format");
-            assert!((1..=5).contains(&format) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
+            assert!((1..=6).contains(&format) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
         .collect()
@@ -325,6 +325,11 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
             next,
             u16_at(b, PI_VIEW_USED)
         );
+    }
+    if format >= 6 {
+        // §16 (ABI 17): the weave's colour, the u64 and the u16 as hex numbers.
+        let fam = u64::from_le_bytes(b[PI_VIEW_FAMILIES..PI_VIEW_FAMILIES + 8].try_into().unwrap());
+        s += &format!(" fam={:016x} fxw={:04x}", fam, u16_at(b, PI_VIEW_FX_WOVE));
     }
     s
 }

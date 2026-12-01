@@ -573,6 +573,48 @@ accepted (D84), so there is no picture to hold to yet; when there is, three view
 cells are committed beside this file (`PLAN.md`, Session 14's fourth box). The rules
 themselves are tested in `core/src/tests/weave.rs`.
 
+**Since ABI 17 (2026-12-01; issue 175, D156): sixteen lines of 96 bytes join the sixty,** the
+`colour-` and `twill-` lines, with bytes 70, 71 (where an effect was heard) and 88 to 95 (the
+families that fired) set by hand as well, and bytes 64 to 87 as a view of pattern 1 alone. Each
+harness weaves a line at its own length, so the sixty 64-byte views still weave with thread
+rings and no twill. Their cells moved with D155 wherever a diamond is (52 of the 60; the eight
+with nothing in the cloth did not): as before, no picture is held, only the three harnesses to
+each other.
+
+## Format 6, and `weave-families` (2026-12-01: the weave's colour, `ENGINE.md` §16, D156; issue 175)
+
+Format 5, and:
+
+| Field | Meaning |
+|---|---|
+| `format` | 6 |
+| `views` | format 5's line with ` fam=<sixteen hex digits> fxw=<four hex digits>` on its end: the view's bytes 88 to 95 as a u64 and 70, 71 as a u16, both little-endian, written as numbers |
+
+Formats 1 to 5 are unchanged: every existing fixture's trace and views are the same bytes.
+The Rack self-test (`rack/rhythm.jq`) and the terminal's runner read format 6; the Probe
+leaves it out, as it does 2 to 5.
+
+### `weave-families`, worked by hand
+
+Worked in `designed/` before any core of it ran, and moved up unchanged. Eight steps at 120
+bpm, the lane holding effect 2 on steps 3 and 6, play at 0 and stop at 17. By step: kick
+(drums, 1), hat (metal, 2), clap (hands and noise, 4), blip (tones, 8), kick and hat (3),
+nothing, the click at probability 0 (set, never fired: 0), snare, clap and tone (1 | 4 | 8 =
+d). 17 step lines and 19 hits: 36.
+
+- **At 2:** steps 0 to 2 woven. `fam` nibbles 0, 1, 2 are steps 2, 1, 0: `…0124`. The lane's
+  step 2 is heard on the playhead's step: `fxw=0001`, `fx=2`.
+- **At 7:** nibbles 0 to 7 are steps 7 to 0: `d 0 0 3 8 4 2 1`, read high to low
+  `000000001248300d`. Heard on steps 5 and 2, two and five steps ago: `fxw=0024`.
+- **At 12:** run step 12 is pattern step 4. Nibble *i* is run step 12 − *i*: `0001248300d12483`.
+  Heard on run steps 10, 5 and 2: bits 2, 7 and 10, `0484`.
+- **At 18, stopped:** run step 16 (pattern step 0) was the last woven. Nibble 0 and bit 0 read
+  zero, stopped, as byte 54 does; nibble *i* is run step 16 − *i*: `248300d1248300d0`. Heard on
+  run steps 13, 10, 5 and 2: bits 3, 6, 11 and 14, `4848`.
+- The rest of each line is format 5's, worked as before: `field=0011` (the kick, sound 1, on
+  steps 0 and 4), `stitch=00de` (every other sound's steps, the click's included),
+  `fxsteps=0024`, the fires counted per track.
+
 ## `harness/render-loop.json` rendered again (Session 24: ABI 11, D87, D88)
 
 Not a fixture with a trace, and no trace or view here moved. Its 18 and 50 channel renders

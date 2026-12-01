@@ -349,8 +349,16 @@ struct Session {
         uint32_t cap = R.p(0.97) ? 512 : R.p(0.5) ? PI_EVENTS_MIN : R.r(0, 8);
         count(n, cmds, ch, loop, buf);   // before the call: a loop layout writes over its inputs
         uint32_t got = pi_process(e, n, cmds.data(), uint32_t(cmds.size()), ev, cap, buf, ch);
-        uint8_t view[PI_VIEW_SIZE];
+        uint8_t view[PI_VIEW_SIZE] = {};
         uint32_t vs = pi_view(e, view, sizeof view);
+#ifdef FUZZ_VIEW_AS_ABI16
+        // Issue 175 (ABI 17, ENGINE.md section 16): built with -DNO_ABI_CHECK on an ABI 16 library
+        // and on this one, every byte of the view is held but the weave's colour (70, 71, 88 to 95)
+        // and the length pi_view returns, which ABI 17 moved. Only for that comparison.
+        view[70] = view[71] = 0;
+        std::memset(view + 88, 0, sizeof view - 88);
+        vs = vs ? 1 : 0;
+#endif
         uint32_t gen = pi_generation(e), drop = pi_dropped(e);
         uint32_t nfl = buf ? n * hashch : 0;
         H.u32(got);

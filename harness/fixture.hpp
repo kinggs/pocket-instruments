@@ -149,8 +149,8 @@ static Json read_fixture(const std::string &path) {
     Parser p{s};
     Json fx = p.value();
     uint64_t format = fx.n("format");
-    if (format < 1 || format > 5 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP) die(path + ": not a format this harness runs");
-    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 5's");
+    if (format < 1 || format > 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP) die(path + ": not a format this harness runs");
+    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 6's");
     // A fixture's "beat" (issue 140) is read by harness.cpp with the beat reader; race.cpp leaves
     // such a fixture out.
     if (fx.find("beat") && fx.at("beat").kind != Json::Str) die(path + ": beat names a file");
@@ -195,6 +195,14 @@ static Json read_fixture(const std::string &path) {
         std::snprintf(used, sizeof used, "%04x", u16(PI_VIEW_USED));
         out += " pat=" + std::to_string(b[PI_VIEW_PATTERN]) + " pos=" + std::to_string(b[PI_VIEW_POS]) + " chain=" +
                nibbles(PI_VIEW_CHAIN, b[PI_VIEW_CHAIN_LEN]) + " next=" + next + " used=" + used;
+    }
+    if (format >= 6) {
+        // Section 16, ABI 17: the weave's colour, the u64 and the u16 as hex numbers.
+        uint64_t fam = 0;
+        for (unsigned i = 0; i < 8; i++) fam |= uint64_t(b[PI_VIEW_FAMILIES + i]) << (8 * i);
+        char colour[48];
+        std::snprintf(colour, sizeof colour, " fam=%016llx fxw=%04x", (unsigned long long)fam, u16(PI_VIEW_FX_WOVE));
+        out += colour;
     }
     return out;
 }

@@ -35,7 +35,7 @@ pub const SNAP_V1: usize = 316;
 pub const SNAP5_MIN: usize = 276;
 pub const SNAP5_BLOCK: usize = 1364;
 pub const SNAP5_MAX: usize = 22_100;
-pub const VIEW: usize = 88;
+pub const VIEW: usize = 96; // ABI 17 (§16, D156): 88 since ABI 16, 64 before
 
 /// A version 5 snapshot of a beat with one pattern (pattern 1 or none written, the chain
 /// pattern 1 alone, no name or credit), in version 4's layout: what the ABI 15 core would have
@@ -184,6 +184,15 @@ pub fn line(ev: &Event) -> String {
 
 pub fn trace(events: &[(u64, Event)]) -> String {
     events.iter().map(|(_, e)| line(e)).collect()
+}
+
+/// §16's text line for a view block (ABI 17; D156): format 6's, which is format 5's with the
+/// weave's colour on its end: the families that fired, sixteen hex digits (the u64), and where
+/// an effect was heard, four (the u16).
+pub fn view_text_colour(b: &[u8]) -> String {
+    let mut fam = [0u8; 8];
+    fam.copy_from_slice(&b[88..96]);
+    format!("{} fam={:016x} fxw={:04x}", view_text_pat(b), u64::from_le_bytes(fam), u16::from_le_bytes([b[70], b[71]]))
 }
 
 /// §21's text line for a view block: format 5's, which is format 4's with the patterns, bytes

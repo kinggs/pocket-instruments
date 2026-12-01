@@ -261,7 +261,8 @@ uint32_t u32(const uint8_t *v, unsigned i) {
 
 // ENGINE.md §14's text line for a view, the edges flag written as 0 (the fixtures' table text);
 // the caller checks the flag itself. The same line as harness/fixture.hpp's view_text: for a
-// format 3 fixture with §17's three fields on its end, and for format 4 (§20) two more.
+// format 3 fixture with §17's three fields on its end, and for format 4 (§20) two more; format
+// 5 the patterns, format 6 the weave's colour.
 void viewText(const uint8_t *b, char *out, size_t cap, uint32_t format = 2) {
     unsigned flags = b[PI_VIEW_FLAGS];
     char step[4] = "-";
@@ -286,8 +287,14 @@ void viewText(const uint8_t *b, char *out, size_t cap, uint32_t format = 2) {
         for (unsigned i = 0; i < b[PI_VIEW_CHAIN_LEN] && i < 16; i++) chain[i] = "0123456789abcdef"[b[PI_VIEW_CHAIN + i / 2] >> (4 * (i & 1)) & 15];
         for (unsigned i = 0; i < b[PI_VIEW_NEXT_LEN] && i < 16; i++) next[i] = "0123456789abcdef"[b[PI_VIEW_NEXT + i / 2] >> (4 * (i & 1)) & 15];
         if (b[PI_VIEW_NEXT_LEN]) next[std::min<unsigned>(b[PI_VIEW_NEXT_LEN], 16)] = 0;
-        std::snprintf(out + n, cap - size_t(n), " pat=%u pos=%u chain=%s next=%s used=%04x", unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]),
-                      chain, next, unsigned(u16(b, PI_VIEW_USED)));
+        n += std::snprintf(out + n, cap - size_t(n), " pat=%u pos=%u chain=%s next=%s used=%04x", unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]),
+                           chain, next, unsigned(u16(b, PI_VIEW_USED)));
+    }
+    // Format 6 (ENGINE.md §16, ABI 17): the weave's colour, the u64 and the u16 as hex numbers.
+    if (format >= 6 && n > 0 && size_t(n) < cap) {
+        unsigned long long fam = 0;
+        for (unsigned i = 0; i < 8; i++) fam |= (unsigned long long)b[PI_VIEW_FAMILIES + i] << (8 * i);
+        std::snprintf(out + n, cap - size_t(n), " fam=%016llx fxw=%04x", fam, unsigned(u16(b, PI_VIEW_FX_WOVE)));
     }
 }
 
@@ -2099,6 +2106,8 @@ struct Face {
     // pattern held: patterns 1, 2 and 4 used, pattern 2 playing in the chain 2 4 (at its first
     // place, "1/2"), the chain 4 waiting ("→ 4") and stitched; no frame, core or twill. 3 with
     // pattern 2's key in its lit quarter second, 4 in its dark one.
+    // 5 (ABI 17, §16; issue 175): the whole view from PI_SHOT_VIEW, PI_VIEW_SIZE bytes in hex, as
+    // a real engine wrote it, so the weave's colour is the core's own; cores on what fired last.
     pi::Routes shotRoutes{};
     bool shotFlicker = true;
     void shot() {
@@ -2113,7 +2122,19 @@ struct Face {
         put16(PI_VIEW_B, 32768);
         put16(PI_VIEW_HIT_A, 32768);
         put16(PI_VIEW_HIT_B, 32768);
-        if (PI_FACE_SHOT == 1) {
+        if (PI_FACE_SHOT == 5) {
+            const char *hex = std::getenv("PI_SHOT_VIEW");
+            for (unsigned i = 0; hex && i < PI_VIEW_SIZE && hex[2 * i] && hex[2 * i + 1]; i++) {
+                char b[3] = {hex[2 * i], hex[2 * i + 1], 0};
+                v[i] = uint8_t(std::strtoul(b, nullptr, 16));
+            }
+            const char *cores = std::getenv("PI_SHOT_CORES"); // tracks, comma separated
+            for (const char *c = cores; c && *c;) {
+                coreUntil[std::strtoul(c, nullptr, 10) & 15] = 1e18;
+                c = std::strchr(c, ',');
+                if (c) c++;
+            }
+        } else if (PI_FACE_SHOT == 1) {
             v[PI_VIEW_FLAGS] = PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_STEP | PI_VIEW_FLAG_SOUNDS;
             v[PI_VIEW_STEP] = 4;
             put16(PI_VIEW_FIELD, 0x1111);
@@ -2419,7 +2440,8 @@ struct RhythmDisplay : widget::Widget {
     // place (design/DESIGN.md, "The animation"). One path a colour. Woven again only when the
     // view or the menu's choice has changed; Rack draws every frame whatever we do.
     void drawWeave(NVGcontext *vg, float x0, float y0, float areaW) {
-        const NVGcolor palette[PI_WEAVE_COLOURS] = {DISPLAY, THREAD, ECRU, WHITE, OCHRE, TILE, MADDER};
+        // ABI 17 (ENGINE.md section 16, D156 item 7): sky and fern join; still no rule here.
+        const NVGcolor palette[PI_WEAVE_COLOURS] = {DISPLAY, THREAD, ECRU, WHITE, OCHRE, TILE, MADDER, SKY, FERN};
         uint32_t flags = rm && rm->stillWeave.load() ? PI_WEAVE_REDUCED : 0;
         if (flags != woveFlags || std::memcmp(wove, face->v, PI_VIEW_SIZE) != 0) {
             if (pi_weave(face->v, PI_VIEW_SIZE, flags, cells, sizeof cells) != PI_WEAVE_CELLS) return;

@@ -7,6 +7,10 @@
 //! the bare warp, which the shuttle crosses. `design/DESIGN.md`, "The animation", has the
 //! seven rules; each is marked below where it is drawn. Every number in "THE DRAWING" is a
 //! first value, for Kenny's eye.
+//!
+//! Since ABI 17 (§16, proposed 2026-12-01; D155 items 1 and 2, D156) a diamond's ring takes
+//! the colour of the family that fired on its step, and a step where an effect was heard is
+//! a fern twill. The weave is decoration: everything it shows is also on the keys.
 
 use crate::clock::TICKS_PER_STEP;
 use crate::keys::{FLAG_PLAYING, FLAG_STEP};
@@ -14,6 +18,10 @@ use crate::keys::{FLAG_PLAYING, FLAG_STEP};
 /// §21 (ABI 16): the view grew to 88 bytes; the weave reads only bytes 0 to 63, and takes any
 /// view of at least these (`PI_WEAVE_VIEW_MIN`), so no weave moves.
 pub const VIEW_MIN: usize = 64;
+/// §16 (ABI 17): a view this long also carries the families that fired (bytes 88 to 95) and
+/// where an effect was heard (70, 71). Shorter, the weave reads both as zero: thread rings,
+/// no twill.
+pub const VIEW_FULL: usize = 96;
 
 /// The weave's area on the display in whole mm (`design/loom/frames.html`: 468 by 92 px at
 /// 6 px a mm).
@@ -25,7 +33,8 @@ pub const CELLS: usize = W * H;
 pub const REDUCED: u32 = 1;
 
 // The palette: `design/DESIGN.md`'s tokens by number. 0 to 4 are §16's; 5 and 6 were added
-// with the drawing (D84), because the designed picture's cloth is tile and madder.
+// with the drawing (D84), because the designed picture's cloth is tile and madder; 7 and 8
+// with the colour (D156 item 7): a family's and the twill's.
 pub const DISPLAY: u8 = 0;
 pub const THREAD: u8 = 1;
 pub const ECRU: u8 = 2;
@@ -33,6 +42,62 @@ pub const WHITE: u8 = 3;
 pub const OCHRE: u8 = 4;
 pub const TILE: u8 = 5;
 pub const MADDER: u8 = 6;
+pub const SKY: u8 = 7;
+pub const FERN: u8 = 8;
+/// How many palette numbers there are (`PI_WEAVE_COLOURS`).
+pub const COLOURS: u8 = 9;
+const _: () = assert!(FERN + 1 == COLOURS, "a new palette number moves PI_WEAVE_COLOURS");
+
+// ---- THE FAMILIES (D155 item 1, D156 item 2): the drawing's, read by nothing on the sound path ----
+
+/// A family is a bit: drums 0, metal 1, hands and noise 2, tones 3 (§16's table).
+pub const DRUMS: u8 = 0;
+pub const METAL: u8 = 1;
+pub const HANDS: u8 = 2;
+pub const TONES: u8 = 3;
+/// Each track's family, by track (key 1 is track 0), as the board groups them. ⚠ Not tried
+/// by ear or eye.
+pub const FAMILY: [u8; 16] = [
+    DRUMS, // 1 kick
+    DRUMS, // 2 snare
+    METAL, // 3 hat
+    METAL, // 4 open hat
+    DRUMS, // 5 synth snare
+    HANDS, // 6 sticks
+    METAL, // 7 cymbal
+    HANDS, // 8 noise
+    HANDS, // 9 clap
+    HANDS, // 10 click
+    DRUMS, // 11 low tom
+    DRUMS, // 12 high tom
+    METAL, // 13 cowbell
+    TONES, // 14 blip
+    TONES, // 15 tone
+    TONES, // 16 bass
+];
+
+/// The families of a set of tracks (bit `t`, track `t`), as bits: what the view's bytes 88 to
+/// 95 hold a nibble a step. Run once a step arrives and once a view is taken, not a frame.
+pub fn families(tracks: u16) -> u8 {
+    let mut f = 0;
+    for (t, fam) in FAMILY.iter().enumerate() {
+        if tracks >> t & 1 == 1 {
+            f |= 1 << fam;
+        }
+    }
+    f
+}
+
+/// D156 item 4: one colour a ring's quarter, the first of its step's families in the order
+/// drums, metal, hands and noise, tones; thread for a step where nothing fired. A different
+/// rule later is a change here alone, since the view carries every family that fired.
+const BY_FAMILY: [u8; 4] = [MADDER, OCHRE, ECRU, SKY];
+fn ring(fams: u64) -> u8 {
+    match fams & 15 {
+        0 => THREAD,
+        n => BY_FAMILY[n.trailing_zeros() as usize & 3],
+    }
+}
 
 // ---- THE DRAWING: first values (D84) ----
 
@@ -48,9 +113,14 @@ const BEATS: usize = 4;
 /// Rule 3: the diamond's reach from its middle cell, by how many of the beat's four steps
 /// had a sound set: none, the centre stitch alone; all four, the whole height.
 const REACH: [i32; 5] = [0, 2, 4, 6, 7];
-/// The diamond's bands, from the middle out: ecru to here, ochre to here, madder beyond.
-const ECRU_TO: i32 = 2;
-const OCHRE_TO: i32 = 4;
+/// §16, 2026-12-01 (D156 item 5): the diamond from the middle out: the heart, ecru, to here;
+/// the display's dark between; and the ring, the outer `RING_W` cells of its reach, each
+/// column in its step's colour. Until then three bands by density: ecru to 2, ochre to 4,
+/// madder beyond (D84), which D155 item 1 took away.
+const HEART: i32 = 2;
+const RING_W: i32 = 2;
+/// D156 item 6: the twill, on every fourth diagonal of a heard step's plain cloth.
+const TWILL: usize = 4;
 /// Rule 4: the beater is 1 cell on a silent step and a cell more for each sound, to 4.
 const BEATER_MAX: usize = 4;
 /// The warp: a thread on every third row (five of them, the middle row one), from the
@@ -67,8 +137,17 @@ const FLASH_ROWS: usize = 3;
 const FLASH_TICKS: u32 = TICKS_PER_STEP / 4;
 const FLASH_FROM: u8 = 2;
 
+/// The cells for a view of at least `VIEW_MIN` bytes; a shorter one draws nothing (the ABI
+/// refuses it first). Bytes 70, 71 and 88 to 95 are read only from a view of `VIEW_FULL`.
 #[inline(never)]
-pub fn weave(v: &[u8; VIEW_MIN], flags: u32, out: &mut [u8; CELLS]) {
+pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
+    let Some(v) = view.first_chunk::<VIEW_MIN>() else { return };
+    // §16, ABI 17: which families fired on each of the last sixteen steps woven, a nibble a
+    // step, and where an effect was heard, a bit a step; the newest in nibble and bit 0.
+    let (fams, fx_wove) = match view.get(..VIEW_FULL) {
+        Some(w) => (u64::from_le_bytes([w[88], w[89], w[90], w[91], w[92], w[93], w[94], w[95]]), u16::from_le_bytes([w[70], w[71]])),
+        None => (0, 0),
+    };
     let tick = u32::from_le_bytes([v[0], v[1], v[2], v[3]]);
     let woven = u32::from_le_bytes([v[48], v[49], v[50], v[51]]);
     let wove = u16::from_le_bytes([v[52], v[53]]);
@@ -87,6 +166,9 @@ pub fn weave(v: &[u8; VIEW_MIN], flags: u32, out: &mut [u8; CELLS]) {
         n => ((((n - 1) / 4) as usize).min(BEATS - 1), ((n - 1) % 4) as usize + 1),
     };
     let edge = before * BEAT + quarters * QUARTER;
+    // The cloth's steps shown, oldest first: a cell's step is woven `newest - x / QUARTER`
+    // steps ago, 0 to 15.
+    let newest = before * 4 + quarters - (edge != 0) as usize;
 
     // Rule 3: each beat's diamond reaches as far as its density says, as far as the beat is
     // known. The steps of a beat among the last sixteen woven: the newest beat has
@@ -123,16 +205,23 @@ pub fn weave(v: &[u8; VIEW_MIN], flags: u32, out: &mut [u8; CELLS]) {
         *cell = if x < edge {
             // The cloth: plain ground, and a diamond a beat.
             let d = ((x % BEAT) as i32 - MID_X).abs() + (y as i32 - MID_Y).abs();
+            let r = reach[(x / BEAT) & (BEATS - 1)];
+            let ago = (newest - x / QUARTER) & 15;
             if flash && x + FLASH_ROWS >= edge {
                 WHITE
-            } else if d > reach[(x / BEAT) & (BEATS - 1)] {
-                TILE
-            } else if d <= ECRU_TO {
+            } else if d > r {
+                // Plain cloth: tile, or the fern twill where an effect was heard.
+                if fx_wove >> ago & 1 == 1 && (x + y) % TWILL == 0 {
+                    FERN
+                } else {
+                    TILE
+                }
+            } else if r > 0 && d > r - RING_W {
+                ring(fams >> (4 * ago))
+            } else if d <= HEART {
                 ECRU
-            } else if d <= OCHRE_TO {
-                OCHRE
             } else {
-                MADDER
+                DISPLAY
             }
         } else if x < edge + beater {
             OCHRE
