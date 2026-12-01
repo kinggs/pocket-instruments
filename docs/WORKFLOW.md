@@ -299,4 +299,8 @@ Kenny asked for the rule here as well as in `AGENTS.md` (issue 211, 2026-12-01).
 - **CI runs no browser,** so a pull request's description pastes the closing banner of a local
   `make verify`. Nobody else will have run the page.
 
+- **Rust is formatted by rustfmt and linted by Clippy** (issue 219). `make verify-and-fix`
+  formats the change and lints the areas it touches; `make verify` and CI fail on a file
+  rustfmt would change and on any Clippy warning. Allows and skips carry their reason.
+
 `AGENTS.md`, "Commands that work", says what each runs and how long it takes.

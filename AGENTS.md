@@ -99,6 +99,13 @@ merges first.
 - **A planted fault counts only if it built and a named test failed.** Run the unplanted
   copy first.
 - **Stable Rust only.** A nightly feature would block every reproducible build.
+- **Formatted by rustfmt, linted by Clippy, both in the gates.** Why: one layout nobody argues
+  about, and the warnings Rust's own linter finds (issue 219). Never format by hand: `make
+  verify-and-fix` runs `cargo fmt`. Fix a Clippy finding; never scatter `#[allow]`s. A lint
+  that fights the code's style is allowed once in the workspace's `Cargo.toml`, with its reason;
+  a fix that could move a number the engine computes is not a lint fix, so allow it on that item
+  with `reason = "..."` and list it for the maintainer. `#[rustfmt::skip]` only where columns
+  carry meaning, with one line of why.
 - **Efficiency is measured, not guessed.** A change on the audio path says what it costs a
   frame, before and after: `make bench` for the engine, `perf record` on a headless Rack
   for the module's `process` (the commands Kenny used are in `docs/history/PLAN.md`,
@@ -135,10 +142,10 @@ nearly every edit, and that was most of their command time ([issue 211](https://
 | Command | What it does |
 |---|---|
 | `mise install` | Once: the pinned Rust (`rust-toolchain.toml`, `mise.toml`) |
-| `make verify-and-fix` | The daily loop: the toolchain check, `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, each step timed |
+| `make verify-and-fix` | The daily loop: the toolchain check, `fmt` (`cargo fmt`, both workspaces), `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, Clippy for those areas among it, each step timed |
 | `make verify` | The full gate: `make test`'s steps, then `make play`'s, each timed, ending in the banner a pull request pastes |
 | `make build` | The static library and the `.wasm`, the core's and the beat file's (`libpi_beat.a`, `pi_beat.wasm`) |
-| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
+| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`) and runs Clippy on each package, warnings denied (`lint-core`, `lint-beat`, `lint-term`). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
 | `make web` | Copies the new `.wasm` files to `web/pi_core.wasm` and `web/pi_beat.wasm`. `make test` fails if a committed copy is stale |
 | `make bench` | Nanoseconds a frame of `pi_process`. Pinned to one CPU: `BENCH_CPU=<n>` |
 | `make pairs OLD=<a bench>` | This build beside another, ten interleaved rounds |
