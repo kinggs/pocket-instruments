@@ -32,7 +32,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - The instrument starts quieter: volume 12 in place of 16, about 5 dB down, because a busy
   beat was running into the output's ceiling and clipping. The Amen Break a new player opens on
   says volume 12 too. A beat saved with its own volume, in a patch, the page, a file or a link,
-  still plays at that volume, so one saved at the old 16 is as loud as it was (D168; issue 232).
+  still plays at that volume, so one saved at the old 16 is as loud as it was (D168; issue 232, #240).
 - On the phone page, one `menu` key in the display's corner takes the place of the `?` and
   Share marks, and the page no longer scrolls. It opens eight rows: Playing it, Keys, Beat,
   Sounds, Settings, Share, Watch a PO-12 played and Credits. Settings has reduced motion (as
