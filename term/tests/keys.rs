@@ -680,3 +680,100 @@ fn colon_bank_bank_n_and_new() {
     t.bytes(b"\x1b[27u");
     assert_eq!(t.host.overlay, Overlay::None);
 }
+
+// ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
+
+use pi_term::host::Shown;
+
+/// `:` opens the list and the line; a row's letter, typed first and alone, shows its row at
+/// once; typed on, the line is a command again and the list comes back (D157 items 7 to 9).
+#[test]
+fn colon_opens_the_list_and_a_letter_alone_shows_its_row() {
+    for mode in [Mode::Hold, Mode::Tap] {
+        let mut t = T::new(mode);
+        assert_eq!(t.host.shown(), None, "no list before the colon");
+        if mode == Mode::Hold { t.shift(';') } else { t.tap(':') };
+        assert_eq!(t.host.overlay, Overlay::Command(String::new()), "the line, as today");
+        assert_eq!(t.host.shown(), Some(Shown::List));
+        for c in "pkbstlvq".chars() {
+            let cmds = if mode == Mode::Hold {
+                let mut v = t.press(c);
+                v.extend(t.release(c));
+                v
+            } else {
+                t.tap(c)
+            };
+            assert_eq!(cmds, vec![], "{c}: the keys go to the line");
+            assert_eq!(t.host.shown(), Some(Shown::Row(c)), "{c} shows its row at once");
+            assert_eq!(t.host.overlay, Overlay::Command(c.to_string()), "the line holds the letter");
+            assert_eq!(t.host.take_actions(), vec![], "{c}: nothing happens before enter");
+            t.bytes(b"\x7f");
+            assert_eq!(t.host.shown(), Some(Shown::List), "back to the list once the letter goes");
+        }
+        // Not a row's letter: the list stays.
+        t.tap('w');
+        assert_eq!(t.host.shown(), Some(Shown::List));
+        t.bytes(b"\x1b[27u");
+        assert_eq!((t.host.overlay.clone(), t.host.shown()), (Overlay::None, None), "esc shuts it all");
+    }
+}
+
+/// Enter does what docs/TERMINAL.md's table says: p, t, v keep their row until esc and do
+/// nothing else; k is `?`'s helper; s the sounds sheet, as `m`; b the bank, as `:bank`; l the
+/// link, as `:link`; q leaves, as `:q`.
+#[test]
+fn enter_on_a_row_does_what_the_table_says() {
+    let mut t = T::new(Mode::Tap);
+    for c in ['p', 't', 'v'] {
+        t.bytes(format!(":{c}\r").as_bytes());
+        assert_eq!(t.host.overlay, Overlay::Row(c), "{c}: the row stays, the line is closed");
+        assert_eq!(t.host.shown(), Some(Shown::Row(c)));
+        assert_eq!(t.host.take_actions(), vec![], "{c} only shows: v opens nothing");
+        assert_eq!(t.tap('1'), vec![], "{c}: keys do nothing under the row");
+        t.bytes(b"\x1b[27u");
+        assert_eq!(t.host.overlay, Overlay::None, "{c}: esc shuts the row");
+    }
+    t.bytes(b":k\r");
+    assert_eq!(t.host.overlay, Overlay::Helper, "k: the helper, as ?");
+    t.bytes(b"\x1b[27u");
+    t.bytes(b":s\r");
+    assert_eq!(t.host.overlay, Overlay::Sheet, "s: the sounds sheet, to switch, as m");
+    assert_eq!(t.tap('w'), vec![Cmd::new(PI_CMD_VOICE, 5, 0, 1), Cmd::new(PI_CMD_FIRE, 5, 0, 0)]);
+    t.bytes(b"\x1b[27u");
+    t.bytes(b":b\r");
+    assert_eq!(t.host.take_actions(), vec![Action::Bank(None)], "b: the bank's list, as :bank");
+    t.bytes(b":b 2\r");
+    assert_eq!(t.host.take_actions(), vec![Action::Bank(Some(2))], "b and a number loads that beat");
+    t.bytes(b":l\r");
+    assert_eq!(t.host.take_actions(), vec![Action::Link], "l: copies the link, as :link");
+    t.bytes(b":q\r");
+    assert_eq!(t.host.take_actions(), vec![Action::Quit], "q: leaves, as :q");
+    t.bytes(b":b\x1b[27u");
+    assert_eq!((t.host.overlay.clone(), t.host.take_actions()), (Overlay::None, vec![]), "esc before enter does nothing");
+}
+
+/// A letter followed by more text is a command again: the row goes when the second
+/// character comes, and enter does the command (D157 item 9).
+#[test]
+fn a_letter_typed_on_is_a_command_again() {
+    let mut t = T::new(Mode::Tap);
+    for (typed, then) in [
+        ("bank 3", vec![Action::Bank(Some(3))]),
+        ("save x", vec![Action::Save(Some("x".into()))]),
+        ("link", vec![Action::Link]),
+        ("quit", vec![Action::Quit]),
+        ("wq", vec![Action::Save(None), Action::Quit]),
+    ] {
+        t.tap(':');
+        let first = typed.chars().next().unwrap();
+        t.tap(first);
+        if "pkbstlvq".contains(first) {
+            assert_eq!(t.host.shown(), Some(Shown::Row(first)), "{typed}");
+        }
+        t.bytes(typed[1..].as_bytes());
+        assert_eq!(t.host.shown(), Some(Shown::List), "{typed}: typed on, the list again");
+        t.bytes(b"\r");
+        assert_eq!(t.host.take_actions(), then, "{typed}");
+        assert_eq!(t.host.overlay, Overlay::None, "{typed}");
+    }
+}
