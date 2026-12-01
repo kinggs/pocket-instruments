@@ -6,7 +6,6 @@
 # lint fixes, gates and documents of that pull request, so blame skips those too
 f125b0d6a630593e33f39ef939c9512307b8c099
 
-# Biome and clang-format (issue 221, part B): the two tool-only reformats on the branch. They go
-# when the pull request is squash merged: a one-line follow-up puts the squash commit in their place.
-66016be1cc67f086e3cc53550acf31c4f44e7d74
-e9a8e10d146e855caf9500119bac80d0f43614cd
+# Biome and clang-format (issue 221, pull request 225): the JavaScript, CSS and C++ reformats, squash
+# merged with the lint fixes, gates and documents of that pull request, so blame skips those too
+055bf8ae8314e85ee987c3747bf3abc6f2649a34
