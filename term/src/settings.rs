@@ -50,7 +50,11 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
     let mut a = Args::default();
     let mut it = args.iter();
     while let Some(arg) = it.next() {
-        let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!("{name} needs a value"));
+        let mut value = |name: &str| {
+            it.next()
+                .cloned()
+                .ok_or_else(|| format!("{name} needs a value"))
+        };
         match arg.as_str() {
             "-h" | "--help" => a.help = true,
             "-V" | "--version" => a.version = true,
@@ -63,12 +67,17 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
             "--reduced-motion" => a.reduced = true,
             "--audio" => {
                 let v = value("--audio")?;
-                a.audio = Some(audio_of(&v).ok_or_else(|| format!("--audio {v}: default, pipewire or none"))?);
+                a.audio = Some(
+                    audio_of(&v)
+                        .ok_or_else(|| format!("--audio {v}: default, pipewire or none"))?,
+                );
             }
             "--beat" => a.beat = Some(PathBuf::from(value("--beat")?)),
             s if s.starts_with('-') => return Err(format!("unknown option {s} (see --help)")),
             s => match INSTRUMENTS.iter().position(|(n, _)| *n == s) {
-                Some(_) if a.instrument.is_some() => return Err(format!("one instrument at a time: {s}")),
+                Some(_) if a.instrument.is_some() => {
+                    return Err(format!("one instrument at a time: {s}"));
+                }
                 Some(i) => a.instrument = Some(i),
                 None => return Err(format!("no instrument called {s} (there is: rhythm)")),
             },
@@ -91,7 +100,11 @@ pub fn config_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").filter(|v| !v.is_empty()).map(|h| PathBuf::from(h).join(".config")))?;
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|v| !v.is_empty())
+                .map(|h| PathBuf::from(h).join(".config"))
+        })?;
     Some(base.join("pocket-instruments").join("config.toml"))
 }
 
@@ -126,7 +139,12 @@ pub fn parse_config(text: &str, file: &str) -> Result<Config, String> {
                 .strip_prefix('"')
                 .and_then(|v| v.strip_suffix('"'))
                 .filter(|v| !v.contains('"') && !v.contains('\\'))
-                .ok_or_else(|| at(format!("{key} takes a string in double quotes, as \"{}\"", example(key))))
+                .ok_or_else(|| {
+                    at(format!(
+                        "{key} takes a string in double quotes, as \"{}\"",
+                        example(key)
+                    ))
+                })
         };
         let boolean = || -> Result<bool, String> {
             match value {
@@ -138,15 +156,26 @@ pub fn parse_config(text: &str, file: &str) -> Result<Config, String> {
         match key {
             "keys" => {
                 let v = string()?;
-                c.keys = Some(keys_of(v).ok_or_else(|| at(format!("keys = \"{v}\": \"auto\", \"hold\" or \"tap\"")))?);
+                c.keys =
+                    Some(keys_of(v).ok_or_else(|| {
+                        at(format!("keys = \"{v}\": \"auto\", \"hold\" or \"tap\""))
+                    })?);
             }
             "colour" | "color" => c.colour = Some(boolean()?),
             "audio" => {
                 let v = string()?;
-                c.audio = Some(audio_of(v).ok_or_else(|| at(format!("audio = \"{v}\": \"default\", \"pipewire\" or \"none\"")))?);
+                c.audio = Some(audio_of(v).ok_or_else(|| {
+                    at(format!(
+                        "audio = \"{v}\": \"default\", \"pipewire\" or \"none\""
+                    ))
+                })?);
             }
             "reduced_motion" => c.reduced = Some(boolean()?),
-            other => return Err(at(format!("unknown key {other} (keys, colour, audio, reduced_motion)"))),
+            other => {
+                return Err(at(format!(
+                    "unknown key {other} (keys, colour, audio, reduced_motion)"
+                )));
+            }
         }
     }
     Ok(c)

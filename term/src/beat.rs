@@ -33,7 +33,15 @@ pub const PIB_ERR_NEWER: i32 = -3;
 pub const PIB_ERR_SNAPSHOT: i32 = -4;
 
 unsafe extern "C" {
-    fn pib_read(text: *const u8, len: u32, snap: *mut u8, cap: u32, own: *mut u32, msg: *mut u8, msg_cap: u32) -> i32;
+    fn pib_read(
+        text: *const u8,
+        len: u32,
+        snap: *mut u8,
+        cap: u32,
+        own: *mut u32,
+        msg: *mut u8,
+        msg_cap: u32,
+    ) -> i32;
     fn pib_write(snap: *const u8, len: u32, own: u32, text: *mut u8, cap: u32) -> i32;
 }
 
@@ -47,11 +55,20 @@ pub struct Read {
 
 /// What the player is told of a file's `own` keys (`docs/BEAT.md`, "What it cannot carry").
 pub fn own_note(own: u32) -> Option<String> {
-    let keys: Vec<String> = (0..16).filter(|k| own >> k & 1 != 0).map(|k| format!("{}", k + 1)).collect();
+    let keys: Vec<String> = (0..16)
+        .filter(|k| own >> k & 1 != 0)
+        .map(|k| format!("{}", k + 1))
+        .collect();
     match keys.len() {
         0 => None,
-        1 => Some(format!("key {} used its writer's own sample; playing the starter pack's", keys[0])),
-        _ => Some(format!("keys {} used their writer's own samples; playing the starter pack's", keys.join(" "))),
+        1 => Some(format!(
+            "key {} used its writer's own sample; playing the starter pack's",
+            keys[0]
+        )),
+        _ => Some(format!(
+            "keys {} used their writer's own samples; playing the starter pack's",
+            keys.join(" ")
+        )),
     }
 }
 
@@ -61,7 +78,11 @@ pub fn default_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_DATA_HOME")
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").filter(|s| !s.is_empty()).map(|h| PathBuf::from(h).join(".local/share")))
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|s| !s.is_empty())
+                .map(|h| PathBuf::from(h).join(".local/share"))
+        })
         .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))?;
     Some(base.join("pocket-instruments").join("rhythm.beat"))
 }
@@ -71,14 +92,27 @@ pub fn default_path() -> Option<PathBuf> {
 /// refusal ("line 12, column 5: …") is the reason given.
 pub fn from_file(bytes: &[u8]) -> Result<Read, String> {
     if bytes.starts_with(MAGIC) {
-        return Ok(Read { snapshot: bytes.to_vec(), own: 0 });
+        return Ok(Read {
+            snapshot: bytes.to_vec(),
+            own: 0,
+        });
     }
     let mut snap = vec![0u8; PIB_SNAPSHOT_MAX];
     let mut msg = [0u8; PIB_MSG_MAX];
     let mut own = 0u32;
     let len = u32::try_from(bytes.len()).map_err(|_| "too long to be a beat".to_string())?;
     // SAFETY: every pointer is to a buffer of the length passed beside it.
-    let n = unsafe { pib_read(bytes.as_ptr(), len, snap.as_mut_ptr(), snap.len() as u32, &mut own, msg.as_mut_ptr(), msg.len() as u32) };
+    let n = unsafe {
+        pib_read(
+            bytes.as_ptr(),
+            len,
+            snap.as_mut_ptr(),
+            snap.len() as u32,
+            &mut own,
+            msg.as_mut_ptr(),
+            msg.len() as u32,
+        )
+    };
     if n < 0 {
         let end = msg.iter().position(|b| *b == 0).unwrap_or(msg.len());
         let why = String::from_utf8_lossy(&msg[..end]).into_owned();
@@ -89,7 +123,10 @@ pub fn from_file(bytes: &[u8]) -> Result<Read, String> {
         });
     }
     snap.truncate(n as usize);
-    Ok(Read { snapshot: snap, own })
+    Ok(Read {
+        snapshot: snap,
+        own,
+    })
 }
 
 /// The text to write for a snapshot the core saved (version 5: the core writes no other), by
@@ -98,7 +135,15 @@ pub fn from_file(bytes: &[u8]) -> Result<Read, String> {
 pub fn to_file(snapshot: &[u8]) -> Result<Vec<u8>, String> {
     let mut text = vec![0u8; PIB_TEXT_MAX];
     // SAFETY: every pointer is to a buffer of the length passed beside it.
-    let n = unsafe { pib_write(snapshot.as_ptr(), snapshot.len() as u32, 0, text.as_mut_ptr(), text.len() as u32) };
+    let n = unsafe {
+        pib_write(
+            snapshot.as_ptr(),
+            snapshot.len() as u32,
+            0,
+            text.as_mut_ptr(),
+            text.len() as u32,
+        )
+    };
     match n {
         PIB_ERR_SNAPSHOT => Err("the engine's save is not a version 5 snapshot".into()),
         n if n < 0 => Err(format!("the beat could not be written as text ({n})")),
@@ -128,13 +173,33 @@ pub fn open(path: &Path) -> Opened {
                 // An old binary beat is read as it is and written as text at the next save
                 // (D136 item 8): the player is told once, as it opens. A text beat's `own` keys
                 // are told as `docs/BEAT.md` says.
-                let note = if bytes.starts_with(MAGIC) { Some(binary_note(path)) } else { own_note(r.own) };
-                Opened { snapshot: Some(r.snapshot), writable: true, note }
+                let note = if bytes.starts_with(MAGIC) {
+                    Some(binary_note(path))
+                } else {
+                    own_note(r.own)
+                };
+                Opened {
+                    snapshot: Some(r.snapshot),
+                    writable: true,
+                    note,
+                }
             }
-            Err(why) => Opened { snapshot: None, writable: false, note: Some(left_alone(path, &why)) },
+            Err(why) => Opened {
+                snapshot: None,
+                writable: false,
+                note: Some(left_alone(path, &why)),
+            },
         },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Opened { snapshot: None, writable: true, note: None },
-        Err(e) => Opened { snapshot: None, writable: false, note: Some(left_alone(path, &e.to_string())) },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Opened {
+            snapshot: None,
+            writable: true,
+            note: None,
+        },
+        Err(e) => Opened {
+            snapshot: None,
+            writable: false,
+            note: Some(left_alone(path, &e.to_string())),
+        },
     }
 }
 
@@ -158,22 +223,40 @@ pub fn open_or_default(path: Option<&Path>, bank: &crate::bank::Bank) -> Opened 
         Ok((file, r)) => {
             let name = crate::bank::name_of(&r.snapshot);
             let name = if name.is_empty() { file } else { name };
-            Opened { snapshot: Some(r.snapshot), writable: true, note: Some(format!("a new beat: {name}, from the bank (:bank lists it, :new empties)")) }
+            Opened {
+                snapshot: Some(r.snapshot),
+                writable: true,
+                note: Some(format!(
+                    "a new beat: {name}, from the bank (:bank lists it, :new empties)"
+                )),
+            }
         }
-        Err(why) => Opened { snapshot: None, writable: true, note: Some(format!("started empty: the bank's first beat did not open: {why}")) },
+        Err(why) => Opened {
+            snapshot: None,
+            writable: true,
+            note: Some(format!(
+                "started empty: the bank's first beat did not open: {why}"
+            )),
+        },
     }
 }
 
 /// What the host says of a file it did not read, and leaves alone (it then starts empty; `:w`
 /// says where else to save). Kept short: the footer has 78 cells.
 pub fn left_alone(path: &Path, why: &str) -> String {
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     format!("{name} left alone: {why}")
 }
 
 /// What the host says when it opens an old binary beat, which it saves as text from then on.
 pub fn binary_note(path: &Path) -> String {
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     format!("{name}: an older binary beat, read; saved as text from now on")
 }
 

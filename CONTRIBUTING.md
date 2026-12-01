@@ -11,7 +11,9 @@ request that follows the rules below gets merged soonest.
    ruling: do not take those. `good first issue` marks a small one.
 2. Fork the repository and branch from `main`.
 3. Make small commits with plain English messages.
-4. Run `make verify-and-fix` while you work and `make verify` once before you open the pull request.
+4. Run `make verify-and-fix` after every edit, and `make verify` once, before you say the work is
+   done or open the pull request. Never the full gate after each edit. A change to `web/` is only
+   parsed by `make verify-and-fix`: it is not working until `make verify` has run the page.
 5. Open a pull request with the template filled in.
 6. CI must pass. No second approval is required.
 7. The pull request is squash merged.
@@ -69,6 +71,16 @@ bug put in on purpose to show that a test catches it.
 
 **Stable Rust only.** A nightly feature would block every reproducible build.
 
+**Rust is formatted by rustfmt and linted by Clippy.** Both are in the gates, so you rarely
+think about either: `make verify-and-fix` formats your change, and `make verify` (and CI) fail
+on a file rustfmt would change or on any Clippy warning. The style is rustfmt's default,
+pinned by `style_edition` in `rustfmt.toml`, so a newer toolchain does not reformat the tree.
+`#[rustfmt::skip]` only on a table whose columns carry meaning, with one line saying why. Fix
+what Clippy finds; a lint that fights the code's deliberate style is allowed once in
+`Cargo.toml`, with its reason. A fix that could change a number the engine computes is not a
+lint fix: leave the code, allow the lint on that item with `reason = "..."`, and say so in the
+pull request. Issue 219 has the research behind these choices.
+
 **The same bits on every host.** The sound path uses only `+ − × ÷` and casts. The core stays
 `no_std`, with no allocator and no dependencies. `make test` checks this on what was built,
 and holds the Rust, C++ and WebAssembly runs to one report.
@@ -101,9 +113,9 @@ build a framework for the next one yet.
 | Command | What it does | When |
 |---|---|---|
 | `make build` | Builds the core as a static library and as WebAssembly | Any time |
-| `make verify-and-fix` | Runs only what your change touches, asked of git: no browser, no sound. Prints each step's time | After an edit, as often as you like |
-| `make verify` | Everything `make test` and `make play` run, nothing fixed, ending in a banner | Once, before a pull request |
-| `make test` | Runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
+| `make verify-and-fix` | Formats the Rust, then runs only what your change touches, asked of git, Clippy for those areas included: no browser, no sound. Prints each step's time. Also the repair for a failed format check | After every edit |
+| `make verify` | Everything `make test` and `make play` run, nothing fixed, ending in a banner | Once, before you say the work is done or open a pull request; never after each edit |
+| `make test` | Checks the format and Clippy, runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
 | `make web` | Copies the built `.wasm` beside the page. `make test` fails if the committed copy is stale | When the core changed |
 | `make bench` | Prints what a frame costs, in nanoseconds | Before and after an audio path change |
 | `make fuzz OLD=<an older libpi_core.a>` | Checks that this build and an older one give the same output on random input | When a change must move no byte |
@@ -132,6 +144,9 @@ what you heard. No test here can hear it for you.
   ending with its decision and pull request (D150 item 4). The release notes are made from
   those lines, so a change without one is missing from the release that carries it.
 - List anything you could not verify, marked ⚠.
+- The whole-tree reformat (issue 219) is in `.git-blame-ignore-revs`. GitHub's blame skips it by
+  itself; for `git blame` to skip it too, run once in your clone:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## AI-assisted contributions
 

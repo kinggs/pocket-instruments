@@ -22,3 +22,6 @@ doctest = false
 # standard library must not bring one. The core's tests take this crate without it.
 default = ["panic-handler"]
 panic-handler = []
+
+[lints]
+workspace = true

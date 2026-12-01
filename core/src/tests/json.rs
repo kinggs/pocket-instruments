@@ -22,7 +22,11 @@ impl Json {
         }
     }
     pub fn num_or(&self, key: &str, default: u64) -> u64 {
-        if self.get(key).is_some() { self.num(key) } else { default }
+        if self.get(key).is_some() {
+            self.num(key)
+        } else {
+            default
+        }
     }
     pub fn str(&self, key: &str) -> &str {
         match self.get(key) {
@@ -39,7 +43,10 @@ impl Json {
 }
 
 pub fn parse(text: &str) -> Json {
-    let mut p = Parser { s: text.as_bytes(), i: 0 };
+    let mut p = Parser {
+        s: text.as_bytes(),
+        i: 0,
+    };
     let v = p.value();
     p.space();
     assert_eq!(p.i, p.s.len(), "text after the JSON value");
@@ -129,7 +136,12 @@ impl Parser<'_> {
                 while self.i < self.s.len() && self.s[self.i].is_ascii_digit() {
                     self.i += 1;
                 }
-                Json::Num(std::str::from_utf8(&self.s[start..self.i]).unwrap().parse().unwrap())
+                Json::Num(
+                    std::str::from_utf8(&self.s[start..self.i])
+                        .unwrap()
+                        .parse()
+                        .unwrap(),
+                )
             }
             c => panic!("unexpected {:?} at byte {}", c as char, self.i),
         }

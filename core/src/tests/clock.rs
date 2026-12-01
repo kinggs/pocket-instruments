@@ -10,7 +10,10 @@ const BEATS: u32 = 2; // `SOURCE` 2, `PI_SOURCE_BEATS`
 const EDGES: u32 = 1;
 
 fn steps(ev: &[(u64, Event)]) -> Vec<(u64, u32, u8)> {
-    ev.iter().filter(|(_, e)| e.kind == EV_STEP).map(|(f, e)| (*f, e.tick, e.step)).collect()
+    ev.iter()
+        .filter(|(_, e)| e.kind == EV_STEP)
+        .map(|(f, e)| (*f, e.tick, e.step))
+        .collect()
 }
 
 fn clock() -> Cmd {
@@ -43,18 +46,41 @@ fn the_three_rows_of_section_4_by_the_frame_of_each_step() {
     // first edge: the frame each step's tick 0 falls on, steps 0 to 8 (§4's table).
     let rows: [(u32, [u64; 9]); 3] = [
         // The guess is 24 000 frames: tick t at ceil(t × 24 000 / 384).
-        (120_000, [0, 6_000, 12_000, 18_000, 24_000, 30_000, 36_000, 42_000, 48_000]),
+        (
+            120_000,
+            [
+                0, 6_000, 12_000, 18_000, 24_000, 30_000, 36_000, 42_000, 48_000,
+            ],
+        ),
         // The guess is 48 000: step 1 at 12 000; the second edge flushes ticks 192 to 383, so
         // steps 2 and 3 fire with step 4.
-        (60_000, [0, 12_000, 24_000, 24_000, 24_000, 30_000, 36_000, 42_000, 48_000]),
+        (
+            60_000,
+            [
+                0, 12_000, 24_000, 24_000, 24_000, 30_000, 36_000, 42_000, 48_000,
+            ],
+        ),
         // The guess is 12 000: the clock holds at tick 383 from frame 11 969 to the edge.
-        (240_000, [0, 3_000, 6_000, 9_000, 24_000, 30_000, 36_000, 42_000, 48_000]),
+        (
+            240_000,
+            [
+                0, 3_000, 6_000, 9_000, 24_000, 30_000, 36_000, 42_000, 48_000,
+            ],
+        ),
     ];
     for (mbpm, want) in rows {
         for block in [1u32, 128, 512] {
             let mut h = Host::new(SR, 1);
-            let ev = h.run(48_001, block, &edges_from_a_reset(mbpm, BEATS, &[0, 24_000, 48_000]));
-            let want: Vec<(u64, u32, u8)> = want.iter().enumerate().map(|(n, f)| (*f, 96 * n as u32, n as u8)).collect();
+            let ev = h.run(
+                48_001,
+                block,
+                &edges_from_a_reset(mbpm, BEATS, &[0, 24_000, 48_000]),
+            );
+            let want: Vec<(u64, u32, u8)> = want
+                .iter()
+                .enumerate()
+                .map(|(n, f)| (*f, 96 * n as u32, n as u8))
+                .collect();
             assert_eq!(steps(&ev), want, "stored tempo {mbpm}, block {block}");
             assert_eq!(h.dropped(), 0);
         }
@@ -68,11 +94,23 @@ fn at_240_the_first_beat_holds_at_tick_383_from_frame_11_969() {
     let c = edges_from_a_reset(240_000, BEATS, &[0, 24_000]);
     let mut h = Host::new(SR, 1);
     h.run(11_969, 128, &c);
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 382, "frames 0 to 11 968");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        382,
+        "frames 0 to 11 968"
+    );
     h.run(1, 128, &c);
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 383, "frame 11 969");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        383,
+        "frame 11 969"
+    );
     h.run(24_000 - 11_970, 512, &c);
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 383, "held to the edge");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        383,
+        "held to the edge"
+    );
 }
 
 #[test]
@@ -85,7 +123,11 @@ fn source_1_keeps_its_rule_the_first_step_has_no_period() {
     let mut h = Host::new(SR, 1);
     let ev = h.run(5_999, 128, &c);
     assert_eq!(steps(&ev), [(0, 0, 0)]);
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 0, "no tick past the edge's");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        0,
+        "no tick past the edge's"
+    );
 }
 
 #[test]
@@ -103,13 +145,33 @@ fn a_reset_mid_beat_keeps_the_guess() {
     assert_eq!(
         steps(&ev),
         [
-            (0, 0, 0), (12_000, 96, 1), (24_000, 192, 2), (24_000, 288, 3), (24_000, 384, 4),
-            (30_000, 480, 5), (36_000, 576, 6), (42_000, 672, 7), (48_000, 768, 8), (72_000, 0, 0),
+            (0, 0, 0),
+            (12_000, 96, 1),
+            (24_000, 192, 2),
+            (24_000, 288, 3),
+            (24_000, 384, 4),
+            (30_000, 480, 5),
+            (36_000, 576, 6),
+            (42_000, 672, 7),
+            (48_000, 768, 8),
+            (72_000, 0, 0),
         ]
     );
-    assert_eq!(ext(&h), 0, "measured is cleared by the reset: no tempo before the second edge");
+    assert_eq!(
+        ext(&h),
+        0,
+        "measured is cleared by the reset: no tempo before the second edge"
+    );
     let ev = h.run(24_000, 128, &c);
-    assert_eq!(steps(&ev), [(78_000, 96, 1), (84_000, 192, 2), (90_000, 288, 3), (96_000, 384, 4)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (78_000, 96, 1),
+            (84_000, 192, 2),
+            (90_000, 288, 3),
+            (96_000, 384, 4)
+        ]
+    );
     // 600 × 48 000 = 28 800 000; (28 800 000 + 12 000) / 24 000 = 1 200.5: 1 200.
     assert_eq!(ext(&h), 1_200);
 }
@@ -127,7 +189,17 @@ fn a_switch_off_a_beat_flushes_to_the_next_beat() {
     c.push((9_500, clock()));
     let mut h = Host::new(SR, 1);
     let ev = h.run(15_501, 128, &c);
-    assert_eq!(steps(&ev), [(0, 0, 0), (6_000, 96, 1), (9_500, 192, 2), (9_500, 288, 3), (9_500, 384, 4), (15_500, 480, 5)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (0, 0, 0),
+            (6_000, 96, 1),
+            (9_500, 192, 2),
+            (9_500, 288, 3),
+            (9_500, 384, 4),
+            (15_500, 480, 5)
+        ]
+    );
 }
 
 #[test]
@@ -145,7 +217,17 @@ fn a_switch_from_edges_to_beats_clears_the_guess_and_measured() {
     // E is 208 at the switch, which emits nothing (frames 13 000 to 14 999 have no period).
     // The edge at 15 000 flushes ticks 208 to 383 and emits 384 (steps 3 and 4), then step 5
     // (tick 480) at 15 000 + ceil(96 × 48 000 / 384) = 27 000.
-    assert_eq!(steps(&ev), [(0, 0, 0), (6_000, 96, 1), (12_000, 192, 2), (15_000, 288, 3), (15_000, 384, 4), (27_000, 480, 5)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (0, 0, 0),
+            (6_000, 96, 1),
+            (12_000, 192, 2),
+            (15_000, 288, 3),
+            (15_000, 384, 4),
+            (27_000, 480, 5)
+        ]
+    );
     assert_eq!(ext(&h), 0, "measured cleared by the switch; one edge since");
 }
 
@@ -186,7 +268,11 @@ fn ext_is_the_section_s_four_numbers() {
 
     // An edge a beat every 23 415 frames (123 bpm): (600 × 48 000 + 11 707) / 23 415 = 1 230.47.
     let mut h = Host::new(SR, 1);
-    h.run(23_416, 128, &edges_from_a_reset(120_000, BEATS, &[0, 23_415]));
+    h.run(
+        23_416,
+        128,
+        &edges_from_a_reset(120_000, BEATS, &[0, 23_415]),
+    );
     assert_eq!(ext(&h), 1_230);
 
     // At 44.1 kHz an edge a step every 5 512 or 5 513 frames: (6 615 000 + 2 756) / 5 512 =
@@ -259,13 +345,21 @@ fn ext_is_left_out_of_the_text_and_the_tempo_stays_the_stored_one() {
     let mut h = Host::new(SR, 1);
     h.run(6_001, 128, &c);
     let v = h.view();
-    assert_eq!(u32::from_le_bytes(v[4..8].try_into().unwrap()), 97_500, "bytes 4 to 7: the stored tempo");
+    assert_eq!(
+        u32::from_le_bytes(v[4..8].try_into().unwrap()),
+        97_500,
+        "bytes 4 to 7: the stored tempo"
+    );
     assert_ne!(ext(&h), 0);
     assert!(view_text(&v).contains(" tempo=97500 "));
     let mut z = v;
     z[30] = 0;
     z[31] = 0;
-    assert_eq!(view_text(&v), view_text(&z), "the text leaves bytes 30 and 31 out");
+    assert_eq!(
+        view_text(&v),
+        view_text(&z),
+        "the text leaves bytes 30 and 31 out"
+    );
 }
 
 #[test]
@@ -316,7 +410,11 @@ fn ruling_1_on_beats_play_waits_for_the_beat() {
         c.sort_by_key(|x| x.0);
         let mut h = Host::new(SR, 1);
         let ev = h.run(54_001, block, &c);
-        assert_eq!(steps(&ev), [(48_000, 768, 0), (54_000, 864, 1)], "block {block}");
+        assert_eq!(
+            steps(&ev),
+            [(48_000, 768, 0), (54_000, 864, 1)],
+            "block {block}"
+        );
     }
 }
 
@@ -332,11 +430,19 @@ fn ruling_1_leaves_one_edge_a_step_and_the_table_starting_on_the_next_step() {
     c.sort_by_key(|x| x.0);
     let mut h = Host::new(SR, 1);
     let ev = h.run(18_001, 128, &c);
-    assert_eq!(steps(&ev), [(12_000, 192, 0), (18_000, 288, 1)], "one edge a step");
+    assert_eq!(
+        steps(&ev),
+        [(12_000, 192, 0), (18_000, 288, 1)],
+        "one edge a step"
+    );
 
     let mut h = Host::new(SR, 1);
     let ev = h.run(18_001, 128, &[(7_000, cmd(CMD_PLAY, 0, 0, 1))]);
-    assert_eq!(steps(&ev), [(12_000, 192, 0), (18_000, 288, 1)], "the table");
+    assert_eq!(
+        steps(&ev),
+        [(12_000, 192, 0), (18_000, 288, 1)],
+        "the table"
+    );
 }
 
 #[test]
@@ -354,7 +460,15 @@ fn ruling_2_an_edge_after_a_pause_runs_its_beat_at_the_guess() {
     assert_eq!(steps_from(&ev, 144_000), [(144_000, 768, 8)]);
     assert_eq!(ext(&h), 0, "the edge after the pause did not measure");
     let ev = h.run(24_000, 128, &c);
-    assert_eq!(steps(&ev), [(150_000, 864, 9), (156_000, 960, 10), (162_000, 1_056, 11), (168_000, 1_152, 12)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (150_000, 864, 9),
+            (156_000, 960, 10),
+            (162_000, 1_056, 11),
+            (168_000, 1_152, 12)
+        ]
+    );
     // 600 × 48 000 / 24 000 = 1 200.
     assert_eq!(ext(&h), 1_200, "the next edge measures again");
 }
@@ -368,7 +482,15 @@ fn ruling_2_the_guess_is_the_last_beat_measured_not_the_stored_tempo() {
     let c = edges_from_a_reset(60_000, BEATS, &[0, 24_000, 144_000]);
     let mut h = Host::new(SR, 1);
     let ev = h.run(162_001, 128, &c);
-    assert_eq!(steps_from(&ev, 144_000), [(144_000, 768, 8), (150_000, 864, 9), (156_000, 960, 10), (162_000, 1_056, 11)]);
+    assert_eq!(
+        steps_from(&ev, 144_000),
+        [
+            (144_000, 768, 8),
+            (150_000, 864, 9),
+            (156_000, 960, 10),
+            (162_000, 1_056, 11)
+        ]
+    );
 }
 
 #[test]
@@ -389,11 +511,26 @@ fn d103_one_edge_then_a_long_wait_is_measured_as_a_beat_and_the_next_beat_bunche
     let ev = h.run(75_001, 128, &c);
     assert_eq!(
         steps(&ev),
-        [(0, 0, 0), (6_000, 96, 1), (12_000, 192, 2), (18_000, 288, 3), (60_000, 384, 4), (75_000, 480, 5)]
+        [
+            (0, 0, 0),
+            (6_000, 96, 1),
+            (12_000, 192, 2),
+            (18_000, 288, 3),
+            (60_000, 384, 4),
+            (75_000, 480, 5)
+        ]
     );
     assert_eq!(ext(&h), 480, "the wait was measured as a beat");
     let ev = h.run(90_001 - 75_001, 128, &c);
-    assert_eq!(steps(&ev), [(84_000, 576, 6), (84_000, 672, 7), (84_000, 768, 8), (90_000, 864, 9)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (84_000, 576, 6),
+            (84_000, 672, 7),
+            (84_000, 768, 8),
+            (90_000, 864, 9)
+        ]
+    );
     assert_eq!(ext(&h), 1_200);
 }
 
@@ -405,11 +542,19 @@ fn ruling_2_the_bar_is_more_than_twice_the_period() {
     let c = edges_from_a_reset(120_000, BEATS, &[0, 24_000, 72_000]);
     let mut h = Host::new(SR, 1);
     let ev = h.run(84_001, 128, &c);
-    assert_eq!(steps_from(&ev, 72_000), [(72_000, 768, 8), (84_000, 864, 9)], "since = 2 × period measures");
+    assert_eq!(
+        steps_from(&ev, 72_000),
+        [(72_000, 768, 8), (84_000, 864, 9)],
+        "since = 2 × period measures"
+    );
     let c = edges_from_a_reset(120_000, BEATS, &[0, 24_000, 72_001]);
     let mut h = Host::new(SR, 1);
     let ev = h.run(84_002, 128, &c);
-    assert_eq!(steps_from(&ev, 72_001), [(72_001, 768, 8), (78_001, 864, 9), (84_001, 960, 10)], "one frame more is a pause");
+    assert_eq!(
+        steps_from(&ev, 72_001),
+        [(72_001, 768, 8), (78_001, 864, 9), (84_001, 960, 10)],
+        "one frame more is a pause"
+    );
 }
 
 #[test]
@@ -442,7 +587,12 @@ fn ruling_3_a_reset_after_48_to_96_khz_runs_the_first_beat_at_the_guess_rescaled
         let ev = h.run(76_001 - 30_000, 128, &c);
         assert_eq!(
             steps_from(&ev, 40_000),
-            [(40_000, 0, 0), (52_000, 96, 1), (64_000, 192, 2), (76_000, 288, 3)],
+            [
+                (40_000, 0, 0),
+                (52_000, 96, 1),
+                (64_000, 192, 2),
+                (76_000, 288, 3)
+            ],
             "stored tempo {mbpm}"
         );
     }
@@ -459,7 +609,10 @@ fn ruling_3_a_rate_change_mid_beat_carries_the_period_and_the_frames_since() {
     let c = edges_from_a_reset(120_000, BEATS, &[0, 24_000]);
     let mut h = Host::new(SR, 1);
     let ev = h.run(30_001, 128, &c);
-    assert_eq!(steps_from(&ev, 24_000), [(24_000, 384, 4), (30_000, 480, 5)]);
+    assert_eq!(
+        steps_from(&ev, 24_000),
+        [(24_000, 384, 4), (30_000, 480, 5)]
+    );
     unsafe { pi_set_sample_rate(h.e, 96_000) };
     let ev = h.run(41_998 - 30_000, 128, &c);
     assert!(steps(&ev).is_empty(), "nothing to frame 41 998");
@@ -485,7 +638,15 @@ fn ruling_3_a_period_or_guess_that_was_not_0_is_held_to_at_least_1() {
     let ev = h.run(4, 1, &c);
     assert_eq!(
         steps(&ev),
-        [(4, 864, 9), (4, 960, 10), (4, 1_056, 11), (5, 0, 0), (6, 96, 1), (6, 192, 2), (6, 288, 3)]
+        [
+            (4, 864, 9),
+            (4, 960, 10),
+            (4, 1_056, 11),
+            (5, 0, 0),
+            (6, 96, 1),
+            (6, 192, 2),
+            (6, 288, 3)
+        ]
     );
 }
 
@@ -501,9 +662,17 @@ fn ruling_3_leaves_one_edge_a_step_unscaled() {
     assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 143);
     unsafe { pi_set_sample_rate(h.e, 96_000) };
     h.run(63, 1, &c);
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 144, "to frame 9 062");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        144,
+        "to frame 9 062"
+    );
     h.run(1, 1, &c);
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 145, "frame 9 063");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        145,
+        "frame 9 063"
+    );
 }
 
 // ---- Added after the first round of planted faults (Session 34): three plants got through. ----
@@ -516,14 +685,32 @@ fn the_guess_follows_the_rate_at_44_1_and_96_khz() {
     // 16 538, then the measured beat (22 050) from the edge at 22 050: 27 563, 33 075, 38 588.
     // 96 kHz: the guess is 48 000: a step every 12 000.
     let rows: [(u32, [u64; 9]); 2] = [
-        (44_100, [0, 5_513, 11_025, 16_538, 22_050, 27_563, 33_075, 38_588, 44_100]),
-        (96_000, [0, 12_000, 24_000, 36_000, 48_000, 60_000, 72_000, 84_000, 96_000]),
+        (
+            44_100,
+            [
+                0, 5_513, 11_025, 16_538, 22_050, 27_563, 33_075, 38_588, 44_100,
+            ],
+        ),
+        (
+            96_000,
+            [
+                0, 12_000, 24_000, 36_000, 48_000, 60_000, 72_000, 84_000, 96_000,
+            ],
+        ),
     ];
     for (rate, want) in rows {
         let half = rate as u64 / 2;
         let mut h = Host::new(rate, 1);
-        let ev = h.run(2 * half + 1, 128, &edges_from_a_reset(120_000, BEATS, &[0, half, 2 * half]));
-        let want: Vec<(u64, u32, u8)> = want.iter().enumerate().map(|(n, f)| (*f, 96 * n as u32, n as u8)).collect();
+        let ev = h.run(
+            2 * half + 1,
+            128,
+            &edges_from_a_reset(120_000, BEATS, &[0, half, 2 * half]),
+        );
+        let want: Vec<(u64, u32, u8)> = want
+            .iter()
+            .enumerate()
+            .map(|(n, f)| (*f, 96 * n as u32, n as u8))
+            .collect();
         assert_eq!(steps(&ev), want, "rate {rate}");
     }
 }
@@ -539,15 +726,26 @@ fn a_switch_away_from_beats_and_back_forgets_the_measured_beat() {
     // and its beat runs at the stored tempo's 48 000: step 9 (tick 864) at 40 000 + 12 000.
     // (Keeping the guess would put it at 46 000.)
     let mut c = edges_from_a_reset(60_000, BEATS, &[0, 24_000, 40_000]);
-    c.extend([(30_000, cmd(CMD_SOURCE, 0, 0, EDGES)), (31_000, cmd(CMD_SOURCE, 0, 0, BEATS))]);
+    c.extend([
+        (30_000, cmd(CMD_SOURCE, 0, 0, EDGES)),
+        (31_000, cmd(CMD_SOURCE, 0, 0, BEATS)),
+    ]);
     c.sort_by_key(|x| x.0);
     let mut h = Host::new(SR, 1);
     let ev = h.run(52_001, 128, &c);
     assert_eq!(
         steps(&ev),
         [
-            (0, 0, 0), (12_000, 96, 1), (24_000, 192, 2), (24_000, 288, 3), (24_000, 384, 4),
-            (40_000, 480, 5), (40_000, 576, 6), (40_000, 672, 7), (40_000, 768, 8), (52_000, 864, 9),
+            (0, 0, 0),
+            (12_000, 96, 1),
+            (24_000, 192, 2),
+            (24_000, 288, 3),
+            (24_000, 384, 4),
+            (40_000, 480, 5),
+            (40_000, 576, 6),
+            (40_000, 672, 7),
+            (40_000, 768, 8),
+            (52_000, 864, 9),
         ]
     );
 }
@@ -592,7 +790,15 @@ fn ruling_2_a_pause_leaves_the_guess_for_a_reset_after_it() {
     c.push((145_000, clock()));
     let mut h = Host::new(SR, 1);
     let ev = h.run(163_001, 128, &c);
-    assert_eq!(steps_from(&ev, 145_000), [(145_000, 0, 0), (151_000, 96, 1), (157_000, 192, 2), (163_000, 288, 3)]);
+    assert_eq!(
+        steps_from(&ev, 145_000),
+        [
+            (145_000, 0, 0),
+            (151_000, 96, 1),
+            (157_000, 192, 2),
+            (163_000, 288, 3)
+        ]
+    );
 }
 
 #[test]
@@ -611,7 +817,10 @@ fn d103_with_no_beat_measured_the_second_edge_measures_whatever_the_stored_tempo
     c.sort_by_key(|x| x.0);
     let mut h = Host::new(SR, 1);
     let ev = h.run(90_001, 128, &c);
-    assert_eq!(steps_from(&ev, 60_000), [(60_000, 384, 4), (75_000, 480, 5), (90_000, 576, 6)]);
+    assert_eq!(
+        steps_from(&ev, 60_000),
+        [(60_000, 384, 4), (75_000, 480, 5), (90_000, 576, 6)]
+    );
 }
 
 // ---- §4, "Ruled 2026-11-25 after Session 35's review" (D103): written by hand from the
@@ -638,14 +847,24 @@ fn d103_a_clock_that_falls_under_half_the_measured_tempo_is_measured_on_its_seco
         let ev = h.run(128_729 - 76_365, block, &c);
         assert_eq!(
             steps(&ev),
-            [(82_364, 864, 9), (88_364, 960, 10), (94_364, 1_056, 11), (128_728, 1_152, 12)],
+            [
+                (82_364, 864, 9),
+                (88_364, 960, 10),
+                (94_364, 1_056, 11),
+                (128_728, 1_152, 12)
+            ],
             "block {block}"
         );
         assert_eq!(ext(&h), 550, "block {block}: the second slow edge measures");
         let ev = h.run(181_093 - 128_729, block, &c);
         assert_eq!(
             steps(&ev),
-            [(141_819, 1_248, 13), (154_910, 1_344, 14), (168_001, 1_440, 15), (181_092, 1_536, 0)],
+            [
+                (141_819, 1_248, 13),
+                (154_910, 1_344, 14),
+                (168_001, 1_440, 15),
+                (181_092, 1_536, 0)
+            ],
             "block {block}"
         );
         assert_eq!(ext(&h), 550, "block {block}: and the third");
@@ -661,15 +880,36 @@ fn d103_from_pi_init_on_beats_at_300_an_edge_every_24_000_is_measured_on_the_sec
     // nothing is measured: it measures 24 000 (`ext` 1 200), steps 5 to 7 at 30 000, 36 000,
     // 42 000; the edge at 48 000 measures 24 000 again. (As built in Session 35: a pause at each
     // edge, period the stored tempo's 9 600, steps 2 400 apart, never measured.)
-    let mut c = vec![(0, cmd(CMD_TEMPO, 0, 0, 300_000)), (0, cmd(CMD_SOURCE, 0, 0, BEATS)), (0, cmd(CMD_PLAY, 0, 0, 1))];
+    let mut c = vec![
+        (0, cmd(CMD_TEMPO, 0, 0, 300_000)),
+        (0, cmd(CMD_SOURCE, 0, 0, BEATS)),
+        (0, cmd(CMD_PLAY, 0, 0, 1)),
+    ];
     c.extend([0u64, 24_000, 48_000].iter().map(|f| (*f, clock())));
     c.sort_by_key(|x| x.0);
     let mut h = Host::new(SR, 1);
     let ev = h.run(24_001, 128, &c);
-    assert_eq!(steps(&ev), [(0, 0, 0), (2_400, 96, 1), (4_800, 192, 2), (7_200, 288, 3), (24_000, 384, 4)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (0, 0, 0),
+            (2_400, 96, 1),
+            (4_800, 192, 2),
+            (7_200, 288, 3),
+            (24_000, 384, 4)
+        ]
+    );
     assert_eq!(ext(&h), 1_200, "the second edge measures 24 000");
     let ev = h.run(48_001 - 24_001, 128, &c);
-    assert_eq!(steps(&ev), [(30_000, 480, 5), (36_000, 576, 6), (42_000, 672, 7), (48_000, 768, 8)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (30_000, 480, 5),
+            (36_000, 576, 6),
+            (42_000, 672, 7),
+            (48_000, 768, 8)
+        ]
+    );
     assert_eq!(ext(&h), 1_200);
 }
 
@@ -703,7 +943,10 @@ fn d103_review_stop_then_play_while_waiting_still_waits_for_the_beat() {
     // still waiting, step 0 on tick 768 at 48 000, step 1 at 54 000.
     let c = waiting_for_the_beat(
         &[0, 24_000, 48_000],
-        &[(31_000, cmd(CMD_PLAY, 0, 0, 0)), (37_000, cmd(CMD_PLAY, 0, 0, 1))],
+        &[
+            (31_000, cmd(CMD_PLAY, 0, 0, 0)),
+            (37_000, cmd(CMD_PLAY, 0, 0, 1)),
+        ],
     );
     let mut h = Host::new(SR, 1);
     let ev = h.run(54_001, 128, &c);
@@ -718,7 +961,10 @@ fn d103_review_source_2_to_1_while_waiting_starts_on_the_next_step() {
     // step, ticks 496 to 575, and emits 576, a multiple of 96: step 0 there (on beats it would
     // wait for 768). No period yet, so tick 577 on waits for the edge at 72 000, which emits 577
     // to 672: step 1.
-    let c = waiting_for_the_beat(&[0, 24_000, 48_000, 72_000], &[(31_000, cmd(CMD_SOURCE, 0, 0, EDGES))]);
+    let c = waiting_for_the_beat(
+        &[0, 24_000, 48_000, 72_000],
+        &[(31_000, cmd(CMD_SOURCE, 0, 0, EDGES))],
+    );
     let mut h = Host::new(SR, 1);
     let ev = h.run(72_001, 128, &c);
     assert_eq!(steps(&ev), [(48_000, 576, 0), (72_000, 672, 1)]);
@@ -731,7 +977,11 @@ fn d103_review_a_repeated_or_an_invalid_source_while_waiting_still_waits() {
         let c = waiting_for_the_beat(&[0, 24_000, 48_000], &[(31_000, cmd(CMD_SOURCE, 0, 0, v))]);
         let mut h = Host::new(SR, 1);
         let ev = h.run(54_001, 128, &c);
-        assert_eq!(steps(&ev), [(48_000, 768, 0), (54_000, 864, 1)], "SOURCE {v}");
+        assert_eq!(
+            steps(&ev),
+            [(48_000, 768, 0), (54_000, 864, 1)],
+            "SOURCE {v}"
+        );
     }
 }
 
@@ -741,14 +991,22 @@ fn d103_review_a_rate_change_on_beats_before_any_edge_leaves_the_period_0() {
     // goes to 96 kHz: `period` is 0 and stays 0 (a value that was 0 is not held to 1), so
     // nothing ticks before the first edge. The edge at 11 000 is tick 0; its beat at the stored
     // tempo's at 96 kHz, 96 000 × 60 000 / 120 000 = 48 000: step 1 at 11 000 + 12 000.
-    let c = vec![(0, cmd(CMD_SOURCE, 0, 0, BEATS)), (0, cmd(CMD_PLAY, 0, 0, 1)), (11_000, clock())];
+    let c = vec![
+        (0, cmd(CMD_SOURCE, 0, 0, BEATS)),
+        (0, cmd(CMD_PLAY, 0, 0, 1)),
+        (11_000, clock()),
+    ];
     let mut h = Host::new(SR, 1);
     let ev = h.run(1_000, 128, &c);
     assert!(steps(&ev).is_empty());
     unsafe { pi_set_sample_rate(h.e, 96_000) };
     let ev = h.run(10_000, 128, &c);
     assert!(steps(&ev).is_empty(), "nothing before the first edge");
-    assert_eq!(u32::from_le_bytes(h.view()[0..4].try_into().unwrap()), 0, "no tick emitted");
+    assert_eq!(
+        u32::from_le_bytes(h.view()[0..4].try_into().unwrap()),
+        0,
+        "no tick emitted"
+    );
     let ev = h.run(23_001 - 11_000, 128, &c);
     assert_eq!(steps(&ev), [(11_000, 0, 0), (23_000, 96, 1)]);
 }

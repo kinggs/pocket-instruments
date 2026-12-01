@@ -21,3 +21,6 @@ name = "pi_core"
 # at a time (`cargo rustc --crate-type`).
 crate-type = ["staticlib", "cdylib"]
 doctest = false
+
+[lints]
+workspace = true

@@ -16,11 +16,17 @@ fn four_on_the_floor(extra: &[Cmd]) -> Vec<(u64, Cmd)> {
 }
 
 fn steps(ev: &[(u64, Event)]) -> Vec<(u64, u32, u8)> {
-    ev.iter().filter(|(_, e)| e.kind == EV_STEP).map(|(f, e)| (*f, e.tick, e.step)).collect()
+    ev.iter()
+        .filter(|(_, e)| e.kind == EV_STEP)
+        .map(|(f, e)| (*f, e.tick, e.step))
+        .collect()
 }
 
 fn trigs(ev: &[(u64, Event)]) -> Vec<(u64, u32, u8)> {
-    ev.iter().filter(|(_, e)| e.kind == EV_TRIG).map(|(f, e)| (*f, e.tick, e.step)).collect()
+    ev.iter()
+        .filter(|(_, e)| e.kind == EV_TRIG)
+        .map(|(f, e)| (*f, e.tick, e.step))
+        .collect()
 }
 
 #[test]
@@ -34,7 +40,11 @@ fn the_records_and_the_engine_have_the_sizes_the_header_says() {
     // 2 KiB until each track had a sample beside its voice (D50). Session 21 (§20: what
     // each step keeps, about 1 KiB) took it from 2 448 to 3 568; 4 KiB held it until ABI 16,
     // whose sixteen patterns took it to the number in ENGINE.md §21 (D133 item 1: 32 KiB).
-    assert!(pi_size() >= 316 - 16 && pi_size() <= 32_768, "pi_size is {}", pi_size());
+    assert!(
+        pi_size() >= 316 - 16 && pi_size() <= 32_768,
+        "pi_size is {}",
+        pi_size()
+    );
     // The sixteen are there: more than fifteen patterns' worth of bytes past ABI 15's 3 696.
     assert!(pi_size() > 3_696 + 15 * 1_362, "pi_size is {}", pi_size());
     assert!(pi_align() <= 8);
@@ -59,7 +69,10 @@ fn init_refuses_bad_memory() {
 #[test]
 fn xorshift_gives_the_draws_the_spec_lists() {
     let mut r = Rng::new(1);
-    assert_eq!([r.draw(), r.draw(), r.draw(), r.draw()], [270369, 67634689, 2647435461, 307599695]);
+    assert_eq!(
+        [r.draw(), r.draw(), r.draw(), r.draw()],
+        [270369, 67634689, 2647435461, 307599695]
+    );
 }
 
 #[test]
@@ -90,7 +103,10 @@ fn a_tempo_change_keeps_the_phase() {
     // step 1 were at the old tempo, not 3000, and 3001 old frames are 6002 new ones. The
     // first cut of this test expected 15 000; §4's rule decides, and the cost is under one
     // frame, once, for each tempo change. (LEARNINGS, Session 2.)
-    assert_eq!(steps(&ev), [(0, 0, 0), (6000, 96, 1), (15_001, 192, 2), (27_001, 288, 3)]);
+    assert_eq!(
+        steps(&ev),
+        [(0, 0, 0), (6000, 96, 1), (15_001, 192, 2), (27_001, 288, 3)]
+    );
 }
 
 #[test]
@@ -98,7 +114,10 @@ fn tempo_set_after_a_reset_in_the_same_frame_starts_on_the_grid() {
     // The fault Session 1's model found in the first draft (§4, `primed`).
     for rate in [44_100u32, 48_000, 96_000] {
         let mut h = Host::new(rate, 1);
-        let mut cmds = vec![(0, cmd(CMD_RESET, 0, 0, 0)), (0, cmd(CMD_TEMPO, 0, 0, 97_300))];
+        let mut cmds = vec![
+            (0, cmd(CMD_RESET, 0, 0, 0)),
+            (0, cmd(CMD_TEMPO, 0, 0, 97_300)),
+        ];
         cmds.extend(four_on_the_floor(&[]));
         let f = |n: u64| (n * rate as u64 * 15_000).div_ceil(97_300);
         let ev = h.run(f(8) + 1, 512, &cmds);
@@ -125,7 +144,10 @@ fn a_sample_rate_change_keeps_the_phase() {
     ev.extend(h.run(18_002, 128, &[]));
     // 15 001 for the same reason as the tempo change above: frames 0 to 8999 are 8999
     // advances, so 3001 frames of step 1 were left at the old rate, 6002 at the new one.
-    assert_eq!(steps(&ev), [(0, 0, 0), (6000, 96, 1), (15_001, 192, 2), (27_001, 288, 3)]);
+    assert_eq!(
+        steps(&ev),
+        [(0, 0, 0), (6000, 96, 1), (15_001, 192, 2), (27_001, 288, 3)]
+    );
     unsafe { pi_set_sample_rate(h.e, 0) }; // ignored
     assert_eq!(steps(&h.run(12_000, 128, &[])), [(39_001, 384, 4)]);
 }
@@ -137,7 +159,10 @@ fn reset_inside_a_step_cancels_the_pending_trigger_and_restarts_at_once() {
     // Grid step 1 starts at 6000 and its trigger is due at tick 144, frame 9000.
     cmds.push((7000, cmd(CMD_RESET, 0, 0, 0)));
     let ev = h.run(13_001, 128, &cmds);
-    assert_eq!(steps(&ev), [(0, 0, 0), (6000, 96, 1), (7000, 0, 0), (13_000, 96, 1)]);
+    assert_eq!(
+        steps(&ev),
+        [(0, 0, 0), (6000, 96, 1), (7000, 0, 0), (13_000, 96, 1)]
+    );
     // Step 1's trigger never fires; step 0 fires again on the reset's own frame.
     assert_eq!(trigs(&ev), [(0, 0, 0), (7000, 0, 0)]);
 }
@@ -150,7 +175,10 @@ fn stop_cancels_a_pending_trigger_and_play_starts_from_step_0() {
     cmds.push((7001, cmd(CMD_PLAY, 0, 0, 1)));
     let ev = h.run(18_001, 128, &cmds);
     // The grid kept running: the restart is on grid step 2, tick 192, and grid step 3 swings.
-    assert_eq!(steps(&ev), [(0, 0, 0), (6000, 96, 1), (12_000, 192, 0), (18_000, 288, 1)]);
+    assert_eq!(
+        steps(&ev),
+        [(0, 0, 0), (6000, 96, 1), (12_000, 192, 0), (18_000, 288, 1)]
+    );
     assert_eq!(trigs(&ev), [(0, 0, 0), (12_000, 192, 0)]);
 }
 
@@ -162,8 +190,11 @@ fn swing_is_read_at_the_boundary_and_the_step_when_it_fires() {
     cmds.push((7000, cmd(CMD_STEP, 0, 1, 0))); // step 1 turned off before it fires
     cmds.push((7500, cmd(CMD_STEP, 3, 1, 1))); // and another track turned on
     let ev = h.run(12_000, 128, &cmds);
-    let t: Vec<(u64, u32, u8, u8)> =
-        ev.iter().filter(|(_, e)| e.kind == EV_TRIG).map(|(f, e)| (*f, e.tick, e.track, e.step)).collect();
+    let t: Vec<(u64, u32, u8, u8)> = ev
+        .iter()
+        .filter(|(_, e)| e.kind == EV_TRIG)
+        .map(|(f, e)| (*f, e.tick, e.track, e.step))
+        .collect();
     assert_eq!(t, [(0, 0, 0, 0), (9000, 144, 3, 1)]);
 }
 
@@ -171,9 +202,15 @@ fn swing_is_read_at_the_boundary_and_the_step_when_it_fires() {
 fn commands_keep_array_order_whatever_their_frames_say() {
     let mut h = Host::new(SR, 1);
     // PLAY carries a frame past the block: it lands on the last frame, and so after tick 0.
-    let late = Cmd { frame: 99, ..cmd(CMD_PLAY, 0, 0, 1) };
+    let late = Cmd {
+        frame: 99,
+        ..cmd(CMD_PLAY, 0, 0, 1)
+    };
     // The frame of this STEP is lower than its neighbour's: it lands with the neighbour.
-    let back = Cmd { frame: 0, ..cmd(CMD_STEP, 0, 1, 1) };
+    let back = Cmd {
+        frame: 0,
+        ..cmd(CMD_STEP, 0, 1, 1)
+    };
     assert!(h.block(4, &[late, back]).is_empty());
     assert_eq!(h.generation(), 1, "the STEP was applied");
     let ev = h.run(12_000, 512, &[]);
@@ -210,7 +247,15 @@ fn unknown_reserved_and_out_of_range_commands_are_ignored() {
 #[test]
 fn magnitudes_are_clamped() {
     let mut h = Host::new(SR, 1);
-    h.block(1, &[cmd(CMD_SWING, 0, 0, 90), cmd(CMD_LENGTH, 0, 0, 0), cmd(CMD_PROB, 2, 3, 900), cmd(CMD_STEP, 2, 3, 7)]);
+    h.block(
+        1,
+        &[
+            cmd(CMD_SWING, 0, 0, 90),
+            cmd(CMD_LENGTH, 0, 0, 0),
+            cmd(CMD_PROB, 2, 3, 900),
+            cmd(CMD_STEP, 2, 3, 7),
+        ],
+    );
     let s = h.save();
     assert_eq!((s[20], s[21]), (1, 48));
     assert_eq!(s[56 + 16 * 2 + 3], 100);
@@ -238,7 +283,12 @@ fn generation_moves_only_when_a_snapshot_would_differ() {
     assert!(moved(&mut h, cmd(CMD_LENGTH, 0, 0, 5)));
     assert!(moved(&mut h, cmd(CMD_TEMPO, 0, 0, 90_000)));
     assert!(!moved(&mut h, cmd(CMD_TEMPO, 0, 0, 90_000)));
-    for c in [cmd(CMD_PLAY, 0, 0, 1), cmd(CMD_RESET, 0, 0, 0), cmd(CMD_SOURCE, 0, 0, 1), cmd(CMD_CLOCK, 0, 0, 0)] {
+    for c in [
+        cmd(CMD_PLAY, 0, 0, 1),
+        cmd(CMD_RESET, 0, 0, 0),
+        cmd(CMD_SOURCE, 0, 0, 1),
+        cmd(CMD_CLOCK, 0, 0, 0),
+    ] {
         assert!(!moved(&mut h, c), "command {} is not saved", c.kind);
     }
 }
@@ -249,12 +299,34 @@ fn a_full_event_buffer_drops_and_counts() {
     let mut cmds: Vec<Cmd> = (0..16).map(|t| cmd(CMD_STEP, t, 0, 1)).collect();
     cmds.push(cmd(CMD_PLAY, 0, 0, 1));
     let mut ev = [Event::default(); 4];
-    let n = unsafe { pi_process(h.e, 1, cmds.as_ptr(), cmds.len() as u32, ev.as_mut_ptr(), 4, core::ptr::null_mut(), 0) };
+    let n = unsafe {
+        pi_process(
+            h.e,
+            1,
+            cmds.as_ptr(),
+            cmds.len() as u32,
+            ev.as_mut_ptr(),
+            4,
+            core::ptr::null_mut(),
+            0,
+        )
+    };
     assert_eq!(n, 4); // STEP and three of the sixteen triggers
     assert_eq!((ev[0].kind, ev[3].kind, ev[3].track), (EV_STEP, EV_TRIG, 2));
     assert_eq!(h.dropped(), 13);
     // No buffer at all is the same thing with room for none.
-    let n = unsafe { pi_process(h.e, 6000, core::ptr::null(), 0, core::ptr::null_mut(), 64, core::ptr::null_mut(), 0) };
+    let n = unsafe {
+        pi_process(
+            h.e,
+            6000,
+            core::ptr::null(),
+            0,
+            core::ptr::null_mut(),
+            64,
+            core::ptr::null_mut(),
+            0,
+        )
+    };
     assert_eq!((n, h.dropped()), (0, 14));
 }
 
@@ -277,9 +349,15 @@ fn on_edges_tick_0_is_the_edge_and_the_rest_are_interpolated() {
     let mut cmds = on_edges(32);
     edges(&mut cmds, &[10, 1010, 2010, 3010]);
     let ev = h.run(4000, 128, &cmds);
-    assert_eq!(steps(&ev), [(10, 0, 0), (1010, 96, 1), (2010, 192, 2), (3010, 288, 3)]);
+    assert_eq!(
+        steps(&ev),
+        [(10, 0, 0), (1010, 96, 1), (2010, 192, 2), (3010, 288, 3)]
+    );
     // Tick t falls ceil(t * period / 96) frames after the edge: 32 * 1000 / 96 = 333.3.
-    assert_eq!(trigs(&ev), [(10, 0, 0), (1344, 128, 1), (2010, 192, 2), (3344, 320, 3)]);
+    assert_eq!(
+        trigs(&ev),
+        [(10, 0, 0), (1344, 128, 1), (2010, 192, 2), (3344, 320, 3)]
+    );
 }
 
 #[test]
@@ -291,7 +369,14 @@ fn an_early_edge_flushes_in_order() {
     edges(&mut cmds, &[0, 1000, 1300]);
     let ev = h.run(1301, 128, &cmds);
     let all: Vec<(u64, String)> = ev.iter().map(|(f, e)| (*f, line(e))).collect();
-    let want = [(0, "0 step 0\n"), (0, "0 trig 0 0\n"), (1000, "96 step 1\n"), (1300, "144 trig 0 1\n"), (1300, "192 step 2\n"), (1300, "192 trig 0 2\n")];
+    let want = [
+        (0, "0 step 0\n"),
+        (0, "0 trig 0 0\n"),
+        (1000, "96 step 1\n"),
+        (1300, "144 trig 0 1\n"),
+        (1300, "192 step 2\n"),
+        (1300, "192 trig 0 2\n"),
+    ];
     assert_eq!(all, want.map(|(f, s)| (f, s.to_string())));
 }
 
@@ -314,11 +399,28 @@ fn on_edges_a_reset_waits_for_the_next_edge_and_forgets_the_period() {
     cmds.push((2300, cmd(CMD_RESET, 0, 0, 0)));
     cmds.sort_by_key(|c| c.0);
     let ev = h.run(5200, 128, &cmds);
-    assert_eq!(steps(&ev), [(0, 0, 0), (1000, 96, 1), (2000, 192, 2), (2600, 0, 0), (3600, 96, 1), (4600, 192, 2)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (0, 0, 0),
+            (1000, 96, 1),
+            (2000, 192, 2),
+            (2600, 0, 0),
+            (3600, 96, 1),
+            (4600, 192, 2)
+        ]
+    );
     // After the reset, grid step 1's swing is on time from the new period (1000).
     assert_eq!(
         trigs(&ev),
-        [(0, 0, 0), (1500, 144, 1), (2000, 192, 2), (2600, 0, 0), (4100, 144, 1), (4600, 192, 2)]
+        [
+            (0, 0, 0),
+            (1500, 144, 1),
+            (2000, 192, 2),
+            (2600, 0, 0),
+            (4100, 144, 1),
+            (4600, 192, 2)
+        ]
     );
 }
 
@@ -333,7 +435,16 @@ fn switching_source_keeps_the_tick_count() {
     // The edge emitted tick 192, so the table starts at 193 with nothing accumulated and
     // step 3 (tick 288) is 96 ticks on: 6000 advances, the first of them frame 10 000's own.
     // The switch itself emits nothing. (The first cut of this test counted 95 ticks.)
-    assert_eq!(steps(&ev), [(0, 0, 0), (6000, 96, 1), (9500, 192, 2), (15_999, 288, 3), (21_999, 384, 4)]);
+    assert_eq!(
+        steps(&ev),
+        [
+            (0, 0, 0),
+            (6000, 96, 1),
+            (9500, 192, 2),
+            (15_999, 288, 3),
+            (21_999, 384, 4)
+        ]
+    );
 }
 
 // ---- the swing starts with play (§5, D153; issue 196) ----
@@ -351,7 +462,14 @@ fn edges_stopped(source: u32) -> Vec<(u64, Cmd)> {
     c
 }
 
-const PLAY_ON: Cmd = Cmd { frame: 0, kind: CMD_PLAY, a: 0, b: 0, slot: 0, value: 1 };
+const PLAY_ON: Cmd = Cmd {
+    frame: 0,
+    kind: CMD_PLAY,
+    a: 0,
+    b: 0,
+    slot: 0,
+    value: 1,
+};
 
 #[test]
 fn swing_play_a_frame_before_an_odd_edge_starts_unswung() {
@@ -360,7 +478,16 @@ fn swing_play_a_frame_before_an_odd_edge_starts_unswung() {
     cmds.push((999, PLAY_ON)); // one edge counted (grid step 0); step 0 is grid step 1
     edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
     let ev = h.run(5001, 128, &cmds);
-    assert_eq!(trigs(&ev), [(1000, 96, 0), (2500, 240, 1), (3000, 288, 2), (4500, 432, 3), (5000, 480, 4)]);
+    assert_eq!(
+        trigs(&ev),
+        [
+            (1000, 96, 0),
+            (2500, 240, 1),
+            (3000, 288, 2),
+            (4500, 432, 3),
+            (5000, 480, 4)
+        ]
+    );
 }
 
 #[test]
@@ -370,7 +497,16 @@ fn swing_play_on_the_frame_of_an_odd_edge_before_it_starts_unswung() {
     cmds.push((1000, PLAY_ON)); // before that frame's CLOCK, as Rack sends it (§19)
     edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000]);
     let ev = h.run(5001, 128, &cmds);
-    assert_eq!(trigs(&ev), [(1000, 96, 0), (2500, 240, 1), (3000, 288, 2), (4500, 432, 3), (5000, 480, 4)]);
+    assert_eq!(
+        trigs(&ev),
+        [
+            (1000, 96, 0),
+            (2500, 240, 1),
+            (3000, 288, 2),
+            (4500, 432, 3),
+            (5000, 480, 4)
+        ]
+    );
 }
 
 #[test]
@@ -408,10 +544,23 @@ fn swing_play_while_playing_moves_nothing() {
         h.run(5001, 128, &cmds)
     };
     let plain = run(&[]);
-    assert_eq!(trigs(&plain), [(0, 0, 0), (1500, 144, 1), (2000, 192, 2), (3500, 336, 3), (4000, 384, 4)]);
+    assert_eq!(
+        trigs(&plain),
+        [
+            (0, 0, 0),
+            (1500, 144, 1),
+            (2000, 192, 2),
+            (3500, 336, 3),
+            (4000, 384, 4)
+        ]
+    );
     // A second PLAY 1 before an odd edge, on it, and after it: no start, no new phase.
     for at in [999, 1000, 1001, 2999, 3000] {
-        assert_eq!(run(&[(at, PLAY_ON)]), plain, "PLAY 1 at frame {at} while playing");
+        assert_eq!(
+            run(&[(at, PLAY_ON)]),
+            plain,
+            "PLAY 1 at frame {at} while playing"
+        );
     }
 }
 
@@ -434,7 +583,10 @@ fn swing_on_one_edge_a_beat_a_start_is_always_on_an_even_step() {
     cmds.push((4001, PLAY_ON));
     edges(&mut cmds, &[0, 4000, 8000, 12_000]);
     let ev = h.run(10_001, 128, &cmds);
-    assert_eq!(trigs(&ev), [(8000, 768, 0), (9500, 912, 1), (10_000, 960, 2)]);
+    assert_eq!(
+        trigs(&ev),
+        [(8000, 768, 0), (9500, 912, 1), (10_000, 960, 2)]
+    );
 }
 
 #[test]
@@ -445,9 +597,15 @@ fn swing_two_engines_started_together_swing_together_whatever_they_counted() {
         let mut h = Host::new(SR, 1);
         let mut cmds = edges_stopped(1);
         cmds.push((2500, PLAY_ON));
-        let at: Vec<u64> = [0, 1000, 2000, 3000, 4000, 5000].into_iter().filter(|f| *f >= first).collect();
+        let at: Vec<u64> = [0, 1000, 2000, 3000, 4000, 5000]
+            .into_iter()
+            .filter(|f| *f >= first)
+            .collect();
         edges(&mut cmds, &at);
-        trigs(&h.run(5001, 128, &cmds)).into_iter().map(|(f, _, s)| (f, s)).collect::<Vec<_>>()
+        trigs(&h.run(5001, 128, &cmds))
+            .into_iter()
+            .map(|(f, _, s)| (f, s))
+            .collect::<Vec<_>>()
     };
     let (one, two) = (start(0), start(1000));
     assert_eq!(one, [(3000, 0), (4500, 1), (5000, 2)]);
@@ -465,7 +623,17 @@ fn swing_a_reset_after_an_odd_start_restarts_the_grid_as_before() {
     cmds.push((3700, cmd(CMD_RESET, 0, 0, 0)));
     edges(&mut cmds, &[0, 1000, 2000, 3000, 4000, 5000, 6000]);
     let ev = h.run(6001, 128, &cmds);
-    assert_eq!(trigs(&ev), [(1000, 96, 0), (2500, 240, 1), (3000, 288, 2), (4000, 0, 0), (5500, 144, 1), (6000, 192, 2)]);
+    assert_eq!(
+        trigs(&ev),
+        [
+            (1000, 96, 0),
+            (2500, 240, 1),
+            (3000, 288, 2),
+            (4000, 0, 0),
+            (5500, 144, 1),
+            (6000, 192, 2)
+        ]
+    );
 }
 
 // ---- the snapshot (§8) ----
@@ -536,7 +704,10 @@ fn load_replaces_the_pattern_and_leaves_the_playhead() {
     assert_eq!(h.save(), snap, "it saves what it loaded");
     // Still playing, still inside grid step 1; the next step is 2, at the loaded tempo's pace.
     let ev = h.run(3000 * 120_000 / 133_700 + 2, 128, &[]);
-    assert_eq!(steps(&ev).iter().map(|s| (s.1, s.2)).collect::<Vec<_>>(), [(192, 2)]);
+    assert_eq!(
+        steps(&ev).iter().map(|s| (s.1, s.2)).collect::<Vec<_>>(),
+        [(192, 2)]
+    );
     // Longer than a snapshot is fine: the rest is the host's wrapper.
     let mut long = snap.to_vec();
     long.extend([9, 9, 9]);
@@ -572,7 +743,10 @@ fn every_corrupted_byte_is_refused_and_changes_nothing() {
     for len in [0, 11, 12, 100, 315, SNAP_V1, SNAP_V2, SNAP_V3, SNAP - 1] {
         assert_eq!(h.load(&snap[..len]), ERR_SIZE, "length {len}");
     }
-    assert_eq!(unsafe { pi_load(h.e, core::ptr::null(), SNAP as u32) }, ERR_SIZE);
+    assert_eq!(
+        unsafe { pi_load(h.e, core::ptr::null(), SNAP as u32) },
+        ERR_SIZE
+    );
     assert_eq!(h.save(), before);
     assert_eq!(h.generation(), g);
 }

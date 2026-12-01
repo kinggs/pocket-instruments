@@ -89,7 +89,11 @@ pub fn save(e: &Engine, b: &mut [u8]) -> usize {
     // AT_HAT_CUT: the hat cut, 0 until D47 has a setting.
     for t in 0..TRACKS {
         put(b, AT_SLIDERS + 4 * t, &e.voices.params[t][0].to_le_bytes());
-        put(b, AT_SLIDERS + 2 + 4 * t, &e.voices.params[t][1].to_le_bytes());
+        put(
+            b,
+            AT_SLIDERS + 2 + 4 * t,
+            &e.voices.params[t][1].to_le_bytes(),
+        );
     }
     put(b, AT_SAMPLED, &e.voices.sampled.to_le_bytes());
     put(b, AT_FX_SOUNDS, &e.fx_sounds.to_le_bytes());
@@ -141,8 +145,20 @@ struct At {
     keep: Option<(usize, usize)>,
     length: usize,
 }
-const AT_V5: At = At { on: B_STEPS, prob: B_PROB, fx: Some(B_LANE), keep: Some((B_KEEPS, B_VALUES)), length: B_LENGTH };
-const AT_V4: At = At { on: 24, prob: 56, fx: Some(384), keep: Some((404, 436)), length: 20 };
+const AT_V5: At = At {
+    on: B_STEPS,
+    prob: B_PROB,
+    fx: Some(B_LANE),
+    keep: Some((B_KEEPS, B_VALUES)),
+    length: B_LENGTH,
+};
+const AT_V4: At = At {
+    on: 24,
+    prob: 56,
+    fx: Some(384),
+    keep: Some((404, 436)),
+    length: 20,
+};
 
 /// A pattern read back, clamped as a command would be. What the version does not hold stays as
 /// a cleared pattern has it. One reader for versions 1 to 5, so they cannot drift.
@@ -158,7 +174,11 @@ fn get_pattern(b: &[u8], at: &At, pat: &mut Pattern) {
             pat.keep[t] = u16_at(b, keep + 2 * t);
             for s in 0..STEPS {
                 let v = kept + 4 * (STEPS * t + s);
-                pat.kept[t][s] = if pat.keep[t] >> s & 1 == 1 { [u16_at(b, v), u16_at(b, v + 2)] } else { [0; 2] };
+                pat.kept[t][s] = if pat.keep[t] >> s & 1 == 1 {
+                    [u16_at(b, v), u16_at(b, v + 2)]
+                } else {
+                    [0; 2]
+                };
             }
         }
     }
@@ -194,7 +214,11 @@ pub fn load(e: &mut Engine, buf: &[u8]) -> i32 {
     if u16_at(buf, AT_KIND) != KIND_RHYTHM {
         return ERR_MAGIC;
     }
-    let size = if version == VERSION { SIZE_MIN + BLOCK * u16_at(buf, AT_WRITTEN).count_ones() as usize } else { least };
+    let size = if version == VERSION {
+        SIZE_MIN + BLOCK * u16_at(buf, AT_WRITTEN).count_ones() as usize
+    } else {
+        least
+    };
     if u32_at(buf, AT_PAYLOAD) != payload(size) {
         return ERR_SIZE;
     }
@@ -238,7 +262,10 @@ fn load_v5(e: &mut Engine, b: &[u8]) {
     e.keys.sel = b[AT_CHOSEN].min(TRACKS as u8 - 1);
     // AT_HAT_CUT, the hat cut: nothing to set while no core writes anything but 0 (§15).
     for t in 0..TRACKS {
-        e.voices.params[t] = [u16_at(b, AT_SLIDERS + 4 * t), u16_at(b, AT_SLIDERS + 2 + 4 * t)];
+        e.voices.params[t] = [
+            u16_at(b, AT_SLIDERS + 4 * t),
+            u16_at(b, AT_SLIDERS + 2 + 4 * t),
+        ];
     }
     e.voices.sampled = u16_at(b, AT_SAMPLED);
     e.fx_sounds = u16_at(b, AT_FX_SOUNDS);
@@ -265,7 +292,11 @@ fn load_v5(e: &mut Engine, b: &[u8]) {
 fn load_old(e: &mut Engine, b: &[u8], version: u16) {
     let pat = &mut e.bank.pats[0];
     // The lane from version 3 (§17), the keeps from version 4 (§20), at version 4's places.
-    let at = At { fx: if version < 3 { None } else { AT_V4.fx }, keep: if version < 4 { None } else { AT_V4.keep }, ..AT_V4 };
+    let at = At {
+        fx: if version < 3 { None } else { AT_V4.fx },
+        keep: if version < 4 { None } else { AT_V4.keep },
+        ..AT_V4
+    };
     get_pattern(b, &at, pat);
     e.swing = b[21].min(SWING_MAX as u8);
     if version == 1 {
@@ -295,7 +326,11 @@ fn load_old(e: &mut Engine, b: &[u8], version: u16) {
         for t in 0..TRACKS {
             pat.keep[t] = pat.on[t];
             for s in 0..STEPS {
-                pat.kept[t][s] = if pat.on[t] >> s & 1 == 1 { e.voices.params[t] } else { [0; 2] };
+                pat.kept[t][s] = if pat.on[t] >> s & 1 == 1 {
+                    e.voices.params[t]
+                } else {
+                    [0; 2]
+                };
             }
         }
     }
