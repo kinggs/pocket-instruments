@@ -35,6 +35,34 @@
 //     and scrolling it moves nothing) at 390 by 844 and at 360 by 640, shut and on every sheet;
 //     the sheets too long for the menu (Playing it, Keys, Sounds, Credits) scroll inside it; at
 //     390 by 600 the list scrolls inside itself.
+//   - (issue 205; D158 items 5 to 9; worked by hand before the page's code ran) on its side. The
+//     table's edge is 2 px or the inset, whichever is more, then the body's 2 and 4. The key is
+//     the safe height's, (h - top - bottom - 18) / 4, never more than upright's on that screen,
+//     min((min(short, 430) - 22) / 4, (long - 374) / 4). The right-hand column is what is left,
+//     w - left - right - 30 - 4 key, at most 442. Sideways needs a key of nine tenths of upright's,
+//     720 px of safe width and a column of 318 (the lower function keys 48 px). So:
+//       A 844 by 390, screen 844 by 390, display-mode fullscreen: sideways; key 92 at
+//         (8 + 94c, 8 + 94r); the display at (394, 8), 442 by 124; the menu target at (786, 10) 48
+//         by 48; the top function keys 106.67 by 117, the lower 79 by 117; the menu open over the
+//         whole instrument at (8, 8) 828 by 374, two columns of four rows 411 by 64 from (10, 66)
+//         and (423, 66), Playing it, Keys, Beat, Sounds down the first;
+//       B 844 by 340, screen 844 by 390 (a tab): the key would be 79.5, under 82.8: the ask, with
+//         the install words; the menu target 48 by 48 and the menu opens; a beat played at A
+//         plays on (the clock moves under the ask);
+//       B' the same, the page told it is installed (navigator.standalone): the ask, turn upright;
+//       C 844 by 390, insets 47 left and right and 21 below: sideways; key 87.25 from (53, 8);
+//         the lower function keys 61.25 wide (48 or more); every target inside x 47 to 797 and
+//         y 0 to 369;
+//       D 800 by 360, screen 800 by 360, full screen (a phone 360 px wide): sideways; key 84.5;
+//       E 667 by 375, screen 667 by 375: safe width under 720: the ask, turn upright;
+//       F 1280 by 800, screen 1920 by 1080, no touch: sideways; key 102 (upright's on that
+//         screen: (430 - 22) / 4); the table 884 by 430 at (198, 185), centred, not grown, its first
+//         key at (206, 193);
+//     and at each: every grid key, function key, slider cap and the menu target answers at its
+//     centre and 2 px inside its corners; every target the page shows, shut, on the list and on
+//     every sheet, is at least 48 by 48 and no menu word is cut; nothing scrolls; no text under
+//     16 px in the ask. ⚠ Chromium 158 may not emulate display-mode: the run says whether it did,
+//     and no layout depends on it.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
 //
 // SPDX-License-Identifier: MIT
@@ -251,6 +279,139 @@ hold(`360 by 640: the list does not scroll inside itself (${s640.inside.list})`,
 await reload(390, 600);
 const s600 = await sweep([]);
 hold(`390 by 600: the list does not scroll inside itself (${s600.inside.list})`, s600.inside.list === true);
+// On its side (issue 205; the bar is in the header).
+const side = async ({ w, h, sw = w, sh = h, mobile = true, insets = { top: 0, right: 0, bottom: 0, left: 0 }, full = false, standalone = false, keep = false }) => {
+  await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, screenWidth: sw, screenHeight: sh, deviceScaleFactor: 2, mobile });
+  await cdp("Emulation.setTouchEmulationEnabled", { enabled: mobile });
+  await cdp("Emulation.setSafeAreaInsetsOverride", { insets });
+  await cdp("Emulation.setEmulatedMedia", { features: [{ name: "display-mode", value: full ? "fullscreen" : "browser" }] });
+  if (keep) { await new Promise((r) => setTimeout(r, 400)); return; } // a turn, not a reload: the beat plays on
+  const { result } = await cdp("Page.addScriptToEvaluateOnNewDocument", {
+    source: standalone ? "Object.defineProperty(navigator, 'standalone', { value: true });" : "" });
+  await cdp("Page.reload", {});
+  await new Promise((r) => setTimeout(r, 1500));
+  await run("await document.fonts.ready;");
+  await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
+};
+const MEASURE = `
+  const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+  const keys = [...document.querySelectorAll("#grid .k")], fkeys = [...document.querySelectorAll(".fkeys .f")];
+  window.__at = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    if (el?.closest("#menumark")) return "menu";
+    if (el?.closest("#askMenu")) return "askmenu";
+    if (el?.closest("#menuClose")) return "esc";
+    const row = el?.closest(".mrow"); if (row) return row.id;
+    const k = el?.closest(".k"), f = el?.closest(".f"), s = el?.closest(".sl");
+    return k ? "key " + (keys.indexOf(k) + 1) : f ? "fn " + fkeys.indexOf(f) : s ? s.id : "nothing";
+  };
+  const sel = "button, a[href], input:not([type=hidden]), textarea, select, [role=slider], [role=radio]";
+  const targets = [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length && !el.closest("[hidden]") && el.getBoundingClientRect().width > 0)
+    .map((el) => ({ id: el.id || el.className || el.tagName, ...box(el) }));
+  const small = [...document.querySelectorAll("#ask, #ask *")].filter((el) => el.getClientRects().length && !el.closest("[hidden]") && parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => el.id || el.tagName);
+  return { layout: window.piLayout, full: matchMedia("(display-mode: fullscreen)").matches, keys: keys.map(box), fkeys: fkeys.map(box),
+    caps: [...document.querySelectorAll(".sl")].map((el) => ({ id: el.id, ...box(el.querySelector(".cap")) })),
+    display: box(document.querySelector(".display")), table: box(document.querySelector(".table")), mark: box($m()), targets, small,
+    askOn: getComputedStyle(document.getElementById("ask")).display !== "none", install: !document.getElementById("askInstall").hidden };
+  function $m() { return document.getElementById(window.piLayout.mode === "ask" ? "askMenu" : "menumark"); }`;
+const corners = (b) => [[b.x + b.w / 2, b.y + b.h / 2], [b.x + 2, b.y + 2], [b.x + b.w - 2, b.y + 2], [b.x + 2, b.y + b.h - 2], [b.x + b.w - 2, b.y + b.h - 2]];
+let sidePresses = 0;
+const sideCase = async (name, opts, want) => {
+  await side(opts);
+  const g = await run(MEASURE);
+  const L = g.layout;
+  hold(`${name}: the layout is ${L.mode}, not ${want.mode} (${JSON.stringify(L)})`, L.mode === want.mode);
+  const pts = [], wants = [];
+  if (want.mode === "side") {
+    const k = want.key, x0 = want.x0, y0 = want.y0;
+    hold(`${name}: the key is ${L.key}, not ${k}`, near(L.key, k));
+    g.keys.forEach((b, i) => {
+      const x = x0 + (k + 2) * (i % 4), y = y0 + (k + 2) * Math.floor(i / 4);
+      hold(`${name}: key ${i + 1} at (${b.x}, ${b.y}) ${b.w} by ${b.h}, not (${x}, ${y}) ${k} by ${k}`, near(b.x, x) && near(b.y, y) && near(b.w, k) && near(b.h, k));
+      for (const p of corners(b)) { pts.push(p); wants.push(`key ${i + 1}`); }
+    });
+    g.fkeys.forEach((b, i) => {
+      for (const p of corners(b)) { pts.push(p); wants.push(`fn ${i}`); }
+      if (i >= 3) hold(`${name}: a lower function key is ${b.w} by ${b.h}, under 48`, b.w >= 48 && b.h >= 48);
+    });
+    if (want.lower) hold(`${name}: the lower function keys are ${g.fkeys.slice(3).map((b) => b.w)} wide, not ${want.lower}`, g.fkeys.slice(3).every((b) => near(b.w, want.lower)));
+    if (want.upper) hold(`${name}: the top function keys are ${g.fkeys.slice(0, 3).map((b) => b.w)} by ${g.fkeys[0].h}, not ${want.upper}`, g.fkeys.slice(0, 3).every((b) => Math.abs(b.w - want.upper[0]) < 0.02 && near(b.h, want.upper[1])));
+    for (const c of g.caps) {
+      hold(`${name}: ${c.id}'s cap ${c.w} by ${c.h}`, near(c.w, 48) && near(c.h, 44));
+      for (const p of corners(c)) { pts.push(p); wants.push(c.id); }
+    }
+    if (want.display) hold(`${name}: the display at (${g.display.x}, ${g.display.y}) ${g.display.w} by ${g.display.h}, not ${want.display}`,
+      [g.display.x, g.display.y, g.display.w, g.display.h].every((v, i) => near(v, want.display[i])));
+    if (want.table) hold(`${name}: the table at (${g.table.x}, ${g.table.y}) ${g.table.w} by ${g.table.h}, not ${want.table}`,
+      [g.table.x, g.table.y, g.table.w, g.table.h].every((v, i) => near(v, want.table[i])));
+  } else {
+    hold(`${name}: the ask is not shown`, g.askOn);
+    hold(`${name}: the ask says ${L.words}, not ${want.words}`, L.words === want.words && g.install === (want.words === "install"));
+    hold(`${name}: the ask has text under 16 px: ${g.small}`, g.small.length === 0);
+  }
+  const m = g.mark;
+  hold(`${name}: the menu target ${m.w} by ${m.h}${want.mark ? ` at (${m.x}, ${m.y}), not (${want.mark})` : ""}`, near(m.w, 48) && near(m.h, 48) && (!want.mark || (near(m.x, want.mark[0]) && near(m.y, want.mark[1]))));
+  for (const p of corners(m)) { pts.push(p); wants.push(want.mode === "ask" ? "askmenu" : "menu"); }
+  // Nothing under an inset: every target inside the safe area.
+  const ins = opts.insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  for (const t of g.targets)
+    hold(`${name}: ${t.id} at (${t.x}, ${t.y}) ${t.w} by ${t.h} is under an inset`, t.x >= ins.left - 0.01 && t.y >= ins.top - 0.01 && t.x + t.w <= opts.w - ins.right + 0.01 && t.y + t.h <= opts.h - ins.bottom + 0.01);
+  const got = await at(pts);
+  pts.forEach(([x, y], i) => hold(`${name}: a press at (${x}, ${y}) reached ${got[i]}, not ${wants[i]}`, got[i] === wants[i]));
+  sidePresses += pts.length;
+  // Every state: targets 48 by 48, no word cut in the menu, and nothing scrolls.
+  const s = await sweep(SHEETS);
+  for (const t of s.small) hold(`${name}: under 48 by 48, or a word too wide: ${t}`, false);
+  for (const t of s.scrolls) hold(`${name}: ${t}`, false);
+  n++;
+  return { g, s };
+};
+const A = await sideCase("A 844 by 390, full screen", { w: 844, h: 390, full: true },
+  { mode: "side", key: 92, x0: 8, y0: 8, display: [394, 8, 442, 124], mark: [786, 10], upper: [106.67, 117], lower: 79 });
+const fullEmulated = A.g.full;
+// The menu on its side (D158 item 9): over the whole instrument, two columns of four.
+const om = await run(`
+  document.getElementById("menumark").click();
+  const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+  return { menu: box(document.getElementById("menu")), rows: [...document.querySelectorAll("#menuList .mrow")].map((el) => ({ id: el.id, ...box(el) })) };`);
+hold(`A: the menu at (${om.menu.x}, ${om.menu.y}) ${om.menu.w} by ${om.menu.h}, not (8, 8) 828 by 374`, near(om.menu.x, 8) && near(om.menu.y, 8) && near(om.menu.w, 828) && near(om.menu.h, 374));
+const mPts = [], mWant = [];
+om.rows.forEach((r, i) => {
+  const x = i < 4 ? 10 : 423, y = 66 + 64 * (i % 4);
+  hold(`A: ${r.id} at (${r.x}, ${r.y}) ${r.w} by ${r.h}, not (${x}, ${y}) 411 by 64`, near(r.x, x) && near(r.y, y) && near(r.w, 411) && near(r.h, 64) && r.id === ROWS[i]);
+  for (const p of corners(r)) { mPts.push(p); mWant.push(ROWS[i]); }
+});
+const mGot = await at(mPts);
+mPts.forEach(([x, y], i) => hold(`A: a press at (${x}, ${y}) on the open menu reached ${mGot[i]}, not ${mWant[i]}`, mGot[i] === mWant[i]));
+sidePresses += mPts.length;
+await run(`document.getElementById("menuClose").click();`);
+// Play at A, by a touch on the play key, then the tab's bars come: the ask, and the beat plays on.
+const play = A.g.fkeys[5], px = play.x + play.w / 2, py = play.y + play.h / 2;
+await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: px, y: py }] });
+await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+const clock = () => run(`const v = rhythm.latest.view; return v ? { play: v[24] & 1, ticks: (v[0] | v[1] << 8 | v[2] << 16 | v[3] << 24) >>> 0, layout: window.piLayout.mode } : null;`);
+await new Promise((r) => setTimeout(r, 500));
+await side({ w: 844, h: 340, sw: 844, sh: 390, keep: true });
+const c1 = await clock();
+await new Promise((r) => setTimeout(r, 1000));
+const c2 = await clock();
+hold(`B: under the ask the beat does not play on: ${JSON.stringify(c1)} then ${JSON.stringify(c2)}`, c1?.layout === "ask" && c1?.play === 1 && c2?.play === 1 && c2.ticks > c1.ticks);
+const B = await sideCase("B 844 by 340, a tab", { w: 844, h: 340, sw: 844, sh: 390 }, { mode: "ask", words: "install" });
+const ao = await run(`document.getElementById("askMenu").click(); const b = document.getElementById("menu").getBoundingClientRect();
+  const r = document.getElementById("rowCredits").getBoundingClientRect(); const open = !document.getElementById("menu").hidden;
+  document.getElementById("menuClose").click(); return { open, h: b.height, bottom: r.bottom, focus: document.activeElement.id };`);
+hold(`B: the menu does not open from the ask, or its rows do not fit: ${JSON.stringify(ao)}`, ao.open && ao.bottom <= 340 && ao.focus === "askMenu");
+await sideCase("B' 844 by 340, installed", { w: 844, h: 340, sw: 844, sh: 390, standalone: true }, { mode: "ask", words: "upright" });
+await sideCase("C 844 by 390, a notch", { w: 844, h: 390, full: true, insets: { top: 0, right: 47, bottom: 21, left: 47 } },
+  { mode: "side", key: 87.25, x0: 53, y0: 8, lower: 61.25 });
+await sideCase("D 800 by 360, full screen", { w: 800, h: 360, full: true }, { mode: "side", key: 84.5, x0: 8, y0: 8 });
+await sideCase("E 667 by 375", { w: 667, h: 375 }, { mode: "ask", words: "upright" });
+await sideCase("F 1280 by 800, a desktop window", { w: 1280, h: 800, sw: 1920, sh: 1080, mobile: false },
+  { mode: "side", key: 102, x0: 206, y0: 193, table: [198, 185, 884, 430] });
+// Back upright: the screenshot, if asked, is the phone's as before.
+await cdp("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, right: 0, bottom: 0, left: 0 } });
+await cdp("Emulation.setEmulatedMedia", { features: [] });
+await cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
 await reload(390, 844);
 
 if (process.argv[2]) {
@@ -264,5 +425,6 @@ await new Promise((r) => setTimeout(r, 300));
 rmSync(profile, { recursive: true, force: true });
 for (const b of bad) console.log(`  ${b}`);
 console.log(`hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
-  `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both)`);
+  `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
+  `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`);
 process.exit(bad.length ? 1 : 0);
