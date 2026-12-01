@@ -1,0 +1,6 @@
+# Commits git blame skips: whole-tree reformats, made by a tool, that change no behaviour.
+# GitHub's blame reads this file by itself. Locally, once a clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# cargo fmt: the whole tree in rustfmt's style, by the tool alone (issue 219)
+e56e4ce969f22806c8eb51da11af99fc7dde8f23
