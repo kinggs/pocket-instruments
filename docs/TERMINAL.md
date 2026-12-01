@@ -6,6 +6,9 @@ built the next day ("Built (issue 122)", at the end). The look is a stand-in unt
 terminal, from the same core as the page and Rack. The engine does not change: this host
 sends what a finger did and draws the 64-byte view (`ENGINE.md` §13, §14), as the others do.
 
+**Compared with Scarlett TUI (2026-12-01):** `docs/TERMINAL-HOMEWORK.md` weighs this host's
+choices against Kenny's other terminal program (issue 217; D164, proposed, not ruled).
+
 What this document settles, each tested on Kenny's machine (Omarchy, Hyprland 0.56, foot
 1.28, tmux 3.8, herdr 0.9.5, PipeWire 1.6.9; 2026-11-26) and recorded in `REFERENCES.md`
 R78 to R81:
