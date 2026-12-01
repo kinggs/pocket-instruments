@@ -4591,6 +4591,64 @@ Kenny: "Go with all your recommendations on the terminal stuff."
 With this, `docs/TERMINAL.md`'s sentence on `NO_COLOR` is corrected to what the code does
 and the convention asks (R141): the variable counts when it is not the empty string.
 
+### D168 — The volume starts at 12, not 16; a beat that carries its volume keeps it; the Amen says `volume 12`
+**2026-12-01 · ruled (Kenny, to the coordinating session) · built in the same pull request (issue 232) · items 3 and 6 are the build session's readings ⚠ · changes `docs/ENGINE.md` §13 and §15 and `docs/BEAT.md`'s table**
+
+Kenny, 2026-12-01: "we're running hot on our output again, and clipping. Perhaps go back to
+slightly lowering the sound." Offered 13 or 12, with the gain of each: "Lets start with 12
+for the default volume." ⚠ Nobody compared 16, 13 and 12 by ear before the ruling, and
+"start with" means it may move again.
+
+The mix is multiplied by `(volume / 16)²` (§13) and the core caps nothing (D48), so each host
+bends what passes its ceiling: the page `tanh(mix)`, the terminal a hard `clamp(±1)`, Rack
+`10 × tanh(v / 10)` after 5 V to 1.0.
+
+1. **`pi_init` sets the volume to 12:** × 0.5625, −5.0 dB. The key that sets it, its range
+   (1 to 16) and the view's field do not change, so `PI_ABI_VERSION` stays 17. Initialize in
+   Rack, Empty on the page and `:new` in the terminal give 12.
+2. **What carries a volume keeps it.** A snapshot holds it (byte 21; 378 in versions 2 to 4),
+   so a page's stored beat and a Rack patch play at the volume they were saved at. A beat
+   file holds it as `volume <n>`, and a link is a beat file's text. The line's default stays
+   16 (`docs/BEAT.md`): the writer leaves the line out at 16, so a beat saved at 16 still
+   opens at 16, and a beat at 12 is now written `volume 12`. A version 1 snapshot, which
+   holds no volume, loads at 16 as it played when saved, no longer at `pi_init`'s value.
+   **So an old beat saved at the old default sounds exactly as it did:** at 16, as hot. Only
+   a fresh start, the empty beat and a beat saved from it are at 12.
+3. **The Amen Break gains `volume 12`** (`beats/amen-break.beat`). A new player on every host
+   opens on the bank's first beat (D142), and it had no `volume` line, so it opened at 16
+   whatever `pi_init` gave: without this the ruling would reach no new player. The other six
+   bank beats keep their own 12 to 14. ⚠ The build session's reading: Kenny may want the Amen
+   left at 16, or the six moved.
+4. **The hosts follow `pi_init`.** None sets a volume of its own: the page's keyboard shortcut
+   read 16 before its first view arrived and reads 12 now; Rack's screenshot-mode view (never
+   shipped) shows 12. The terminal takes the view's. The page's Empty and the terminal's `:new`
+   are `pi_init`'s beat written as text, which now says `volume 12` (`web/rhythm.mjs`,
+   `term/src/bank.rs`); each host's test holds it to `pi_init`'s save, byte for byte.
+5. **Measured,** with `node beat/beat.mjs render` at 48 kHz, the chain once, the mix as the
+   core gives it (before any host's ceiling) and no effect held. `boom-bap.beat` is the sparse
+   beat (one pattern, kick, snare, hat and one stick), measured at all three volumes in place
+   of its own 14. "tanh's peak" is the page's output at the loudest frame.
+
+   | Beat | Volume | Gain | Peak | Peak dBFS | RMS dBFS | tanh's peak | Frames tanh lowers by over 1 dB |
+   |---|---|---|---|---|---|---|---|
+   | `amen-break.beat` | 16 | 1.0000 | 0.992 | −0.1 | −15.0 | 0.758 | 0.23 % |
+   | `amen-break.beat` | 13 | 0.6602 | 0.655 | −3.7 | −18.5 | 0.575 | 0.00 % |
+   | `amen-break.beat` | 12 | 0.5625 | 0.558 | −5.1 | −19.9 | 0.506 | 0.00 % |
+   | `boom-bap.beat` | 16 | 1.0000 | 0.581 | −4.7 | −20.5 | 0.523 | 0.00 % |
+   | `boom-bap.beat` | 13 | 0.6602 | 0.383 | −8.3 | −24.1 | 0.366 | 0.00 % |
+   | `boom-bap.beat` | 12 | 0.5625 | 0.327 | −9.7 | −25.5 | 0.316 | 0.00 % |
+
+   No bank beat passes 1.0 at 16 with no effect held; what drives the Amen past it is an
+   effect (6 to 1.93, 8 to 1.80, 5 to 1.65 at 16; measured for issue 235, pull request 237).
+   At 12 each of those is 0.5625 of that (6: about 1.09) ⚠ by arithmetic, not rendered. On the
+   page tanh bends everything: at 16 the Amen's loudest frame comes out 2.3 dB under the core's.
+6. **The fixtures:** fourteen fixtures' views that start from `pi_init` read `vol=12` (and,
+   where bpm is held at that volume, `field=0fff` for `ffff`), as `fixtures/README.md` says;
+   `beat-amen-break`'s four views and the link cases that carry the Amen were made again for
+   item 3. The rule tests that were written for a mix at × 1 start at 16 by `Host::at_16`,
+   their expected values unchanged. ⚠ The build session's reading that this is a premise made
+   explicit, not a pass bar moved: each such test's arithmetic is about the mix at × 1.
+
 ## Open
 
 | ID | Question | Needs |
