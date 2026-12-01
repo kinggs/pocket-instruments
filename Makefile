@@ -17,7 +17,10 @@ CXX    ?= c++
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test
+.PHONY: build test check-toolchain check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
+  verify verify-and-fix fix check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
+  test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
+  play-all play-chromium play-firefox play-hit play-install
 
 # Every native library starts each function on a 64-byte line (Session 29, LEARNINGS.md).
 # Unpinned, where pi_process happened to land moved the bench by up to 3 ns a frame between
@@ -29,10 +32,12 @@ ALIGN := -C llvm-args=-align-all-functions=6
 # Both targets from one crate, one crate type each: a static library for Rack and the C++
 # harness, a bare module for the browser and Node.
 build: check-toolchain
+	$(STEP) start $@
 	cargo rustc -p pi-core --release --locked --crate-type staticlib -- $(ALIGN)
 	cargo rustc -p pi-core --release --locked --target wasm32-unknown-unknown --crate-type cdylib
 	cargo rustc -p pi-beat --release --locked --crate-type staticlib
 	cargo rustc -p pi-beat --release --locked --target wasm32-unknown-unknown --crate-type cdylib
+	$(STEP) done $@
 
 # The static library for one Rack target, with Rack's own CPU flags (R16; the SDK's
 # compile.mk: -march=nehalem on x64, plain armv8-a on arm64, macOS 10.9 as the floor).
@@ -75,42 +80,180 @@ LOOPS := $(patsubst harness/render-%.json,%,$(shell grep -l '"loops"' harness/re
 # .beat, the refusals and the exit codes, the bank rendered from the committed and the built
 # .wasm alike, the worked example against the harness's render and trace, the grids worked by
 # hand, pack giving the bank back. About 4 seconds.
-test: build check-p1 check-beat check-release
+#
+# Issue 211: the same commands, split into steps that `make -j` runs side by side, each timed
+# (harness/step.sh), with the reports compared once every host has written its own. `make test`
+# runs them on every core (JOBS), output kept whole a step (--output-sync). What each step reads
+# decides what it waits for: the C++ and Node runs of the beat cases wait for the Rust tests,
+# which write the cases; race waits for the Node report; the terminal's compares to Rust's.
+JOBS ?= $(shell nproc 2>/dev/null || echo 4)
+STEP := @sh harness/step.sh
+SYNC := --no-print-directory -j$(JOBS) --output-sync=target
+# Every harness/*.test.mjs, as `node --test harness/` ran them: beat.test.mjs alone needs the
+# beat cases, so it runs after the Rust tests and the rest do not wait.
+NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
+# Every step of `make test`. The comparisons (cmp-*) need what they compare.
+TEST_STEPS := check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
+  test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
+
+test:
+	$(STEP) reset
+	@$(MAKE) $(SYNC) $(TEST_STEPS)
+	$(STEP) table
+
+# The two speeds of gate (issue 211). `make verify-and-fix` while working: it fixes what it can (fix), then runs
+# only what the change touches (harness/changed.sh asks git), with no browser, no sound and no
+# network. `make verify` once before a pull request: everything `make test` and `make play` run,
+# nothing fixed. CI runs no browser, so the banner `make verify` ends with is the browser gate:
+# a pull request pastes it. Wait for either to finish before going on.
+BASE ?= origin/main
+verify:
+	$(STEP) reset
+	@$(MAKE) --no-print-directory check-toolchain
+	@$(MAKE) $(SYNC) $(TEST_STEPS)
+	@$(MAKE) --no-print-directory play-all
+	$(STEP) table
+	$(STEP) banner "make verify: all checks passed ($(words $(TEST_STEPS)) steps of make test, $(words $(PLAY_STEPS)) of make play)"
+
+# What each area of the repository runs on the fast path. "all" is every area: a change to the
+# Makefile, Cargo's files, the pins, CI, or a path harness/changed.sh does not name.
+FAST_core    := check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm
+FAST_beat    := check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm
+FAST_term    := term-test
+FAST_web     := check-web test-wasm
+FAST_release := check-release
+FAST_jacks   := test-jacks
+FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_jacks))
+verify-and-fix:
+	$(STEP) reset
+	@$(MAKE) --no-print-directory check-toolchain fix
+	@areas="$$(sh harness/changed.sh $(BASE))"; \
+	echo "The change against $(BASE) touches: $$areas"; \
+	steps=""; for a in $$areas; do case $$a in \
+	  core) steps="$$steps $(FAST_core)";; beat) steps="$$steps $(FAST_beat)";; term) steps="$$steps $(FAST_term)";; \
+	  web) steps="$$steps $(FAST_web)";; release) steps="$$steps $(FAST_release)";; jacks) steps="$$steps $(FAST_jacks)";; \
+	  all) steps="$(FAST_all)";; none) ;; esac; done; \
+	if [ -n "$$steps" ]; then $(MAKE) $(SYNC) $$steps; fi; \
+	sh harness/step.sh table; \
+	case " $$areas " in *" web "*|*" all "*) web=" web/ was only parsed (web/syntax.mjs): the page runs only in make verify.";; *) web="";; esac; \
+	sh harness/step.sh banner "make verify-and-fix: fast path passed ($$areas)"; \
+	echo "  Not run: the browsers, race and whatever the change does not touch.$$web Before a pull request: make verify."
+
+check-web:
+	$(STEP) start $@
+	node web/syntax.mjs
+	$(STEP) done $@
+
+# The fast path's one repair: the repair `make test` names when web/'s .wasm is not the one just
+# built (`make web`), made for you, and said, so the copy is committed. Not rustfmt: the Rust is
+# laid out by hand, not by rustfmt (1 384 of its hunks differ, measured 2026-12-01), and adopting
+# it is the maintainer's call (issue 211, ⚠ open).
+fix: build
+	$(STEP) start $@
+	@for p in "$(WASM) web/pi_core.wasm" "$(BEAT_WASM) web/pi_beat.wasm"; do set -- $$p; \
+	  cmp -s $$1 $$2 || { cp $$1 $$2; echo "fixed: $$2 is now the .wasm just built (make web): commit it"; }; done
+	$(STEP) done $@
+
+# The core's own tests write the Rust report, the weave's cells, the beat's results and the cases
+# every host runs again (target/beat-cases.txt).
+test-core: build
+	$(STEP) start $@
 	PI_REPORT=$(REPORT)-rust.txt PI_WEAVE=$(WEAVE)-rust.txt PI_BEAT=$(BEAT)-rust.txt cargo test -p pi-core --locked -q
+	$(STEP) done $@
+
+test-beat-crate: build
+	$(STEP) start $@
 	cargo test -p pi-beat --locked -q
+	$(STEP) done $@
+
+harness-cpp: build
+	$(STEP) start $@
 	$(CXX) -std=c++17 -O2 -Wall -Wextra -Werror -Icore/include -Ibeat/include harness/harness.cpp $(NATIVE) $(BEAT_NATIVE) -o target/harness
+	$(STEP) done $@
+
+test-cpp: harness-cpp
+	$(STEP) start $@
 	target/harness fixtures $(REPORT)-cpp.txt
 	target/harness --weave fixtures/weave-views.txt $(WEAVE)-cpp.txt
+	$(STEP) done $@
+
+test-cpp-beat: harness-cpp test-core
+	$(STEP) start $@
 	target/harness --beat $(BEAT)-cases.txt $(BEAT)-cpp.txt
+	$(STEP) done $@
+
+test-node: build
+	$(STEP) start $@
 	PI_REQUIRE_WASM=1 PI_REPORT=$(REPORT)-node.txt PI_WEAVE=$(WEAVE)-node.txt PI_RENDER=$(CURDIR)/target/render-node \
-	  PI_BEAT=$(BEAT)-node.txt PI_BEAT_CASES=$(BEAT)-cases.txt node --test harness/
+	  node --test $(NODE_TESTS)
+	$(STEP) done $@
+
+test-node-beat: build test-core
+	$(STEP) start $@
+	PI_REQUIRE_WASM=1 PI_BEAT=$(BEAT)-node.txt PI_BEAT_CASES=$(BEAT)-cases.txt node --test harness/beat.test.mjs
+	$(STEP) done $@
+
+test-beat-cmd: build
+	$(STEP) start $@
 	node --test beat/
+	$(STEP) done $@
+
+test-jacks: build
+	$(STEP) start $@
 	$(CXX) -std=c++11 $(RACK_MATH) $(OUR_MATH) $(RACK_ARCH) -Wall -Wextra -Werror -Icore/include rack/test/jacks.cpp $(NATIVE) -o target/jacks
 	target/jacks
+	$(STEP) done $@
+
+cmp-reports: test-core test-cpp test-node
+	$(STEP) start $@
 	cmp $(REPORT)-rust.txt $(REPORT)-cpp.txt
 	cmp $(REPORT)-rust.txt $(REPORT)-node.txt
 	@echo "Pocket Instruments: three harnesses, $$(grep -c '^#' $(REPORT)-rust.txt) runs each, one report ($$(sha256sum < $(REPORT)-rust.txt | cut -c1-16))."
+	$(STEP) done $@
+
+cmp-weave: test-core test-cpp test-node
+	$(STEP) start $@
 	cmp $(WEAVE)-rust.txt $(WEAVE)-cpp.txt
 	cmp $(WEAVE)-rust.txt $(WEAVE)-node.txt
 	@echo "The weave (ENGINE.md section 16): $$(grep -c '^#' $(WEAVE)-rust.txt) views, the same cells natively (Rust's tests, C++) and from the .wasm ($$(sha256sum < $(WEAVE)-rust.txt | cut -c1-16))."
+	$(STEP) done $@
+
+cmp-beat: test-core test-cpp-beat test-node-beat
+	$(STEP) start $@
 	cmp $(BEAT)-rust.txt $(BEAT)-cpp.txt
 	cmp $(BEAT)-rust.txt $(BEAT)-node.txt
 	@echo "The beat file (docs/BEAT.md): $$(wc -l < $(BEAT)-rust.txt) cases, the same results from the Rust crate, libpi_beat.a and pi_beat.wasm, the core the referee ($$(sha256sum < $(BEAT)-rust.txt | cut -c1-16))."
-	@for s in $(SCENARIOS); do target/harness --render harness/render-$$s.json target/render-cpp-$$s || exit 1; done
+	$(STEP) done $@
+
+# Every voice: each scenario rendered by the C++ harness, one step a scenario, side by side;
+# then each pair held to Node's bytes.
+render-cpp-%: harness-cpp
+	@target/harness --render harness/render-$*.json target/render-cpp-$*
+
+test-renders: test-node $(addprefix render-cpp-,$(SCENARIOS))
+	$(STEP) start $@
 	node harness/compare.mjs --same $(foreach n,$(SCENARIOS),$(foreach s,table edges,$(foreach r,44100 48000 96000,target/render-cpp-$(n)-$(s)-$(r).f32 target/render-node-$(n)-$(s)-$(r).f32))) \
 	  $(foreach n,$(LAYOUTS),$(foreach s,table edges,$(foreach r,44100 48000 96000,$(foreach c,16ch 17ch,target/render-cpp-$(n)-$(s)-$(r)-$(c).f32 target/render-node-$(n)-$(s)-$(r)-$(c).f32)))) \
 	  $(foreach n,$(LOOPS),$(foreach s,table edges,$(foreach r,44100 48000 96000,$(foreach c,18ch 50ch,target/render-cpp-$(n)-$(s)-$(r)-$(c).f32 target/render-node-$(n)-$(s)-$(r)-$(c).f32))))
+	$(STEP) done $@
+
+test-wasm: build
+	$(STEP) start $@
 	@cmp -s $(WASM) web/pi_core.wasm || { echo "web/pi_core.wasm is not the .wasm just built: run 'make web' and commit it"; exit 1; }
 	@cmp -s $(BEAT_WASM) web/pi_beat.wasm || { echo "web/pi_beat.wasm is not the .wasm just built: run 'make web' and commit it"; exit 1; }
-	$(MAKE) --no-print-directory term-test
-	@if command -v clang++ >/dev/null; then $(MAKE) --no-print-directory race; else echo "P6's ThreadSanitizer run skipped: no clang++."; fi
+	$(STEP) done $@
 
 # P6, the ThreadSanitizer half: the core on one thread while another edits, loads and takes
 # snapshots. harness/race.cpp says what is checked and harness/race.sh what must come out.
-# Needs `make test` first, for the Node report.
-race:
-	clang++ -std=c++17 -O1 -g -fsanitize=thread -Wall -Wextra -Werror -Icore/include harness/race.cpp $(NATIVE) -o target/race
-	sh harness/race.sh target/race fixtures $(REPORT)-node.txt
+# Reads the Node report, so the Node harness runs first. Without clang++ it is skipped, and says so.
+race: build test-node
+	@if command -v clang++ >/dev/null; then \
+	  sh harness/step.sh start $@ && \
+	  echo "clang++ -std=c++17 -O1 -g -fsanitize=thread -Wall -Wextra -Werror -Icore/include harness/race.cpp $(NATIVE) -o target/race" && \
+	  clang++ -std=c++17 -O1 -g -fsanitize=thread -Wall -Wextra -Werror -Icore/include harness/race.cpp $(NATIVE) -o target/race && \
+	  sh harness/race.sh target/race fixtures $(REPORT)-node.txt && \
+	  sh harness/step.sh done $@; \
+	else echo "P6's ThreadSanitizer run skipped: no clang++."; sh harness/step.sh skip $@ "no clang++"; fi
 
 # What a frame of pi_process costs, in nanoseconds, on the release library: idle, the minimum
 # beat, all sixteen sounds (harness/bench.cpp says how). Not part of `make test`: a number, not
@@ -200,7 +343,8 @@ check-toolchain:
 # The static library is our one object plus Rust's precompiled compiler_builtins, which a
 # linker takes only the members it needs from. So the test is what OUR object asks for:
 # libc's memory routines and, if a panic path ever survives, abort. Nothing else.
-check-p1:
+check-p1: build
+	$(STEP) start $@
 	@size=$$(stat -c %s $(WASM)); \
 	[ $$size -lt 64000 ] || { echo "P1: the .wasm is $$size bytes, over 64 KB (the bar was 50 KB until D104)"; exit 1; }; \
 	if ar t $(NATIVE) | grep -qE '^(alloc|std)-'; then echo "P1: the static library holds alloc or std"; exit 1; fi; \
@@ -209,11 +353,13 @@ check-p1:
 	  *) echo "P1: the core's object needs $$sym"; exit 1;; esac; done; \
 	if cargo tree -p pi-core --locked --edges normal --prefix none | tail -n +2 | grep -q .; then echo "P1: the core has a dependency"; exit 1; fi; \
 	echo "P1: pi_core.wasm is $$size bytes. The core's object needs only: $$wants"
+	$(STEP) done $@
 
 # The beat crate held to the core's rules (D134 item 2), on what was built: no allocator, no
 # standard library, no dependency, and its object asks for libc's memory routines and abort
 # alone. (That its .wasm imports nothing is checked in Node: harness/beat.test.mjs.)
-check-beat:
+check-beat: build
+	$(STEP) start $@
 	@size=$$(stat -c %s $(BEAT_WASM)); \
 	if ar t $(BEAT_NATIVE) | grep -qE '^(alloc|std)-'; then echo "beat: the static library holds alloc or std"; exit 1; fi; \
 	wants="$$(nm -A --undefined-only $(BEAT_NATIVE) 2>/dev/null | grep ':pi_beat-' | awk '{print $$NF}' | sort -u | tr '\n' ' ')"; \
@@ -221,15 +367,18 @@ check-beat:
 	  *) echo "beat: the beat crate's object needs $$sym"; exit 1;; esac; done; \
 	if cargo tree -p pi-beat --locked --edges normal --prefix none | tail -n +2 | grep -q .; then echo "beat: the beat crate has a dependency"; exit 1; fi; \
 	echo "beat: pi_beat.wasm is $$size bytes, libpi_beat.a $$(stat -c %s $(BEAT_NATIVE)). Its object needs only: $$wants"
+	$(STEP) done $@
 
 # How releases are made (D150, D152; docs/RELEASING.md), checked on every run: rack/plugin.json
 # and term/Cargo.toml carry one version; README.md's install words are .github/release-notes.md's;
 # and every refusal of the release workflow, planted one at a time in a scratch copy, is refused
 # for its reason by the same script the workflow runs (.github/release-test.sh). Needs only sh.
 check-release:
+	$(STEP) start $@
 	@echo "One version for the plugin and the terminal: $$(sh .github/release.sh versions)"
 	@sh .github/release.sh words && echo "The install words: README.md holds .github/release-notes.md's."
 	@sh .github/release-test.sh
+	$(STEP) done $@
 
 clean:
 	cargo clean
@@ -264,10 +413,33 @@ hear:
 # at 390 by 844 in Chromium, every key, function key and slider pressed by position (D139).
 # Then web/install.mjs (issue 7, D158): installable by Chromium's own checks, network first,
 # and after one visit, with the network off, the page loads and plays.
+# Issue 211: the four run side by side, each its own server on its own port and its own throwaway
+# profile (as each script always made them), nothing muted and no check changed. A browser that
+# is not installed is skipped and says so; none at all is exit 2, as web/play.mjs's own rule.
+PLAY_STEPS := play-chromium play-firefox play-hit play-install
 play:
-	node web/play.mjs $(REPORT)-node.txt
+	$(STEP) reset
+	@$(MAKE) --no-print-directory play-all
+	$(STEP) table
+
+play-all:
+	@command -v chromium >/dev/null || command -v firefox >/dev/null || { echo "play: no browser to run in"; exit 2; }
+	@$(MAKE) --no-print-directory -j4 --output-sync=target $(PLAY_STEPS)
+
+play-chromium play-firefox: play-%:
+	@if command -v $* >/dev/null; then \
+	  sh harness/step.sh start $@ && echo "node web/play.mjs $(REPORT)-node.txt $*" && node web/play.mjs $(REPORT)-node.txt $* && sh harness/step.sh done $@; \
+	else echo "play $*: not installed, skipped"; sh harness/step.sh skip $@ "no $* on the PATH"; fi
+
+play-hit:
+	$(STEP) start $@
 	node web/hit.mjs
+	$(STEP) done $@
+
+play-install:
+	$(STEP) start $@
 	node web/install.mjs
+	$(STEP) done $@
 
 # The terminal host (docs/TERMINAL.md, D123): its own crate and workspace in term/, linked to the
 # static library just built and checked. `make term` writes term/target/release/pocket-instruments (D125).
@@ -280,8 +452,14 @@ term: build
 # P2 through the terminal host: every fixture, its keys as the bytes a terminal sends, through
 # the host's reader, map and latches (term/tests/fixtures.rs); its report must be the other
 # three's bytes. Then every key of the shared map in hold and tap, and every light on both
-# screens in colour and with none (term/tests/keys.rs, screens.rs). Needs `make test`'s reports.
-term-test: build
+# screens in colour and with none (term/tests/keys.rs, screens.rs).
+# Split for issue 211: the terminal's tests (test-term) run beside the core's, and term-test
+# compares once both reports are written. `make term-test` alone runs the core's tests too.
+test-term: build
+	$(STEP) start $@
 	PI_REPORT=$(REPORT)-term.txt $(TERM_CARGO) test --release --locked --manifest-path term/Cargo.toml -q
+	$(STEP) done $@
+
+term-test: test-term test-core
 	cmp $(REPORT)-rust.txt $(REPORT)-term.txt
 	@echo "The terminal host: the fixtures through its own key path, $$(grep -c '^#' $(REPORT)-term.txt) runs, the same report ($$(sha256sum < $(REPORT)-term.txt | cut -c1-16)); every key in hold and tap; every light on both screens."
