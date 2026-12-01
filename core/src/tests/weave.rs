@@ -1,13 +1,14 @@
-//! §16: the weave. The view's three fields (bytes 48 to 54) as the sequencer fills them, and
-//! `pi_weave`'s rules. These are tests of the rules (`design/DESIGN.md`, "The animation"),
+//! §16: the weave. The view's fields (bytes 48 to 54, and since ABI 17 bytes 70, 71 and 88
+//! to 95) as the engine fills them, and `pi_weave`'s rules. These are tests of the rules (`design/DESIGN.md`, "The animation"),
 //! not of a picture: no test here says which cell a diamond lights, only what must hold of
 //! any drawing. `fixtures/weave-views.txt` is the set of views every harness weaves.
 
 use super::*;
 // §21 (ABI 16): the view is 88 bytes; the weave reads its first 64 and takes 64 or more, so
-// these views stay 64 bytes long.
+// these views stay 64 bytes long. §16, ABI 17 (D156): a view of 96 bytes adds the families
+// that fired and where an effect was heard; the tests of that are under "The colour".
 use crate::weave::VIEW_MIN as VIEW_SIZE;
-use crate::weave::{CELLS, DISPLAY, ECRU, H, MADDER, OCHRE, REDUCED, THREAD, TILE, W, WHITE};
+use crate::weave::{families, CELLS, COLOURS, DISPLAY, ECRU, FAMILY, FERN, H, MADDER, OCHRE, REDUCED, SKY, THREAD, TILE, W, WHITE};
 
 const SR: u32 = 48_000; // at 120 bpm a step is 6000 frames
 const STEP: u64 = 6000;
@@ -173,9 +174,10 @@ fn view(tick: u32, flags: u8, swing: u8, woven: u32, wove: u16, fired: u8) -> [u
 fn playing(tick: u32, woven: u32, wove: u16, fired: u8) -> [u8; VIEW_SIZE] {
     view(tick, F_PLAYING | F_STEP, 0, woven, wove, fired)
 }
-fn cells(v: &[u8; VIEW_SIZE], flags: u32) -> Vec<u8> {
+/// The weave of a view of any length: 64 bytes, or 96 with the colour's fields (ABI 17).
+fn cells(v: &[u8], flags: u32) -> Vec<u8> {
     let mut out = vec![0xEEu8; CELLS];
-    assert_eq!(unsafe { pi_weave(v.as_ptr(), 64, flags, out.as_mut_ptr(), CELLS as u32) }, CELLS as u32);
+    assert_eq!(unsafe { pi_weave(v.as_ptr(), v.len() as u32, flags, out.as_mut_ptr(), CELLS as u32) }, CELLS as u32);
     out
 }
 fn at(c: &[u8], x: usize, y: usize) -> u8 {
@@ -222,7 +224,7 @@ fn the_header_and_the_core_agree_on_the_size_and_every_cell_is_a_palette_number(
     for _ in 0..2000 {
         let v = r.view(None);
         for flags in [0, REDUCED] {
-            assert!(cells(&v, flags).iter().all(|c| *c <= MADDER));
+            assert!(cells(&v, flags).iter().all(|c| *c < COLOURS));
         }
     }
 }
@@ -366,8 +368,11 @@ fn the_cloth_grows_a_quarter_of_a_diamond_a_step_then_scrolls_a_diamond_a_beat()
         } else {
             assert_eq!(e, (12 + (woven as usize - 1) % 4 + 1) * quarter, "three diamonds and the one being woven");
         }
-        // Left of the edge is cloth, with no bare warp in it.
-        assert!((0..e).all(|x| (0..H).all(|y| ![DISPLAY, THREAD].contains(&at(&c, x, y)))));
+        // Left of the edge is cloth, with no bare warp in it: no column there is the warp's
+        // (thread on the warp rows, display between). Since D155 a ring with no family is
+        // thread and the band inside it display, so the cells alone no longer tell it.
+        let warp: Vec<u8> = (0..H).map(|y| if y % 3 == 1 { THREAD } else { DISPLAY }).collect();
+        assert!((0..e).all(|x| (0..H).map(|y| at(&c, x, y)).collect::<Vec<u8>>() != warp), "woven {woven}");
         // Once it scrolls, a finished beat is the same diamond one place to the left a beat later.
         if woven >= 16 && woven % 4 == 0 {
             let next = cells(&playing((woven + 3) * 96, woven + 4, wove << 4 | (r.next() as u16 & 15), 0), 0);
@@ -499,11 +504,9 @@ fn the_set_of_views_weaves() {
     for l in std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
         let f: Vec<&str> = l.split(' ').collect();
         let (name, flags, hex) = (f[0], f[1].parse::<u32>().unwrap(), f[2]);
-        assert_eq!(hex.len(), 128, "{name}");
-        let mut v = [0u8; VIEW_SIZE];
-        for (i, b) in v.iter_mut().enumerate() {
-            *b = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap();
-        }
+        // 64 bytes (ABI 15's), or since ABI 17 the 96 with the colour: woven at its own length.
+        assert!(hex.len() == 128 || hex.len() == 2 * FULL, "{name}");
+        let v: Vec<u8> = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect();
         let c = cells(&v, flags);
         report += &format!("# {name} {flags}\n");
         for row in c.chunks(W) {
@@ -516,4 +519,287 @@ fn the_set_of_views_weaves() {
     if let Ok(path) = std::env::var("PI_WEAVE") {
         std::fs::write(path, report).unwrap();
     }
+}
+
+// ---- The colour: §16, proposed 2026-12-01 (D155 items 1 and 2, D156; ABI 17) ----
+//
+// Written before the code, from `docs/ENGINE.md` §16's section of that date. Rules again, not
+// a picture: which cells are a ring is found from the weave itself (the cells a view with no
+// family draws in thread), and each test says only what the colour must do to them.
+
+const FULL: usize = 96;
+/// A ring's colour by family, in the family's bit order: drums, metal, hands and noise, tones.
+const RING: [u8; 4] = [MADDER, OCHRE, ECRU, SKY];
+
+/// A 64-byte view grown to 96, with the families that fired and where an effect was heard.
+fn wide(v: &[u8; VIEW_SIZE], fam: u64, fxw: u16) -> [u8; FULL] {
+    let mut w = [0u8; FULL];
+    w[..VIEW_SIZE].copy_from_slice(v);
+    w[70..72].copy_from_slice(&fxw.to_le_bytes());
+    w[88..96].copy_from_slice(&fam.to_le_bytes());
+    w
+}
+/// One beat woven, all four steps set: the biggest diamond, one quarter a step.
+fn one_beat(wove: u16) -> [u8; VIEW_SIZE] {
+    playing(50, 4, wove, 0)
+}
+/// How many steps ago column `x` of a one-beat cloth was woven: the newest quarter is 0.
+fn ago(x: usize, e: usize) -> usize {
+    3 - x / (e / 4)
+}
+/// Any view of 96 bytes.
+fn any_wide(r: &mut Rng, flags: Option<u8>) -> [u8; FULL] {
+    let mut w = [0u8; FULL];
+    w[..VIEW_SIZE].copy_from_slice(&r.view(flags));
+    w[VIEW_SIZE..].iter_mut().for_each(|b| *b = r.next() as u8);
+    w
+}
+
+#[test]
+fn the_four_families_are_one_table_of_sixteen_as_section_16_groups_them() {
+    // §16's table, by key: drums 1 2 5 11 12, metal 3 4 7 13, hands and noise 6 8 9 10,
+    // tones 14 15 16.
+    let by_key: [(usize, u8); 16] = [(1, 0), (2, 0), (3, 1), (4, 1), (5, 0), (6, 2), (7, 1), (8, 2), (9, 2), (10, 2), (11, 0), (12, 0), (13, 1), (14, 3), (15, 3), (16, 3)];
+    for (key, fam) in by_key {
+        assert_eq!(FAMILY[key - 1], fam, "key {key}");
+    }
+    for t in 0..16u16 {
+        assert_eq!(families(1 << t), 1 << FAMILY[t as usize]);
+    }
+    assert_eq!(families(0), 0);
+    assert_eq!(families(0xFFFF), 0xF);
+    assert_eq!(families(1 << 0 | 1 << 1 | 1 << 8), 0b0101, "kick, snare and clap: drums and hands");
+}
+
+#[test]
+fn the_palette_has_sky_and_fern_and_every_cell_of_any_wide_view_is_a_palette_number() {
+    assert_eq!((SKY, FERN, COLOURS), (7, 8, 9));
+    let mut r = Rng(17);
+    for _ in 0..2000 {
+        let v = any_wide(&mut r, None);
+        for flags in [0, REDUCED] {
+            assert!(cells(&v, flags).iter().all(|c| *c < COLOURS));
+        }
+    }
+}
+
+#[test]
+fn a_ring_takes_the_colour_of_the_family_that_fired_on_its_step_a_quarter_a_step() {
+    let base = one_beat(0xF);
+    let none = cells(&wide(&base, 0, 0), 0);
+    assert_eq!(none, cells(&base, 0), "96 bytes with no family weave as 64 do");
+    let e = edge(&none);
+    for k in 0..4 {
+        assert!((0..e).filter(|x| ago(*x, e) == k).any(|x| (0..H).any(|y| at(&none, x, y) == THREAD)), "quarter {k} has ring");
+    }
+    for f in 0..4 {
+        for k in 0..4 {
+            let c = cells(&wide(&base, 1u64 << (4 * k + f), 0), 0);
+            for (y, x) in (0..H).flat_map(|y| (0..W).map(move |x| (y, x))) {
+                let want = if x < e && ago(x, e) == k && at(&none, x, y) == THREAD { RING[f] } else { at(&none, x, y) };
+                assert_eq!(at(&c, x, y), want, "family {f}, {k} steps ago, at {x},{y}");
+            }
+        }
+    }
+}
+
+#[test]
+fn when_several_fire_the_ring_takes_the_first_in_the_order_drums_metal_hands_tones() {
+    let base = one_beat(0xF);
+    let none = cells(&base, 0);
+    let ring: Vec<usize> = (0..CELLS).filter(|i| none[*i] == THREAD && i % W < edge(&none)).collect();
+    for n in 1..16u64 {
+        let c = cells(&wide(&base, n * 0x1111, 0), 0);
+        let want = RING[n.trailing_zeros() as usize];
+        assert!(ring.iter().all(|i| c[*i] == want), "families {n:04b}");
+    }
+    // The board's step 13: kick, snare and clap read madder.
+    let c = cells(&wide(&base, families(1 | 2 | 1 << 8) as u64 * 0x1111, 0), 0);
+    assert!(ring.iter().all(|i| c[*i] == MADDER));
+}
+
+#[test]
+fn a_ring_with_no_family_is_thread_and_a_reach_of_0_is_the_ecru_stitch_whatever_fired() {
+    // A beat with nothing set: one stitch, ecru, and no ring to colour.
+    for fam in [0u64, 0xFFFF, 0x8421] {
+        let c = cells(&wide(&one_beat(0), fam, 0), 0);
+        let e = edge(&c);
+        let lit: Vec<u8> = (0..CELLS).filter(|i| i % W < e && c[*i] != TILE).map(|i| c[i]).collect();
+        assert_eq!(lit, vec![ECRU], "families {fam:x}");
+    }
+    // The heart and the band between do not change with the family.
+    let none = cells(&one_beat(0xF), 0);
+    let all = cells(&wide(&one_beat(0xF), 0xFFFF, 0), 0);
+    for i in (0..CELLS).filter(|i| none[*i] != THREAD) {
+        assert_eq!(none[i], all[i]);
+    }
+    let e = edge(&none);
+    let cloth: Vec<u8> = (0..CELLS).filter(|i| i % W < e).map(|i| none[i]).collect();
+    assert!(cloth.contains(&DISPLAY) && cloth.contains(&ECRU), "a heart, and a band between it and the ring");
+}
+
+#[test]
+fn an_effect_heard_is_a_fern_twill_on_its_steps_plain_cloth_and_a_diamond_covers_it() {
+    // Nothing set: the cloth is plain but for the stitch.
+    let plain = cells(&one_beat(0), 0);
+    let e = edge(&plain);
+    for k in 0..4 {
+        let c = cells(&wide(&one_beat(0), 0, 1 << k), 0);
+        for (y, x) in (0..H).flat_map(|y| (0..W).map(move |x| (y, x))) {
+            let twill = x < e && ago(x, e) == k && at(&plain, x, y) == TILE && (x + y) % 4 == 0;
+            assert_eq!(at(&c, x, y), if twill { FERN } else { at(&plain, x, y) }, "{k} steps ago, at {x},{y}");
+        }
+        assert!(c.contains(&FERN));
+    }
+    // A diamond is drawn over it: every step heard, the biggest diamond, no fern inside it.
+    let none = cells(&one_beat(0xF), 0);
+    let c = cells(&wide(&one_beat(0xF), 0xFFFF, 0xF), 0);
+    assert!(c.contains(&FERN));
+    for i in 0..CELLS {
+        if none[i] != TILE {
+            assert_ne!(c[i], FERN, "inside the diamond at {}", i);
+        }
+    }
+    // Only on the cloth: bits for steps not woven, and the warp, take none.
+    let c = cells(&wide(&playing(50, 1, 0, 0), 0, 0xFFFF), 0);
+    let e = edge(&c);
+    assert!((0..CELLS).all(|i| c[i] != FERN || i % W < e));
+}
+
+#[test]
+fn the_flash_is_drawn_over_the_colour_and_the_twill() {
+    let base = playing(288, 4, 0xF, 2); // step 4's first tick, two sounds fired
+    let c = cells(&wide(&base, 0xFFFF, 0xF), 0);
+    let white = whole_columns(&c, WHITE);
+    assert_eq!(white.len(), 3);
+    assert_eq!(c.iter().filter(|x| **x == WHITE).count(), 3 * H);
+}
+
+#[test]
+fn a_view_of_64_bytes_weaves_with_thread_rings_and_no_twill() {
+    let mut r = Rng(19);
+    for _ in 0..1000 {
+        let v = any_wide(&mut r, None);
+        let mut short = [0u8; VIEW_SIZE];
+        short.copy_from_slice(&v[..VIEW_SIZE]);
+        let mut zeroed = v;
+        zeroed[70..72].fill(0);
+        zeroed[88..96].fill(0);
+        let c = cells(&short, 0);
+        assert_eq!(c, cells(&zeroed, 0));
+        assert!(!c.contains(&SKY) && !c.contains(&FERN));
+        // And from 65 to 95 bytes, the same: under 96 both fields read as zero.
+        assert_eq!(c, cells(&v[..95], 0));
+    }
+}
+
+#[test]
+fn the_weave_reads_bytes_70_71_and_88_to_95_besides_and_nothing_else_new() {
+    let mut r = Rng(23);
+    for _ in 0..500 {
+        let v = any_wide(&mut r, None);
+        let mut other = any_wide(&mut r, None);
+        other[0..4].copy_from_slice(&v[0..4]);
+        other[24] = other[24] & !(F_PLAYING | F_STEP) | v[24] & (F_PLAYING | F_STEP);
+        other[29] = v[29];
+        other[48..55].copy_from_slice(&v[48..55]);
+        other[70..72].copy_from_slice(&v[70..72]);
+        other[88..96].copy_from_slice(&v[88..96]);
+        for f in [0, REDUCED] {
+            assert_eq!(cells(&v, f), cells(&other, f));
+        }
+    }
+}
+
+// The engine's side: bytes 70, 71 and 88 to 95 as the sequencer, a tap and the lane fill them.
+
+/// The families that fired, sixteen steps back, and where an effect was heard.
+fn colour(h: &Host) -> (u64, u16) {
+    let v = h.view();
+    let mut fam = [0u8; 8];
+    fam.copy_from_slice(&v[88..96]);
+    (u64::from_le_bytes(fam), u16::from_le_bytes([v[70], v[71]]))
+}
+
+#[test]
+fn the_view_is_96_bytes_and_says_which_families_fired_on_each_of_the_last_sixteen_steps() {
+    assert_eq!(VIEW, FULL);
+    let mut h = Host::new(SR, 1);
+    // Kick on step 1, hat on 2, clap on 3, blip on 4, kick and hat on 5; 6 to 16 silent.
+    h.block(1, &[on(0, 0), on(2, 1), on(8, 2), on(13, 3), on(0, 4), on(2, 4)]);
+    play(&mut h);
+    let by_step = |s: u32| -> u64 { [1, 2, 4, 8, 3].get((s % 16) as usize).copied().unwrap_or(0) };
+    let mut want = 0u64;
+    for s in 0..40u32 {
+        want = want << 4 | by_step(s);
+        assert_eq!(colour(&h).0, want, "at step {}", s + 1);
+        h.run(STEP, 128, &[]);
+    }
+}
+
+#[test]
+fn fired_not_set_a_tap_colours_the_newest_quarter_and_a_step_that_never_fires_does_not() {
+    let mut h = Host::new(SR, 1);
+    // Step 1: the kick at probability 0. Step 2: nothing set.
+    h.block(1, &[on(0, 0), cmd(CMD_PROB, 0, 0, 0)]);
+    play(&mut h);
+    assert_eq!(cloth(&h).1 & 1, 1, "set");
+    assert_eq!(colour(&h).0, 0, "never fired");
+    h.block(1, &[cmd(CMD_FIRE, 13, 0, 0)]);
+    assert_eq!(colour(&h).0, 8, "a tap of the blip: tones, on the playhead's step");
+    h.block(1, &[down(5), up(5)]);
+    assert_eq!(colour(&h).0, 8 | 4, "a tap by a key: sticks, hands and noise");
+    h.run(STEP - 3, 128, &[]);
+    assert_eq!(colour(&h).0, 0xC);
+    h.block(1, &[]);
+    assert_eq!(colour(&h).0, 0xC0, "step 2 arrives: the taps are a step ago");
+    h.block(1, &[cmd(CMD_FIRE, 2, 0, 0)]);
+    assert_eq!(colour(&h).0, 0xC2);
+}
+
+#[test]
+fn an_effect_heard_at_any_tick_of_a_step_sets_its_bit_from_the_lane_a_punch_or_an_edit() {
+    let mut h = Host::new(SR, 1);
+    h.block(1, &[cmd(CMD_FX, 1, 0, 2)]); // the lane: effect 2 on step 2
+    play(&mut h);
+    assert_eq!(colour(&h).1, 0, "step 1 holds none");
+    h.run(STEP, 128, &[]);
+    assert_eq!(colour(&h).1, 1, "step 2: heard from its first tick");
+    h.run(STEP, 128, &[]);
+    assert_eq!(colour(&h).1, 0b10, "step 3: none, step 2 a step ago");
+    // An edit to the lane on the playhead's step, half way through it: heard from then.
+    h.run(STEP / 2, 128, &[]);
+    h.block(1, &[cmd(CMD_FX, 2, 0, 5)]);
+    assert_eq!(colour(&h).1, 0b11, "step 3 so far, and step 2 a step ago");
+    h.block(1, &[cmd(CMD_FX, 2, 0, 0)]);
+    assert_eq!(colour(&h).1, 0b11, "at some tick: taking it off again does not unpick it");
+    // A punch: fx and key 4 held over step 4, let go before step 5.
+    h.run(STEP / 2 - 2, 128, &[]);
+    h.block(1, &[]);
+    assert_eq!(colour(&h).1, 0b110, "step 4 arrives");
+    h.block(1, &[down(20), down(3)]);
+    assert_eq!(colour(&h).1, 0b111, "punched");
+    h.block(1, &[up(3), up(20)]);
+    h.run(STEP, 128, &[]);
+    assert_eq!(colour(&h).1 & 1, 0, "step 5: nothing heard");
+    assert_eq!(colour(&h).1 >> 1 & 1, 1, "step 4 a step ago, heard");
+}
+
+#[test]
+fn play_and_a_reset_while_playing_clear_both_and_stopped_they_hold_but_the_playheads_step() {
+    let mut h = Host::new(SR, 1);
+    h.block(1, &[on(0, 0), on(2, 1), cmd(CMD_FX, 0, 0, 2), cmd(CMD_FX, 1, 0, 2)]);
+    play(&mut h);
+    h.run(STEP, 128, &[]);
+    assert_eq!(colour(&h), (0x12, 0b11), "kick then hat, both heard");
+    play(&mut h); // stop
+    assert_eq!(colour(&h), (0x10, 0b10), "stopped: the playhead's step reads zero, as byte 54 does");
+    h.run(STEP * 3, 128, &[(h.now + 10, cmd(CMD_FIRE, 13, 0, 0)), (h.now + 20, cmd(CMD_RESET, 0, 0, 0))]);
+    assert_eq!(colour(&h), (0x10, 0b10), "stopped, a tap and a reset move nothing");
+    play(&mut h);
+    assert_eq!(colour(&h), (0x1, 0b1), "play starts a new cloth: step 1 alone");
+    h.run(STEP * 2, 128, &[]);
+    assert_eq!(colour(&h).0, 0x120);
+    h.block(1, &[cmd(CMD_RESET, 0, 0, 0)]);
+    assert_eq!(colour(&h), (0x1, 0b1), "a reset while playing starts a new cloth");
 }

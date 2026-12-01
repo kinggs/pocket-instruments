@@ -1,4 +1,4 @@
-/* Pocket Instruments: the engine's C ABI, version 16 (1 plus sound: D44; 3 adds samples: D50;
+/* Pocket Instruments: the engine's C ABI, version 17 (1 plus sound: D44; 3 adds samples: D50;
  * 4 adds keys and the view: D51; 5 adds snapshot version 2 and PI_AUDIO_BOTH: D55, D57;
  * 6 adds the lane, the fx key, the four repeats and snapshot version 3: D66, D67;
  * 7 adds the bus and seven sound effects on the mix, with no new call or command: D67;
@@ -20,7 +20,10 @@
  * and 31, PI_VIEW_EXT: D64, D65, D100;
  * 16 adds sixteen patterns, the chain, copy and a clear of the active pattern alone:
  * PI_CMD_PATTERN, PI_CMD_CHAIN, PI_CMD_COPY, the view at 88 bytes and snapshot version 5,
- * variable in length, with pi_save returning the length written: D133, ENGINE.md section 21).
+ * variable in length, with pi_save returning the length written: D133, ENGINE.md section 21;
+ * 17 gives the weave colour: the view at 96 bytes, with the families that fired and where an
+ * effect was heard, PI_VIEW_FAMILIES and PI_VIEW_FX_WOVE, and two palette numbers, sky and
+ * fern, with no new call or command: D155, D156, ENGINE.md section 16).
  *
  * The contract both hosts link. ENGINE.md beside the crate is the specification; this file is
  * the same thing in C. Where they disagree, ENGINE.md is right.
@@ -44,7 +47,7 @@
 extern "C" {
 #endif
 
-#define PI_ABI_VERSION 16u
+#define PI_ABI_VERSION 17u
 
 #define PI_TICKS_PER_STEP 96u /* a step is a sixteenth note */
 #define PI_TRACKS 16u         /* one per grid key: key n plays track n (D30) */
@@ -65,7 +68,7 @@ extern "C" {
 #define PI_SNAPSHOT_SIZE_V2 388u /* version 2 */
 #define PI_SNAPSHOT_SIZE_V1 316u /* version 1: the least a host should keep and pass to pi_load */
 #define PI_FX_MAX 16u            /* a lane entry: 0 none, or the effect on key 1..16 */
-#define PI_VIEW_SIZE 88u      /* bytes pi_view writes (64 until ABI 16) */
+#define PI_VIEW_SIZE 96u      /* bytes pi_view writes (88 in ABI 16, 64 before) */
 #define PI_VOLUME_MAX 16u     /* master volume, 1..16; the mix is times (volume / 16) squared */
 
 /* What pi_process writes to `audio`, by its `channels` argument. Any other value: no sound. */
@@ -213,10 +216,18 @@ extern "C" {
 #define PI_VIEW_POS 65u       /* u8: the chain's position, 0..15 */
 #define PI_VIEW_CHAIN_LEN 66u /* u8: the chain's length, 1..16 */
 #define PI_VIEW_NEXT_LEN 67u  /* u8: the next chain's length; 0 while none waits */
-#define PI_VIEW_USED 68u      /* u16: bit p, pattern p has a step on or a lane entry. 70, 71: zero */
+#define PI_VIEW_USED 68u      /* u16: bit p, pattern p has a step on or a lane entry */
+#define PI_VIEW_FX_WOVE 70u   /* u16, ABI 17 (section 16): bit i, an effect was heard at some tick of
+                                 the step woven i steps ago; bit 0 the playhead's step so far, 0
+                                 unless PI_VIEW_FLAG_STEP. Zero until ABI 17 */
 #define PI_VIEW_CHAIN 72u     /* 8 bytes: entry 2i in the low four bits of byte 72 + i, 2i + 1 in the
                                  high four; zero past the chain's length */
 #define PI_VIEW_NEXT 80u      /* 8 bytes: the next chain, the same way; all zero while none waits */
+/* 88 to 95: the weave's colour (ABI 17, section 16). */
+#define PI_VIEW_FAMILIES 88u  /* u64, little-endian: nibble i (bits 4i to 4i + 3), the families of the
+                                 tracks that fired on the step woven i steps ago (bit 0 drums, 1
+                                 metal, 2 hands and noise, 3 tones); nibble 0 the playhead's step
+                                 so far, taps included, 0 unless PI_VIEW_FLAG_STEP */
 
 #define PI_VIEW_FLAG_PLAYING 1u
 #define PI_VIEW_FLAG_WRITE 2u
@@ -296,8 +307,9 @@ uint32_t pi_view(const pi_engine *engine, uint8_t *buf, uint32_t cap);
 #define PI_WEAVE_W 78u
 #define PI_WEAVE_H 15u
 #define PI_WEAVE_CELLS (PI_WEAVE_W * PI_WEAVE_H)
-#define PI_WEAVE_VIEW_MIN 64u /* ABI 16: pi_weave reads a view's bytes 0 to 63 and takes any len of
-                                 at least this */
+#define PI_WEAVE_VIEW_MIN 64u /* pi_weave takes any len of at least this. It reads bytes 0 to 63,
+                                 and since ABI 17 70, 71 and 88 to 95 of a len of 96 or more; under
+                                 96 it reads those as zero: thread rings, no twill */
 #define PI_WEAVE_REDUCED 1u /* pi_weave's flags: reduced motion. The shuttle jumps; nothing flashes */
 /* The palette: design/DESIGN.md's tokens. A host paints nothing for 0. */
 #define PI_WEAVE_DISPLAY 0u
@@ -307,7 +319,9 @@ uint32_t pi_view(const pi_engine *engine, uint8_t *buf, uint32_t cap);
 #define PI_WEAVE_OCHRE 4u
 #define PI_WEAVE_TILE 5u
 #define PI_WEAVE_MADDER 6u
-#define PI_WEAVE_COLOURS 7u
+#define PI_WEAVE_SKY 7u     /* ABI 17: the tones' ring */
+#define PI_WEAVE_FERN 8u    /* ABI 17: the twill where an effect was heard */
+#define PI_WEAVE_COLOURS 9u
 
 /* The weave for a view: PI_WEAVE_CELLS palette numbers to `out`. A pure function of the view's
  * bytes: it takes no engine, so any thread may call it (a drawing thread; the page, in its own

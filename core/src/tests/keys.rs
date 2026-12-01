@@ -977,7 +977,10 @@ fn the_view_follows_edits_as_well_as_keys() {
     assert_eq!(v.0[55..60], [0, 0, 0, 0xff, 0xff], "nothing heard, an empty lane, every sound in");
     assert_eq!(v.0[60..64], [77, 0, 88, 0], "the second mark: its own until hit");
     // §21 (ABI 16): pattern 1 active, at the chain's first of one, none waiting, none used.
-    assert_eq!(v.0[64..], [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "the patterns' bytes");
+    assert_eq!(v.0[64..88], [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "the patterns' bytes");
+    // §16 (ABI 17): 70, 71 and 88 to 95 are the weave's colour (held in tests/weave.rs):
+    // nothing has played, so no effect heard and no family fired.
+    assert_eq!(v.0[88..], [0; 8], "no family before any play");
 }
 
 #[test]
@@ -1102,17 +1105,18 @@ fn pi_view_moves_nothing_and_refuses_a_buffer_that_is_too_small() {
     other.run(STEP, 128, &[(0, down(PLAY))]);
     assert_eq!(trace(&h.run(4 * STEP, 128, &[])), trace(&other.run(4 * STEP, 128, &[])));
 
-    // §21 (ABI 16): 88 bytes. Until then 64, which is now too small.
+    // §16 (ABI 17): 96 bytes. §21 (ABI 16) made it 88, and until then 64: both now too small.
     let mut small = [0xAAu8; VIEW];
     unsafe {
         assert_eq!(pi_view(h.e, small.as_mut_ptr(), VIEW as u32 - 1), 0);
+        assert_eq!(pi_view(h.e, small.as_mut_ptr(), 88), 0, "ABI 16's 88 is short");
         assert_eq!(pi_view(h.e, small.as_mut_ptr(), 64), 0, "ABI 15's 64 is short");
         assert_eq!(small, [0xAA; VIEW], "and writes nothing");
         assert_eq!(pi_view(h.e, core::ptr::null_mut(), VIEW as u32), 0);
         assert_eq!(pi_view(core::ptr::null(), small.as_mut_ptr(), VIEW as u32), 0);
-        // A bigger one is written to 88 bytes and no further.
-        let mut big = [0xAAu8; 104];
-        assert_eq!(pi_view(h.e, big.as_mut_ptr(), 104), VIEW as u32);
+        // A bigger one is written to 96 bytes and no further.
+        let mut big = [0xAAu8; 112];
+        assert_eq!(pi_view(h.e, big.as_mut_ptr(), 112), VIEW as u32);
         assert_eq!(big[VIEW..], [0xAA; 16]);
         assert_eq!(big[..VIEW], h.view());
     }

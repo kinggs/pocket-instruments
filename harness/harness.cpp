@@ -316,12 +316,14 @@ static int weave(const char *views, const char *out) {
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#') continue;
         size_t a = line.find(' '), b = line.find(' ', a + 1);
-        // The views are ABI 15's 64 bytes: the weave reads no more (PI_WEAVE_VIEW_MIN, section 21).
-        if (a == std::string::npos || b == std::string::npos || line.size() - b - 1 != 2 * PI_WEAVE_VIEW_MIN) die("a line of the views is not a name, flags and 64 bytes");
+        // A view is ABI 15's 64 bytes (thread rings, no twill) or, since ABI 17, the 96 that
+        // carry the colour (PI_VIEW_SIZE, section 16). Woven at its own length.
+        size_t len = a == std::string::npos || b == std::string::npos ? 0 : (line.size() - b - 1) / 2;
+        if ((len != PI_WEAVE_VIEW_MIN && len != PI_VIEW_SIZE) || line.size() - b - 1 != 2 * len) die("a line of the views is not a name, flags and 64 or 96 bytes");
         std::string name = line.substr(0, a), flags = line.substr(a + 1, b - a - 1);
-        uint8_t view[PI_WEAVE_VIEW_MIN], cells[PI_WEAVE_CELLS];
-        for (unsigned i = 0; i < PI_WEAVE_VIEW_MIN; i++) view[i] = uint8_t(std::stoul(line.substr(b + 1 + 2 * i, 2), nullptr, 16));
-        if (pi_weave(view, PI_WEAVE_VIEW_MIN, uint32_t(std::stoul(flags)), cells, sizeof cells) != PI_WEAVE_CELLS) die("pi_weave refused a view");
+        uint8_t view[PI_VIEW_SIZE], cells[PI_WEAVE_CELLS];
+        for (unsigned i = 0; i < len; i++) view[i] = uint8_t(std::stoul(line.substr(b + 1 + 2 * i, 2), nullptr, 16));
+        if (pi_weave(view, uint32_t(len), uint32_t(std::stoul(flags)), cells, sizeof cells) != PI_WEAVE_CELLS) die("pi_weave refused a view");
         report += "# " + name + " " + flags + "\n";
         for (unsigned y = 0; y < PI_WEAVE_H; y++) {
             for (unsigned x = 0; x < PI_WEAVE_W; x++) report += char('0' + cells[y * PI_WEAVE_W + x]);

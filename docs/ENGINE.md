@@ -1467,7 +1467,7 @@ as bit 0 (item 15). `make play` reads every drawing's cells back off the page by
 holds them to `pi_weave` for the view they came from. The Rack drawing has no checker; it
 was seen in screenshot mode (`design/rack-weave-*.png`).
 
-### §16, proposed 2026-12-01: a family's colour in the diamond, a twill where an effect was heard (ABI 17; D155 items 1 and 2, D156; issue 175; not built)
+### §16, proposed 2026-12-01: a family's colour in the diamond, a twill where an effect was heard (ABI 17; D155 items 1 and 2, D156, accepted in D160; issue 175; built 2026-12-01, pull request 209)
 
 Kenny ruled what the weave shows (D155); how the view carries it is proposed (D156, O45).
 Nothing here is built. Where this and the section above differ, this is the later reading
@@ -1535,6 +1535,29 @@ colours the newest quarter; the twill's cells and that a diamond covers them; bo
 cleared by play and by a reset while playing, and held when stopped; a view of 64 bytes
 weaves with thread rings and no twill; the function reads what this section says and no
 more. One fixture in format 6, its views worked by hand first (`fixtures/designed/`).
+
+**Built (2026-12-01; issue 175, pull request 209).** As this section says, with nothing decided
+in the build. `core/src/weave.rs` holds `FAMILY` and the ring's order; `Seq` keeps nibbles 1 to
+15 and the heard bits, moved back a step as a step arrives (the step left takes the families of
+the tracks fired on it, taps included, except at the first step since play or a reset); the view
+takes nibble 0 from the tracks fired on the playhead's step so far. The engine marks bit 0 on
+every frame with a command or a tick, where what is heard can change, with or without an audio
+buffer. `pi_weave` reads at most 96 bytes of the `len` it is given.
+
+- The tests of the rules were committed before the code (`core/src/tests/weave.rs`, "The
+  colour"), and `fixtures/weave-families.json` (format 6) was worked by hand in
+  `fixtures/designed/` first and moved up unchanged. Planted, each built and caught by a named
+  test: a track in the wrong family; the highest family taken in place of the first.
+- What must not move did not: every `target/render-*.f32` the same `sha256sum`; no line of
+  `target/report-rust.txt` removed; `make fuzz` with `-DFUZZ_VIEW_AS_ABI16` (the colour's bytes
+  and `pi_view`'s length masked), 400 seeds of the ABI 16 library and this one, every line the
+  same. The cells moved for 52 of `weave-views.txt`'s sixty 64-byte views, as D155 says.
+- Cost: `make pairs`, ten rounds, no case slower beyond its spread (beat 15.5 and 15.5 ns a
+  frame, all 50.6 and 50.4).
+- ⚠ Readings: stopped, the newest quarter's ring reads thread, since nibble 0 is zero unless
+  flag 3 is set; an edge that brings several ticks in one frame is read for what is heard once.
+- Pictures: `design/rack-weave-colour-*.png`, `design/phone-weave-colour-*.png`,
+  `design/term/term-weave-colour-*.ans`.
 
 ## 17. Effects: the lane, the keys and the repeats (ABI 6; designed in Session 15; D66, D67; built in Session 16)
 

@@ -10,6 +10,7 @@
 use crate::abi::*;
 use crate::clock::SOURCE_TABLE;
 use crate::engine::Engine;
+use crate::weave::families;
 use crate::seq::{NO_WRITE, STEPS, TRACKS};
 
 pub const KEYS: usize = 23;
@@ -23,7 +24,7 @@ pub const KEY_WRITE: usize = 22;
 
 pub const VOLUME_MAX: u8 = 16;
 /// §21 (ABI 16; D133 item 5): 88 bytes, 64 until then. Bytes 0 to 63 keep their meaning.
-pub const VIEW_SIZE: usize = 88;
+pub const VIEW_SIZE: usize = 96;
 
 /// The bpm key's presets, rising, in thousandths of a bpm.
 const PRESETS: [u32; 3] = [80_000, 120_000, 140_000];
@@ -411,9 +412,16 @@ impl Engine {
         let [ea, eb] = if self.hit_any >> sel & 1 == 1 { self.hit[sel] } else { self.voices.params[sel] };
         b[60..62].copy_from_slice(&ea.to_le_bytes());
         b[62..64].copy_from_slice(&eb.to_le_bytes());
+        // §16, ABI 17 (D156 item 3): where an effect was heard and which families fired, a bit
+        // and a nibble a step for the last sixteen woven, the playhead's step so far in bit and
+        // nibble 0, taps included. Those two are zero unless a step has arrived, as byte 54 is.
+        let (fams, fx_wove) = self.seq.colour();
+        let (fams, fx_wove) = if self.seq.started() { (fams | families(self.on_step) as u64, fx_wove) } else { (fams, fx_wove & !1) };
+        b[70..72].copy_from_slice(&fx_wove.to_le_bytes());
+        b[88..96].copy_from_slice(&fams.to_le_bytes());
         // §21 (ABI 16): the active pattern, the chain's position and length, the next chain's
-        // length, the used patterns, 70 and 71 zero, then the chain and the next chain as
-        // nibbles, entry 2i low and 2i + 1 high, zero past their lengths.
+        // length, the used patterns, then the chain and the next chain as nibbles, entry 2i low
+        // and 2i + 1 high, zero past their lengths.
         let bank = &self.bank;
         b[64] = bank.active;
         b[65] = bank.pos;
