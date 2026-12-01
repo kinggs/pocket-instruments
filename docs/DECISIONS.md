@@ -4346,6 +4346,40 @@ Where a build touches a section of `design/DESIGN.md` that cites a `tui/` board,
 the canvas's anchor beside it. Whether the folder is then deleted is Kenny's (O45):
 recommended, once `design/DESIGN.md`'s eight mentions point at the canvas.
 
+### D160 — Kenny accepts D156 to D159 (O45) as proposed, but `design/tui/` is deleted, not frozen; the videos' row is built now; the first three builds run together
+**2026-12-01 · decided (Kenny, each answer chosen from options put to him in the design session, relayed by the coordinating session) · answers O45 · D156, D157 and D158 stop being proposals and are decided as written · overrules D159's "frozen" · `design/tui/` removed; `design/DESIGN.md` and `AGENTS.md` point at the canvas · nothing built by this entry**
+
+1. **D156 to D159: "Accept all, merge 203".** The weave's colour as D156 has it (the view's
+   two fields, 96 bytes, ABI 17, the core drawing it, the families and their order, the
+   ring and not the family with no colour); the menus as D157 has them (the terminal's
+   colon keeping its command line; Settings holding reduced motion); installing and the
+   sideways layout as D158 has them (network first, the layout chosen by what fits, a
+   notch's inset from the function keys, a desktop window not grown). D156 to D158 are
+   not rewritten (this file is append only): where their headers say "proposed", this
+   decision is what says they are accepted.
+2. **`design/tui/`: "Delete it".** The canvas is the source, and the folder stays in git's
+   history. This overrules D159, which froze it and left deleting as a question. The
+   rest of D159 stands: a build takes its boards from the canvas, and a picture of what
+   was built goes to `design/` and back to the canvas as a *Built* board. Each mention of
+   a `tui/` board in `design/DESIGN.md` now names the canvas's board; earlier entries of
+   this file that cite `design/tui/` (D112 to D119's) are left as written.
+3. **The phone menu's "Watch a PO-12 played" row: "Build it now",** as D157 item 4 has
+   it: links out only, each credited to its maker, under the line that this project is
+   not affiliated with either.
+4. **The first three builds run "All three together":** the weave's colour (issue 175),
+   the phone's menu (issue 178) and the terminal's menu (issue 204), each from `main`.
+   So the rule of the plan holds, not its fallback: the weave's build keeps to its named
+   hunks in `web/rhythm.html`, `web/play-auto.js` and `term/src/screen.rs`, and whoever
+   merges second rebases.
+
+The ⚠ D156 to D158 carry stay until tried: nothing has been seen by eye, heard, or held on
+a phone, and the view's new fields are not yet measured. An acceptance before the build,
+as D104 and D136 were: Kenny's eye and ear may still overrule.
+
+⚠ The links from `design/DESIGN.md` to the eight older boards are written by the pattern of
+the canvas's other anchors (`#artboard-<the board's name>`) and the canvas's own index;
+none was opened in a browser.
+
 ## Open
 
 | ID | Question | Needs |
@@ -4394,4 +4428,4 @@ recommended, once `design/DESIGN.md`'s eight mentions point at the canvas.
 | O42 | ~~Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4~~ | **Answered 2026-11-30: D149** (B, rests on zero, by ear). Was: Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
 | O43 | ~~How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag~~ | **Answered 2026-11-30: D152** (accepted as proposed). Was: Kenny. Recommended: accept as proposed; then the build issues in its pull request |
 | O44 | The Amen's swing in the reference patch, on the external clock (found while building D151, 2026-11-30): swing applies (9 ticks of a step, 12.0 ms at the LFO's 117 bpm), and MELODY never drifts from DRUMS, but swing goes by the grid's parity (§5, D24) and on edges the play key sends `PLAY 1` alone (§13), so with no RESET wired which steps swing depends on how many clock edges a module has counted since the patch loaded. Tried in a headless Rack: of eight starts without RESET, two swung steps 2, 4 … 16 as written and six swung steps 1, 3 … 15, as each start's edge parity fell (the kick on 1, the backbeats, the ride, the pedal hat 12 ms late, the ghosts on time, and DRUMS's downbeat 12 ms behind MELODY's note on step 1). With Push's TRIG into both RESET ins, every start swung as written. Which: (a) Push's TRIG into both RESET ins (Kenny's own idea of 2026-11-30, taken out then as not needed; it is needed for swing); (b) no swing in the patch (DRUMS's snapshot with swing 0, a stated change on top of the file, like the lanes); (c) swing on MELODY too (does not fix the phase: both would swing the wrong steps together); (d) a design change, so that play on edges starts on an even grid step (an engine change, its own design pull request) | Kenny. Recommended: (a) now, as it changes no engine and no file; (d) asked as a design issue for every Rack player with a swung beat on an external clock. **(a) applied in the patch 2026-11-30** (pull request 194), on Kenny's own words of that day ("Alternatively we could send the 'trigger' input from Play to the resets?"); still open for his ruling, and (d) is the real fix for any player with an outside clock and swing, who has no such cable (issue 196). **Since D153 (2026-11-30, #198)** option (d) is built: a start begins the swing with step 1 on every clock (§5), so the patch's RESET cables are belt and braces, harmless (a reset's first step is unswung too) and no longer needed for swing. Kenny rules whether they stay, as ENGINE.md §19 says |
-| O45 | What D156 to D159 propose so that D155's four rulings can be built, most consequential first: (1) the weave's colour is drawn in the core from two new view fields, the view 96 bytes and the ABI 17 (D156 items 1 and 3); (2) the terminal's colon keeps its command line and gains the list, a row's letter showing its row at once and Enter asked only for what changes something (D157 items 7 to 9); (3) the sideways layout is chosen by what fits: a key at least nine tenths of the upright one, the lower function keys down to 48 px beside a notch, a desktop window not grown (D158 items 5 to 8); (4) network first for the offline shell, the typeface served from `web/`, `web/index.html` sending on to the instrument (D158 items 2 to 4); (5) one colour a quarter, drums, metal, hands and noise, tones in that order, and the four families as the board groups them (D156 items 2 and 4); (6) on the phone Settings holds reduced motion only, and the two videos are links with one line above them (D157 items 3 and 4); (7) with no colour the weave shows the ring and not the family (D156 item 9); (8) `design/tui/` frozen, and whether it is deleted (D159) | Kenny; by eye and ear for (5), on a phone for (3). Recommended: accept as proposed. The builds (issues 175, 178, 7 and the two opened from them) follow the proposals until he rules |
+| O45 | ~~What D156 to D159 propose so that D155's four rulings can be built, most consequential first: (1) the weave's colour is drawn in the core from two new view fields, the view 96 bytes and the ABI 17 (D156 items 1 and 3); (2) the terminal's colon keeps its command line and gains the list, a row's letter showing its row at once and Enter asked only for what changes something (D157 items 7 to 9); (3) the sideways layout is chosen by what fits: a key at least nine tenths of the upright one, the lower function keys down to 48 px beside a notch, a desktop window not grown (D158 items 5 to 8); (4) network first for the offline shell, the typeface served from `web/`, `web/index.html` sending on to the instrument (D158 items 2 to 4); (5) one colour a quarter, drums, metal, hands and noise, tones in that order, and the four families as the board groups them (D156 items 2 and 4); (6) on the phone Settings holds reduced motion only, and the two videos are links with one line above them (D157 items 3 and 4); (7) with no colour the weave shows the ring and not the family (D156 item 9); (8) `design/tui/` frozen, and whether it is deleted (D159)~~ | **Answered 2026-12-01: D160** (accepted as proposed, but `design/tui/` is deleted, not frozen; his eye and ear may still overrule). Was: Kenny; by eye and ear for (5), on a phone for (3). Recommended: accept as proposed. The builds (issues 175, 178, 7 and the two opened from them) follow the proposals until he rules |
