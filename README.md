@@ -219,7 +219,7 @@ second instrument needs it.
 |---|---|
 | `core/` | The engine: one Rust crate, `no_std`, no allocator, no dependencies |
 | `rack/` | One VCV Rack plugin (slug `pocket-instruments`), a module an instrument: Rhythm, plus Probe, a test module |
-| `web/` | One site, a page an instrument: `rhythm.html` |
+| `web/` | One site, a page an instrument: `rhythm.html`, with its script `rhythm.mjs` and its style `rhythm.css` |
 | `term/` | The terminal host, `pocket-instruments`: its own Rust crate on the engine's static library |
 | `harness/` | The same fixtures run through Rust, C++ and the `.wasm`, and compared |
 | `fixtures/` | Test inputs and the exact output (the trace) each must produce |

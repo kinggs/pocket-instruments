@@ -71,7 +71,7 @@ these apart.
 | Its snapshot payload, versions 1 to 4 | `core/src/snapshot.rs` |
 | Its Rack module and jacks | `rack/src/Rhythm.cpp`, `rack/src/jacks.hpp`, `rack/test/jacks.cpp` |
 | Its panel and look (Loom) | `design/DESIGN.md`, `design/panel.svg`, `design/make_panel.py`, `design/loom/` |
-| Its page | `web/rhythm.html` |
+| Its page | `web/rhythm.html`, its script `web/rhythm.mjs` and its style `web/rhythm.css` (issue 221) |
 
 ⚠ Whether the sequencer is Rhythm's or shared is not decided. It is listed here because
 its sizes and its effects lane are Rhythm's.
@@ -86,7 +86,7 @@ gives the shape: one core crate, one Rack plugin, one site.
 | `core/` | One crate, `pi-core`; Rhythm's modules flat in `core/src/` | Its own modules in the same crate, and a new snapshot `kind`. ⚠ Whether Rhythm's files move into a folder of their own is that instrument's design question |
 | `rack/src/` | `Rhythm.cpp`, `Probe.cpp`, `plugin.cpp` | `<Name>.cpp`, a second `addModel` in `plugin.cpp`, a second entry in `rack/plugin.json` |
 | `rack/res/` | `panel.svg`, copied from `design/` at build time | Its own panel file. ⚠ `panel.svg` has no instrument in its name yet; it would gain one then, not before |
-| `web/` | `rhythm.html` | `<name>.html`, on the same worklet if it can be |
+| `web/` | `rhythm.html`, `rhythm.mjs`, `rhythm.css` | `<name>.html` and its two files, on the same worklet if it can be |
 | `term/` | `pocket-instruments`, Rhythm's screens and keys, a menu of one (D125) | Its own screens and keys, and a line in the menu |
 | `fixtures/` | Rhythm's fixtures, flat | Its own fixtures. ⚠ A prefix or a folder: not decided |
 | `design/` | Rhythm's look at the top of the folder | Its own look. ⚠ A folder an instrument is the likely shape; not decided |
