@@ -18,7 +18,7 @@ include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
 .PHONY: build test check-toolchain check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
-  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
+  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install
 
@@ -93,7 +93,7 @@ SYNC := --no-print-directory -j$(JOBS) --output-sync=target
 # beat cases, so it runs after the Rust tests and the rest do not wait.
 NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
 # Every step of `make test`. The comparisons (cmp-*) need what they compare.
-TEST_STEPS := fmt-check lint-core lint-beat lint-term check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
+TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
   test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
 
 test:
@@ -120,10 +120,10 @@ verify:
 # the beat crate run the terminal's tests too: the terminal links both (a fault planted in the
 # core's default tempo also fails term/tests/bank.rs, issue 211's proof), and they run beside
 # test-core, which takes longer, so they cost no wall time.
-FAST_core    := lint-core check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
-FAST_beat    := lint-beat check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
+FAST_core    := lint-core lint-js check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
+FAST_beat    := lint-beat lint-js check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
 FAST_term    := lint-term term-test
-FAST_web     := check-web test-wasm
+FAST_web     := lint-js check-web test-wasm
 FAST_release := check-release
 FAST_jacks   := test-jacks
 FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_jacks))
@@ -156,19 +156,38 @@ fix: build
 	  cmp -s $$1 $$2 || { cp $$1 $$2; echo "fixed: $$2 is now the .wasm just built (make web): commit it"; }; done
 	$(STEP) done $@
 
-# Formatted by rustfmt, both workspaces (issue 219). `fmt` rewrites and names each file it changed;
-# `fmt-check` changes nothing and fails on any file rustfmt would change. Under a second each.
+# Formatted by rustfmt (both workspaces; issue 219), Biome (the JavaScript and CSS) and clang-format
+# (the C and C++; issue 221). `fmt` rewrites and names each file it changed; `fmt-check` changes
+# nothing and fails on any file a formatter would change. Under a second each. What each tool
+# lays out, and what it leaves alone, is in rustfmt.toml, biome.jsonc, .clang-format and
+# .clang-format-ignore. The versions are mise.toml's (`make check-toolchain`).
+CPP_SOURCES = $(shell git ls-files '*.c' '*.cpp' '*.h' '*.hpp')
+BIOME_UNFORMATTED = biome format --colors=off --reporter=github . 2>/dev/null | sed -n 's|^::error title=format,file=$(CURDIR)/\([^,]*\),.*|\1|p' | sort -u
+CPP_UNFORMATTED = clang-format --dry-run $(CPP_SOURCES) 2>&1 | sed -n 's|^\([^:]*\):[0-9]*:[0-9]*: warning: code should be clang-formatted.*|\1|p' | sort -u
+FIXED = sed 's|^$(CURDIR)/||; s|^|fixed: formatted |; s|$$|: commit it|'
 fmt:
 	$(STEP) start $@
 	@for m in Cargo.toml term/Cargo.toml; do out=$$(cargo fmt --manifest-path $$m --all -- -l) || exit 1; \
-	  [ -z "$$out" ] || echo "$$out" | sed 's|^$(CURDIR)/||; s|^|fixed: formatted |; s|$$|: commit it|'; done
+	  [ -z "$$out" ] || echo "$$out" | $(FIXED); done
+	@out=$$($(BIOME_UNFORMATTED)); biome format --colors=off --write . >/dev/null 2>&1 || { biome format --colors=off .; exit 1; }; \
+	  [ -z "$$out" ] || echo "$$out" | $(FIXED)
+	@out=$$($(CPP_UNFORMATTED)); [ -z "$$out" ] || { clang-format -i $$out && echo "$$out" | $(FIXED); }
 	$(STEP) done $@
 
+FMT_FAIL = { echo "fmt-check: the files above are not as $$tool lays them out: run make verify-and-fix, which formats them, and commit"; exit 1; }
 fmt-check:
 	$(STEP) start $@
-	@for m in Cargo.toml term/Cargo.toml; do cargo fmt --manifest-path $$m --all --check >/dev/null || { \
-	  cargo fmt --manifest-path $$m --all -- --check -l | sed 's|^$(CURDIR)/||; s|^|not formatted: |'; \
-	  echo "fmt-check: the Rust above is not as rustfmt lays it out: run make verify-and-fix, which formats it, and commit"; exit 1; }; done
+	@tool=rustfmt; for m in Cargo.toml term/Cargo.toml; do cargo fmt --manifest-path $$m --all --check >/dev/null || { \
+	  cargo fmt --manifest-path $$m --all -- --check -l | sed 's|^$(CURDIR)/||; s|^|not formatted: |'; $(FMT_FAIL); }; done
+	@tool=Biome; biome format --colors=off . >/dev/null 2>&1 || { $(BIOME_UNFORMATTED) | sed 's|^|not formatted: |'; $(FMT_FAIL); }
+	@tool=clang-format; clang-format --dry-run -Werror $(CPP_SOURCES) 2>/dev/null || { $(CPP_UNFORMATTED) | sed 's|^|not formatted: |'; $(FMT_FAIL); }
+	$(STEP) done $@
+
+# Linted by Biome's recommended rules, warnings denied (issue 221): every .js, .mjs and .css file,
+# about 30 ms. A rule a file allows is allowed in that file, with its reason (web/rhythm.css).
+lint-js:
+	$(STEP) start $@
+	biome lint --colors=off --error-on-warnings --diagnostic-level=warn . || { echo "$@: Biome's finding above. Fix it; where the fix would change what the page does or measures, allow the rule there with its reason (CONTRIBUTING.md)"; exit 1; }
 	$(STEP) done $@
 
 # Linted by Clippy, its default lints with warnings denied, one package a step (issue 219). The
@@ -378,7 +397,10 @@ check-toolchain:
 	[ "$$pin" = "$$run" ] || { echo "rust-toolchain.toml pins $$pin but rustc is $$run (run: mise install)"; exit 1; }; \
 	rustup target list --installed | grep -qx wasm32-unknown-unknown || rustup target add wasm32-unknown-unknown; \
 	rustup component list --installed | grep -q '^rustfmt' || rustup component add rustfmt; \
-	rustup component list --installed | grep -q '^clippy' || rustup component add clippy
+	rustup component list --installed | grep -q '^clippy' || rustup component add clippy; \
+	for t in biome clang-format; do want="$$(sed -n "s/^$$t = \"\(.*\)\"/\1/p" mise.toml)"; \
+	  got="$$($$t --version 2>/dev/null | sed -n 's/^Version: //p; s/.*clang-format version \([0-9.]*\).*/\1/p')"; \
+	  [ "$$want" = "$$got" ] || { echo "mise.toml pins $$t $$want but $$t is $${got:-missing} (run: mise install)"; exit 1; }; done
 
 # P1's pass bar, checked on what was built rather than on what the source says.
 # The static library is our one object plus Rust's precompiled compiler_builtins, which a

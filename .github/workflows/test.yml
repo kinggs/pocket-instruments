@@ -26,6 +26,12 @@ jobs:
         with:
           node-version: lts/*
 
+      # The formatters and Biome's linter at mise.toml's versions (issue 221), for make test's
+      # fmt-check and lint-js. Only these two: Rust comes from rustup, below.
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: biome clang-format
+
       # rust-toolchain.toml is the pin and names the wasm32-unknown-unknown target. With no
       # arguments rustup installs what that file says. The target is added by name as well,
       # as `make check-toolchain` would.
