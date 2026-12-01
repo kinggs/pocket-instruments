@@ -18,7 +18,7 @@ include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
 .PHONY: build test check-toolchain check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
-  verify verify-and-fix fix check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
+  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install
 
@@ -93,7 +93,7 @@ SYNC := --no-print-directory -j$(JOBS) --output-sync=target
 # beat cases, so it runs after the Rust tests and the rest do not wait.
 NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
 # Every step of `make test`. The comparisons (cmp-*) need what they compare.
-TEST_STEPS := check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
+TEST_STEPS := fmt-check lint-core lint-beat lint-term check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
   test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
 
 test:
@@ -120,16 +120,16 @@ verify:
 # the beat crate run the terminal's tests too: the terminal links both (a fault planted in the
 # core's default tempo also fails term/tests/bank.rs, issue 211's proof), and they run beside
 # test-core, which takes longer, so they cost no wall time.
-FAST_core    := check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
-FAST_beat    := check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
-FAST_term    := term-test
+FAST_core    := lint-core check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
+FAST_beat    := lint-beat check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
+FAST_term    := lint-term term-test
 FAST_web     := check-web test-wasm
 FAST_release := check-release
 FAST_jacks   := test-jacks
 FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_jacks))
 verify-and-fix:
 	$(STEP) reset
-	@$(MAKE) --no-print-directory check-toolchain fix
+	@$(MAKE) --no-print-directory check-toolchain fmt fix
 	@areas="$$(sh harness/changed.sh $(BASE))"; \
 	echo "The change against $(BASE) touches: $$areas"; \
 	steps=""; for a in $$areas; do case $$a in \
@@ -140,21 +140,57 @@ verify-and-fix:
 	sh harness/step.sh table; \
 	case " $$areas " in *" web "*|*" all "*) web=" web/ was only parsed (web/syntax.mjs): the page runs only in make verify.";; *) web="";; esac; \
 	sh harness/step.sh banner "make verify-and-fix: fast path passed ($$areas)"; \
-	echo "  Not run: the browsers, race and whatever the change does not touch.$$web Before a pull request: make verify."
+	echo "  Not run: the browsers, race, the format check (fmt has just made it pass) and whatever the change does not touch.$$web Before a pull request: make verify."
 
 check-web:
 	$(STEP) start $@
 	node web/syntax.mjs
 	$(STEP) done $@
 
-# The fast path's one repair: the repair `make test` names when web/'s .wasm is not the one just
-# built (`make web`), made for you, and said, so the copy is committed. Not rustfmt: the Rust is
-# laid out by hand, not by rustfmt (1 384 of its hunks differ, measured 2026-12-01), and adopting
-# it is the maintainer's call (issue 211, ⚠ open).
+# The fast path's two repairs, made for you and said, so the change is committed: `fmt` lays
+# the Rust out as rustfmt.toml says (issue 219), and `fix` copies a stale .wasm into web/, the
+# repair `make test` names (`make web`).
 fix: build
 	$(STEP) start $@
 	@for p in "$(WASM) web/pi_core.wasm" "$(BEAT_WASM) web/pi_beat.wasm"; do set -- $$p; \
 	  cmp -s $$1 $$2 || { cp $$1 $$2; echo "fixed: $$2 is now the .wasm just built (make web): commit it"; }; done
+	$(STEP) done $@
+
+# Formatted by rustfmt, both workspaces (issue 219). `fmt` rewrites and names each file it changed;
+# `fmt-check` changes nothing and fails on any file rustfmt would change. Under a second each.
+fmt:
+	$(STEP) start $@
+	@for m in Cargo.toml term/Cargo.toml; do out=$$(cargo fmt --manifest-path $$m --all -- -l) || exit 1; \
+	  [ -z "$$out" ] || echo "$$out" | sed 's|^$(CURDIR)/||; s|^|fixed: formatted |; s|$$|: commit it|'; done
+	$(STEP) done $@
+
+fmt-check:
+	$(STEP) start $@
+	@for m in Cargo.toml term/Cargo.toml; do cargo fmt --manifest-path $$m --all --check >/dev/null || { \
+	  cargo fmt --manifest-path $$m --all -- --check -l | sed 's|^$(CURDIR)/||; s|^|not formatted: |'; \
+	  echo "fmt-check: the Rust above is not as rustfmt lays it out: run make verify-and-fix, which formats it, and commit"; exit 1; }; done
+	$(STEP) done $@
+
+# Linted by Clippy, its default lints with warnings denied, one package a step (issue 219). The
+# lints a package allows, and why, are in its workspace's Cargo.toml. Each has its own target
+# folder, so it never waits on the build's lock and runs beside the tests. One package at a time,
+# as `cargo test -p` runs them: a `--workspace` run joins pi-beat's features and the core's tests
+# meet two panic handlers. The terminal links the built libraries, so it waits for the build.
+CLIPPY := cargo clippy --locked --all-targets
+CLIPPY_FAIL = { echo "$@: Clippy's finding above. Fix it; where the fix could move a number the engine computes, allow the lint there with its reason (CONTRIBUTING.md)"; exit 1; }
+lint-core:
+	$(STEP) start $@
+	CARGO_TARGET_DIR=$(CURDIR)/target/clippy/root $(CLIPPY) -p pi-core -q -- -D warnings || $(CLIPPY_FAIL)
+	$(STEP) done $@
+
+lint-beat:
+	$(STEP) start $@
+	CARGO_TARGET_DIR=$(CURDIR)/target/clippy/root-beat $(CLIPPY) -p pi-beat -q -- -D warnings || $(CLIPPY_FAIL)
+	$(STEP) done $@
+
+lint-term: build
+	$(STEP) start $@
+	CARGO_TARGET_DIR=$(CURDIR)/target/clippy/term $(TERM_CARGO) clippy --locked --all-targets --manifest-path term/Cargo.toml -q -- -D warnings || $(CLIPPY_FAIL)
 	$(STEP) done $@
 
 # The core's own tests write the Rust report, the weave's cells, the beat's results and the cases
@@ -332,7 +368,7 @@ fuzz: build
 # rust-toolchain.toml is the pin. mise.toml must name the same version, and so must the
 # compiler that actually runs: mise sets RUSTUP_TOOLCHAIN, which wins over the file. For the
 # same reason rustup does not fetch the file's targets by itself, so the wasm one is added
-# here the first time.
+# here the first time, and so are rustfmt and Clippy, the gates' formatter and linter.
 check-toolchain:
 	@pin="$$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"; \
 	mise_pin="$$(sed -n 's/^rust = "\(.*\)"/\1/p' mise.toml)"; \
@@ -340,7 +376,9 @@ check-toolchain:
 	[ -n "$$pin" ] || { echo "no channel in rust-toolchain.toml"; exit 1; }; \
 	[ "$$pin" = "$$mise_pin" ] || { echo "rust-toolchain.toml pins $$pin but mise.toml says $$mise_pin"; exit 1; }; \
 	[ "$$pin" = "$$run" ] || { echo "rust-toolchain.toml pins $$pin but rustc is $$run (run: mise install)"; exit 1; }; \
-	rustup target list --installed | grep -qx wasm32-unknown-unknown || rustup target add wasm32-unknown-unknown
+	rustup target list --installed | grep -qx wasm32-unknown-unknown || rustup target add wasm32-unknown-unknown; \
+	rustup component list --installed | grep -q '^rustfmt' || rustup component add rustfmt; \
+	rustup component list --installed | grep -q '^clippy' || rustup component add clippy
 
 # P1's pass bar, checked on what was built rather than on what the source says.
 # The static library is our one object plus Rust's precompiled compiler_builtins, which a
