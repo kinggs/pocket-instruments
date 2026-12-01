@@ -4519,6 +4519,78 @@ program that is on no registry at all, by any asset name, is not known; `--versi
 already run on the shipped binary by `release.yml` (D154), so that check may be done. The
 build says which of these it found true, and decides none of them.
 
+### D164 — The terminal host against Scarlett TUI, six questions: keep truecolour, keep our own drawing, one table for the plain keys, the pictures generated and gated, no `--json`, and a panic hook offered to Scarlett TUI
+**2026-12-01 · proposed (O46); **ruled the same day: D165, all six as recommended** · the homework for issue 217, by the session that did it; every item is a recommendation for Kenny to rule and none is his · the evidence is `docs/TERMINAL-HOMEWORK.md`, the outside facts R136 to R141 · changes nothing of D115, D123, D125 or D140 · nothing built, nothing in the released alpha changed**
+
+Kenny, 2026-12-01 (issue 217): "It is a different thing, so if it has to be different, then
+so be it. But I would like for us to reconsider at least, and do proper homework."
+
+Both programs were read and run in a headless tmux. ⚠ Neither was run in a foot window by
+this session, no light theme was put on a screen, and Scarlett TUI was not made to panic.
+
+1. **Colour: keep** truecolour and Loom's tokens; no 16-colour theme. The host sends both
+   colours of every cell (none of 39,114 captured cells uses the terminal's ground), so its
+   lowest text pair, madder on ground, is 5.8:1 on every theme. Loom mapped to the 16
+   colours on Omarchy's 23 themes puts a key's legend (foreground on bright black) under
+   4.5:1 on 10, and has two dark levels where Loom needs four. `--no-color` is the mode
+   that follows the theme: the terminal's own foreground on its background, 6.7:1 or
+   better on all 23. The cost, said plainly: a dark block on a light desktop. ⚠ A reading
+   left for Kenny: the host sends truecolour without reading `COLORTERM` or `TERM`, and
+   nobody has tried a terminal without truecolour.
+2. **Drawing: keep** our own cells; no Ratatui. Of `screen.rs` and `menu.rs`'s 2,031 lines,
+   880 are the face, 871 are lists, overlays, the launcher and the footer, and 280 are the
+   cell buffer and painter. The list code is words and the two sizes' choices; a library
+   would save under 150 lines ⚠ (an estimate from reading). It would add 16 packages (140
+   to 156, measured) and its buffer holds colours, not tokens, so the 42 screen tests'
+   ground would move. Look again when a screen needs a scrolling list, focus between panes
+   or longer text entry.
+3. **Keys: change, in part.** The 23 keys are already one constant. One table more for the
+   one-key shortcuts and the colon's commands, from which the helper, `--help`'s key lines
+   and the refusal's list are drawn, and a test that holds `docs/TERMINAL.md`'s map to it.
+   The hold, tap and latch rules stay code: a table cannot say them. Today the words are in
+   seven places and the helper's `:` line names three of eleven commands.
+4. **Tests: keep. Pictures: change.** The tests already read cells, colours and levels
+   included, which is what Ratatui's own documents prefer (R137). The pictures are made by
+   hand and nothing reads them: `term-helper.ans`, `term-menu.ans` and the README's
+   `term-playing.png` are stale today. Draw each from the grid in a test and fail the gate
+   on a stale one.
+5. **A machine interface: keep** as it is; no `--json`. What lasts is the beat file, which
+   `beat/beat.mjs` reads with no terminal (D140). What a dump would add is live state with
+   no reader, since driving a running instrument is parked (issue 79, D131 items 4 and 5).
+6. **Scarlett TUI: offer** a panic hook now (it has a drop guard only; Ratatui asks for a
+   hook, R139), and the held-key work as a recipe to link to for the day it holds a key. It
+   holds none today, so the flags, the fallback table and the release on focus loss have
+   nothing to fix there. No shared crate.
+
+If ruled as proposed: two build issues here (the pictures; the table) and one issue in
+`kinggs/scarlett-tui`, each drafted in this entry's pull request and opened after the
+ruling. Items 1, 2 and 5 open nothing.
+
+### D165 — Kenny accepts D164's six recommendations for the terminal host (O46), and a terminal without truecolour gets the no-colour screen
+**2026-12-01 · ruled (Kenny, to the coordinating session, relayed to the session that did the homework) · accepts D164 items 1 to 6 as proposed · answers D164 item 1's reading · nothing built: each change is its own build issue**
+
+Kenny: "Go with all your recommendations on the terminal stuff."
+
+1. **Colour:** truecolour and Loom's tokens stay; no 16-colour theme and no theme switch
+   (D164 item 1).
+2. **Drawing:** our own cells stay; no Ratatui (D164 item 2).
+3. **Keys:** one table for the plain keys' words, the one-key shortcuts and the colon's
+   commands; the hold, tap and latch rules stay code (D164 item 3). A build issue.
+4. **Tests and pictures:** the tests stay; the kept pictures are drawn from the grid and
+   the gate fails on a stale one (D164 item 4). A build issue.
+5. **A machine interface:** no `--json` from the terminal program (D164 item 5).
+6. **Scarlett TUI:** a panic hook offered now, the held-key work as a recipe; no shared
+   crate (D164 item 6). An issue in `kinggs/scarlett-tui`.
+7. **A terminal without truecolour, or `TERM=dumb`, gets the no-colour screen.** This
+   answers the reading D164 item 1 left open. It was the coordinating session's
+   recommendation, which Kenny accepted with the rest. ⚠ How the host tells that a
+   terminal has no truecolour is not ruled: `COLORTERM` is the usual sign, tmux and ssh do
+   not always pass it on, and nobody has tried one. The build issue asks; a build decides
+   nothing.
+
+With this, `docs/TERMINAL.md`'s sentence on `NO_COLOR` is corrected to what the code does
+and the convention asks (R141): the variable counts when it is not the empty string.
+
 ## Open
 
 | ID | Question | Needs |
@@ -4568,3 +4640,4 @@ build says which of these it found true, and decides none of them.
 | O43 | ~~How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag~~ | **Answered 2026-11-30: D152** (accepted as proposed). Was: Kenny. Recommended: accept as proposed; then the build issues in its pull request |
 | O44 | The Amen's swing in the reference patch, on the external clock (found while building D151, 2026-11-30): swing applies (9 ticks of a step, 12.0 ms at the LFO's 117 bpm), and MELODY never drifts from DRUMS, but swing goes by the grid's parity (§5, D24) and on edges the play key sends `PLAY 1` alone (§13), so with no RESET wired which steps swing depends on how many clock edges a module has counted since the patch loaded. Tried in a headless Rack: of eight starts without RESET, two swung steps 2, 4 … 16 as written and six swung steps 1, 3 … 15, as each start's edge parity fell (the kick on 1, the backbeats, the ride, the pedal hat 12 ms late, the ghosts on time, and DRUMS's downbeat 12 ms behind MELODY's note on step 1). With Push's TRIG into both RESET ins, every start swung as written. Which: (a) Push's TRIG into both RESET ins (Kenny's own idea of 2026-11-30, taken out then as not needed; it is needed for swing); (b) no swing in the patch (DRUMS's snapshot with swing 0, a stated change on top of the file, like the lanes); (c) swing on MELODY too (does not fix the phase: both would swing the wrong steps together); (d) a design change, so that play on edges starts on an even grid step (an engine change, its own design pull request) | Kenny. Recommended: (a) now, as it changes no engine and no file; (d) asked as a design issue for every Rack player with a swung beat on an external clock. **(a) applied in the patch 2026-11-30** (pull request 194), on Kenny's own words of that day ("Alternatively we could send the 'trigger' input from Play to the resets?"); still open for his ruling, and (d) is the real fix for any player with an outside clock and swing, who has no such cable (issue 196). **Since D153 (2026-11-30, #198)** option (d) is built: a start begins the swing with step 1 on every clock (§5), so the patch's RESET cables are belt and braces, harmless (a reset's first step is unswung too) and no longer needed for swing. Kenny rules whether they stay, as ENGINE.md §19 says |
 | O45 | ~~What D156 to D159 propose so that D155's four rulings can be built, most consequential first: (1) the weave's colour is drawn in the core from two new view fields, the view 96 bytes and the ABI 17 (D156 items 1 and 3); (2) the terminal's colon keeps its command line and gains the list, a row's letter showing its row at once and Enter asked only for what changes something (D157 items 7 to 9); (3) the sideways layout is chosen by what fits: a key at least nine tenths of the upright one, the lower function keys down to 48 px beside a notch, a desktop window not grown (D158 items 5 to 8); (4) network first for the offline shell, the typeface served from `web/`, `web/index.html` sending on to the instrument (D158 items 2 to 4); (5) one colour a quarter, drums, metal, hands and noise, tones in that order, and the four families as the board groups them (D156 items 2 and 4); (6) on the phone Settings holds reduced motion only, and the two videos are links with one line above them (D157 items 3 and 4); (7) with no colour the weave shows the ring and not the family (D156 item 9); (8) `design/tui/` frozen, and whether it is deleted (D159)~~ | **Answered 2026-12-01: D160** (accepted as proposed, but `design/tui/` is deleted, not frozen; his eye and ear may still overrule). Was: Kenny; by eye and ear for (5), on a phone for (3). Recommended: accept as proposed. The builds (issues 175, 178, 7 and the two opened from them) follow the proposals until he rules **D157 items 1 to 6 built 2026-12-01 (issue 178, pull request 208):** the phone's menu as written, Settings with reduced motion only and the two videos as links out; `web/hit.mjs` holds every target to 48 by 48 px and the page to no scroll at 390 by 844 and 360 by 640. Its readings (⚠): the `fx` and `write` blocks sit beside the menu target, each 62 px wide, because they do not fit under it (asked in issue 207); a sheet's head has a second 48 px key back to the list; nothing is tried on a phone. **D156 built 2026-12-01 (issue 175, pull request 209):** the view at 96 bytes and ABI 17 as written, the four families one table in `core/src/weave.rs`, the core drawing the colour and each painter gaining sky and fern; measured, a frame of `pi_process` pays nothing beyond `make pairs`' spread (beat 15.5 ns before and after). Its readings (⚠): stopped, the newest quarter's ring reads thread, as §16's "nibble 0 is zero unless flag 3" says; an effect heard is sampled on each frame with a command or a tick, as the core reads the effect it sounds; nothing is seen by Kenny |
+| O46 | ~~What D164 proposes for the terminal host against Scarlett TUI (issue 217; `docs/TERMINAL-HOMEWORK.md`), most consequential first: (1) keep truecolour and Loom, with no 16-colour theme, and `--no-color` as the mode that follows the terminal's theme; (2) keep our own cell drawing, no Ratatui; (3) one table for the one-key shortcuts and the colon's commands, the hold, tap and latch rules staying code; (4) the kept pictures drawn from the grid in a test, the gate failing on a stale one; (5) no `--json` from the terminal program; (6) offer Scarlett TUI a panic hook now and the held-key work as a recipe. And item 1's reading: should a terminal without truecolour, or `TERM=dumb`, get the no-colour screen?~~ | **Answered 2026-12-01: D165** (all six as recommended; yes to the no-colour screen for a terminal without truecolour or `TERM=dumb`). Was: Kenny. Recommended: accept as proposed. Then the two build issues and the Scarlett TUI issue drafted in the pull request are opened; nothing is built before he rules |
