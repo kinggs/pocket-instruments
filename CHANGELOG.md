@@ -17,7 +17,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   Share marks, and the page no longer scrolls. It opens eight rows: Playing it, Keys, Beat,
   Sounds, Settings, Share, Watch a PO-12 played and Credits. Settings has reduced motion (as
   the system asks, on or off), and Watch has links to two videos by other people. `?` still
-  opens the keys and `m` opens Sounds (D155, D157; PR_NUMBER).
+  opens the keys and `m` opens Sounds (D155, D157; #208).
 
 ## [2.0.0-alpha.1] - 2026-11-30
 
