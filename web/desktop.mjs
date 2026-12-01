@@ -30,7 +30,7 @@ if (!reportPath) {
   process.exit(2);
 }
 const browsers = asked.length ? asked : ["chromium", "firefox"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" }; // the installed page's (issue 7)
 
 // The Node report, by label.
 const sections = new Map();
@@ -59,7 +59,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const voices = !!process.env.PI_VOICES;
-const url = `http://127.0.0.1:${server.address().port}/web/index.html?auto${voices ? "=voices" : ""}`;
+const url = `http://127.0.0.1:${server.address().port}/web/p4.html?auto${voices ? "=voices" : ""}`;
 
 function launch(name, profile) {
   if (name === "chromium")
