@@ -9,6 +9,14 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Installing (issue 7, D158 items 1 to 3): the manifest beside the page, iOS's own tags, and
+     sw.js, the offline shell, registered at the end of the script. The typeface is served from
+     here (fonts/, OFL): the page asks no third party for anything. -->
+<link rel="manifest" href="rhythm.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
 <!-- The tiny rhythm machine on a phone (Session 12): the worklet that P4 proved, and a face in
      the Loom look (design/DESIGN.md, "The phone"; design/loom/phone.html is the picture).
      The page keeps no copy of the workflow: it sends what a finger did (KEY_DOWN, KEY_UP,
@@ -1491,6 +1499,10 @@ fetch("version.txt", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).
 }, () => {});
 
 if (auto) import("./play-auto.js");
+
+// The offline shell (D158 item 2): sw.js beside the page, its scope this folder, so main's and a
+// preview's (pr-<n>/web/) are two. Network first: it changes nothing while the network answers.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>
