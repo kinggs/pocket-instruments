@@ -11,7 +11,7 @@ use crate::abi::*;
 use crate::clock::SOURCE_TABLE;
 use crate::engine::Engine;
 use crate::seq::{NO_WRITE, STEPS, TRACKS};
-use crate::weave::families;
+use crate::weave::{CLOTH_AT, ENTRY, SHED_AT};
 
 pub const KEYS: usize = 23;
 pub const KEY_SOUND: usize = 16;
@@ -23,8 +23,10 @@ pub const KEY_PLAY: usize = 21;
 pub const KEY_WRITE: usize = 22;
 
 pub const VOLUME_MAX: u8 = 16;
-/// §21 (ABI 16; D133 item 5): 88 bytes, 64 until then. Bytes 0 to 63 keep their meaning.
-pub const VIEW_SIZE: usize = 96;
+/// §16, ABI 18 (D166): 360 bytes, the cloth's 65 steps from byte 100 (96 in ABI 17, 88 in
+/// ABI 16, 64 until then). `pi_weave` reads all of it.
+pub const VIEW_SIZE: usize = 360;
+const _: () = assert!(VIEW_SIZE == crate::weave::VIEW_MIN);
 
 /// The bpm key's presets, rising, in thousandths of a bpm.
 const PRESETS: [u32; 3] = [80_000, 120_000, 140_000];
@@ -416,18 +418,21 @@ impl Engine {
         // of a bpm, 0 for none. Bytes 4 to 7 stay the stored tempo.
         b[30..32].copy_from_slice(&self.clock.ext(self.sample_rate).to_le_bytes());
         b[32..48].copy_from_slice(&self.fires);
-        // §16, the weave's: steps woven since play, which of the last sixteen had a sound
-        // set, and how many tracks have fired on the playhead's step so far, taps included.
-        // That last is 0 unless a step has arrived since play (D84): stopped, a tap does not
-        // move the beater, because nothing would ever bring it back.
-        let (woven, wove) = self.seq.cloth();
+        // §16, ABI 18 (D166): steps woven since play, and the cloth, entry 0 the playhead's
+        // step so far, taps included (bytes 100 to 359); bytes 52 to 54 are retired, zero.
+        // Entry 0's tracks are the engine's `on_step` while a step has arrived since play;
+        // stopped, the cloth is held as the last block left it.
+        let (woven, cloth) = self.seq.cloth();
         b[48..52].copy_from_slice(&woven.to_le_bytes());
-        b[52..54].copy_from_slice(&wove.to_le_bytes());
-        b[54] = if self.seq.started() {
-            self.on_step.count_ones() as u8
-        } else {
-            0
-        };
+        for (a, e) in cloth.iter().enumerate() {
+            b[CLOTH_AT + ENTRY * a..CLOTH_AT + ENTRY * (a + 1)].copy_from_slice(e);
+        }
+        if self.seq.started() {
+            b[CLOTH_AT..CLOTH_AT + 2].copy_from_slice(&self.on_step.to_le_bytes());
+            // The shed: what is set on the step the playhead plays next.
+            let (p, s) = self.bank.after(self.seq.step());
+            b[SHED_AT..SHED_AT + 2].copy_from_slice(&self.bank.set_on(p, s).to_le_bytes());
+        }
         b[55] = self.heard();
         let mut steps = 0u16;
         for (s, e) in pat.fx.iter().enumerate() {
@@ -445,17 +450,7 @@ impl Engine {
         };
         b[60..62].copy_from_slice(&ea.to_le_bytes());
         b[62..64].copy_from_slice(&eb.to_le_bytes());
-        // §16, ABI 17 (D156 item 3): where an effect was heard and which families fired, a bit
-        // and a nibble a step for the last sixteen woven, the playhead's step so far in bit and
-        // nibble 0, taps included. Those two are zero unless a step has arrived, as byte 54 is.
-        let (fams, fx_wove) = self.seq.colour();
-        let (fams, fx_wove) = if self.seq.started() {
-            (fams | families(self.on_step) as u64, fx_wove)
-        } else {
-            (fams, fx_wove & !1)
-        };
-        b[70..72].copy_from_slice(&fx_wove.to_le_bytes());
-        b[88..96].copy_from_slice(&fams.to_le_bytes());
+        // §16: bytes 70, 71 and 88 to 95 are retired since ABI 18 (D166), zero.
         // §21 (ABI 16): the active pattern, the chain's position and length, the next chain's
         // length, the used patterns, then the chain and the next chain as nibbles, entry 2i low
         // and 2i + 1 high, zero past their lengths.

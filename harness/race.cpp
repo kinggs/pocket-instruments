@@ -300,9 +300,15 @@ struct Other {
         uint32_t woven = uint32_t(b[PI_VIEW_WOVEN]) | uint32_t(b[PI_VIEW_WOVEN + 1]) << 8 |
                          uint32_t(b[PI_VIEW_WOVEN + 2]) << 16 |
                          uint32_t(b[PI_VIEW_WOVEN + 3]) << 24;
-        unsigned wove = b[PI_VIEW_WOVE] | b[PI_VIEW_WOVE + 1] << 8;
-        ok = ok && (woven >= 16 || wove >> woven == 0) && b[PI_VIEW_ON_STEP] <= PI_TRACKS;
-        if (!(b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_STEP)) ok = ok && b[PI_VIEW_ON_STEP] == 0;
+        // Section 16, ABI 18: the cloth's entries past woven are zero, and an entry's effect
+        // is 0 to 16 and its density 0 to 16.
+        for (uint32_t a = 0; a < PI_VIEW_CLOTH_STEPS; a++) {
+            const uint8_t* e = b + PI_VIEW_CLOTH + PI_VIEW_CLOTH_ENTRY * a;
+            ok = ok && e[2] <= PI_FX_MAX && e[3] <= PI_STEPS;
+            if (a >= woven) ok = ok && e[0] == 0 && e[1] == 0 && e[2] == 0 && e[3] == 0;
+        }
+        if (!(b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_STEP))
+            ok = ok && b[PI_VIEW_SHED] == 0 && b[PI_VIEW_SHED + 1] == 0;
         ok = ok && b[PI_VIEW_HEARD] <= PI_FX_MAX;
         // Since D121 (2026-11-26) the bar is the chosen sound with bpm held (it was 0).
         if (held >> PI_KEY_BPM & 1)

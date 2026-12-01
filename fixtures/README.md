@@ -1049,3 +1049,50 @@ step 0. The build checks this against the report kept from before it.
 their sections taken out, `target/report-rust.txt` is the report from before the change byte
 for byte (28 340 lines); all 420 `target/render-*.f32` are the same bytes. No existing trace,
 view or render moved.
+
+## Format 7, and `weave-cloth` (2026-12-01: the weave as the record, `ENGINE.md` §16, D166; ABI 18)
+
+Format 5, and:
+
+| Field | Meaning |
+|---|---|
+| `format` | 7 |
+| `views` | format 5's line with ` shed=<four hex digits> cloth=<entries>` on its end: the view's bytes 96 and 97 as a u16, then the cloth's entries 0 to min(woven, 65) − 1, newest first, each `<fired, four hex digits>.<effect>.<density>`, joined by commas; `-` while nothing is woven |
+
+**Format 6 is retired with its fields** (ABI 17's `fam=` and `fxw=`, bytes 70, 71 and 88 to
+95, which ABI 18 writes as zero). Its one fixture, `weave-families`, is replaced by
+`weave-cloth`: the same scenario, commands and trace, byte for byte; only `format`, `name`,
+`about` and the four views' tails moved. Formats 1 to 5 are unchanged, and every line of
+`target/report-rust.txt` but that fixture's label and view tails is the same as before.
+
+### `weave-cloth`, worked by hand
+
+Worked in `designed/` before any core of it ran (its own commit), and moved up unchanged; it
+passed at its first run in Rust, both sources, three rates, three block sizes and from a
+snapshot. By pattern step: 0 the kick (`0001`), 1 the hat (`0004`), 2 the clap (`0100`), 3 the
+blip (`2000`), 4 the kick and the hat (`0005`), 5 nothing, 6 the click at probability 0 (set,
+never fired: `0000`), 7 the snare, the clap and the tone (`4102`). Effect 2 is heard on steps
+2 and 5. The bar's density is 7: every step of the eight but step 5 has a sound set, the
+click's included. A view at `at` is read where run step `at` ends.
+
+- **At 2:** three steps woven, newest first: `0100.2.7,0004.0.7,0001.0.7`. The shed is step
+  3's blip, `2000`.
+- **At 7:** the pattern once, steps 7 to 0: `4102.0.7,0000.0.7,0000.2.7,0005.0.7,2000.0.7,0100.2.7,0004.0.7,0001.0.7`.
+  The shed is the next pattern step 0's kick, `0001`.
+- **At 12:** run steps 12 to 0, run step *r* is pattern step *r* mod 8. The shed is step 5's
+  nothing, `0000`.
+- **At 18, stopped:** run step 16 (pattern step 0) was the last woven, so 17 entries; the
+  cloth is held as it was, entry 0 keeping run step 16's kick (`0001.0.7`: the second bar's
+  density, taken as run step 16 arrived, is 7 again). Stopped, the shed is `0000`.
+
+**Found in the working, and built:** a stop in the same block as a firing could leave entry 0
+without it, since the engine hands the newest entry its tracks after each block. The engine now
+hands them over before each command as well (`Engine::process`), so no block size loses one.
+
+**`weave-views.txt` made again (ABI 18).** 360-byte views, written by
+`core/src/tests/weave.rs`'s `write_the_set_of_views` (run by hand, `--ignored`): four beats
+played through the engine at eleven moments each, four places in each step (its start, the
+nudge, the shed, its end), a tap, each stopped; before any play; an outside clock with no step
+yet; twelve views of random bytes. Each at flags 0 and 1. Each harness writes a line
+`# <name> <flags> glide=<hex>`, the sixteen rows and the leaving column, two hex digits a
+cell, and `make test` holds the three files to the same bytes. As before, no picture is held.

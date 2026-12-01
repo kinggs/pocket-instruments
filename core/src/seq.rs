@@ -4,7 +4,7 @@
 
 use crate::abi::{EV_STEP, Out};
 use crate::clock::{TICKS_PER_BEAT, TICKS_PER_STEP};
-use crate::weave::families;
+use crate::weave::{CLOTH_STEPS, ENTRY};
 
 pub const TRACKS: usize = 16;
 pub const STEPS: usize = 16;
@@ -204,6 +204,33 @@ impl Bank {
         &self.pats[self.active as usize & 15]
     }
 
+    /// §16, ABI 18 (D166): the tracks set on step `step` of pattern `p`.
+    pub fn set_on(&self, p: u8, step: u8) -> u16 {
+        let pat = &self.pats[p as usize & 15];
+        let mut set = 0u16;
+        for (t, on) in pat.on.iter().enumerate() {
+            set |= (on >> (step & 15) & 1) << t;
+        }
+        set
+    }
+
+    /// §16, ABI 18: the pattern and step the playhead plays after `cur`, as `wrap` would take
+    /// it: on in this pattern, or where it wraps the next chain's first pattern if one waits,
+    /// else the chain's next.
+    pub fn after(&self, cur: u8) -> (u8, u8) {
+        if cur + 1 < self.pat().length {
+            return (self.active, cur + 1);
+        }
+        let p = if self.next_len > 0 {
+            self.next[0]
+        } else if self.pos + 1 >= self.chain_len {
+            self.chain[0]
+        } else {
+            self.chain[(self.pos as usize + 1) & 15]
+        };
+        (p & 15, 0)
+    }
+
     #[inline]
     pub fn pat_mut(&mut self) -> &mut Pattern {
         &mut self.pats[self.active as usize & 15]
@@ -325,15 +352,11 @@ pub struct Seq {
     /// §16: steps woven since play began, or since a reset while playing (D84). Held when
     /// stopped. The view's bytes 48 to 51. Not saved: the moment's.
     woven: u32,
-    /// §16: bit `i`, the step woven `i` steps ago had a sound set as it arrived. Bytes 52, 53.
-    wove: u16,
-    /// §16, ABI 17 (D156 item 3): nibble `i`, the families that fired on the step woven `i`
-    /// steps ago, for `i` from 1; nibble 0 is kept zero here, as the view takes the playhead's
-    /// step's from the tracks fired on it so far (`Engine::on_step`). Bytes 88 to 95.
-    fams: u64,
-    /// §16, ABI 17: bit `i`, an effect was heard at some tick of the step woven `i` steps ago;
-    /// bit 0 is this step so far (`hear`). Bytes 70, 71.
-    fx_wove: u16,
+    /// §16, ABI 18 (D166): the cloth, entry `a` the step woven `a` steps ago, as the view's
+    /// bytes 100 to 359 hold it: the tracks fired (u16), the effect heard, the bar's density.
+    /// Moved back a step as a step arrives; entry 0's tracks are told by the engine after each
+    /// block (`fired`). Not saved: the moment's.
+    cloth: [[u8; ENTRY]; CLOTH_STEPS],
     /// §4, ruled 2026-11-25 (D101 item 1): the clock follows one edge a beat, so a pattern not
     /// yet started waits for a multiple of 384. Told by the engine whenever `SOURCE` is applied
     /// (`Clock::span`); not saved, as the source is not.
@@ -361,38 +384,41 @@ impl Seq {
             wrote: NO_WRITE,
             down: NO_DOWN,
             woven: 0,
-            wove: 0,
-            fams: 0,
-            fx_wove: 0,
+            cloth: [[0; ENTRY]; CLOTH_STEPS],
             beats: false,
             phase: 0,
         }
     }
 
-    /// §16: how many steps the cloth holds, and which of the last sixteen had a sound set.
-    pub fn cloth(&self) -> (u32, u16) {
-        (self.woven, self.wove)
+    /// §16: how many steps have been woven, and the cloth, newest first (ABI 18).
+    pub fn cloth(&self) -> (u32, &[[u8; ENTRY]; CLOTH_STEPS]) {
+        (self.woven, &self.cloth)
     }
 
-    /// §16, ABI 17: the families of the steps woven before the playhead's (nibble 0 zero), and
-    /// where an effect was heard, the playhead's step so far in bit 0.
-    pub fn colour(&self) -> (u64, u16) {
-        (self.fams, self.fx_wove)
-    }
-
-    /// §16, ABI 17: the effect heard now, told on every frame with a command or a tick (when
-    /// what is heard can change: `Engine::process`). Any heard marks the step.
+    /// §16, ABI 18: the effect heard now, told on every frame with a command or a tick (when
+    /// what is heard can change: `Engine::process`). The last one heard on a step is its own;
+    /// only a step that has arrived since play takes one.
     #[inline]
     pub fn hear(&mut self, heard: u8) {
-        self.fx_wove |= (heard != 0) as u16;
+        if heard != 0 && self.started() {
+            self.cloth[0][2] = heard;
+        }
+    }
+
+    /// §16, ABI 18: the tracks fired on the playhead's step so far, taps included, told after
+    /// each block. Only a step that has arrived since play takes them: a tap while stopped is
+    /// not the cloth's, and the cloth is held as it was.
+    #[inline]
+    pub fn fired(&mut self, on_step: u16) {
+        if self.started() {
+            self.cloth[0][..2].copy_from_slice(&on_step.to_le_bytes());
+        }
     }
 
     /// §16: a new cloth, at play and at a reset while playing.
     fn new_cloth(&mut self) {
         self.woven = 0;
-        self.wove = 0;
-        self.fams = 0;
-        self.fx_wove = 0;
+        self.cloth = [[0; ENTRY]; CLOTH_STEPS];
     }
 
     /// §17: a new run begins at the next step that holds a repeat. And until a step has
@@ -502,17 +528,14 @@ impl Seq {
         }
 
         if boundary {
-            // §16, ABI 17: the step being left, its families (the tracks fired on it, taps
-            // included) and whether an effect was heard on it, moves a step back. Not at the
-            // first step since play or a reset: no step was being woven, and a tap while
-            // stopped is not the cloth's.
-            let left = if self.fresh {
-                0
-            } else {
-                families(out.on_step) as u64
-            };
-            self.fams = (self.fams | left) << 4;
-            self.fx_wove <<= 1;
+            // §16, ABI 18: the step being left takes the tracks fired on it (taps included) and
+            // moves a step back. Not at the first step since play or a reset: no step was
+            // being woven, and a tap while stopped is not the cloth's.
+            if !self.fresh {
+                self.cloth[0][..2].copy_from_slice(&out.on_step.to_le_bytes());
+            }
+            self.cloth.copy_within(..CLOTH_STEPS - 1, 1);
+            self.cloth[0] = [0; ENTRY];
 
             // §21: where the playhead wraps (or play or a reset begins), a next chain lands or
             // the chain moves on. With a chain of one and none waiting, the same pattern again.
@@ -542,14 +565,24 @@ impl Seq {
             let pat = bank.pat_mut();
             self.pending = true;
 
-            // §16: the step is woven as it arrives, with whether any sound is set on it now.
-            // Set, not fired: a probability or a repeat does not change the cloth. Once a step.
-            let mut set = 0u16;
-            for on in &pat.on {
-                set |= *on;
-            }
+            // §16, ABI 18: the step is woven as it arrives. A bar's first step takes the bar's
+            // density, the active pattern's steps with any sound set (set, not fired: steady
+            // while the bar is woven); the rest of the bar copy it. Once a step.
             self.woven = self.woven.wrapping_add(1);
-            self.wove = self.wove << 1 | (set >> (self.cur & 15) & 1);
+            self.cloth[0][3] = if (self.woven - 1) % 16 == 0 {
+                let mut set = 0u16;
+                for on in &pat.on {
+                    set |= *on;
+                }
+                let steps = if pat.length >= 16 {
+                    u16::MAX
+                } else {
+                    (1u16 << pat.length) - 1
+                };
+                (set & steps).count_ones() as u8
+            } else {
+                self.cloth[1][3]
+            };
 
             // A punch landing on this boundary's frame came down on the step arriving.
             if write != self.wrote {

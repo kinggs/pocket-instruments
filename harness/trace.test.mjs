@@ -103,7 +103,7 @@ const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
 test("the module imports nothing and its memory grows by a page for the host", { skip }, () => {
   const m = load();
   assert.deepEqual(m.imports, [], "no imports: no glue to write");
-  assert.equal(m.pi.pi_abi_version(), 17); // ABI 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
+  assert.equal(m.pi.pi_abi_version(), 18); // ABI 18: the view at 360, the weave the record (§16, D166). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
   assert.equal(m.pi.memory.buffer.byteLength, m.base + HOST);
   // Memory the module was not given is refused, not written.
   assert.equal(m.pi.pi_init(0, m.pi.pi_size(), 48000, 1), 0, "null");
@@ -124,8 +124,9 @@ test("every fixture gives its trace on both sources, at every rate and block siz
   for (const file of names) {
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
     const name = file.replace(/\.json$/, "");
-    assert.ok([1, 2, 3, 4, 5, 6].includes(fx.format));
-    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 6's");
+    // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D166).
+    assert.ok([1, 2, 3, 4, 5, 7].includes(fx.format));
+    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 7's");
     const format = fx.format; // format 3's views carry §17's fields, format 4's §20's too, format 5's §21's
     assert.equal(fx.ticks_per_step, 96);
     // A run's text is its trace, then its views: run() holds each view to its own line.
@@ -230,40 +231,45 @@ test("every fixture gives its trace on both sources, at every rate and block siz
   if (process.env.PI_REPORT) writeFileSync(process.env.PI_REPORT, report);
 });
 
-// §16: the weave from the .wasm, for the set of views in fixtures/weave-views.txt, as text: a
-// digit a cell. The Rust tests and harness.cpp write the same file natively, and `make test`
-// holds the three to the same bytes. It needs no engine: the view and the cells sit in the
-// host's page.
+// §16 (ABI 18; D166): the weave from the .wasm, for the set of views in
+// fixtures/weave-views.txt, as text: `# <name> <flags> glide=<hex>`, the sixteen rows and the
+// leaving column, two hex digits a cell. The Rust tests and harness.cpp write the same file
+// natively, and `make test` holds the three to the same bytes. It needs no engine: the view
+// and the cells sit in the host's page.
 test("the set of views weaves, from the .wasm", { skip }, () => {
   const m = load();
   const W = 78,
-    H = 15,
-    CELLS = W * H;
+    H = 16,
+    CELLS = W * H,
+    GLIDE = CELLS + H,
+    LEN = 360;
   const lines = readFileSync(here("../fixtures/weave-views.txt"), "utf8")
     .split("\n")
     .filter((l) => l && !l.startsWith("#"));
   assert.ok(lines.length >= 40, `the set is ${lines.length} views`);
   let report = "";
-  // A view is 64 bytes (ABI 15's) or, since ABI 17, 96 with the colour (section 16), woven at
-  // its own length. The cells go after the longest.
-  const OUT = m.base + 96;
+  const OUT = m.base + 512;
+  const hex = (from, n) =>
+    Array.from(new Uint8Array(m.pi.memory.buffer, from, n), (c) =>
+      c.toString(16).padStart(2, "0"),
+    ).join("") + "\n";
   for (const l of lines) {
-    const [name, flags, hex] = l.split(" ");
-    assert.ok(hex.length === 128 || hex.length === 192, name);
-    const len = hex.length / 2;
+    const [name, flags, bytes] = l.split(" ");
+    assert.equal(bytes.length, 2 * LEN, name);
     const mem = new Uint8Array(m.pi.memory.buffer);
-    for (let i = 0; i < len; i++) mem[m.base + i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
-    mem.fill(0xee, OUT, OUT + CELLS + 1);
+    for (let i = 0; i < LEN; i++) mem[m.base + i] = parseInt(bytes.slice(2 * i, 2 * i + 2), 16);
+    mem.fill(0xee, OUT, OUT + GLIDE + 1);
     // Refused, and nothing written: a short view, too little room.
-    assert.equal(m.pi.pi_weave(m.base, 63, +flags, OUT, CELLS), 0);
-    assert.equal(m.pi.pi_weave(m.base, len, +flags, OUT, CELLS - 1), 0);
-    assert.ok(mem.subarray(OUT, OUT + CELLS).every((b) => b === 0xee));
-    assert.equal(m.pi.pi_weave(m.base, len, +flags, OUT, CELLS), CELLS);
-    assert.equal(mem[OUT + CELLS], 0xee, "nothing past the cells");
-    report += `# ${name} ${flags}\n`;
-    for (let y = 0; y < H; y++)
-      report +=
-        Array.from(mem.subarray(OUT + y * W, OUT + (y + 1) * W), (c) => String(c)).join("") + "\n";
+    assert.equal(m.pi.pi_weave(m.base, LEN - 1, +flags, OUT, GLIDE), 0);
+    assert.equal(m.pi.pi_weave(m.base, LEN, +flags, OUT, CELLS - 1), 0);
+    assert.ok(mem.subarray(OUT, OUT + GLIDE).every((b) => b === 0xee));
+    assert.equal(m.pi.pi_weave(m.base, LEN, +flags, OUT, CELLS), CELLS);
+    assert.equal(mem[OUT + CELLS], 0xee, "no room for the leaving column, none of it");
+    assert.equal(m.pi.pi_weave(m.base, LEN, +flags, OUT, GLIDE), GLIDE);
+    assert.equal(mem[OUT + GLIDE], 0xee, "nothing past it");
+    report += `# ${name} ${flags} glide=${m.pi.pi_weave_glide(m.base, LEN, +flags).toString(16)}\n`;
+    for (let y = 0; y < H; y++) report += hex(OUT + y * W, W);
+    report += hex(OUT + CELLS, H);
   }
   if (process.env.PI_WEAVE) writeFileSync(process.env.PI_WEAVE, report);
 });

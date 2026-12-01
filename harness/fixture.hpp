@@ -171,9 +171,10 @@ static Json read_fixture(const std::string& path) {
     Parser p{s};
     Json fx = p.value();
     uint64_t format = fx.n("format");
-    if (format < 1 || format > 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
+    // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (section 16, D166).
+    if (format < 1 || format > 7 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
         die(path + ": not a format this harness runs");
-    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 6's");
+    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 7's");
     // A fixture's "beat" (issue 140) is read by harness.cpp with the beat reader; race.cpp leaves
     // such a fixture out.
     if (fx.find("beat") && fx.at("beat").kind != Json::Str) die(path + ": beat names a file");
@@ -231,14 +232,25 @@ static Json read_fixture(const std::string& path) {
                " chain=" + nibbles(PI_VIEW_CHAIN, b[PI_VIEW_CHAIN_LEN]) + " next=" + next +
                " used=" + used;
     }
-    if (format >= 6) {
-        // Section 16, ABI 17: the weave's colour, the u64 and the u16 as hex numbers.
-        uint64_t fam = 0;
-        for (unsigned i = 0; i < 8; i++) fam |= uint64_t(b[PI_VIEW_FAMILIES + i]) << (8 * i);
-        char colour[48];
-        std::snprintf(colour, sizeof colour, " fam=%016llx fxw=%04x", (unsigned long long)fam,
-                      u16(PI_VIEW_FX_WOVE));
-        out += colour;
+    if (format >= 7) {
+        // Section 16, ABI 18 (D166): the shed, and the cloth newest first, each entry
+        // <fired>.<effect>.<density>; "-" before any step is woven.
+        char shed[16];
+        std::snprintf(shed, sizeof shed, " shed=%04x", u16(PI_VIEW_SHED));
+        out += shed;
+        out += " cloth=";
+        uint32_t woven = uint32_t(b[PI_VIEW_WOVEN]) | uint32_t(b[PI_VIEW_WOVEN + 1]) << 8 |
+                         uint32_t(b[PI_VIEW_WOVEN + 2]) << 16 |
+                         uint32_t(b[PI_VIEW_WOVEN + 3]) << 24;
+        uint32_t n = woven < PI_VIEW_CLOTH_STEPS ? woven : PI_VIEW_CLOTH_STEPS;
+        if (n == 0) out += "-";
+        for (uint32_t a = 0; a < n; a++) {
+            unsigned at = PI_VIEW_CLOTH + PI_VIEW_CLOTH_ENTRY * a;
+            char e[24];
+            std::snprintf(e, sizeof e, "%s%04x.%u.%u", a ? "," : "", u16(at), unsigned(b[at + 2]),
+                          unsigned(b[at + 3]));
+            out += e;
+        }
     }
     return out;
 }

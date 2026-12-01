@@ -1441,8 +1441,9 @@ fn the_view_follows_edits_as_well_as_keys() {
     // edges with no edge yet, so nothing measured. (Until Session 34 held to zero always.)
     assert_eq!(v.0[30..32], [0, 0]);
     // Session 16: 55 to 59 are §17's (held in tests/fx.rs). Since Session 21, 60 to 63 are
-    // §20's: no hit yet, so the chosen sound's own, set by edit. Since Session 14, 48 to 54
-    // are the weave's (§16; held in tests/weave.rs): nothing has played, so nothing is woven.
+    // §20's: no hit yet, so the chosen sound's own, set by edit. Since Session 14, 48 to 51
+    // are the weave's (§16; held in tests/weave.rs), and since ABI 18 52 to 54 are retired:
+    // nothing has played, so nothing is woven.
     assert_eq!(v.0[48..55], [0; 7], "no cloth before any play");
     assert_eq!(
         v.0[55..60],
@@ -1462,9 +1463,9 @@ fn the_view_follows_edits_as_well_as_keys() {
         ],
         "the patterns' bytes"
     );
-    // §16 (ABI 17): 70, 71 and 88 to 95 are the weave's colour (held in tests/weave.rs):
-    // nothing has played, so no effect heard and no family fired.
-    assert_eq!(v.0[88..], [0; 8], "no family before any play");
+    // §16 (ABI 18; D166): 70, 71 and 88 to 99 retired, zero; 96 the shed and 100 on the
+    // cloth (held in tests/weave.rs): nothing has played, so nothing is woven.
+    assert_eq!(v.0[88..], [0; VIEW - 88], "no cloth before any play");
 }
 
 #[test]
@@ -1663,9 +1664,12 @@ fn pi_view_moves_nothing_and_refuses_a_buffer_that_is_too_small() {
             pi_view(core::ptr::null(), small.as_mut_ptr(), VIEW as u32),
             0
         );
-        // A bigger one is written to 96 bytes and no further.
-        let mut big = [0xAAu8; 112];
-        assert_eq!(pi_view(h.e, big.as_mut_ptr(), 112), VIEW as u32);
+        // A bigger one is written to 360 bytes and no further.
+        let mut big = [0xAAu8; VIEW + 16];
+        assert_eq!(
+            pi_view(h.e, big.as_mut_ptr(), VIEW as u32 + 16),
+            VIEW as u32
+        );
         assert_eq!(big[VIEW..], [0xAA; 16]);
         assert_eq!(big[..VIEW], h.view());
     }

@@ -892,78 +892,38 @@ fn pattern_held_the_grid_shows_the_used_patterns_the_chain_shown_and_the_active_
     );
 }
 
-/// §21 (ABI 16) said the weave reads only the first 64 bytes. Since ABI 17 (§16, D156) it reads
-/// bytes 70, 71 and 88 to 95 of a view of 96 too; the patterns' bytes still move no cell, and
-/// ABI 16's view of 88 still weaves as one of 64.
+/// §21 (ABI 16) said the weave reads only the first 64 bytes. Since ABI 18 (§16, D166) it
+/// reads the whole view of 360 and refuses a shorter one; the patterns' bytes still move no
+/// cell, though the shed, which they decide, does.
 #[test]
-fn the_weave_takes_a_view_of_64_bytes_or_more_and_the_patterns_bytes_move_no_cell() {
+fn the_weave_takes_the_whole_view_and_the_patterns_bytes_move_no_cell() {
     let mut h = Host::new(SR, 1);
     h.block(1, &[on(0, 0), copy(3), chain(3), play()]);
     h.run(BAR + 3 * STEP, 128, &[]);
     let v = h.view();
-    let mut cells = [[0u8; PI_WEAVE_CELLS]; 4];
     let mut other = v;
     other[64..70].fill(0xa5);
     other[72..88].fill(0xa5);
-    unsafe {
-        assert_eq!(
-            pi_weave(
-                v.as_ptr(),
-                VIEW as u32,
-                0,
-                cells[0].as_mut_ptr(),
-                PI_WEAVE_CELLS as u32
-            ),
-            PI_WEAVE_CELLS as u32
-        );
-        assert_eq!(
-            pi_weave(
-                other.as_ptr(),
-                VIEW as u32,
-                0,
-                cells[1].as_mut_ptr(),
-                PI_WEAVE_CELLS as u32
-            ),
-            PI_WEAVE_CELLS as u32
-        );
-        assert_eq!(
-            pi_weave(
-                v.as_ptr(),
-                64,
-                0,
-                cells[2].as_mut_ptr(),
-                PI_WEAVE_CELLS as u32
-            ),
-            PI_WEAVE_CELLS as u32
-        );
-        assert_eq!(
-            pi_weave(
-                other.as_ptr(),
-                88,
-                0,
-                cells[3].as_mut_ptr(),
-                PI_WEAVE_CELLS as u32
-            ),
-            PI_WEAVE_CELLS as u32
-        );
-        assert_eq!(
-            pi_weave(
-                v.as_ptr(),
-                63,
-                0,
-                cells[3].as_mut_ptr(),
-                PI_WEAVE_CELLS as u32
-            ),
-            0
-        );
-    }
-    assert!(cells[0] == cells[1], "the patterns' bytes move no cell");
-    assert!(cells[2] == cells[3], "88 bytes weave as 64");
+    let weave = |v: &[u8], len: u32| {
+        let mut c = [0u8; PI_WEAVE_CELLS];
+        let n = unsafe { pi_weave(v.as_ptr(), len, 0, c.as_mut_ptr(), PI_WEAVE_CELLS as u32) };
+        (n, c)
+    };
+    assert_eq!(weave(&v, VIEW as u32).0, PI_WEAVE_CELLS as u32);
+    assert!(
+        weave(&v, VIEW as u32) == weave(&other, VIEW as u32),
+        "the patterns' bytes move no cell"
+    );
+    assert_eq!(
+        weave(&v, VIEW as u32 - 1).0,
+        0,
+        "ABI 17's 96 and anything short of 360: refused"
+    );
 }
 
 // ---- Snapshot version 5 ----
 
-const PI_WEAVE_CELLS: usize = 78 * 15;
+const PI_WEAVE_CELLS: usize = 78 * 16; // ABI 18 (§16, D166): sixteen rows
 
 #[test]
 fn version_5_is_276_bytes_and_1364_a_pattern_written_and_a_cleared_one_is_not_written() {

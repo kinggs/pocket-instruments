@@ -343,8 +343,10 @@ static int beat(const char* cases, const char* out) {
     return 0;
 }
 
-// §16: the weave for each view of fixtures/weave-views.txt, as text: a digit a cell. The Rust
-// tests and the Node harness write the same file, and the Makefile compares the three.
+// §16 (ABI 18; D166): the weave for each view of fixtures/weave-views.txt, as text: a line
+// `# <name> <flags> glide=<hex>`, the sixteen rows and the leaving column, two hex digits a
+// cell. The Rust tests and the Node harness write the same file, and the Makefile compares
+// the three.
 static int weave(const char* views, const char* out) {
     std::ifstream in(views);
     if (!in) die("cannot read the views");
@@ -353,25 +355,30 @@ static int weave(const char* views, const char* out) {
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#') continue;
         size_t a = line.find(' '), b = line.find(' ', a + 1);
-        // A view is ABI 15's 64 bytes (thread rings, no twill) or, since ABI 17, the 96 that
-        // carry the colour (PI_VIEW_SIZE, section 16). Woven at its own length.
+        // A view is the whole of ABI 18's (PI_VIEW_SIZE, section 16).
         size_t len =
             a == std::string::npos || b == std::string::npos ? 0 : (line.size() - b - 1) / 2;
-        if ((len != PI_WEAVE_VIEW_MIN && len != PI_VIEW_SIZE) || line.size() - b - 1 != 2 * len)
-            die("a line of the views is not a name, flags and 64 or 96 bytes");
+        if (len != PI_VIEW_SIZE || line.size() - b - 1 != 2 * len)
+            die("a line of the views is not a name, flags and 360 bytes");
         std::string name = line.substr(0, a), flags = line.substr(a + 1, b - a - 1);
-        uint8_t view[PI_VIEW_SIZE], cells[PI_WEAVE_CELLS];
+        uint8_t view[PI_VIEW_SIZE], cells[PI_WEAVE_CELLS_GLIDE];
         for (unsigned i = 0; i < len; i++)
             view[i] = uint8_t(std::stoul(line.substr(b + 1 + 2 * i, 2), nullptr, 16));
-        if (pi_weave(view, uint32_t(len), uint32_t(std::stoul(flags)), cells, sizeof cells) !=
-            PI_WEAVE_CELLS)
+        uint32_t f = uint32_t(std::stoul(flags));
+        if (pi_weave(view, uint32_t(len), f, cells, sizeof cells) != PI_WEAVE_CELLS_GLIDE)
             die("pi_weave refused a view");
-        report += "# " + name + " " + flags + "\n";
-        for (unsigned y = 0; y < PI_WEAVE_H; y++) {
-            for (unsigned x = 0; x < PI_WEAVE_W; x++)
-                report += char('0' + cells[y * PI_WEAVE_W + x]);
+        char head[32];
+        std::snprintf(head, sizeof head, " glide=%x\n", pi_weave_glide(view, uint32_t(len), f));
+        report += "# " + name + " " + flags + head;
+        auto hex = [&](unsigned from, unsigned n) {
+            for (unsigned i = from; i < from + n; i++) {
+                report += "0123456789abcdef"[cells[i] >> 4];
+                report += "0123456789abcdef"[cells[i] & 15];
+            }
             report += "\n";
-        }
+        };
+        for (unsigned y = 0; y < PI_WEAVE_H; y++) hex(y * PI_WEAVE_W, PI_WEAVE_W);
+        hex(PI_WEAVE_CELLS, PI_WEAVE_H);
         n++;
     }
     if (n < 40) die("expected the set of views");

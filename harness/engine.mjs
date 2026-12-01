@@ -60,10 +60,10 @@ export const HOST = 2 * PAGE;
 export const SNAP = 32768,
   SNAP_ROOM = 22100,
   VIEW = 55040,
-  VIEW_SIZE = 96,
-  EVENTS = 55296,
+  VIEW_SIZE = 360, // ABI 18 (§16, D166); the events and the audio after it moved up 128
+  EVENTS = 55424,
   CAP = 256,
-  AUDIO = 58368,
+  AUDIO = 58496,
   AUDIO_MAX = 128 * 50;
 const CMDS = AUDIO + 4 * AUDIO_MAX,
   CMDS_MAX = Math.floor((HOST - CMDS) / 12);
@@ -183,7 +183,8 @@ export function schedule(fx, rate, source, fromSnapshot) {
 
 // ENGINE.md §14's text line for the view block at `p`: what a format 2 fixture holds. For
 // format 3, §17's three fields on its end; for format 4, then §20's two; for format 5, §21's
-// patterns, the chain and the next chain a hex digit an entry; for format 6, §16's colour.
+// patterns, the chain and the next chain a hex digit an entry; for format 7, §16's cloth (ABI
+// 18; format 6, ABI 17's colour, is retired with its fields).
 function viewText(v, p, format = 2) {
   const nibbles = (at, len) =>
     Array.from({ length: len }, (_, i) =>
@@ -198,17 +199,26 @@ function viewText(v, p, format = 2) {
           .toString(16)
           .padStart(4, "0")}`
       : "") +
-    (format >= 6
-      ? // §16, ABI 17: the weave's colour, the u64 and the u16 as hex numbers.
-        ` fam=${v
-          .getBigUint64(p + 88, true)
-          .toString(16)
-          .padStart(16, "0")} fxw=${v
-          .getUint16(p + 70, true)
-          .toString(16)
-          .padStart(4, "0")}`
-      : "")
+    (format >= 7 ? clothText(v, p) : "")
   );
+}
+
+// §16, ABI 18 (D166): the shed, then the cloth newest first, each entry
+// <fired>.<effect>.<density>; "-" before any step is woven.
+function clothText(v, p) {
+  const n = Math.min(v.getUint32(p + 48, true), 65);
+  const cloth = Array.from(
+    { length: n },
+    (_, a) =>
+      `${v
+        .getUint16(p + 100 + 4 * a, true)
+        .toString(16)
+        .padStart(4, "0")}.${v.getUint8(p + 102 + 4 * a)}.${v.getUint8(p + 103 + 4 * a)}`,
+  ).join(",");
+  return ` shed=${v
+    .getUint16(p + 96, true)
+    .toString(16)
+    .padStart(4, "0")} cloth=${cloth || "-"}`;
 }
 
 function viewText4(v, p, format) {
