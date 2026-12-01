@@ -20,7 +20,7 @@
 const CACHE = `pocket-instruments ${self.registration.scope}`;
 const SLOW = 4000; // ⚠ a reading of D158's "or is slow": not measured on a weak signal
 const SHELL = [
-  "rhythm.html", "index.html", "worklet.js", "pi_core.wasm", "pi_beat.wasm", "rhythm.webmanifest",
+  "rhythm.html", "rhythm.mjs", "rhythm.css", "index.html", "worklet.js", "pi_core.wasm", "pi_beat.wasm", "rhythm.webmanifest",
   "fonts/JetBrainsMono-ExtraBold.woff2",
   "favicon.svg", "favicon-32.png", "favicon.ico", "apple-touch-icon.png",
   "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png",

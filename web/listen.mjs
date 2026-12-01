@@ -38,7 +38,7 @@ const root = fileURLToPath(new URL("..", import.meta.url)); // pocket-instrument
 const serveOnly = process.argv[2] === "--serve";
 const asked = serveOnly ? [] : process.argv.slice(2);
 const browsers = asked.length ? asked : ["chromium", "firefox"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" }; // .beat: the bank (issue 164); the icons: the favicon; the manifest and the typeface: installing (issue 7)
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" }; // .beat: the bank (issue 164); the icons: the favicon; the manifest and the typeface: installing (issue 7)
 
 let waiting = null;
 const server = createServer((req, res) => {
