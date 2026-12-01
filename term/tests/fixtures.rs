@@ -202,7 +202,8 @@ fn fixtures() -> Vec<(String, Json)> {
             let text = std::fs::read(&p).unwrap();
             let fx = Parser { s: &text, i: 0 }.value();
             let format = fx.n("format");
-            assert!((1..=6).contains(&format) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
+            // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D166).
+            assert!(matches!(format, 1..=5 | 7) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
         .collect()
@@ -418,14 +419,25 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
             u16_at(b, PI_VIEW_USED)
         );
     }
-    if format >= 6 {
-        // §16 (ABI 17): the weave's colour, the u64 and the u16 as hex numbers.
-        let fam = u64::from_le_bytes(
-            b[PI_VIEW_FAMILIES..PI_VIEW_FAMILIES + 8]
-                .try_into()
-                .unwrap(),
+    if format >= 7 {
+        // §16 (ABI 18; D166): the shed, then the cloth newest first, each entry
+        // <fired>.<effect>.<density>; "-" before any step is woven.
+        let woven = u32::from_le_bytes(b[PI_VIEW_WOVEN..PI_VIEW_WOVEN + 4].try_into().unwrap());
+        let cloth: Vec<String> = (0..(woven as usize).min(PI_VIEW_CLOTH_STEPS))
+            .map(|a| {
+                let at = PI_VIEW_CLOTH + 4 * a;
+                format!("{:04x}.{}.{}", u16_at(b, at), b[at + 2], b[at + 3])
+            })
+            .collect();
+        s += &format!(
+            " shed={:04x} cloth={}",
+            u16_at(b, PI_VIEW_SHED),
+            if cloth.is_empty() {
+                "-".to_string()
+            } else {
+                cloth.join(",")
+            }
         );
-        s += &format!(" fam={:016x} fxw={:04x}", fam, u16_at(b, PI_VIEW_FX_WOVE));
     }
     s
 }

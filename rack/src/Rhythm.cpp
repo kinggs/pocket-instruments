@@ -304,7 +304,7 @@ uint32_t u32(const uint8_t* v, unsigned i) {
 // ENGINE.md §14's text line for a view, the edges flag written as 0 (the fixtures' table text);
 // the caller checks the flag itself. The same line as harness/fixture.hpp's view_text: for a
 // format 3 fixture with §17's three fields on its end, and for format 4 (§20) two more; format
-// 5 the patterns, format 6 the weave's colour.
+// 5 the patterns, format 7 the weave's cloth (ABI 18; format 6, ABI 17's colour, is retired).
 void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
     unsigned flags = b[PI_VIEW_FLAGS];
     char step[4] = "-";
@@ -344,13 +344,20 @@ void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
                            unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]), chain, next,
                            unsigned(u16(b, PI_VIEW_USED)));
     }
-    // Format 6 (ENGINE.md §16, ABI 17): the weave's colour, the u64 and the u16 as hex numbers.
-    if (format >= 6 && n > 0 && size_t(n) < cap) {
-        unsigned long long fam = 0;
-        for (unsigned i = 0; i < 8; i++)
-            fam |= (unsigned long long)b[PI_VIEW_FAMILIES + i] << (8 * i);
-        std::snprintf(out + n, cap - size_t(n), " fam=%016llx fxw=%04x", fam,
-                      unsigned(u16(b, PI_VIEW_FX_WOVE)));
+    // Format 7 (ENGINE.md §16, ABI 18; D166): the shed, then the cloth newest first, each
+    // entry <fired>.<effect>.<density>; "-" before any step is woven.
+    if (format >= 7 && n > 0 && size_t(n) < cap) {
+        n += std::snprintf(out + n, cap - size_t(n),
+                           " shed=%04x cloth=", unsigned(u16(b, PI_VIEW_SHED)));
+        uint32_t woven = u32(b, PI_VIEW_WOVEN);
+        uint32_t steps = woven < PI_VIEW_CLOTH_STEPS ? woven : PI_VIEW_CLOTH_STEPS;
+        if (steps == 0 && n > 0 && size_t(n) < cap)
+            n += std::snprintf(out + n, cap - size_t(n), "-");
+        for (uint32_t a = 0; a < steps && n > 0 && size_t(n) < cap; a++) {
+            unsigned at = PI_VIEW_CLOTH + PI_VIEW_CLOTH_ENTRY * a;
+            n += std::snprintf(out + n, cap - size_t(n), "%s%04x.%u.%u", a ? "," : "",
+                               unsigned(u16(b, at)), unsigned(b[at + 2]), unsigned(b[at + 3]));
+        }
     }
 }
 
@@ -1101,7 +1108,7 @@ struct Rhythm : Module {
         for (; viewAt < fx.views.size() && fx.views[viewAt].at <= at; viewAt++) {
             if (fx.views[viewAt].at != at) continue;
             uint8_t v[PI_VIEW_SIZE];
-            char text[560];
+            char text[1400];  // a format 7 line with 65 steps of cloth
             pi_view(e, v, sizeof v);
             viewText(v, text, sizeof text, fx.format);
             bool edgesOk = ((v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_EDGES) != 0) == edgesRun;
@@ -2934,9 +2941,9 @@ struct RhythmDisplay : widget::Widget {
     // place (design/DESIGN.md, "The animation"). One path a colour. Woven again only when the
     // view or the menu's choice has changed; Rack draws every frame whatever we do.
     void drawWeave(NVGcontext* vg, float x0, float y0, float areaW) {
-        // ABI 17 (ENGINE.md section 16, D156 item 7): sky and fern join; still no rule here.
-        const NVGcolor palette[PI_WEAVE_COLOURS] = {DISPLAY, THREAD, ECRU, WHITE, OCHRE,
-                                                    TILE,    MADDER, SKY,  FERN};
+        // ABI 18 (ENGINE.md section 16, D166): each value's colour is the core's (pi_weave_rgb),
+        // over and under included. ⚠ The stand-in until Rack's own build of the weave: the
+        // cloth steps (no glide, no nudge) and the hatch is not drawn.
         uint32_t flags = rm && rm->stillWeave.load() ? PI_WEAVE_REDUCED : 0;
         if (flags != woveFlags || std::memcmp(wove, face->v, PI_VIEW_SIZE) != 0) {
             if (pi_weave(face->v, PI_VIEW_SIZE, flags, cells, sizeof cells) != PI_WEAVE_CELLS)
@@ -2945,17 +2952,18 @@ struct RhythmDisplay : widget::Widget {
             woveFlags = flags;
         }
         float cell = areaW / PI_WEAVE_W, side = cell * 5.f / 6.f;
-        for (uint32_t c = 1; c < PI_WEAVE_COLOURS; c++) {
+        for (uint32_t c = 1; c < 0x80; c++) {
             bool any = false;
             nvgBeginPath(vg);
             for (uint32_t i = 0; i < PI_WEAVE_CELLS; i++)
-                if (cells[i] == c) {
+                if ((cells[i] & 0x7f) == c) {
                     nvgRect(vg, x0 + (i % PI_WEAVE_W) * cell, y0 + (i / PI_WEAVE_W) * cell, side,
                             side);
                     any = true;
                 }
             if (!any) continue;
-            nvgFillColor(vg, palette[c]);
+            uint32_t rgb = pi_weave_rgb(c);
+            nvgFillColor(vg, nvgRGB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255));
             nvgFill(vg);
         }
     }

@@ -4,8 +4,8 @@
 # format 3 fixtures (the effects, Session 16) are in since Session 18: the module has FX GATES,
 # and its self-test holds them to each view's fx. A format 4 fixture (§20, Session 21) adds
 # the second mark. A format 5 fixture (§21, ABI 16) adds the patterns: pattern, chain and copy,
-# and the view's patterns on the end of its line. A format 6 fixture (§16, ABI 17) adds the
-# weave's colour on the end of the line. A format 2 fixture may have no views (D153's
+# and the view's patterns on the end of its line. A format 7 fixture (§16, ABI 18) adds the
+# shed and the weave's cloth on the end of the line; format 6 (ABI 17's colour) is retired. A format 2 fixture may have no views (D153's
 # swing fixtures, which start stopped and so cannot be format 1): an empty list.
 def kind: {"play":5,"reset":2,"step":16,"prob":17,"swing":18,"length":19,"fx":23,"fxsound":24,"keep":26,"pattern":27,"chain":28,"copy":29,"key_down":32,"key_up":33,"param":34}[.cmd]
   // error("a fixture command the Rhythm self-test does not know: \(.cmd)");
@@ -16,7 +16,7 @@ def second: if .cmd == "fx" then 0 else (.step // 0) end;
 # A fixture with a beat file (issue 140) starts from the beat: since issue 142 the module's
 # self-test opens it through the module's own beat path (rhythm-beats.inc holds the text), so its
 # file's name is the initialiser's last field, "" for the others.
-if .format == 1 then empty elif (.format != 2 and .format != 3 and .format != 4 and .format != 5 and .format != 6) or .ticks_per_step != 96 then error("not fixture format 2, 3, 4, 5 or 6") else
+if .format == 1 then empty elif (.format != 2 and .format != 3 and .format != 4 and .format != 5 and .format != 7) or .ticks_per_step != 96 then error("not fixture format 2, 3, 4, 5 or 7") else
 "{\"\(.name)\", \(.format), \(.seed), \(.mbpm), \(.steps),\n {"
 + ([.commands[] | "{\(.at),\(kind),\(first),\(second),\(value)}"] | join(","))
 + "},\n {"
