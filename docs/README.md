@@ -13,7 +13,7 @@ Builds decide nothing. The live backlog is the repository's issues, not a file h
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with snapshot version 5 (D134) | Changed by a decision; a new beat version adds words and drops none |
 | `docs/LINK.md` | The link that carries a beat; sharing on each host; issue 22's carriers (D143 to D146, proposed) | Changed by a decision; a new link form adds and drops nothing |
 | `docs/VOICES-PASS.md` | One pass over the sixteen voices: research for issue 177, ruled in outline by D148 (the top five, recommended forms) | Its status line follows the rulings; the recipes move to `VOICES.md` with the build's design |
-| `docs/TERMINAL-HOMEWORK.md` | The terminal host against Scarlett TUI: six questions answered with measurements (issue 217; D164, proposed) | Its status line follows the ruling; nothing else moves |
+| `docs/TERMINAL-HOMEWORK.md` | The terminal host against Scarlett TUI: six questions answered with measurements (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/RELEASING.md` | How a release is cut: the checklist, the changelog's form, the install words (D150, accepted in D152; built) | With a decision |
 | `docs/WORKFLOW.md` | What each press does, in our words; Kenny ticks each row on the hardware | Until P8 |
 | `docs/VOICES.md` | The sixteen sounds: role, recipe, what the sliders do, and what each was built as | Until each voice passes by ear |

@@ -65,7 +65,7 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with the snapshot (D134; designed, not built) | By a decision, with its own version number |
 | `docs/BANK.md` | The bank of beats, and the beat a new player opens on (D141, D142; proposed, not built) | By a decision |
 | `docs/LINK.md` | The link that carries a beat, sharing on each host, and issue 22's carriers (D143 to D146; proposed, not built) | By a decision |
-| `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, proposed, not ruled) | Its status line follows the ruling |
+| `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/RELEASING.md`, `CHANGELOG.md` | How a release is cut (D150, D152; only the maintainer pushes a tag), and every change a player would notice | A pull request a player would notice adds its line to `CHANGELOG.md` |
 | `docs/DECISIONS.md` | Every decision and why. The Open table is at its end | Append only. A decision is superseded, not rewritten |
 | `docs/PROOFS.md` | What must be proven, the pass bar, the result | Bar before the run, result after |

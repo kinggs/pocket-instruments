@@ -1,8 +1,13 @@
 # The terminal host against Scarlett TUI: the homework
 
 **Status (2026-12-01):** homework for issue 217, for Kenny to rule. It builds nothing and
-changes nothing in the released alpha. Its six recommendations are D164, **proposed, not
-ruled** (O46). The outside facts are R136 to R141 in `REFERENCES.md`.
+changes nothing in the released alpha. Its six recommendations are D164, proposed (O46).
+The outside facts are R136 to R141 in `REFERENCES.md`.
+
+**Ruled 2026-12-01 (D165):** Kenny accepted all six as recommended, and D164 item 1's
+reading: a terminal without truecolour, or `TERM=dumb`, gets the no-colour screen. What
+follows is the homework as it was written before the ruling; where it says "proposed", read
+"ruled". Nothing is built by it.
 
 Kenny, 2026-12-01: "It is a different thing, so if it has to be different, then so be it.
 But I would like for us to reconsider at least, and do proper homework."
@@ -110,8 +115,8 @@ and the legend on a key fails on ten themes.
 no-color.org (R141): colour is off when `NO_COLOR` is "present and not an empty string",
 and it does not ask for bold or reverse to go. Both programs do that. Ours:
 `term/src/main.rs` takes a non-empty value, and an option or the config file wins over it
-(R82). ⚠ `docs/TERMINAL.md`, "The screens", says "set (any value)": the code is right and
-the sentence is loose. A follow-up, not changed here.
+(R82). `docs/TERMINAL.md`, "The screens", said "set (any value)": the code was right and
+the sentence loose. Corrected with D165.
 
 ## 2. Drawing: our own cells, or Ratatui
 
