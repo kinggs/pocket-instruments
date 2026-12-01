@@ -26,8 +26,8 @@ pub(super) fn fixtures() -> Vec<(String, Json)> {
         .into_iter()
         .map(|n| {
             let j = parse(&std::fs::read_to_string(format!("{dir}/{n}")).unwrap());
-            assert!(matches!(j.num("format"), 1..=5), "{n}");
-            assert!(j.num("format") >= 2 || j.get("views").is_none(), "{n}: views are format 2's to 5's");
+            assert!(matches!(j.num("format"), 1..=6), "{n}");
+            assert!(j.num("format") >= 2 || j.get("views").is_none(), "{n}: views are format 2's to 6's");
             if let Some(b) = j.get("beat") {
                 let Json::Str(file) = b else { panic!("{n}: beat names a file") };
                 assert!(std::path::Path::new(&format!("{dir}/{file}")).is_file(), "{n}: no beat file {file}");
@@ -143,7 +143,8 @@ fn play(h: &mut Host, plan: &Plan, block: u32, label: &str) -> (Vec<(u64, Event)
     for (frame, want) in &plan.views {
         events.extend(h.run(frame - h.now, block, &plan.cmds));
         let got = match plan.format {
-            5.. => view_text_pat(&h.view()),
+            6.. => view_text_colour(&h.view()),
+            5 => view_text_pat(&h.view()),
             4 => view_text_keep(&h.view()),
             3 => view_text_fx(&h.view()),
             _ => view_text(&h.view()),

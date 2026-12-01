@@ -186,6 +186,15 @@ pub fn trace(events: &[(u64, Event)]) -> String {
     events.iter().map(|(_, e)| line(e)).collect()
 }
 
+/// §16's text line for a view block (ABI 17; D156): format 6's, which is format 5's with the
+/// weave's colour on its end: the families that fired, sixteen hex digits (the u64), and where
+/// an effect was heard, four (the u16).
+pub fn view_text_colour(b: &[u8]) -> String {
+    let mut fam = [0u8; 8];
+    fam.copy_from_slice(&b[88..96]);
+    format!("{} fam={:016x} fxw={:04x}", view_text_pat(b), u64::from_le_bytes(fam), u16::from_le_bytes([b[70], b[71]]))
+}
+
 /// §21's text line for a view block: format 5's, which is format 4's with the patterns, bytes
 /// 64 to 87, on its end: the active pattern, the chain's position, the chain and the next chain
 /// as a lowercase hex digit an entry (`-` for no next chain), the used patterns.

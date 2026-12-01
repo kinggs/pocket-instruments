@@ -977,7 +977,10 @@ fn the_view_follows_edits_as_well_as_keys() {
     assert_eq!(v.0[55..60], [0, 0, 0, 0xff, 0xff], "nothing heard, an empty lane, every sound in");
     assert_eq!(v.0[60..64], [77, 0, 88, 0], "the second mark: its own until hit");
     // §21 (ABI 16): pattern 1 active, at the chain's first of one, none waiting, none used.
-    assert_eq!(v.0[64..], [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "the patterns' bytes");
+    assert_eq!(v.0[64..88], [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "the patterns' bytes");
+    // §16 (ABI 17): 70, 71 and 88 to 95 are the weave's colour (held in tests/weave.rs):
+    // nothing has played, so no effect heard and no family fired.
+    assert_eq!(v.0[88..], [0; 8], "no family before any play");
 }
 
 #[test]

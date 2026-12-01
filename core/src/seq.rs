@@ -4,6 +4,7 @@
 
 use crate::abi::{EV_STEP, Out};
 use crate::clock::{TICKS_PER_BEAT, TICKS_PER_STEP};
+use crate::weave::families;
 
 pub const TRACKS: usize = 16;
 pub const STEPS: usize = 16;
@@ -305,6 +306,13 @@ pub struct Seq {
     woven: u32,
     /// §16: bit `i`, the step woven `i` steps ago had a sound set as it arrived. Bytes 52, 53.
     wove: u16,
+    /// §16, ABI 17 (D156 item 3): nibble `i`, the families that fired on the step woven `i`
+    /// steps ago, for `i` from 1; nibble 0 is kept zero here, as the view takes the playhead's
+    /// step's from the tracks fired on it so far (`Engine::on_step`). Bytes 88 to 95.
+    fams: u64,
+    /// §16, ABI 17: bit `i`, an effect was heard at some tick of the step woven `i` steps ago;
+    /// bit 0 is this step so far (`hear`). Bytes 70, 71.
+    fx_wove: u16,
     /// §4, ruled 2026-11-25 (D101 item 1): the clock follows one edge a beat, so a pattern not
     /// yet started waits for a multiple of 384. Told by the engine whenever `SOURCE` is applied
     /// (`Clock::span`); not saved, as the source is not.
@@ -318,12 +326,33 @@ pub struct Seq {
 
 impl Seq {
     pub const fn new() -> Self {
-        Seq { playing: false, fresh: false, pending: false, cur: 0, offset: 0, eff: 0, last: 0, period: 0, run_step: 0, run_tick: 0, wrote: NO_WRITE, down: NO_DOWN, woven: 0, wove: 0, beats: false, phase: 0 }
+        Seq { playing: false, fresh: false, pending: false, cur: 0, offset: 0, eff: 0, last: 0, period: 0, run_step: 0, run_tick: 0, wrote: NO_WRITE, down: NO_DOWN, woven: 0, wove: 0, fams: 0, fx_wove: 0, beats: false, phase: 0 }
     }
 
     /// §16: how many steps the cloth holds, and which of the last sixteen had a sound set.
     pub fn cloth(&self) -> (u32, u16) {
         (self.woven, self.wove)
+    }
+
+    /// §16, ABI 17: the families of the steps woven before the playhead's (nibble 0 zero), and
+    /// where an effect was heard, the playhead's step so far in bit 0.
+    pub fn colour(&self) -> (u64, u16) {
+        (self.fams, self.fx_wove)
+    }
+
+    /// §16, ABI 17: the effect heard now, told on every frame with a command or a tick (when
+    /// what is heard can change: `Engine::process`). Any heard marks the step.
+    #[inline]
+    pub fn hear(&mut self, heard: u8) {
+        self.fx_wove |= (heard != 0) as u16;
+    }
+
+    /// §16: a new cloth, at play and at a reset while playing.
+    fn new_cloth(&mut self) {
+        self.woven = 0;
+        self.wove = 0;
+        self.fams = 0;
+        self.fx_wove = 0;
     }
 
     /// §17: a new run begins at the next step that holds a repeat. And until a step has
@@ -344,8 +373,7 @@ impl Seq {
                 self.fresh = true;
                 self.end_run();
                 // §16: play starts a new cloth; stop leaves the old one as it is.
-                self.woven = 0;
-                self.wove = 0;
+                self.new_cloth();
             }
         } else {
             self.playing = false;
@@ -381,8 +409,7 @@ impl Seq {
         // §16 (D84): a reset while playing starts a new cloth, as play does, so a diamond
         // still begins on step 1. Stopped, the cloth holds still: play will start the new one.
         if self.playing {
-            self.woven = 0;
-            self.wove = 0;
+            self.new_cloth();
         }
     }
 
@@ -422,6 +449,14 @@ impl Seq {
         }
 
         if boundary {
+            // §16, ABI 17: the step being left, its families (the tracks fired on it, taps
+            // included) and whether an effect was heard on it, moves a step back. Not at the
+            // first step since play or a reset: no step was being woven, and a tap while
+            // stopped is not the cloth's.
+            let left = if self.fresh { 0 } else { families(out.on_step) as u64 };
+            self.fams = (self.fams | left) << 4;
+            self.fx_wove <<= 1;
+
             // §21: where the playhead wraps (or play or a reset begins), a next chain lands or
             // the chain moves on. With a chain of one and none waiting, the same pattern again.
             if self.fresh || self.cur + 1 >= bank.pat().length {

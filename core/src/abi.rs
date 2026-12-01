@@ -8,7 +8,7 @@ use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::snapshot;
 use crate::weave;
 
-pub const ABI_VERSION: u32 = 16;
+pub const ABI_VERSION: u32 = 17;
 
 pub const CMD_CLOCK: u8 = 1;
 pub const CMD_RESET: u8 = 2;
@@ -280,7 +280,8 @@ pub unsafe extern "C" fn pi_load(engine: *mut Engine, buf: *const u8, len: u32) 
     snapshot::load(e, bytes)
 }
 
-/// §14: everything a host draws, as one block. Returns `VIEW_SIZE` (88 since ABI 16, §21), or
+/// §14: everything a host draws, as one block. Returns `VIEW_SIZE` (96 since ABI 17, §16; 88 in
+/// ABI 16, §21), or
 /// 0 if `cap` is too small. Moves nothing: not the generation, not a counter.
 ///
 /// # Safety
@@ -359,7 +360,8 @@ pub unsafe extern "C" fn pi_set_delay(engine: *mut Engine, line: *mut f32, frame
 
 /// §16: the display's weave, as cells. A pure function of a view block: no engine, so §8's
 /// one-thread rule does not reach it and any thread may call it. `view` is `len` bytes of a
-/// view (at least `WEAVE_VIEW_MIN`, 64: §21, it reads only bytes 0 to 63); `flags` bit 0 is
+/// view (at least `WEAVE_VIEW_MIN`, 64; since ABI 17 it reads bytes 0 to 63, and 70, 71 and 88
+/// to 95 from a view of 96 or more, reading them as zero from a shorter one); `flags` bit 0 is
 /// reduced motion. Writes `WEAVE_W × WEAVE_H` palette numbers to `out`, row by row from the
 /// top left, and returns that count; 0, and nothing written, if a pointer is null, `len` is
 /// short or `cap` is too small.
@@ -372,8 +374,9 @@ pub unsafe extern "C" fn pi_weave(view: *const u8, len: u32, flags: u32, out: *m
     if view.is_null() || out.is_null() || (len as usize) < weave::VIEW_MIN || (cap as usize) < weave::CELLS {
         return 0;
     }
-    // SAFETY: non-null and at least VIEW_MIN readable bytes, checked above.
-    let view = unsafe { &*view.cast::<[u8; weave::VIEW_MIN]>() };
+    // SAFETY: non-null and `len` readable bytes, at least VIEW_MIN, checked above; no more than
+    // VIEW_FULL of them are taken.
+    let view = unsafe { core::slice::from_raw_parts(view, (len as usize).min(weave::VIEW_FULL)) };
     // SAFETY: non-null and at least CELLS writable bytes, checked above; u8 has no alignment.
     let out = unsafe { &mut *out.cast::<[u8; weave::CELLS]>() };
     weave::weave(view, flags, out);

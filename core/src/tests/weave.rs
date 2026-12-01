@@ -504,11 +504,9 @@ fn the_set_of_views_weaves() {
     for l in std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
         let f: Vec<&str> = l.split(' ').collect();
         let (name, flags, hex) = (f[0], f[1].parse::<u32>().unwrap(), f[2]);
-        assert_eq!(hex.len(), 128, "{name}");
-        let mut v = [0u8; VIEW_SIZE];
-        for (i, b) in v.iter_mut().enumerate() {
-            *b = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap();
-        }
+        // 64 bytes (ABI 15's), or since ABI 17 the 96 with the colour: woven at its own length.
+        assert!(hex.len() == 128 || hex.len() == 2 * FULL, "{name}");
+        let v: Vec<u8> = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect();
         let c = cells(&v, flags);
         report += &format!("# {name} {flags}\n");
         for row in c.chunks(W) {
@@ -772,15 +770,15 @@ fn an_effect_heard_at_any_tick_of_a_step_sets_its_bit_from_the_lane_a_punch_or_a
     // An edit to the lane on the playhead's step, half way through it: heard from then.
     h.run(STEP / 2, 128, &[]);
     h.block(1, &[cmd(CMD_FX, 2, 0, 5)]);
-    assert_eq!(colour(&h).1, 0b101);
+    assert_eq!(colour(&h).1, 0b11, "step 3 so far, and step 2 a step ago");
     h.block(1, &[cmd(CMD_FX, 2, 0, 0)]);
-    assert_eq!(colour(&h).1, 0b101, "at some tick: taking it off again does not unpick it");
+    assert_eq!(colour(&h).1, 0b11, "at some tick: taking it off again does not unpick it");
     // A punch: fx and key 4 held over step 4, let go before step 5.
     h.run(STEP / 2 - 2, 128, &[]);
     h.block(1, &[]);
-    assert_eq!(colour(&h).1, 0b1010, "step 4 arrives");
+    assert_eq!(colour(&h).1, 0b110, "step 4 arrives");
     h.block(1, &[down(20), down(3)]);
-    assert_eq!(colour(&h).1, 0b1011, "punched");
+    assert_eq!(colour(&h).1, 0b111, "punched");
     h.block(1, &[up(3), up(20)]);
     h.run(STEP, 128, &[]);
     assert_eq!(colour(&h).1 & 1, 0, "step 5: nothing heard");
