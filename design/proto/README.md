@@ -64,6 +64,32 @@ reach the corners of its beat: voice 1 on the first step of a beat (the kick on 
 in a corner and never takes colour, and a sparse beat's small diamond colours almost nothing.
 6 keeps the three tones and lets every note have one.
 
+## The switches (added the same day, from Kenny's next thoughts)
+
+They apply to variants 2 to 6. Variant 1 is the engine's own drawing and takes none.
+
+| Switch | Choices | What had to be decided to make it work |
+|---|---|---|
+| step | 4 cells a step (as built), 2, 1 | The diamond stays 16 cells wide, so it is a beat, half a bar or a bar. Its size (rule 3) is the share of its 4, 8 or 16 steps that had a sound, rounded up to the same five sizes. A note is three cells of four, and one cell at 2 and at 1. 3's four ground patterns need four cells: at 2 and 1 the mark is one faint cell and the family is not told on the ground. 5's "chance" is a fainter cell in place of a broken dash. The cloth still holds four diamonds: 4 beats, 2 bars or 4 bars, and jumps a diamond at a time |
+| gesture | a step (as built), a beat, a bar | The shuttle crosses once in that time and turns at its end. The flash can come only on the first step of the time, for a quarter of a step as built. The beater is still as wide as the step's sounds, every step |
+| diamond | even, 16 tall; as built with the spare row on top; as built with the spare row below | Below |
+| preset | "as built"; "slow loom" (1 cell a step, the shuttle once a beat) | |
+| view | all, stacked (the default); one at a time, at full size, with ◀ ▶ (and the arrow keys) | As a style setting on the instrument would feel |
+
+**The diamond at 16 rows.**
+
+- **As built, 15 by 15 with one middle cell,** in a 16 by 16 square, leaves a spare row to match
+  the spare column a beat already has. With the spare row **on top**, voice 16's row (bass) is
+  never inside a diamond; **below**, voice 1's (kick). Under the lens variants (3 and 4) that
+  voice never takes colour. Under 2, 5 and 6 nothing is lost: only the outline or the tone moves.
+- **Even, 16 tall,** has no middle row, so its two middle rows both count as the middle: the
+  heart is two cells tall at its centre (a 2 by 1 centre, where as built it is 1 by 1), the
+  waist is flat for two rows and the top and bottom points are one cell wide. It is 15 wide
+  and 16 tall, so it is no longer square by a cell. Every voice's row passes through it, at
+  one column only for voices 1 and 16.
+- ⚠ Either way a lens diamond colours a voice only where the diamond is wide at that row: the
+  middle voices (8 and 9) for 15 of 16 cells, voices 1 and 16 for one.
+
 ## What was seen (headless Chromium, `shots/`)
 
 Taken by `node design/proto/shot.mjs` at 390 CSS px wide, two device pixels a CSS pixel,
@@ -77,6 +103,13 @@ second run in a browser to confirm the page plays, taps and stops.
 | `full-shed-phone.png`, `full-shed-rack.png`, `-grey` | Full Shed at its 62nd step, effect 11 held from six steps before |
 | `cloths-3.png`, `-grey`, `-wide`, `cloths-2.png`, `cloths-6.png` | Each beat as one cloth, in 3's rule, and 2's and 6's beside it |
 | `page-desktop.png` | The whole page at 1280 wide |
+| `slow-full-shed-phone.png`, `-grey`, `-rack`, `-rack-grey`, `-large`, `slow-amen-large.png` | "Slow loom": 1 cell a step, the shuttle once a beat |
+| `two-cells-amen-large.png` | 2 cells a step, a diamond half a bar |
+| `diamond-top-amen-large.png`, `diamond-bottom-amen-large.png` | The diamond as built in 16 rows, the spare row on top and below |
+| `one-2-slow.png` | One at a time: variant 2 under "slow loom" |
+| `cloths-2-slow.png`, `-grey`, `cloths-3-slow.png`, `cloths-6-slow.png` | Each beat as one cloth at 1 cell a step: a bar is 16 by 16, four bars a row on a phone |
+
+The pictures hide each card's rule text, to keep them small.
 
 | | Seen | Two beats told apart by their cloth? |
 |---|---|---|
@@ -86,6 +119,26 @@ second run in a browser to confirm the page plays, taps and stops.
 | 4 | As 3. The four structures are told apart, in grey too, and are the clearest new thing on the page. Loudness is hard to read: it uses lightness, which the three tones already use | As 3, plus which kind of effect |
 | 5 | The cloth is 2's. The score is three to six steps long and small; hollow marks show where Floor's hats did not sound; a tap is lighter than a set note | As 2. The score helps a player and is not part of the record |
 | 6 | 2's threads with the diamond behind them. A note in the dark band is dimmed and one in the heart is pale, so a hat's line changes tone as it crosses a diamond | Yes, as 2; the diamonds make the beats easier to count. ⚠ The tone change can read as loudness, which it is not |
+
+**One cell a step, as seen.** This is the strongest result on the page. A bar is the pattern's
+own grid, and four bars stand side by side: in `cloths-2-slow.png` the five beats are five
+plainly different cloths, and Stutter's repeats and Full Shed's fill are seen at a glance.
+The cloth moves a quarter as far for the same music.
+
+- **A single-cell note at the phone's size (2.8 CSS px, painted 2.3)** reads as a dot. A line
+  of hats reads as a dotted line and the kick as a row of dots under it; a lone note high up
+  (a blip, a clap) is found. Looked at in grey (`slow-full-shed-phone-grey.png`): the rhythm
+  and the row are told, the family is not, and light families (ecru, sky) stand out more
+  than madder. ⚠ In colour at this size ecru and the beater's white are close.
+- **At Rack's size (3.78 CSS px here, 2.95 in Rack at 100%)** the same, a little easier.
+  ⚠ Judged from the phone and the enlarged pictures; the Rack-size pictures are in `shots/`
+  and were not each read closely.
+- **Which row a dot is in is hard to count** past the bottom three or four at either size.
+  The family's colour does most of that work, so in grey a clap and a click are not told apart.
+- **Variant 3 gains nothing** from it: the ground mark is one faint cell and colour still
+  comes only inside the diamond, which is now a whole bar's.
+- **Gestures once a beat** were seen only as stills (the shuttle a quarter of the way down
+  after one step). ⚠ Whether it feels like weaving is for a person watching it.
 
 ## What each would cost the engine
 
@@ -117,5 +170,43 @@ character), so 16 rows suit it better than 15.
 6. Is 5's score something the display should show, or is that the keys' job?
 7. Ecru for hands and noise next to an ecru heart and an ecru shuttle: does that family need
    another colour?
-8. The cloth still jumps a beat at a time. Would a cloth that slides a step at a time show
-   the music better? Not tried here.
+8. The cloth still jumps a diamond at a time (a bar under "slow loom"). Would a cloth that
+   slides a step at a time show the music better? Not tried here.
+9. Under "slow loom", is the loom slow enough, and does a diamond a bar still read as the
+   beat's mark? Which is the better default for the gesture: a beat or a bar?
+10. At one cell a step, is a dot enough at the phone's size, with your eyes, in colour and in grey?
+11. 16 rows: the even diamond, or the diamond as built with a spare row, and on which side?
+
+### A style number, and one view for every variant (an estimate, nothing built)
+
+- **The style can ride in `pi_weave`'s `flags`.** Bit 0 is reduced motion and the rest are
+  ignored today ("only bit 0 of `flags` is read"), so bits 1 to 4 could be a style number,
+  bits 5 and 6 the step width and bits 7 and 8 the gesture rate, with 0 meaning as built. A
+  host that passes 0 gets today's cells, so no existing call changes. It is still a new ABI
+  number, because a core that ignores the bits and one that reads them draw differently, and
+  the header gains the names.
+- **The grid's height is the real ABI change.** `PI_WEAVE_H` is 15 and a host sizes its
+  buffer and its display by it. 16 rows means 1 248 cells, a new `cap`, and every host's
+  display area a row taller or its cell smaller. Do that once.
+- **What the view would have to carry** so that every variant here, at every step width, is
+  drawn from one view block and a later style needs no further ABI change. The history must
+  reach the whole cloth: 16 steps today, 78 at one cell a step (round to 80).
+
+  | Field | A step | For 80 steps | Needed by |
+  |---|---|---|---|
+  | Tracks fired | a u16 | 160 bytes | 2 to 6. Replaces the families' 8 bytes |
+  | Tracks set as the step arrived | a u16 | 160 | 5; and rule 3 as built (today's 2 bytes) |
+  | The effect heard, 0 to 16 | a u8 (5 bits) | 80 | 4. Replaces the 2 bytes of bits |
+  | Loudness, two bits a track | a u32 | 320 | 4, if loudness stays |
+  | What is set ahead | a u16, and a u16 of chances | up to 280 at one cell a step (14 to 26 steps at four) | 5's score |
+
+  About 400 bytes without loudness and the score, about 1 000 with both, against 96 today.
+  The engine keeps the history (it keeps sixteen steps of two fields now), so its size grows
+  by the same, and each is written once a step and on a firing, not once a frame. `pi_weave`
+  stays a pure function of the view. The view is posted to the page up to sixty times a
+  second, so 1 000 bytes is a cost to measure there (`make bench`, `make pairs`).
+- **Fixtures and tests:** a new fixture format for the longer view; `fixtures/weave-views.txt`
+  and `core/src/tests/weave.rs` gain a set a style; every existing view stays the same bytes
+  and, with flags 0, the same cells.
+- ⚠ Not looked at: what Rack's and the terminal's painters need for 16 rows and a palette of
+  about twenty.

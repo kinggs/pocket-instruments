@@ -71,6 +71,21 @@ await shoot("cloths-2.png", "only=cloths&freeze=1&style=2");
 await shoot("cloths-6.png", "only=cloths&freeze=1&style=6");
 await shoot("cloths-3-wide.png", "only=cloths&freeze=1", 1200);
 await shoot("page-desktop.png", "beat=full&freeze=62&fx=11&size=rack", 1280);
+// The switches. "Slow loom": one cell a step, a diamond a bar, the shuttle once a beat.
+const slow = "cells=1&gesture=4";
+for (const [size, grey] of [["phone", ""], ["phone", "&grey"], ["rack", ""], ["rack", "&grey"], ["large", ""]])
+  await shoot(`slow-full-shed-${size}${grey ? "-grey" : ""}.png`, `only=variants&beat=full&freeze=62&fx=11&size=${size}&${slow}${grey}`);
+await shoot("slow-amen-large.png", `only=variants&beat=amen&freeze=60&size=large&${slow}`);
+await shoot("two-cells-amen-large.png", "only=variants&beat=amen&freeze=27&size=large&cells=2&gesture=4");
+// The diamond as built (15 by 15) in 16 rows, the spare row on top and below.
+await shoot("diamond-top-amen-large.png", "only=variants&beat=amen&freeze=27&size=large&diamond=top");
+await shoot("diamond-bottom-amen-large.png", "only=variants&beat=amen&freeze=27&size=large&diamond=bottom");
+// One at a time, at full size: variant 2 under "slow loom".
+await shoot("one-2-slow.png", `only=variants&beat=full&freeze=62&one=2&${slow}`);
+await shoot("cloths-2-slow.png", `only=cloths&freeze=1&style=2&${slow}`);
+await shoot("cloths-2-slow-grey.png", `only=cloths&freeze=1&style=2&${slow}&grey`);
+await shoot("cloths-3-slow.png", `only=cloths&freeze=1&style=3&${slow}`);
+await shoot("cloths-6-slow.png", `only=cloths&freeze=1&style=6&${slow}`);
 
 ws.close();
 chrome.kill("SIGKILL");

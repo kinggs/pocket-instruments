@@ -57,6 +57,10 @@
   .tapestry h3 { font-size: 16px; margin: 0 0 4px; }
   .note { color: var(--lilac); }
   .warn { color: var(--ochre); }
+  body.one .variants { display: block; }
+  body.one .card:not(.chosen) { display: none; }
+  body:not(.one) #prev, body:not(.one) #next, body:not(.one) #which { display: none; }
+  body.only-variants .card p { display: none; }   /* the still pictures: the label and the grid */
   body.only-variants .controls, body.only-variants #cloths, body.only-variants .lede, body.only-variants #about { display: none; }
   body.only-cloths .controls, body.only-cloths #variants, body.only-cloths .lede, body.only-cloths #about { display: none; }
 </style>
@@ -92,6 +96,33 @@ Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the
   <div class="row" id="sizes">
     <span class="name">size</span>
   </div>
+  <div class="row" data-switch>
+    <span class="name">preset</span>
+    <button data-set="cells=4,gesture=1,diamond=even" data-preset>as built</button>
+    <button data-set="cells=1,gesture=4,diamond=even" data-preset>slow loom</button>
+    <span class="note">slow loom: one cell a step, a diamond a bar, the shuttle once a beat</span>
+  </div>
+  <div class="row" data-switch>
+    <span class="name">step</span>
+    <button data-set="cells=4">4 cells</button><button data-set="cells=2">2 cells</button><button data-set="cells=1">1 cell</button>
+  </div>
+  <div class="row" data-switch>
+    <span class="name">gesture</span>
+    <button data-set="gesture=1">a step</button><button data-set="gesture=4">a beat</button><button data-set="gesture=16">a bar</button>
+  </div>
+  <div class="row" data-switch>
+    <span class="name">diamond</span>
+    <button data-set="diamond=even">even, 16 tall</button><button data-set="diamond=top">as built, spare row on top</button><button data-set="diamond=bottom">as built, spare row below</button>
+  </div>
+  <div class="row">
+    <span class="name">view</span>
+    <button id="stacked" aria-pressed="true">all, stacked</button>
+    <button id="one" aria-pressed="false">one at a time</button>
+    <button id="prev" aria-label="the variant before">◀</button>
+    <span id="which" class="note"></span>
+    <button id="next" aria-label="the next variant">▶</button>
+  </div>
+  <p class="note" style="margin:0">Step, gesture and diamond apply to variants 2 to 6. Variant 1 is the engine's own drawing and stays as built.</p>
 </div>
 
 <section id="variants"><div class="variants" id="cards"></div></section>
@@ -132,6 +163,7 @@ const LIGHT = FULL.map((c) => mix(c, T.white, 0.65));    // Kenny: "really light
 const FAINT = mix(T.tile, T.thread, 0.45);               // a note on the ground before it takes colour
 const HOLLOW = mix(T.tile, T.thread, 0.75);              // variant 5: set, and not heard
 const SCORE = mix(T.display, T.thread, 0.8);             // variant 5: set, on the warp ahead
+const CHANCE = mix(T.display, T.thread, 0.4);            // variant 5: set with a chance, where a step is one cell
 
 // ---------------------------------------------------------------------------------------
 // 2. A beat file, read for what the drawing needs to know that the engine's view does not
@@ -273,31 +305,49 @@ class Cloth {
 // 5. The loom's geometry, as core/src/weave.rs has it, on 16 rows in place of 15 so that a
 //    row is a voice: voice 1 at the bottom, voice 16 at the top.
 // ---------------------------------------------------------------------------------------
-const W = 78, H = 16, BEAT = 16, QUARTER = 4, REACH = [0, 2, 4, 6, 7];
+const W = 78, H = 16, BEAT = 16, REACH = [0, 2, 4, 6, 7];
 const bits = (n) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 // A cell's distance from its diamond's middle. Sixteen rows have no middle row, so the two
 // middle rows both count as 0: the diamond is 15 wide and 16 tall, flat for two cells at its waist.
-const dist = (bx, y) => Math.abs(bx - 7) + (y < 8 ? 7 - y : y - 8);
-const reachOf = (steps, from) => { // rule 3: by how many of the beat's four steps had a sound
+// (That is the "even" diamond. The switch also offers the diamond as built, 15 by 15 with one
+// middle cell, in the 16 rows with a spare row at the top or at the bottom.)
+//
+// THE SWITCHES that apply to variants 2 to 6 (variant 1 is the engine's and takes none):
+//   cells    how wide a step is: 4 cells (as built), 2 or 1. The diamond is always 16 cells
+//            wide, so it is a beat at 4, half a bar at 2 and a whole bar at 1. At 1 a bar is
+//            16 by 16: sixteen steps across, sixteen voices up, the pattern itself.
+//   gesture  how often the shuttle crosses and the flash may come: every step (as built),
+//            every beat (4 steps) or every bar (16). The notes still land on their own steps.
+//   diamond  "even", or as built with the spare row at the "top" or the "bottom".
+const look = { cells: 4, gesture: 1, diamond: "even" };
+const unit = () => 16 / look.cells;                 // steps to a diamond: 4, 8 or 16
+const dist = (bx, y) => Math.abs(bx - 7) + (look.diamond === "even" ? (y < 8 ? 7 - y : y - 8) : Math.abs(y - (look.diamond === "top" ? 8 : 7)));
+// A note's mark in its step: three cells of four, and one cell when a step is 2 or 1 wide.
+const dash = (sub) => sub < Math.max(1, look.cells - 1);
+// Rule 3: the diamond's reach by how many of its steps had a sound. With 8 or 16 steps to a
+// diamond the count is scaled to the same five sizes (decided here: rounded up, so one sound
+// in a bar is already the smallest diamond and not the bare stitch).
+const reachOf = (steps, from) => {
   let n = 0;
-  for (let i = from; i < from + 4; i++) if (steps[i] && (steps[i].set | steps[i].fired)) n++;
-  return REACH[n];
+  for (let i = from; i < from + unit(); i++) if (steps[i] && (steps[i].set | steps[i].fired)) n++;
+  return REACH[Math.ceil(n * 4 / unit())];
 };
 function loom(cloth, reduced) {
   const v = cloth.view, woven = cloth.woven, tick = u32(v, 0), phase = tick % 96;
   const moving = !!(v[24] & 1 && v[24] & 8 && woven);
-  const before = woven ? Math.min((woven - 1) >> 2, 3) : 0, quarters = woven ? (woven - 1) % 4 + 1 : 0;
-  const L = { edge: before * BEAT + quarters * QUARTER, first: woven - (before * 4 + quarters), moving, reach: [] };
-  for (let b = 0; b <= before; b++) L.reach.push(reachOf(cloth.steps, L.first + 4 * b));
+  const U = unit(), G = look.gesture, into = woven ? (woven - 1) % G : 0;   // steps into this gesture
+  const before = woven ? Math.min(Math.floor((woven - 1) / U), 3) : 0, part = woven ? (woven - 1) % U + 1 : 0;
+  const L = { edge: before * BEAT + part * look.cells, first: woven - (before * U + part), moving, reach: [] };
+  for (let b = 0; b <= before; b++) L.reach.push(reachOf(cloth.steps, L.first + U * b));
   const cur = moving ? cloth.steps[woven - 1] : null;
   L.fired = cur ? cur.fired : 0;
   L.beater = Math.min(1 + bits(L.fired), 4);                       // rule 4
   const swung = (tick / 96) & 1 ? v[29] : 0;
-  L.flash = moving && !reduced && bits(L.fired) >= 2 && phase >= swung && phase - swung < 24;   // rule 6
+  L.flash = moving && !reduced && into === 0 && bits(L.fired) >= 2 && phase >= swung && phase - swung < 24;   // rule 6
   const travel = H - 4;                                            // rule 5: the shuttle
   L.top = 0; L.trail = [0, 0];
   if (moving) {
-    const gone = reduced ? travel : Math.floor(phase * (travel + 1) / 96), down = woven & 1;
+    const gone = reduced ? travel : Math.floor((into * 96 + phase) * (travel + 1) / (96 * G)), down = Math.floor((woven - 1) / G) % 2 === 0;
     L.top = down ? gone : travel - gone;
     L.trail = down ? [0, L.top] : [L.top + 4, H];
   }
@@ -327,8 +377,8 @@ const STRUCTURE = [
 // Variant 2, plain threads. "A thread a voice. When a voice fires, its thread shows in its
 // row, in its family's colour, and stays in the cloth. The diamond is only a dark outline
 // that marks the beat."
-function plainThreads(s, bx, y, r) {
-  if (on(s, y) && bx % 4 < 3) return FULL[FAMILY[voice(y)]];
+function plainThreads(s, bx, y, r, sub) {
+  if (on(s, y) && dash(sub)) return FULL[FAMILY[voice(y)]];
   const d = dist(bx, y);
   if (r === 0 ? d === 0 : d === r) return r === 0 ? T.thread : T.display;
   return T.tile;
@@ -339,13 +389,14 @@ function plainThreads(s, bx, y, r) {
 // woven: the outer band full colour, the band that is black today a darkened version of the
 // note's colour, the heart that is white today a lightened version."
 // Where the diamond has no note it is as today: a thread ring, a dark band, an ecru heart.
-function kennys(s, bx, y, r, opt = {}) {
+function kennys(s, bx, y, r, sub, opt = {}) {
   const d = dist(bx, y), f = FAMILY[voice(y)], hit = on(s, y);
   const loud = opt.loud && hit ? s.loud[voice(y)] : 1;      // variant 4 only: 0 dim, 1 plain, 2 bright
   const shade = (c) => loud === 0 ? mix(c, T.display, 0.5) : loud === 2 ? mix(c, T.white, 0.45) : c;
   if (d > r || r === 0) {                                   // outside the diamond: the ground
     if (r === 0 && d === 0) return T.ecru;                  // a silent beat: the centre stitch
-    if (hit && MARK[f] >> (bx % 4) & 1) return opt.loud ? mix(T.tile, T.thread, [0.25, 0.45, 0.8][loud]) : FAINT;
+    // The four patterns need four cells: with a step 2 or 1 wide the mark is one faint cell.
+    if (hit && (look.cells === 4 ? MARK[f] >> sub & 1 : sub === 0)) return opt.loud ? mix(T.tile, T.thread, [0.25, 0.45, 0.8][loud]) : FAINT;
     if (opt.fx && s.fx && STRUCTURE[KIND(s.fx)](bx, y)) return T.fern;
     return T.tile;
   }
@@ -356,17 +407,17 @@ function kennys(s, bx, y, r, opt = {}) {
 
 // Variant 4. "Variant 3, and also: a loud note is brighter and a quiet one dimmer; and each
 // kind of effect is its own weave structure in the plain cloth of the steps it was heard on."
-const loudAndStructures = (s, bx, y, r) => kennys(s, bx, y, r, { loud: true, fx: true });
+const loudAndStructures = (s, bx, y, r, sub) => kennys(s, bx, y, r, sub, { loud: true, fx: true });
 
 // Variant 5, score and record. "Ahead of the beater, faint marks on the bare warp show what
 // is set on the steps to come. Behind it the cloth shows what was really heard, in colour: a
 // set note that did not sound stays a hollow grey mark, and a note that sounded without
 // being set (a tap, a repeat) is the lightened colour."
-function scoreAndRecord(s, bx, y, r) {
-  const t = voice(y), sub = bx % 4;
-  if (sub < 3) {
+function scoreAndRecord(s, bx, y, r, sub) {
+  const t = voice(y);
+  if (dash(sub)) {
     if (s.fired >> t & 1) return (s.set >> t & 1) ? FULL[FAMILY[t]] : LIGHT[FAMILY[t]];
-    if (s.set >> t & 1) return sub === 1 ? T.tile : HOLLOW;  // hollow: the two ends of the dash
+    if (s.set >> t & 1) return look.cells === 4 && sub === 1 ? T.tile : HOLLOW;  // hollow: the two ends of the dash
   }
   const d = dist(bx, y);
   if (r === 0 ? d === 0 : d === r) return r === 0 ? T.thread : T.display;
@@ -374,17 +425,18 @@ function scoreAndRecord(s, bx, y, r) {
 }
 // Variant 5's warp: column `dx` cells right of the cloth's edge.
 function score(cloth, dx, y) {
-  const a = cloth.ahead((dx >> 2) + 1), t = voice(y), sub = dx % 4;
-  if (!(a.set >> t & 1) || sub === 3) return null;
-  return (a.prob >> t & 1) && sub === 1 ? null : SCORE;      // a step with a chance: a broken mark
+  const a = cloth.ahead(Math.floor(dx / look.cells) + 1), t = voice(y), sub = dx % look.cells;
+  if (!(a.set >> t & 1) || !dash(sub)) return null;
+  if (!(a.prob >> t & 1)) return SCORE;
+  return look.cells === 4 ? (sub === 1 ? null : SCORE) : CHANCE;   // a step with a chance: a broken mark, or one cell fainter
 }
 
 // Variant 6, added while building (README.md says why): the argyle. "Every note keeps its
 // colour wherever it falls. The diamond does not decide whether a note shows, only its tone:
 // lightened in the heart, darkened in the band, full in the ring and in the corners between
 // diamonds. Every beat has a whole diamond."
-function argyle(s, bx, y) {
-  const d = dist(bx, y), f = FAMILY[voice(y)], hit = on(s, y) && bx % 4 < 3;
+function argyle(s, bx, y, r, sub) {
+  const d = dist(bx, y), f = FAMILY[voice(y)], hit = on(s, y) && dash(sub);
   if (d <= 2) return hit ? LIGHT[f] : mix(T.tile, T.ecru, 0.3);
   if (d <= 5) return hit ? mix(FULL[f], T.display, 0.45) : T.display;
   return hit ? FULL[f] : d <= 7 ? mix(T.tile, T.thread, 0.3) : T.tile;
@@ -406,8 +458,8 @@ function draw(variant, cloth, L, out) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let c;
     if (x < L.edge) {
-      const s = cloth.steps[L.first + (x >> 2)];
-      c = L.flash && x + 3 >= L.edge ? T.white : variant.cell(s, x % BEAT, y, L.reach[x >> 4]);
+      const s = cloth.steps[L.first + Math.floor(x / look.cells)];
+      c = L.flash && x + 3 >= L.edge ? T.white : variant.cell(s, x % BEAT, y, L.reach[x >> 4], x % look.cells);
     } else if (x < L.edge + L.beater) {
       c = L.fired >> voice(y) & 1 ? T.white : T.ochre;
     } else {
@@ -454,11 +506,13 @@ const BEATS = [
 const HELD = [[2, "2 distortion"], [6, "6 lowpass sweep"], [11, "11 repeat"], [4, "4 echo"]]; // one of each kind
 const SIZES = { phone: 2.8, rack: 96 / 25.4, large: 0 };
 const $ = (id) => document.getElementById(id);
-const state = { beat: null, playing: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, size: q.get("size") || "phone", held: 0, frozen: false };
+const state = { beat: null, playing: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, size: q.get("size") || "phone", held: 0, frozen: false, one: -1 };
 let module, engine, cloth, ctx, node, idle = 0;
 const canvases = [], cellsOut = new Array(W * H);
 
 function cellSize(card) {
+  // One at a time is shown at full size, as a style chosen on the instrument would be.
+  if (state.one >= 0) return Math.max(2, Math.min(16, Math.floor((card.clientWidth - 16) / W * 10) / 10));
   if (SIZES[state.size]) return SIZES[state.size];
   return Math.max(2, Math.min(12, Math.floor((card.clientWidth - 16) / W * 10) / 10));
 }
@@ -544,6 +598,12 @@ function show() {
   $("grey").setAttribute("aria-pressed", document.body.classList.contains("grey"));
   for (const b of $("fx").querySelectorAll("button")) b.setAttribute("aria-pressed", +b.dataset.fx === state.held);
   for (const b of $("sizes").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.size === state.size);
+  for (const b of document.querySelectorAll("[data-set]")) b.setAttribute("aria-pressed", b.dataset.set.split(",").every((kv) => { const [k, v] = kv.split("="); return String(look[k]) === v; }));
+  document.body.classList.toggle("one", state.one >= 0);
+  $("stacked").setAttribute("aria-pressed", state.one < 0);
+  $("one").setAttribute("aria-pressed", state.one >= 0);
+  [...$("cards").children].forEach((card, i) => card.classList.toggle("chosen", i === state.one));
+  if (state.one >= 0) $("which").textContent = `${VARIANTS[state.one].n} of ${VARIANTS.length}`;
   $("state").textContent = state.held ? `effect ${state.held} held: ${KINDS[KIND(state.held)]}` : "";
 }
 
@@ -563,11 +623,14 @@ function tapestries() {
   host.textContent = "";
   for (const beat of BEATS) {
     const steps = beat.whole || (beat.whole = weaveWhole(beat)), bars = steps.length / 16;
-    const perRow = room >= 1100 ? 4 : room >= 640 ? 2 : 1, rows = Math.ceil(bars / perRow);
-    const cols = perRow * 64, tall = rows * (H + 1) - 1, colours = new Array(cols * tall).fill(null);
+    const wide = 16 * look.cells;                                   // cells to a bar
+    let perRow = 1;
+    while (perRow * 2 <= bars && perRow * 2 * wide * 4.5 <= room - 16) perRow *= 2;
+    const rows = Math.ceil(bars / perRow);
+    const cols = perRow * wide, tall = rows * (H + 1) - 1, colours = new Array(cols * tall).fill(null);
     steps.forEach((s, i) => {
-      const bar = i >> 4, x0 = (bar % perRow) * 64 + (i & 15) * 4, y0 = Math.floor(bar / perRow) * (H + 1), r = reachOf(steps, i & ~3);
-      for (let y = 0; y < H; y++) for (let sub = 0; sub < 4; sub++) colours[(y0 + y) * cols + x0 + sub] = variant.cell(s, (x0 + sub) % BEAT, y, r);
+      const bar = i >> 4, x0 = (bar % perRow) * wide + (i & 15) * look.cells, y0 = Math.floor(bar / perRow) * (H + 1), r = reachOf(steps, i - i % unit());
+      for (let y = 0; y < H; y++) for (let sub = 0; sub < look.cells; sub++) colours[(y0 + y) * cols + x0 + sub] = variant.cell(s, (x0 + sub) % BEAT, y, r, sub);
     });
     const box = document.createElement("div"), canvas = document.createElement("canvas"), glass = document.createElement("div");
     box.className = "tapestry"; glass.className = "glass";
@@ -596,6 +659,9 @@ async function start() {
   if (q.has("reduced")) state.reduced = true;
   if (q.has("only")) document.body.classList.add("only-" + q.get("only"));
   if (q.has("style")) $("clothStyle").value = q.get("style") - 1;
+  for (const k of ["cells", "gesture"]) if (q.has(k)) look[k] = +q.get(k);
+  if (q.has("diamond")) look.diamond = q.get("diamond");
+  if (q.has("one")) state.one = q.get("one") - 1;
 
   // The engine, the beat reader, the starter pack, the beats.
   const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; };
@@ -634,6 +700,16 @@ async function start() {
   $("reduced").onclick = () => { state.reduced = !state.reduced; show(); };
   $("sizes").onclick = (e) => { if (e.target.dataset.size) { state.size = e.target.dataset.size; show(); } };
   $("clothStyle").onchange = tapestries;
+  for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => {
+    for (const kv of b.dataset.set.split(",")) { const [k, v] = kv.split("="); look[k] = k === "diamond" ? v : +v; }
+    show(); tapestries(); if (state.frozen) render();
+  };
+  const step = (by) => { state.one = (state.one + by + VARIANTS.length) % VARIANTS.length; show(); if (state.frozen) render(); };
+  $("stacked").onclick = () => { state.one = -1; show(); };
+  $("one").onclick = () => { if (state.one < 0) state.one = 2; show(); };
+  $("prev").onclick = () => step(-1);
+  $("next").onclick = () => step(1);
+  addEventListener("keydown", (e) => { if (state.one >= 0 && e.target === document.body && (e.key === "ArrowLeft" || e.key === "ArrowRight")) step(e.key === "ArrowLeft" ? -1 : 1); });
   addEventListener("keydown", (e) => { if (e.target === document.body && e.key >= "1" && e.key <= "8") tap(+e.key - 1); });
   addEventListener("resize", () => { clearTimeout(start.again); start.again = setTimeout(tapestries, 200); });
   // Never left sounding: hidden, the beat stops and the audio clock with it.
