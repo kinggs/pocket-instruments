@@ -13,6 +13,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- The page installs as an app, full screen, with its own icon, and after one visit it opens
+  and plays with no network. It always asks the network first, so an update arrives on the
+  next load. The typeface now comes with the page, so it asks no other site for anything.
+  `web/` opens on the instrument, a link's beat included (D158; #210).
 - In the terminal, `:` opens a menu in the display above the keys: playing it, keys, beat,
   sounds, settings, the beat's link, two videos of a PO-12, and back to the instruments. A
   row's letter shows it at once; every command typed after the colon still works (D155 item
