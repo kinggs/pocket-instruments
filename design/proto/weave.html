@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weave prototypes · Pocket Instruments</title>
+<!--
+  Prototypes of the weave, for Kenny to watch and compare (2026-12-01). Nothing here is ruled
+  and nothing here is the engine's: the drawing is plain JavaScript in this page, read by no
+  build, no test and no gate. design/proto/README.md says what each drawing is and what was seen.
+
+  Serve the repository over http (make hear, or any static server at its root) and open
+  /design/proto/weave.html. It reads, and never writes: web/pi_core.wasm (the engine, and
+  variant 1's cells from its own pi_weave), web/pi_beat.wasm (a beat file to a snapshot),
+  beats/*.beat, samples/raw/*.s16 and web/fonts/.
+
+  SPDX-License-Identifier: MIT
+-->
+<style>
+  @font-face {
+    font-family: "JetBrains Mono"; font-style: normal; font-weight: 800; font-display: swap;
+    src: url("../../web/fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
+  }
+  /* design/DESIGN.md's tokens. */
+  :root {
+    --ground: #14131F; --tile: #2B2942; --display: #0B0A12; --table: #07060C; --ecru: #F2E8D0;
+    --white: #FFFFFF; --ochre: #F0B429; --madder: #F0654A; --sky: #8FAAF7; --fern: #6FD6A0;
+    --lilac: #C9C2DD; --thread: #6E6A92;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px; background: var(--table); color: var(--ecru);
+    font: 800 16px/1.45 "JetBrains Mono", ui-monospace, monospace; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  p { margin: 8px 0; color: var(--lilac); }
+  p.lede { max-width: 70ch; }
+  section { margin: 16px 0; }
+  .controls { background: var(--ground); padding: 12px; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > span.name { min-width: 7ch; color: var(--lilac); }
+  button, select { font: inherit; color: var(--ecru); background: var(--tile); border: 3px solid var(--tile);
+    min-height: 44px; min-width: 44px; padding: 4px 12px; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+  /* A switch that is on: ecru face, dark word, and a thick frame. Shape and lightness, not hue. */
+  button[aria-pressed="true"] { background: var(--ecru); color: var(--display); border-color: var(--white); }
+  #play { min-width: 9ch; }
+  input[type="range"] { flex: 1 1 160px; min-height: 44px; accent-color: var(--ochre); }
+  .pads { display: grid; grid-template-columns: repeat(8, minmax(36px, 1fr)); gap: 4px; flex: 1 1 320px; max-width: 520px; }
+  .pads button { padding: 0; min-width: 0; border-bottom-width: 6px; }
+  .pads button:active { background: var(--white); color: var(--display); }
+  .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+  .card { background: var(--ground); padding: 12px; min-width: 0; }
+  .glass { background: var(--display); padding: 8px; overflow-x: auto; line-height: 0; }
+  canvas { display: block; }
+  body.grey canvas, body.grey .pads button { filter: grayscale(1); }
+  .tapestry { margin: 12px 0; }
+  .tapestry h3 { font-size: 16px; margin: 0 0 4px; }
+  .note { color: var(--lilac); }
+  .warn { color: var(--ochre); }
+  body.only-variants .controls, body.only-variants #cloths, body.only-variants .lede, body.only-variants #about { display: none; }
+  body.only-cloths .controls, body.only-cloths #variants, body.only-cloths .lede, body.only-cloths #about { display: none; }
+</style>
+</head>
+<body>
+<h1>Weave prototypes</h1>
+<p class="lede">Six ways the cloth could record what was heard, all woven from the same playing beat.
+Prototypes for Kenny to watch: nothing here is ruled, and nothing here is in the engine.</p>
+
+<div class="controls">
+  <div class="row">
+    <button id="play" aria-pressed="false">play</button>
+    <select id="beat" aria-label="beat"></select>
+    <span id="state" class="note"></span>
+  </div>
+  <div class="row">
+    <span class="name">tempo</span>
+    <input id="tempo" type="range" min="60" max="200" step="1" value="120" aria-label="tempo">
+    <span id="bpm">120 bpm</span>
+  </div>
+  <div class="row" id="fx">
+    <span class="name">effect</span>
+  </div>
+  <div class="row">
+    <span class="name">tap</span>
+    <div class="pads" id="pads"></div>
+  </div>
+  <div class="row">
+    <span class="name">look</span>
+    <button id="grey" aria-pressed="false">no colour</button>
+    <button id="reduced" aria-pressed="false">reduced motion</button>
+  </div>
+  <div class="row" id="sizes">
+    <span class="name">size</span>
+  </div>
+</div>
+
+<section id="variants"><div class="variants" id="cards"></div></section>
+
+<section id="cloths">
+  <h2>Each beat as one cloth</h2>
+  <p>Every pattern of the chain end to end, a bar a row (a beat of one pattern is woven four times, so its chances show). Woven by the engine, silently, when the page opens.</p>
+  <div class="row"><span class="name">style</span><select id="clothStyle" aria-label="style of the cloths"></select></div>
+  <div id="tapestries"></div>
+</section>
+
+<section id="about">
+  <p id="soundNote" class="note"></p>
+  <p class="note">Sizes: "phone" is 2.8 CSS px a cell, as web/rhythm.html paints it. "Rack 1 mm" is the CSS
+  millimetre, 96/25.4 = 3.78 CSS px, which is a true millimetre only on a screen that keeps CSS's inch.
+  Rack itself at 100% zoom draws a millimetre as 2.95 px. "large" fills the card.</p>
+</section>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------------
+// 1. The palette: Loom's tokens, and the tones the prototypes mix from them. Each cell is
+//    one flat colour; a "tone" is another flat colour, never a gradient.
+// ---------------------------------------------------------------------------------------
+const T = { display: "#0B0A12", thread: "#6E6A92", ecru: "#F2E8D0", white: "#FFFFFF", ochre: "#F0B429",
+  tile: "#2B2942", madder: "#F0654A", sky: "#8FAAF7", fern: "#6FD6A0" };
+const BUILT = [null, T.thread, T.ecru, T.white, T.ochre, T.tile, T.madder, T.sky, T.fern]; // pi_weave's numbers
+function mix(a, b, t) { // a towards b by t (0 to 1), as a hex colour
+  const p = (h, i) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return "#" + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, "0")).join("");
+}
+// The families, as core/src/weave.rs has them: drums madder, metal ochre, hands and noise ecru, tones sky.
+const FAMILY = [0, 0, 1, 1, 0, 2, 1, 2, 2, 2, 0, 0, 1, 3, 3, 3];
+const NAMES = ["kick", "snare", "hat", "open hat", "synth snare", "sticks", "cymbal", "noise", "clap", "click", "low tom", "high tom", "cowbell", "blip", "tone", "bass"];
+const FULL = [T.madder, T.ochre, T.ecru, T.sky];
+const DARK = FULL.map((c) => mix(c, T.display, 0.70));   // Kenny: "really darkened versions (close to black)"
+const LIGHT = FULL.map((c) => mix(c, T.white, 0.65));    // Kenny: "really light (close to white)"
+const FAINT = mix(T.tile, T.thread, 0.45);               // a note on the ground before it takes colour
+const HOLLOW = mix(T.tile, T.thread, 0.75);              // variant 5: set, and not heard
+const SCORE = mix(T.display, T.thread, 0.8);             // variant 5: set, on the warp ahead
+
+// ---------------------------------------------------------------------------------------
+// 2. A beat file, read for what the drawing needs to know that the engine's view does not
+//    say: what is set on each step, which steps have a chance, how loud a step is, the lane.
+//    The engine itself gets the same file through web/pi_beat.wasm, not through this.
+// ---------------------------------------------------------------------------------------
+function blankPattern() { return { set: new Uint16Array(16), prob: new Uint16Array(16), loud: new Uint8Array(256).fill(1), lane: new Uint8Array(16) }; }
+function parseBeat(text) {
+  const beat = { name: "", tempo: 120, chain: [0], sliderB: 32768, soundB: {}, values: {}, patterns: {} };
+  beat.pattern = (p) => beat.patterns[p] || (beat.patterns[p] = blankPattern());
+  let pat = null;
+  for (const raw of text.split("\n")) {
+    let line = raw.trim();
+    if (!/^(name|credit)\b/.test(line)) line = line.replace(/#.*/, "").trim();
+    if (!line) continue;
+    const w = line.split(/\s+/);
+    if (w[0] === "name") beat.name = line.slice(5).trim();
+    else if (w[0] === "tempo") beat.tempo = +w[1];
+    else if (w[0] === "sliders") beat.sliderB = +w[2];
+    else if (w[0] === "sound") { const i = w.indexOf("b", 2); if (i > 0) beat.soundB[w[1] - 1] = +w[i + 1]; }
+    else if (w[0] === "value") beat.values[w[1]] = +w[3];
+    else if (w[0] === "chain") beat.chain = w.slice(1).map((n) => n - 1);
+    else if (w[0] === "pattern") pat = beat.pattern(w[1] - 1);
+    else if (w[0] === "fx" && pat) for (const e of w.slice(1)) { const [s, n] = e.split("="); pat.lane[s - 1] = +n; }
+    else if (pat && /^\d+$/.test(w[0])) {
+      const t = w[0] - 1, row = w.find((x, i) => i > 0 && x.length === 16 && /^[.xa-wA-W*]+$/.test(x));
+      if (!row) continue;
+      for (let s = 0; s < 16; s++) {
+        const ch = row[s];
+        if (ch === ".") continue;
+        pat.set[s] |= 1 << t;
+        // There is no velocity: a quieter hit is a shorter one, slider B (AGENTS.md). So loudness
+        // here is the step's B: under 24 000 dim (0), over 44 000 bright (2), else plain (1).
+        const b = ch === "x" || ch === "*" ? (beat.soundB[t] ?? beat.sliderB) : beat.values[ch];
+        pat.loud[s * 16 + t] = b < 24000 ? 0 : b > 44000 ? 2 : 1;
+      }
+      const at = w.indexOf("prob");
+      if (at > 0) for (let i = at + 1; i < w.length && w[i] !== "keep"; i++) { const [s, p] = w[i].split("="); if (+p < 100) pat.prob[s - 1] |= 1 << t; }
+    }
+  }
+  return beat;
+}
+
+// ---------------------------------------------------------------------------------------
+// 3. The repository's own engine (web/pi_core.wasm), on this page's main thread, laid out in
+//    memory as web/worklet.js lays it out. One call a block of at most 128 frames.
+// ---------------------------------------------------------------------------------------
+const PAGE = 65536, HOST = 2 * PAGE, EVENTS = 32768, CAP = 256, AUDIO = 35840, VIEW = 36352, SNAP = 36480, CMDS = 58624;
+const CMD = { RESET: 2, TEMPO: 4, PLAY: 5, FIRE: 21, FX: 23, KEY_DOWN: 32, KEY_UP: 33 }, KEY_FX = 20;
+class Engine {
+  constructor(module, rate, pack) {
+    this.pi = new WebAssembly.Instance(module, {}).exports;
+    const pi = this.pi;
+    this.base = pi.memory.grow(HOST / PAGE) * PAGE;
+    this.e = pi.pi_init(this.base, pi.pi_size(), rate, 1);
+    this.cells = pi.memory.grow(1) * PAGE;      // where pi_weave writes variant 1's cells
+    if (pack) {                                 // the starter pack and effect 4's line: only the engine that is heard
+      const total = pack.reduce((a, b) => a + b.byteLength, 0);
+      let at = pi.memory.grow(Math.ceil(total / PAGE)) * PAGE;
+      pack.forEach((b, t) => {
+        new Uint8Array(pi.memory.buffer, at, b.byteLength).set(new Uint8Array(b));
+        pi.pi_set_sample(this.e, t, at, b.byteLength / 2);
+        at += b.byteLength + (b.byteLength & 1);
+      });
+      const frames = pi.pi_delay_frames(rate);
+      pi.pi_set_delay(this.e, pi.memory.grow(Math.ceil((4 * frames) / PAGE)) * PAGE, frames);
+    }
+    this.queue = [];                            // commands, [type, a, b, value], for the next block
+  }
+  load(snap) {
+    new Uint8Array(this.pi.memory.buffer, this.base + SNAP, snap.length).set(snap);
+    return this.pi.pi_load(this.e, this.base + SNAP, snap.length);
+  }
+  send(...cmds) { this.queue.push(...cmds); }
+  // One block. With `out` the mix is written there from `at` (bent by tanh, as the worklet
+  // does); without, no voice runs and the events are the same. Returns the view: a window on
+  // the engine's memory, good until the next call.
+  block(frames, out, at) {
+    const pi = this.pi, v = new DataView(pi.memory.buffer);
+    let n = 0;
+    for (const c of this.queue.splice(0, 64)) {
+      const p = this.base + CMDS + 12 * n++;
+      v.setUint32(p, 0, true); v.setUint8(p + 4, c[0]); v.setUint8(p + 5, c[1]); v.setUint8(p + 6, c[2]); v.setUint8(p + 7, 0); v.setUint32(p + 8, c[3], true);
+    }
+    pi.pi_process(this.e, frames, this.base + CMDS, n, this.base + EVENTS, CAP, this.base + AUDIO, out ? 1 : 0);
+    if (out) {
+      const a = new Float32Array(pi.memory.buffer, this.base + AUDIO, frames);
+      for (let f = 0; f < frames; f++) out[at + f] = Math.tanh(a[f]);
+    }
+    pi.pi_view(this.e, this.base + VIEW, 96);
+    return new Uint8Array(pi.memory.buffer, this.base + VIEW, 96);
+  }
+  // Variant 1: the cells the engine draws today, 78 by 15, from a view put back in its place.
+  weave(view, reduced) {
+    new Uint8Array(this.pi.memory.buffer, this.base + VIEW, 96).set(view);
+    this.pi.pi_weave(this.base + VIEW, 96, reduced ? 1 : 0, this.cells, 78 * 15);
+    return new Uint8Array(this.pi.memory.buffer, this.cells, 78 * 15);
+  }
+}
+const u32 = (v, i) => (v[i] | v[i + 1] << 8 | v[i + 2] << 16 | v[i + 3] << 24) >>> 0;
+
+// ---------------------------------------------------------------------------------------
+// 4. The record: what the cloth remembers of each step woven. Fed every view the engine
+//    gives, a block at a time, so no firing is missed. Which sounds fired is read off the
+//    view's sixteen fire counters (bytes 32 to 47); the effect heard off byte 55.
+// ---------------------------------------------------------------------------------------
+class Cloth {
+  constructor(beat) { this.beat = beat; this.steps = []; this.woven = 0; this.last = new Uint8Array(16); this.first = true; this.view = new Uint8Array(96); }
+  feed(v) {
+    const woven = u32(v, 48);
+    if (woven < this.woven) this.steps = [];                 // play, or a reset, starts a new cloth
+    this.woven = woven;
+    while (this.steps.length < woven) {
+      const pat = this.beat.pattern(v[64]), s = v[25] & 15;
+      this.steps.push({ set: pat.set[s], prob: pat.prob[s], loud: pat.loud.subarray(s * 16, s * 16 + 16), fired: 0, fx: 0 });
+    }
+    const cur = this.steps[woven - 1], stepping = v[24] & 8;
+    for (let t = 0; t < 16; t++) {
+      const d = (v[32 + t] - this.last[t]) & 255;
+      this.last[t] = v[32 + t];
+      if (d && cur && stepping && !this.first) cur.fired |= 1 << t;   // fired, not set: a tap and a repeat count
+    }
+    if (cur && stepping && v[55]) cur.fx = v[55];
+    this.first = false;
+    this.view.set(v);
+  }
+  // Variant 5: what is set on the step k steps ahead of the playhead (k = 1, the next one).
+  ahead(k) {
+    const v = this.view, len = v[66] || 1;
+    let s = (this.woven ? v[25] : -1) + k, pos = v[65];
+    while (s > 15) { s -= 16; pos = (pos + 1) % len; }
+    const p = pos === v[65] ? v[64] : (v[72 + (pos >> 1)] >> (4 * (pos & 1))) & 15;
+    const pat = this.beat.pattern(p);
+    return { set: pat.set[s], prob: pat.prob[s] };
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// 5. The loom's geometry, as core/src/weave.rs has it, on 16 rows in place of 15 so that a
+//    row is a voice: voice 1 at the bottom, voice 16 at the top.
+// ---------------------------------------------------------------------------------------
+const W = 78, H = 16, BEAT = 16, QUARTER = 4, REACH = [0, 2, 4, 6, 7];
+const bits = (n) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+// A cell's distance from its diamond's middle. Sixteen rows have no middle row, so the two
+// middle rows both count as 0: the diamond is 15 wide and 16 tall, flat for two cells at its waist.
+const dist = (bx, y) => Math.abs(bx - 7) + (y < 8 ? 7 - y : y - 8);
+const reachOf = (steps, from) => { // rule 3: by how many of the beat's four steps had a sound
+  let n = 0;
+  for (let i = from; i < from + 4; i++) if (steps[i] && (steps[i].set | steps[i].fired)) n++;
+  return REACH[n];
+};
+function loom(cloth, reduced) {
+  const v = cloth.view, woven = cloth.woven, tick = u32(v, 0), phase = tick % 96;
+  const moving = !!(v[24] & 1 && v[24] & 8 && woven);
+  const before = woven ? Math.min((woven - 1) >> 2, 3) : 0, quarters = woven ? (woven - 1) % 4 + 1 : 0;
+  const L = { edge: before * BEAT + quarters * QUARTER, first: woven - (before * 4 + quarters), moving, reach: [] };
+  for (let b = 0; b <= before; b++) L.reach.push(reachOf(cloth.steps, L.first + 4 * b));
+  const cur = moving ? cloth.steps[woven - 1] : null;
+  L.fired = cur ? cur.fired : 0;
+  L.beater = Math.min(1 + bits(L.fired), 4);                       // rule 4
+  const swung = (tick / 96) & 1 ? v[29] : 0;
+  L.flash = moving && !reduced && bits(L.fired) >= 2 && phase >= swung && phase - swung < 24;   // rule 6
+  const travel = H - 4;                                            // rule 5: the shuttle
+  L.top = 0; L.trail = [0, 0];
+  if (moving) {
+    const gone = reduced ? travel : Math.floor(phase * (travel + 1) / 96), down = woven & 1;
+    L.top = down ? gone : travel - gone;
+    L.trail = down ? [0, L.top] : [L.top + 4, H];
+  }
+  return L;
+}
+
+// ---------------------------------------------------------------------------------------
+// 6. THE VARIANTS. Each is one small function: the colour of one cell of cloth, given the
+//    step it belongs to (s), where it is in its beat (bx, 0 to 15), its row (y) and the
+//    beat's reach (r). A step is four cells wide; `sub` is which of the four.
+// ---------------------------------------------------------------------------------------
+const voice = (y) => 15 - y;                       // voice 1 at the bottom
+const on = (s, y) => s.fired >> voice(y) & 1;
+// The ground's marks, told apart by pattern and not by colour: which of a step's four cells
+// are marked. Drums a solid dash, metal dotted, hands and noise a short dash, tones the two ends.
+const MARK = [0b1111, 0b0101, 0b0011, 0b1001];
+// A kind of effect as a weave structure. Which cells of plain cloth take the fern.
+const KIND = (fx) => fx >= 9 && fx <= 12 ? 2 : fx >= 5 && fx <= 8 ? 1 : fx <= 3 ? 0 : 3;
+const KINDS = ["basket: the grit (1 to 3)", "twill: the filters (5 to 8)", "herringbone: the repeats (9 to 12)", "rib: the echo and the rest (4, 13 to 16)"];
+const STRUCTURE = [
+  (bx, y) => ((bx >> 1) + (y >> 1)) % 2 === 0,                          // basket: two by two, over and under
+  (bx, y) => (bx + y) % 4 === 0,                                        // twill: one diagonal (today's)
+  (bx, y) => ((y >> 2) & 1 ? bx + y : bx - y + 16) % 4 === 0,           // herringbone: the diagonal turns every four rows
+  (bx, y) => y % 2 === 1 && bx % 4 !== 3,                               // rib: dashes across
+];
+
+// Variant 2, plain threads. "A thread a voice. When a voice fires, its thread shows in its
+// row, in its family's colour, and stays in the cloth. The diamond is only a dark outline
+// that marks the beat."
+function plainThreads(s, bx, y, r) {
+  if (on(s, y) && bx % 4 < 3) return FULL[FAMILY[voice(y)]];
+  const d = dist(bx, y);
+  if (r === 0 ? d === 0 : d === r) return r === 0 ? T.thread : T.display;
+  return T.tile;
+}
+
+// Variant 3, Kenny's idea. "The notes come up as faint, low-contrast marks on the grid, told
+// apart by pattern, not colour. They only turn into colour inside the diamond as it is
+// woven: the outer band full colour, the band that is black today a darkened version of the
+// note's colour, the heart that is white today a lightened version."
+// Where the diamond has no note it is as today: a thread ring, a dark band, an ecru heart.
+function kennys(s, bx, y, r, opt = {}) {
+  const d = dist(bx, y), f = FAMILY[voice(y)], hit = on(s, y);
+  const loud = opt.loud && hit ? s.loud[voice(y)] : 1;      // variant 4 only: 0 dim, 1 plain, 2 bright
+  const shade = (c) => loud === 0 ? mix(c, T.display, 0.5) : loud === 2 ? mix(c, T.white, 0.45) : c;
+  if (d > r || r === 0) {                                   // outside the diamond: the ground
+    if (r === 0 && d === 0) return T.ecru;                  // a silent beat: the centre stitch
+    if (hit && MARK[f] >> (bx % 4) & 1) return opt.loud ? mix(T.tile, T.thread, [0.25, 0.45, 0.8][loud]) : FAINT;
+    if (opt.fx && s.fx && STRUCTURE[KIND(s.fx)](bx, y)) return T.fern;
+    return T.tile;
+  }
+  if (d > r - 2) return hit ? shade(FULL[f]) : T.thread;    // the ring
+  if (d <= 2) return hit ? shade(LIGHT[f]) : T.ecru;        // the heart
+  return hit ? shade(DARK[f]) : T.display;                  // the band between
+}
+
+// Variant 4. "Variant 3, and also: a loud note is brighter and a quiet one dimmer; and each
+// kind of effect is its own weave structure in the plain cloth of the steps it was heard on."
+const loudAndStructures = (s, bx, y, r) => kennys(s, bx, y, r, { loud: true, fx: true });
+
+// Variant 5, score and record. "Ahead of the beater, faint marks on the bare warp show what
+// is set on the steps to come. Behind it the cloth shows what was really heard, in colour: a
+// set note that did not sound stays a hollow grey mark, and a note that sounded without
+// being set (a tap, a repeat) is the lightened colour."
+function scoreAndRecord(s, bx, y, r) {
+  const t = voice(y), sub = bx % 4;
+  if (sub < 3) {
+    if (s.fired >> t & 1) return (s.set >> t & 1) ? FULL[FAMILY[t]] : LIGHT[FAMILY[t]];
+    if (s.set >> t & 1) return sub === 1 ? T.tile : HOLLOW;  // hollow: the two ends of the dash
+  }
+  const d = dist(bx, y);
+  if (r === 0 ? d === 0 : d === r) return r === 0 ? T.thread : T.display;
+  return T.tile;
+}
+// Variant 5's warp: column `dx` cells right of the cloth's edge.
+function score(cloth, dx, y) {
+  const a = cloth.ahead((dx >> 2) + 1), t = voice(y), sub = dx % 4;
+  if (!(a.set >> t & 1) || sub === 3) return null;
+  return (a.prob >> t & 1) && sub === 1 ? null : SCORE;      // a step with a chance: a broken mark
+}
+
+// Variant 6, added while building (README.md says why): the argyle. "Every note keeps its
+// colour wherever it falls. The diamond does not decide whether a note shows, only its tone:
+// lightened in the heart, darkened in the band, full in the ring and in the corners between
+// diamonds. Every beat has a whole diamond."
+function argyle(s, bx, y) {
+  const d = dist(bx, y), f = FAMILY[voice(y)], hit = on(s, y) && bx % 4 < 3;
+  if (d <= 2) return hit ? LIGHT[f] : mix(T.tile, T.ecru, 0.3);
+  if (d <= 5) return hit ? mix(FULL[f], T.display, 0.45) : T.display;
+  return hit ? FULL[f] : d <= 7 ? mix(T.tile, T.thread, 0.3) : T.tile;
+}
+
+const VARIANTS = [
+  { n: 1, name: "As built today", rule: "The engine's own cells, 15 rows. A diamond a beat, its size the beat's density, its ring the family that fired, a fern twill where an effect was heard." },
+  { n: 2, name: "Plain threads", cell: plainThreads, rule: "A thread a voice, voice 1 at the bottom. A voice that fires leaves its thread in its row, in its family's colour. The diamond is a dark outline that marks the beat." },
+  { n: 3, name: "Kenny's idea", cell: kennys, rule: "Notes are faint marks on the ground, told apart by pattern. Inside the diamond they take colour: full in the ring, darkened in the dark band, lightened in the heart." },
+  { n: 4, name: "Loudness and structures", cell: loudAndStructures, rule: "Variant 3, and: a loud note brighter, a quiet one dimmer; each kind of effect its own structure in the plain cloth (basket, twill, herringbone, rib)." },
+  { n: 5, name: "Score and record", cell: scoreAndRecord, rule: "Ahead of the beater, faint marks: what is set on the steps to come (a chance: a broken mark). Behind it, what was heard: hollow grey if a set note stayed silent, lightened if it sounded unset (a tap, a repeat)." },
+  { n: 6, name: "Argyle (added)", cell: argyle, rule: "Every note keeps its colour wherever it falls; the diamond only sets its tone. Added because in 3 a note in a corner never takes colour: voice 1 on the first step of a beat is one." },
+];
+
+// The whole grid for one of variants 2 to 6: the cloth by the variant's rule; the beater,
+// white in the row of each voice that has fired on this step; the warp and the shuttle as
+// built (variant 5 has the score there instead).
+function draw(variant, cloth, L, out) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let c;
+    if (x < L.edge) {
+      const s = cloth.steps[L.first + (x >> 2)];
+      c = L.flash && x + 3 >= L.edge ? T.white : variant.cell(s, x % BEAT, y, L.reach[x >> 4]);
+    } else if (x < L.edge + L.beater) {
+      c = L.fired >> voice(y) & 1 ? T.white : T.ochre;
+    } else {
+      const dx = x - L.edge;
+      if (variant.n === 5) c = score(cloth, dx, y);   // from the edge, so the beater stands on the next step's mark
+      else {
+        const body = dx + 1 >= 7 && dx <= 8 && y >= L.top && y < L.top + 4;
+        c = body || (dx === 7 && y >= L.trail[0] && y < L.trail[1]) ? T.ecru : y % 3 === 1 ? T.thread : null;
+      }
+    }
+    out[y * W + x] = c;
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// 7. Painting. A cell is a flat square five sixths of its place, as both hosts paint it.
+// ---------------------------------------------------------------------------------------
+function paint(canvas, cols, rows, cell, colours) {
+  const dpr = window.devicePixelRatio || 1, px = cell * dpr, wide = Math.round(cols * px), tall = Math.round(rows * px);
+  if (canvas.width !== wide || canvas.height !== tall) {
+    canvas.width = wide; canvas.height = tall;
+    canvas.style.width = cols * cell + "px"; canvas.style.height = rows * cell + "px";
+  }
+  const g = canvas.getContext("2d"), size = Math.max(1, Math.round(px * 5 / 6));
+  g.clearRect(0, 0, wide, tall);
+  for (let i = 0; i < cols * rows; i++) {
+    if (!colours[i]) continue;
+    g.fillStyle = colours[i];
+    g.fillRect(Math.round((i % cols) * px), Math.round(Math.floor(i / cols) * px), size, size);
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// 8. The page: the beats, the engine that is heard, the controls.
+// ---------------------------------------------------------------------------------------
+const q = new URLSearchParams(location.search);
+const BEATS = [
+  { id: "amen", file: "../../beats/amen-break.beat" },
+  { id: "floor", file: "../../beats/floor.beat" },
+  { id: "half", file: "../../beats/half-time.beat" },
+  { id: "stutter", file: "../../beats/stutter.beat" },
+  { id: "full", file: "full-shed.beat" },                 // written for this page, to be busy
+];
+const HELD = [[2, "2 distortion"], [6, "6 lowpass sweep"], [11, "11 repeat"], [4, "4 echo"]]; // one of each kind
+const SIZES = { phone: 2.8, rack: 96 / 25.4, large: 0 };
+const $ = (id) => document.getElementById(id);
+const state = { beat: null, playing: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, size: q.get("size") || "phone", held: 0, frozen: false };
+let module, engine, cloth, ctx, node, idle = 0;
+const canvases = [], cellsOut = new Array(W * H);
+
+function cellSize(card) {
+  if (SIZES[state.size]) return SIZES[state.size];
+  return Math.max(2, Math.min(12, Math.floor((card.clientWidth - 16) / W * 10) / 10));
+}
+function render() {
+  if (!cloth) return;
+  const L = loom(cloth, state.reduced);
+  VARIANTS.forEach((variant, i) => {
+    const canvas = canvases[i], cell = cellSize(canvas.parentElement);
+    if (variant.n === 1) {
+      const cells = engine.weave(cloth.view, state.reduced);
+      paint(canvas, 78, 15, cell, Array.from(cells, (n) => BUILT[n]));
+    } else {
+      draw(variant, cloth, L, cellsOut);
+      paint(canvas, W, H, cell, cellsOut);
+    }
+  });
+}
+function frame() { if (!state.frozen) { render(); requestAnimationFrame(frame); } }
+
+// Sound. The engine runs here, on the main thread, inside a ScriptProcessorNode: an old
+// interface, but it works on a plain-http address (a phone on the same network), where an
+// AudioWorklet does not exist. It is suspended whenever nothing is playing or the page is hidden.
+function audio() {
+  if (node || !ctx) return;
+  node = ctx.createScriptProcessor(1024, 1, 1);
+  node.onaudioprocess = (e) => {
+    const out = e.outputBuffer.getChannelData(0);
+    for (let at = 0; at < out.length; at += 128) cloth.feed(engine.block(Math.min(128, out.length - at), out, at));
+  };
+  node.connect(ctx.destination);
+}
+function wake() { audio(); clearTimeout(idle); return ctx ? ctx.resume() : Promise.resolve(); }
+function rest(now) { // let the tails ring out, then stop the audio clock
+  clearTimeout(idle);
+  if (!ctx) return;
+  if (now) { cloth.feed(engine.block(128, null)); ctx.suspend(); }   // a silent block takes the stop
+  else idle = setTimeout(() => { if (!state.playing) ctx.suspend(); }, 1500);
+}
+function play() {
+  // Each play opens the beat afresh, so an effect held last time is not left in its lane.
+  engine.send([CMD.PLAY, 0, 0, 0]);
+  cloth.feed(engine.block(128, null));
+  engine.load(state.beat.snap);
+  engine.send([CMD.TEMPO, 0, 0, $("tempo").value * 1000], [CMD.RESET, 0, 0, 0], [CMD.PLAY, 0, 0, 1]);
+  if (state.held) engine.send([CMD.KEY_DOWN, KEY_FX, 0, 0], [CMD.KEY_DOWN, state.held - 1, 0, 0]);
+  state.playing = true;
+  wake();
+  show();
+}
+function stop(now) {
+  engine.send([CMD.PLAY, 0, 0, 0]);
+  state.playing = false;
+  rest(now);
+  show();
+}
+function hold(n) { // an effect held on, as fx and a key held down; let go, the lane is put back as the file has it
+  if (state.held) {
+    engine.send([CMD.KEY_UP, state.held - 1, 0, 0], [CMD.KEY_UP, KEY_FX, 0, 0]);
+    const lane = state.beat.parsed.pattern(cloth.view[64]).lane;
+    for (let s = 0; s < 16; s++) engine.send([CMD.FX, s, 0, lane[s]]);
+  }
+  state.held = state.held === n ? 0 : n;
+  if (state.held) engine.send([CMD.KEY_DOWN, KEY_FX, 0, 0], [CMD.KEY_DOWN, state.held - 1, 0, 0]);
+  show();
+}
+function tap(t) { engine.send([CMD.FIRE, t, 0, 0]); wake().then(() => { if (!state.playing) rest(false); }); }
+function choose(beat) {
+  const was = state.playing;
+  if (was) stop(true);
+  state.beat = beat;
+  cloth = new Cloth(beat.parsed);
+  engine.load(beat.snap);
+  cloth.feed(engine.block(128, null));
+  $("tempo").value = Math.round(beat.parsed.tempo);
+  if (was) play();
+  show();
+}
+function show() {
+  $("play").textContent = state.playing ? "stop" : "play";
+  $("play").setAttribute("aria-pressed", state.playing);
+  $("bpm").textContent = $("tempo").value + " bpm";
+  $("reduced").setAttribute("aria-pressed", state.reduced);
+  $("grey").setAttribute("aria-pressed", document.body.classList.contains("grey"));
+  for (const b of $("fx").querySelectorAll("button")) b.setAttribute("aria-pressed", +b.dataset.fx === state.held);
+  for (const b of $("sizes").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.size === state.size);
+  $("state").textContent = state.held ? `effect ${state.held} held: ${KINDS[KIND(state.held)]}` : "";
+}
+
+// Each beat as one cloth: the engine plays the chain through, silently, and every step woven
+// is drawn at full size in the chosen variant's rule, a bar a row.
+function weaveWhole(beat) {
+  const e = new Engine(module, 44100), c = new Cloth(beat.parsed);
+  e.load(beat.snap);
+  e.send([CMD.RESET, 0, 0, 0], [CMD.PLAY, 0, 0, 1]);
+  const want = 16 * Math.max(4, beat.parsed.chain.length);
+  for (let guard = 0; c.woven <= want && guard < 400000; guard++) c.feed(e.block(128, null));
+  c.steps.length = Math.min(c.steps.length, want);
+  return c.steps;
+}
+function tapestries() {
+  const variant = VARIANTS[+$("clothStyle").value], host = $("tapestries"), room = host.clientWidth; // once: a scrollbar may come
+  host.textContent = "";
+  for (const beat of BEATS) {
+    const steps = beat.whole || (beat.whole = weaveWhole(beat)), bars = steps.length / 16;
+    const perRow = room >= 1100 ? 4 : room >= 640 ? 2 : 1, rows = Math.ceil(bars / perRow);
+    const cols = perRow * 64, tall = rows * (H + 1) - 1, colours = new Array(cols * tall).fill(null);
+    steps.forEach((s, i) => {
+      const bar = i >> 4, x0 = (bar % perRow) * 64 + (i & 15) * 4, y0 = Math.floor(bar / perRow) * (H + 1), r = reachOf(steps, i & ~3);
+      for (let y = 0; y < H; y++) for (let sub = 0; sub < 4; sub++) colours[(y0 + y) * cols + x0 + sub] = variant.cell(s, (x0 + sub) % BEAT, y, r);
+    });
+    const box = document.createElement("div"), canvas = document.createElement("canvas"), glass = document.createElement("div");
+    box.className = "tapestry"; glass.className = "glass";
+    box.innerHTML = `<h3>${beat.parsed.name}: ${bars} bars</h3>`;
+    glass.append(canvas); box.append(glass); host.append(box);
+    paint(canvas, cols, tall, Math.max(2, Math.min(6, Math.floor((room - 16) / cols * 10) / 10)), colours);
+  }
+}
+
+async function start() {
+  // The furniture.
+  for (const variant of VARIANTS) {
+    const card = document.createElement("div"), glass = document.createElement("div"), canvas = document.createElement("canvas");
+    card.className = "card"; glass.className = "glass";
+    card.innerHTML = `<h2>${variant.n} · ${variant.name}</h2>`;
+    glass.append(canvas); card.append(glass);
+    card.insertAdjacentHTML("beforeend", `<p>${variant.rule}</p>`);
+    $("cards").append(card); canvases.push(canvas);
+    if (variant.cell) $("clothStyle").insertAdjacentHTML("beforeend", `<option value="${variant.n - 1}"${variant.n === 3 ? " selected" : ""}>${variant.n} · ${variant.name}</option>`);
+  }
+  for (const [n, label] of HELD) $("fx").insertAdjacentHTML("beforeend", `<button data-fx="${n}" aria-pressed="false">${label}</button>`);
+  for (const size of Object.keys(SIZES)) $("sizes").insertAdjacentHTML("beforeend", `<button data-size="${size}" aria-pressed="false">${size === "rack" ? "Rack 1 mm" : size}</button>`);
+  for (const t of [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7]) // 9 to 16 above 1 to 8: voice 1 at the bottom
+    $("pads").insertAdjacentHTML("beforeend", `<button data-tap="${t}" title="${NAMES[t]}" aria-label="tap ${NAMES[t]}" style="border-bottom-color:${FULL[FAMILY[t]]}">${t + 1}</button>`);
+  if (q.has("grey")) document.body.classList.add("grey");
+  if (q.has("reduced")) state.reduced = true;
+  if (q.has("only")) document.body.classList.add("only-" + q.get("only"));
+  if (q.has("style")) $("clothStyle").value = q.get("style") - 1;
+
+  // The engine, the beat reader, the starter pack, the beats.
+  const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; };
+  const [core, beatWasm, list] = await Promise.all([
+    get("../../web/pi_core.wasm").then((r) => r.arrayBuffer()), get("../../web/pi_beat.wasm").then((r) => r.arrayBuffer()),
+    get("../../samples/tracks.txt").then((r) => r.text()),
+  ]);
+  module = await WebAssembly.compile(core);
+  const pack = await Promise.all(list.trim().split("\n").map((name) => get(`../../samples/raw/${name}.s16`).then((r) => r.arrayBuffer())));
+  const pib = (await WebAssembly.instantiate(beatWasm, {})).instance.exports, room = pib.memory.grow(3) * PAGE;
+  for (const beat of BEATS) {
+    const text = await get(beat.file).then((r) => r.text()), bytes = new TextEncoder().encode(text);
+    new Uint8Array(pib.memory.buffer, room, bytes.length).set(bytes);
+    const n = pib.pib_read(room, bytes.length, room + 98304, 22100, 0, 0, 0);
+    if (n < 0) throw new Error(`${beat.file} was refused (${n})`);
+    beat.snap = new Uint8Array(pib.memory.buffer).slice(room + 98304, room + 98304 + n);
+    beat.parsed = parseBeat(text);
+    $("beat").insertAdjacentHTML("beforeend", `<option value="${beat.id}">${beat.parsed.name}</option>`);
+  }
+  const freeze = +q.get("freeze") || 0;                       // for the still pictures: see below
+  try { if (!freeze) ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { ctx = null; }
+  engine = new Engine(module, ctx ? ctx.sampleRate : 44100, pack);
+  $("soundNote").textContent = ctx
+    ? "Sound: the repository's own engine (web/pi_core.wasm) with the starter pack, run on this page's main thread, so a busy page can click. It stops when the page is hidden."
+    : "No sound: this browser gave no AudioContext. The engine still runs and the cloths are woven.";
+  $("beat").value = q.get("beat") || "amen";
+  choose(BEATS.find((b) => b.id === $("beat").value) || BEATS[0]);
+  tapestries();
+
+  $("play").onclick = () => (state.playing ? stop(false) : play());
+  $("beat").onchange = () => choose(BEATS.find((b) => b.id === $("beat").value));
+  $("tempo").oninput = () => { engine.send([CMD.TEMPO, 0, 0, $("tempo").value * 1000]); show(); };
+  $("fx").onclick = (e) => { if (e.target.dataset.fx) hold(+e.target.dataset.fx); };
+  $("pads").onpointerdown = (e) => { if (e.target.dataset.tap) tap(+e.target.dataset.tap); };
+  $("grey").onclick = () => { document.body.classList.toggle("grey"); show(); };
+  $("reduced").onclick = () => { state.reduced = !state.reduced; show(); };
+  $("sizes").onclick = (e) => { if (e.target.dataset.size) { state.size = e.target.dataset.size; show(); } };
+  $("clothStyle").onchange = tapestries;
+  addEventListener("keydown", (e) => { if (e.target === document.body && e.key >= "1" && e.key <= "8") tap(+e.key - 1); });
+  addEventListener("resize", () => { clearTimeout(start.again); start.again = setTimeout(tapestries, 200); });
+  // Never left sounding: hidden, the beat stops and the audio clock with it.
+  document.addEventListener("visibilitychange", () => { if (document.hidden && ctx) { if (state.playing) stop(true); else rest(true); } });
+  addEventListener("pagehide", () => { if (ctx) ctx.close(); });
+
+  // The still pictures (design/proto/shot.mjs): ?freeze=<n> plays the beat with no sound and
+  // no clock to the n-th step woven, a little past the flash, and stops the drawing there.
+  // &fx=<effect> holds an effect from six steps before; &tap=<voice> taps it on the two steps before.
+  if (freeze) {
+    play();
+    const fx = +q.get("fx") || 0, tapped = +q.get("tap") || 0;
+    for (let guard = 0; guard < 2000000; guard++) {
+      const before = cloth.woven;
+      cloth.feed(engine.block(128, null));
+      if (cloth.woven !== before) {
+        if (fx && cloth.woven === freeze - 6) hold(fx);
+        if (tapped && (cloth.woven === freeze - 2 || cloth.woven === freeze - 1)) engine.send([CMD.FIRE, tapped - 1, 0, 0]);
+      }
+      if (cloth.woven === freeze && u32(cloth.view, 0) % 96 >= 60) break;
+    }
+    state.frozen = true;
+    render();
+  } else requestAnimationFrame(frame);
+  show();
+  window.proto = { ready: true, state, cloth: () => cloth };
+}
+start().catch((e) => { $("state").textContent = String(e); $("state").className = "warn"; console.error(e); window.proto = { error: String(e) }; });
+</script>
+</body>
+</html>
