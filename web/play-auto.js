@@ -106,7 +106,7 @@ const nibbles = (v, at, n) =>
     "",
   );
 
-// The weave (ENGINE.md §16, ruled 2026-12-01; D166). Every drawing's canvas is read back, a
+// The weave (ENGINE.md §16, ruled 2026-12-01; D167). Every drawing's canvas is read back, a
 // pixel a cell, and held to pi_weave's cells, pi_weave_glide's place and pi_weave_rgb's colours
 // for the view it was drawn from, called in this file's own instance of the .wasm. It shares
 // nothing with the page's weave() but the core: where a cell is painted is worked here from
@@ -2297,7 +2297,7 @@ async function phaseFxLatch() {
   r.onPost = null;
 }
 
-// The weave moving (ENGINE.md §16, D166). Two sounds on every step, played: the cloth glides
+// The weave moving (ENGINE.md §16, D167). Two sounds on every step, played: the cloth glides
 // and the shuttle travels (several drawings a step). Then with reduced motion asked for: no
 // glide, and one drawing a step. Then stopped: nothing
 // is painted. What each drawing shows is held to pi_weave by cloth(), as in every phase.

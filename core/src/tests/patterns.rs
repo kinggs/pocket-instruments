@@ -892,7 +892,7 @@ fn pattern_held_the_grid_shows_the_used_patterns_the_chain_shown_and_the_active_
     );
 }
 
-/// §21 (ABI 16) said the weave reads only the first 64 bytes. Since ABI 18 (§16, D166) it
+/// §21 (ABI 16) said the weave reads only the first 64 bytes. Since ABI 18 (§16, D167) it
 /// reads the whole view of 360 and refuses a shorter one; the patterns' bytes still move no
 /// cell, though the shed, which they decide, does.
 #[test]
@@ -923,7 +923,7 @@ fn the_weave_takes_the_whole_view_and_the_patterns_bytes_move_no_cell() {
 
 // ---- Snapshot version 5 ----
 
-const PI_WEAVE_CELLS: usize = 78 * 16; // ABI 18 (§16, D166): sixteen rows
+const PI_WEAVE_CELLS: usize = 78 * 16; // ABI 18 (§16, D167): sixteen rows
 
 #[test]
 fn version_5_is_276_bytes_and_1364_a_pattern_written_and_a_cleared_one_is_not_written() {

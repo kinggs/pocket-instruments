@@ -725,7 +725,7 @@ sounds.forEach((row, t) => {
 $("allCode").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 0])));
 $("allSample").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 1])));
 
-// --- The weave (ENGINE.md §16, ruled 2026-12-01; D166): the core's cells for a view, painted
+// --- The weave (ENGINE.md §16, ruled 2026-12-01; D167): the core's cells for a view, painted
 // and nothing more. ---
 // pi_weave is a pure function of a view, so the page calls it in its own instance of the same
 // .wasm the worklet runs; no engine is made here. Which cells are lit, their colours, where the

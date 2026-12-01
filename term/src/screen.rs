@@ -651,10 +651,10 @@ pub struct Scene<'a> {
     pub message: Option<&'a str>,
 }
 
-/// ABI 18 (§16, D166): a cell's colour, its marks (over, under, the hatch) left out, as the
+/// ABI 18 (§16, D167): a cell's colour, its marks (over, under, the hatch) left out, as the
 /// nearest token. A terminal steps: it takes the stepped grid and no glide. A note's tones
 /// inside the diamond and its two fade tones are its family's colour, and its grey is thread,
-/// so a note fades in one step, colour then grey (D166 ruling 4). ⚠ The stand-in until the
+/// so a note fades in one step, colour then grey (D167 ruling 4). ⚠ The stand-in until the
 /// terminal's own twin is built; the hatch is not shown.
 fn weave_tok(c: u8) -> Tok {
     const FAMILY: [Tok; 4] = [Tok::Madder, Tok::Ochre, Tok::Ecru, Tok::Sky];

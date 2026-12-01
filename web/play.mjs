@@ -49,7 +49,7 @@
 //     Ctrl+click fx again lets it go and sends nothing, and a click is then a plain press;
 //   - the sheet's "through fx" (D69): a tap sends FXSOUND 0 for that sound alone, the view
 //     says so and the switch goes dark; a second tap sends 1;
-//   - the weave (added in Session 14; ENGINE.md §16, D166 since 2026-12-01): in every phase,
+//   - the weave (added in Session 14; ENGINE.md §16, D167 since 2026-12-01): in every phase,
 //     every drawing's cells, read back off the canvas by colour where pi_weave_glide says they
 //     are, are pi_weave's for the view they were drawn from (the checker's own instance of the
 //     .wasm), and the page painted if and only if the cells or the glide changed; played with

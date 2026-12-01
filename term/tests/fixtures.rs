@@ -202,7 +202,7 @@ fn fixtures() -> Vec<(String, Json)> {
             let text = std::fs::read(&p).unwrap();
             let fx = Parser { s: &text, i: 0 }.value();
             let format = fx.n("format");
-            // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D166).
+            // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
             assert!(matches!(format, 1..=5 | 7) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
@@ -420,7 +420,7 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
         );
     }
     if format >= 7 {
-        // §16 (ABI 18; D166): the shed, then the cloth newest first, each entry
+        // §16 (ABI 18; D167): the shed, then the cloth newest first, each entry
         // <fired>.<effect>.<density>; "-" before any step is woven.
         let woven = u32::from_le_bytes(b[PI_VIEW_WOVEN..PI_VIEW_WOVEN + 4].try_into().unwrap());
         let cloth: Vec<String> = (0..(woven as usize).min(PI_VIEW_CLOTH_STEPS))

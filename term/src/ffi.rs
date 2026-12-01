@@ -6,7 +6,7 @@
 pub const PI_ABI_VERSION: u32 = 18;
 pub const PI_TRACKS: usize = 16;
 pub const PI_STEPS: usize = 16;
-/// ABI 18 (ENGINE.md §16, D166): 360 bytes, the weave's cloth from byte 96 (96 in ABI 17, 88 in
+/// ABI 18 (ENGINE.md §16, D167): 360 bytes, the weave's cloth from byte 96 (96 in ABI 17, 88 in
 /// ABI 16, 64 before); the weave reads all of it.
 pub const PI_VIEW_SIZE: usize = 360;
 /// ABI 16: snapshot version 5's most, sixteen patterns written. A save is as long as `pi_save`
@@ -82,7 +82,7 @@ pub const PI_VIEW_NEXT_LEN: usize = 67;
 pub const PI_VIEW_USED: usize = 68;
 pub const PI_VIEW_CHAIN: usize = 72;
 pub const PI_VIEW_NEXT: usize = 80;
-/// ABI 18 (§16, D166): steps woven, the next step's set tracks and the cloth, 65 entries of 4
+/// ABI 18 (§16, D167): steps woven, the next step's set tracks and the cloth, 65 entries of 4
 /// bytes; read by the core's weave and by the fixtures' text, not by the host.
 pub const PI_VIEW_WOVEN: usize = 48;
 pub const PI_VIEW_SHED: usize = 96;

@@ -29,7 +29,7 @@ pub(super) fn fixtures() -> Vec<(String, Json)> {
         .into_iter()
         .map(|n| {
             let j = parse(&std::fs::read_to_string(format!("{dir}/{n}")).unwrap());
-            // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (D166).
+            // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (D167).
             assert!(matches!(j.num("format"), 1..=5 | 7), "{n}");
             assert!(
                 j.num("format") >= 2 || j.get("views").is_none(),

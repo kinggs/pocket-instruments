@@ -343,7 +343,7 @@ static int beat(const char* cases, const char* out) {
     return 0;
 }
 
-// §16 (ABI 18; D166): the weave for each view of fixtures/weave-views.txt, as text: a line
+// §16 (ABI 18; D167): the weave for each view of fixtures/weave-views.txt, as text: a line
 // `# <name> <flags> glide=<hex>`, the sixteen rows and the leaving column, two hex digits a
 // cell. The Rust tests and the Node harness write the same file, and the Makefile compares
 // the three.

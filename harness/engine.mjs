@@ -60,7 +60,7 @@ export const HOST = 2 * PAGE;
 export const SNAP = 32768,
   SNAP_ROOM = 22100,
   VIEW = 55040,
-  VIEW_SIZE = 360, // ABI 18 (§16, D166); the events and the audio after it moved up 128
+  VIEW_SIZE = 360, // ABI 18 (§16, D167); the events and the audio after it moved up 128
   EVENTS = 55424,
   CAP = 256,
   AUDIO = 58496,
@@ -203,7 +203,7 @@ function viewText(v, p, format = 2) {
   );
 }
 
-// §16, ABI 18 (D166): the shed, then the cloth newest first, each entry
+// §16, ABI 18 (D167): the shed, then the cloth newest first, each entry
 // <fired>.<effect>.<density>; "-" before any step is woven.
 function clothText(v, p) {
   const n = Math.min(v.getUint32(p + 48, true), 65);

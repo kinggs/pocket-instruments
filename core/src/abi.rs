@@ -395,7 +395,7 @@ pub unsafe extern "C" fn pi_set_delay(engine: *mut Engine, line: *mut f32, frame
     1
 }
 
-/// §16, ABI 18 (D166): the display's weave, as cells. A pure function of a view block: no
+/// §16, ABI 18 (D167): the display's weave, as cells. A pure function of a view block: no
 /// engine, so §8's one-thread rule does not reach it and any thread may call it. `view` is
 /// `len` bytes of a view, at least `WEAVE_VIEW_MIN` (360), all of which it reads; `flags` bit
 /// 0 is reduced motion. Writes `WEAVE_CELLS` cell values to `out`, row by row from the top

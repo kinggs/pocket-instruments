@@ -103,7 +103,7 @@ const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
 test("the module imports nothing and its memory grows by a page for the host", { skip }, () => {
   const m = load();
   assert.deepEqual(m.imports, [], "no imports: no glue to write");
-  assert.equal(m.pi.pi_abi_version(), 18); // ABI 18: the view at 360, the weave the record (§16, D166). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
+  assert.equal(m.pi.pi_abi_version(), 18); // ABI 18: the view at 360, the weave the record (§16, D167). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
   assert.equal(m.pi.memory.buffer.byteLength, m.base + HOST);
   // Memory the module was not given is refused, not written.
   assert.equal(m.pi.pi_init(0, m.pi.pi_size(), 48000, 1), 0, "null");
@@ -124,7 +124,7 @@ test("every fixture gives its trace on both sources, at every rate and block siz
   for (const file of names) {
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
     const name = file.replace(/\.json$/, "");
-    // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D166).
+    // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
     assert.ok([1, 2, 3, 4, 5, 7].includes(fx.format));
     assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 7's");
     const format = fx.format; // format 3's views carry §17's fields, format 4's §20's too, format 5's §21's
@@ -231,7 +231,7 @@ test("every fixture gives its trace on both sources, at every rate and block siz
   if (process.env.PI_REPORT) writeFileSync(process.env.PI_REPORT, report);
 });
 
-// §16 (ABI 18; D166): the weave from the .wasm, for the set of views in
+// §16 (ABI 18; D167): the weave from the .wasm, for the set of views in
 // fixtures/weave-views.txt, as text: `# <name> <flags> glide=<hex>`, the sixteen rows and the
 // leaving column, two hex digits a cell. The Rust tests and harness.cpp write the same file
 // natively, and `make test` holds the three to the same bytes. It needs no engine: the view

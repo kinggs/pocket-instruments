@@ -1,4 +1,4 @@
-//! §16, ruled 2026-12-01 (ABI 18; D166): the display's animation is the record of what was
+//! §16, ruled 2026-12-01 (ABI 18; D167): the display's animation is the record of what was
 //! heard. One cell a step, a row a voice (voice 1 at the bottom), a diamond a bar. A pure
 //! function of a view block: no engine, no state, no floats. Every host paints these cells and
 //! none holds a drawing rule or a mixed colour: the cells, the glide and the colours are here,
@@ -331,7 +331,7 @@ pub fn weave(view: &[u8], flags: u32, out: &mut [u8]) {
             let a = edge - 1 - x;
             cloth(entry(v, a), a, woven - 1 - a as u32, y)
         } else if x == edge {
-            // The beater: a note is on it from the frame it fires (D166 ruling 1).
+            // The beater: a note is on it from the frame it fires (D167 ruling 1).
             if moving && now.fired >> t & 1 == 1 {
                 note(t)
             } else {

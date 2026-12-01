@@ -4591,7 +4591,7 @@ Kenny: "Go with all your recommendations on the terminal stuff."
 With this, `docs/TERMINAL.md`'s sentence on `NO_COLOR` is corrected to what the code does
 and the convention asks (R141): the variable counts when it is not the empty string.
 
-### D166 — The weave becomes the record of the music: one cell a step, a row a voice, a diamond a bar; it replaces today's weave outright
+### D167 — The weave becomes the record of the music: one cell a step, a row a voice, a diamond a bar; it replaces today's weave outright
 **2026-12-01 · ruled (Kenny, on the prototype page of pull request 224, round three, and by interview with the coordinating session; relayed) · supersedes D53's drawing, D84's seven rules as built and D156 items 3 to 6 · keeps D155 item 2 (the weave is decoration) and D156 items 2 and 4 (the four families and their order) · ENGINE.md §16, "ruled 2026-12-01" · ABI 18 · built in the core and the page; the terminal and Rack follow, one after another**
 
 Kenny: "our music is *woven* into a tapestry / weave as we play it." The cloth is the record

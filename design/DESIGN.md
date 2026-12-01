@@ -328,7 +328,7 @@ fern, the effects' own dye, where "madder" stands below.
 
 ### The animation ⚠ (~~proposed, not built~~ built in Session 14 as a first attempt, D84; not accepted)
 
-**Superseded on 2026-12-01 by D166** (Kenny's ruling; `docs/ENGINE.md` §16, "ruled 2026-12-01";
+**Superseded on 2026-12-01 by D167** (Kenny's ruling; `docs/ENGINE.md` §16, "ruled 2026-12-01";
 built in the core and on the page, the terminal and Rack to follow): the weave is the record
 of the music, one cell a step, a row a voice with voice 1 at the bottom, a diamond a bar, a
 note in its family's colour at the beater fading to grey over a bar, the cloth gliding under

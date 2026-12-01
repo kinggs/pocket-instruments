@@ -27,7 +27,7 @@
  * 18 makes the weave the record of what was heard: sixteen rows, a row a voice, one cell a
  * step, the view at 360 bytes with 65 steps of cloth (PI_VIEW_CLOTH) and the next step's set
  * tracks (PI_VIEW_SHED); 52 to 54, 70, 71 and 88 to 95 retired; pi_weave_glide and
- * pi_weave_rgb; 32 colours and three marks a cell: D166, ENGINE.md section 16).
+ * pi_weave_rgb; 32 colours and three marks a cell: D167, ENGINE.md section 16).
  *
  * The contract both hosts link. ENGINE.md beside the crate is the specification; this file is
  * the same thing in C. Where they disagree, ENGINE.md is right.
@@ -222,7 +222,7 @@ extern "C" {
 #define PI_VIEW_CHAIN 72u     /* 8 bytes: entry 2i in the low four bits of byte 72 + i, 2i + 1 in the
                                  high four; zero past the chain's length */
 #define PI_VIEW_NEXT 80u      /* 8 bytes: the next chain, the same way; all zero while none waits */
-/* 88 to 95 retired in ABI 18, zero. 96 to 359: the weave's cloth (ABI 18, section 16; D166). */
+/* 88 to 95 retired in ABI 18, zero. 96 to 359: the weave's cloth (ABI 18, section 16; D167). */
 #define PI_VIEW_SHED 96u        /* u16: bit t, track t is set on the step the playhead plays next;
                                    0 unless PI_VIEW_FLAG_STEP */
 #define PI_VIEW_CLOTH 100u      /* PI_VIEW_CLOTH_STEPS entries of 4 bytes, entry a the step woven a
@@ -306,7 +306,7 @@ uint32_t pi_process(pi_engine *engine, uint32_t frames,
  * On the audio thread, like every function on an engine. Moves nothing. */
 uint32_t pi_view(const pi_engine *engine, uint8_t *buf, uint32_t cap);
 
-/* The display's animation (ABI 18; ENGINE.md section 16, ruled 2026-12-01; D166): the record
+/* The display's animation (ABI 18; ENGINE.md section 16, ruled 2026-12-01; D167): the record
  * of what was heard, as cells of 1 mm, row by row from the top left, one byte each. One
  * column a step, the newest at the beater; a row a voice, track t on row 15 - t. A host
  * paints the cells and holds no drawing rule and no mixed colour. */

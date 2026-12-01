@@ -23,7 +23,7 @@ pub const KEY_PLAY: usize = 21;
 pub const KEY_WRITE: usize = 22;
 
 pub const VOLUME_MAX: u8 = 16;
-/// §16, ABI 18 (D166): 360 bytes, the cloth's 65 steps from byte 100 (96 in ABI 17, 88 in
+/// §16, ABI 18 (D167): 360 bytes, the cloth's 65 steps from byte 100 (96 in ABI 17, 88 in
 /// ABI 16, 64 until then). `pi_weave` reads all of it.
 pub const VIEW_SIZE: usize = 360;
 const _: () = assert!(VIEW_SIZE == crate::weave::VIEW_MIN);
@@ -418,7 +418,7 @@ impl Engine {
         // of a bpm, 0 for none. Bytes 4 to 7 stay the stored tempo.
         b[30..32].copy_from_slice(&self.clock.ext(self.sample_rate).to_le_bytes());
         b[32..48].copy_from_slice(&self.fires);
-        // §16, ABI 18 (D166): steps woven since play, and the cloth, entry 0 the playhead's
+        // §16, ABI 18 (D167): steps woven since play, and the cloth, entry 0 the playhead's
         // step so far, taps included (bytes 100 to 359); bytes 52 to 54 are retired, zero.
         // Entry 0's tracks are the engine's `on_step` while a step has arrived since play;
         // stopped, the cloth is held as the last block left it.
@@ -450,7 +450,7 @@ impl Engine {
         };
         b[60..62].copy_from_slice(&ea.to_le_bytes());
         b[62..64].copy_from_slice(&eb.to_le_bytes());
-        // §16: bytes 70, 71 and 88 to 95 are retired since ABI 18 (D166), zero.
+        // §16: bytes 70, 71 and 88 to 95 are retired since ABI 18 (D167), zero.
         // §21 (ABI 16): the active pattern, the chain's position and length, the next chain's
         // length, the used patterns, then the chain and the next chain as nibbles, entry 2i low
         // and 2i + 1 high, zero past their lengths.

@@ -1463,7 +1463,7 @@ fn the_view_follows_edits_as_well_as_keys() {
         ],
         "the patterns' bytes"
     );
-    // §16 (ABI 18; D166): 70, 71 and 88 to 99 retired, zero; 96 the shed and 100 on the
+    // §16 (ABI 18; D167): 70, 71 and 88 to 99 retired, zero; 96 the shed and 100 on the
     // cloth (held in tests/weave.rs): nothing has played, so nothing is woven.
     assert_eq!(v.0[88..], [0; VIEW - 88], "no cloth before any play");
 }

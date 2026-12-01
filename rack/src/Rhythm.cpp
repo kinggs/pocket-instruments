@@ -344,7 +344,7 @@ void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
                            unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]), chain, next,
                            unsigned(u16(b, PI_VIEW_USED)));
     }
-    // Format 7 (ENGINE.md §16, ABI 18; D166): the shed, then the cloth newest first, each
+    // Format 7 (ENGINE.md §16, ABI 18; D167): the shed, then the cloth newest first, each
     // entry <fired>.<effect>.<density>; "-" before any step is woven.
     if (format >= 7 && n > 0 && size_t(n) < cap) {
         n += std::snprintf(out + n, cap - size_t(n),
@@ -2941,7 +2941,7 @@ struct RhythmDisplay : widget::Widget {
     // place (design/DESIGN.md, "The animation"). One path a colour. Woven again only when the
     // view or the menu's choice has changed; Rack draws every frame whatever we do.
     void drawWeave(NVGcontext* vg, float x0, float y0, float areaW) {
-        // ABI 18 (ENGINE.md section 16, D166): each value's colour is the core's (pi_weave_rgb),
+        // ABI 18 (ENGINE.md section 16, D167): each value's colour is the core's (pi_weave_rgb),
         // over and under included. ⚠ The stand-in until Rack's own build of the weave: the
         // cloth steps (no glide, no nudge) and the hatch is not drawn.
         uint32_t flags = rm && rm->stillWeave.load() ? PI_WEAVE_REDUCED : 0;

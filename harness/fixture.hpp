@@ -171,7 +171,7 @@ static Json read_fixture(const std::string& path) {
     Parser p{s};
     Json fx = p.value();
     uint64_t format = fx.n("format");
-    // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (section 16, D166).
+    // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (section 16, D167).
     if (format < 1 || format > 7 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
         die(path + ": not a format this harness runs");
     if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 7's");
@@ -233,7 +233,7 @@ static Json read_fixture(const std::string& path) {
                " used=" + used;
     }
     if (format >= 7) {
-        // Section 16, ABI 18 (D166): the shed, and the cloth newest first, each entry
+        // Section 16, ABI 18 (D167): the shed, and the cloth newest first, each entry
         // <fired>.<effect>.<density>; "-" before any step is woven.
         char shed[16];
         std::snprintf(shed, sizeof shed, " shed=%04x", u16(PI_VIEW_SHED));

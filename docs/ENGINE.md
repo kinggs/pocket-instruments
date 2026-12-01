@@ -1559,9 +1559,9 @@ buffer. `pi_weave` reads at most 96 bytes of the `len` it is given.
 - Pictures: `design/rack-weave-colour-*.png`, `design/phone-weave-colour-*.png`,
   `design/term/term-weave-colour-*.ans`.
 
-### §16, ruled 2026-12-01: the cloth is the record of what was heard (ABI 18; D166)
+### §16, ruled 2026-12-01: the cloth is the record of what was heard (ABI 18; D167)
 
-Kenny's look and rulings are D166. This replaces the two readings above outright for every
+Kenny's look and rulings are D167. This replaces the two readings above outright for every
 cell: the diamond a beat, rules 3, 4 and 6, the five warp threads and the twill are gone,
 and no flag or style brings them back. What stays: one call, a pure function of a view, no
 engine, no state, no floats; the host paints and decides nothing; rule 7 (stopped, nothing
@@ -1687,7 +1687,7 @@ Format 6 is retired with its fields; formats 1 to 5 are unchanged.
 **What must not move, and what it costs.** No trace: the sound path, the clock and the
 events are untouched (`sha256sum` of `target/render-*.f32` before and after; `make fuzz
 OLD=` with the view's weave bytes masked holds every other byte). The view's bytes 0 to 51,
-55 to 69 and 72 to 87 of every fixture. The cells move, for every view, by D166:
+55 to 69 and 72 to 87 of every fixture. The cells move, for every view, by D167:
 `fixtures/weave-views.txt` is made again at the new length, as a set of inputs, and no
 picture is held. The build measures a frame of `pi_process` before and after (`make pairs`)
 and the size of the view and the engine.

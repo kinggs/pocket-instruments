@@ -243,7 +243,7 @@ await shoot("page-ask-upright.png");
 await turn(1280, 800, 1920, 1080, undefined, 1);
 await shoot("page-desktop.png");
 await shoot("page-desktop-grey.png", true);
-// 6. The weave as the record of the music (D166; ENGINE.md §16, ruled 2026-12-01): a beat of
+// 6. The weave as the record of the music (D167; ENGINE.md §16, ruled 2026-12-01): a beat of
 // our own on pattern 6, alone in the chain, effect 7 in the lane on steps 10 to 13 (so row 7
 // is hatched there), played; caught early, as the beater still moves right (20 steps), and at
 // rest, the cloth gliding under it (76 steps, half way through a step, the shed up). Each upright

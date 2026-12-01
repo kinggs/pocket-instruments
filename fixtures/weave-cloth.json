@@ -1,7 +1,7 @@
 {
   "format": 7,
   "name": "weave-cloth",
-  "about": "Worked by hand on 2026-12-01 before any core of it ran (ENGINE.md section 16, 'ruled 2026-12-01'; D166). The scenario of weave-families (format 6, retired with its fields), unchanged: a pattern of eight steps at 120 bpm, step 1 the kick, 2 the closed hat, 3 the clap, 4 the blip, 5 the kick and the hat, 6 nothing, 7 the click at probability 0 (set, never fired), 8 the snare, the clap and the tone; the lane holds effect 2 on steps 3 and 6; play at 0, stop at 17, so run step 16 is the last woven. The views say what is set on the next step (shed=) and the cloth, newest first: the tracks fired, the effect heard, the bar's density (7: every step but step 6 has a sound set, the click's included). Stopped, the cloth is held as it was: entry 0 keeps run step 16's kick and the shed is zero.",
+  "about": "Worked by hand on 2026-12-01 before any core of it ran (ENGINE.md section 16, 'ruled 2026-12-01'; D167). The scenario of weave-families (format 6, retired with its fields), unchanged: a pattern of eight steps at 120 bpm, step 1 the kick, 2 the closed hat, 3 the clap, 4 the blip, 5 the kick and the hat, 6 nothing, 7 the click at probability 0 (set, never fired), 8 the snare, the clap and the tone; the lane holds effect 2 on steps 3 and 6; play at 0, stop at 17, so run step 16 is the last woven. The views say what is set on the next step (shed=) and the cloth, newest first: the tracks fired, the effect heard, the bar's density (7: every step but step 6 has a sound set, the click's included). Stopped, the cloth is held as it was: entry 0 keeps run step 16's kick and the shed is zero.",
   "ticks_per_step": 96,
   "seed": 1,
   "mbpm": 120000,

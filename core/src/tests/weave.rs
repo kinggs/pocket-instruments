@@ -1,4 +1,4 @@
-//! §16, ruled 2026-12-01 (ABI 18; D166): the weave as the record of what was heard. The
+//! §16, ruled 2026-12-01 (ABI 18; D167): the weave as the record of what was heard. The
 //! view's cloth as the engine fills it (bytes 48 to 51 and 96 to 359), and `pi_weave`'s,
 //! `pi_weave_glide`'s and `pi_weave_rgb`'s rules, written from `docs/ENGINE.md` §16's section
 //! of that date before the code ran. Tests of the rules, not of a picture: no test holds a
@@ -1008,7 +1008,7 @@ pub fn weave_text(name: &str, flags: u32, v: &[u8]) -> String {
     s
 }
 
-// ---- The tell-apart test (D166): the cloth is the record of what was heard ----
+// ---- The tell-apart test (D167): the cloth is the record of what was heard ----
 
 /// A beat played from play for `steps` steps, and the cells of the weave as it stands then.
 fn cloth_of(beat: &[Cmd], steps: u64) -> Vec<u8> {
@@ -1071,7 +1071,7 @@ fn two_different_beats_weave_different_cloths_and_the_same_beat_the_same_cloth()
 #[ignore]
 fn write_the_set_of_views() {
     let mut out = String::from(
-        "# The set of views every harness weaves (ENGINE.md §16, ruled 2026-12-01; D166): pi_weave\n\
+        "# The set of views every harness weaves (ENGINE.md §16, ruled 2026-12-01; D167): pi_weave\n\
          # natively, in Rust's tests and from the .wasm must give the same cells, leaving column and\n\
          # glide for each. `make test` compares them. A line: a name, pi_weave's flags (1: reduced\n\
          # motion), the view's 360 bytes in hex. Made again for ABI 18 by\n\

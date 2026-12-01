@@ -1050,7 +1050,7 @@ their sections taken out, `target/report-rust.txt` is the report from before the
 for byte (28 340 lines); all 420 `target/render-*.f32` are the same bytes. No existing trace,
 view or render moved.
 
-## Format 7, and `weave-cloth` (2026-12-01: the weave as the record, `ENGINE.md` §16, D166; ABI 18)
+## Format 7, and `weave-cloth` (2026-12-01: the weave as the record, `ENGINE.md` §16, D167; ABI 18)
 
 Format 5, and:
 

@@ -204,7 +204,7 @@ impl Bank {
         &self.pats[self.active as usize & 15]
     }
 
-    /// §16, ABI 18 (D166): the tracks set on step `step` of pattern `p`.
+    /// §16, ABI 18 (D167): the tracks set on step `step` of pattern `p`.
     pub fn set_on(&self, p: u8, step: u8) -> u16 {
         let pat = &self.pats[p as usize & 15];
         let mut set = 0u16;
@@ -352,7 +352,7 @@ pub struct Seq {
     /// §16: steps woven since play began, or since a reset while playing (D84). Held when
     /// stopped. The view's bytes 48 to 51. Not saved: the moment's.
     woven: u32,
-    /// §16, ABI 18 (D166): the cloth, entry `a` the step woven `a` steps ago, as the view's
+    /// §16, ABI 18 (D167): the cloth, entry `a` the step woven `a` steps ago, as the view's
     /// bytes 100 to 359 hold it: the tracks fired (u16), the effect heard, the bar's density.
     /// Moved back a step as a step arrives; entry 0's tracks are told by the engine after each
     /// block (`fired`). Not saved: the moment's.
