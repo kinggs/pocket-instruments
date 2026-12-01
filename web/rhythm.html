@@ -20,10 +20,13 @@
      core's (pi_weave, ENGINE.md §16; a first attempt, D84) and the page only paints them.
      ?auto runs its own checks (web/play.mjs).
      SPDX-License-Identifier: MIT -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@800&display=swap">
+<link rel="preload" href="fonts/JetBrainsMono-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* JetBrains Mono ExtraBold, design/fonts/' cut as a .woff2 (OFL: fonts/OFL.txt). One weight. */
+  @font-face {
+    font-family: "JetBrains Mono"; font-style: normal; font-weight: 800; font-display: swap;
+    src: url("fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
+  }
   /* design/DESIGN.md's tokens. */
   :root {
     color-scheme: dark;
