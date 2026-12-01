@@ -78,10 +78,27 @@
 //   - D116, D119 item 3 (⚠ the step of one press is the build's reading, not ruled): space
 //     sends the play key down and up; `,` and `.` send TEMPO one bpm down and up; `<` and `>`
 //     SWING one down and up; `-` and `=` move the volume one down and up (the view says so);
-//     `t` `g` `y` `h` send PARAM 4096 up or down from where the hand is; `m` brings the sounds
-//     sheet into view; esc lets every latch go, fx's too.
-//   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it; a click on the
-//     `?` mark in the display's top right corner opens it too.
+//     `t` `g` `y` `h` send PARAM 4096 up or down from where the hand is; esc lets every latch
+//     go, fx's too.
+//   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
+// Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
+//   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
+//   shuts it, and focus goes back to the menu target; the target, 48 by 48 px, is in the display's
+//   top right corner (the ? mark was) and opens the list; its Keys row opens the helper; the
+//   menu is a modal dialog named by its head, Tab goes round inside it both ways and comes in
+//   from outside; back leads to the list with focus on the row it left; while it is open a grid
+//   key's computer key sends nothing. Each row but Share opens its own sheet alone, named in the
+//   head, in the order Playing it, Keys, Beat, Sounds, Settings, Share, Watch a PO-12 played,
+//   Credits; the ids inside Beat and Sounds (and the build line) are in those sheets; Playing it
+//   starts with five lines; Settings holds three choices; the two videos are links to R53's two
+//   addresses, named "Ricky Tinez, 2018" and "XNB, 2022", in a new tab, rel "noopener
+//   noreferrer", no referrer, under a first line that says they are other people's and that
+//   this is not affiliated; nothing on the page embeds a video or loaded one. Share is the row:
+//   the menu shuts and it shares at once, its words as before; a closed notice gives focus to the
+//   target. Settings' reduced motion: as the system asks at first; on, every drawing woven with
+//   flag 1 and no white drawn; off, woven with flag 0 and white drawn, whatever the browser asks;
+//   each kept in the page's storage; on is still on after a reload; back to the system's, the
+//   page follows the browser.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -283,12 +300,42 @@ function judge(phases) {
     "> and <: SWING one up and down": sent(KY.swingUp, ["18 0 0 1"]) && sent(KY.swingDown, ["18 0 0 0"]),
     "- and =: the volume one down and up, the tempo kept": KY.volume?.down === 15 && KY.volume?.up === 16 && KY.volume?.held === 0 && KY.volume?.tempo === 120000,
     "t g y h: PARAM 4096 from the hand": sent(KY.sliders, ["34 0 0 34096", "34 0 0 30000", "34 1 0 34096", "34 1 0 30000"]) && KY.capA === 30000,
-    "m: the sounds sheet in view": KY.sheetTop !== undefined && KY.sheetTop < 200,
-    "?: the helper opens; esc closes it; the ? mark in the corner opens it": KY.helper?.byKey === true && KY.helper?.escClosed === true &&
-      KY.helper?.corner === true && KY.helper?.byMark === true && KY.helper?.escClosed2 === true,
+    "m: the menu opens on Sounds at once; esc shuts it": KY.m?.open === true && KY.m.sheet === "sheetSounds" && KY.m.sounds === true && KY.m.shut === true,
+    "?: Keys opens at once; esc and ? shut it; focus goes back to the menu target": KY.helper?.byKey === true && KY.helper?.escClosed === true &&
+      KY.helper?.focusBack === true && KY.helper?.queryClosed === true,
+    "the menu target, 48 by 48 in the corner, opens the list; its Keys row the helper; back to the list; esc": KY.helper?.corner === true && KY.helper?.list === true &&
+      KY.helper?.byMark === true && KY.helper?.back === true && KY.helper?.escClosed2 === true && KY.helper?.focusBack2 === true,
+    "the menu is a modal dialog named by its head, and Tab stays inside it": KY.dialog?.role === "dialog" && KY.dialog.modal === "true" && KY.dialog.name === "Keys" &&
+      KY.dialog.wrap === true && KY.dialog.wrapBack === true && KY.dialog.held === true,
+    "while the menu is open a grid key's computer key sends nothing": KY.helper?.quiet === true,
     "esc: every latch lets go, fx's too": sent(KY.esc?.before, [16, 20]) && sent(KY.esc?.after, []) && KY.esc?.lit === false,
   };
   for (const [name, ok] of Object.entries(keyChecks)) if (!ok) bad.push(`${name}: ${JSON.stringify(KY)}`);
+  // Issue 178: the menu's rows and sheets (D157 items 2 to 4), and Settings (item 3).
+  const MN = p.menu?.menu || {}, MO = p.motion?.motion || {}, MK = p.motionkept?.motionkept || {};
+  const ROWS = [["rowPlaying", "Playing it"], ["rowKeys", "Keys"], ["rowBeat", "Beat"], ["rowSounds", "Sounds"], ["rowSettings", "Settings"],
+    ["rowShare", "Share"], ["rowWatch", "Watch a PO-12 played"], ["rowCredits", "Credits"]];
+  const oneSheet = (id, head) => MN.sheets?.[id]?.shown === true && MN.sheets[id].others === 1 && MN.sheets[id].head === head && MN.sheets[id].back === true && MN.sheets[id].focus === "menuClose";
+  const link = (l, href, text) => l?.href === href && l.target === "_blank" && l.rel === "noopener noreferrer" && l.ref === "no-referrer" && l.text === text;
+  const menuChecks = {
+    "the menu: eight rows, Playing it first, in the order ruled": JSON.stringify(MN.rows) === JSON.stringify(ROWS),
+    "the menu: each row but Share opens its own sheet alone, named in the head": ROWS.filter(([id]) => id !== "rowShare").every(([id, head]) => oneSheet(id, head)) && !MN.sheets?.rowShare,
+    "the menu: the ids inside Beat and Sounds, and the build line in Credits": MN.beatIds === true && MN.soundIds === true && MN.credits === true,
+    "the menu: Playing it starts with five lines; Settings holds three choices": MN.five === 5 && JSON.stringify(MN.motions) === JSON.stringify(["as the system asks", "on", "off"]),
+    "the menu: the two videos are links out, credited, in a new tab with no referrer": link(MN.links?.[0], "https://www.youtube.com/watch?v=nlD7HYoXkLE", "Ricky Tinez, 2018") &&
+      link(MN.links?.[1], "https://www.youtube.com/watch?v=suClJvy4rX0", "XNB, 2022"),
+    "the menu: one line above them says they are other people's and this is not affiliated": MN.lineFirst === true && /other people's videos/.test(MN.line || "") && /not affiliated/.test(MN.line || ""),
+    "the menu: nothing embeds a video, and nothing of one was loaded": MN.embeds === 0 && Array.isArray(MN.loaded) && MN.loaded.length === 0,
+    "Settings: as the system asks, at first": MO.first?.motion === "system" && MO.first.stored === null && JSON.stringify(MO.first.checked) === '["motionSystem"]',
+    "Settings: on, kept, woven still, and no white drawn": MO.on?.motion === "on" && MO.on.reduced === true && MO.on.stored === "on" && JSON.stringify(MO.on.checked) === '["motionOn"]' &&
+      MO.on.css === "still" && MO.on.drawn?.drawings > 10 && MO.on.drawn.whites === 0,
+    "Settings: off, kept, woven moving, and white drawn whatever the browser asks": MO.off?.motion === "off" && MO.off.reduced === false && MO.off.stored === "off" &&
+      JSON.stringify(MO.off.checked) === '["motionOff"]' && MO.off.css === "moving" && MO.off.drawn?.drawings > 10 && MO.off.drawn.whites > 0,
+    "Settings: on is still on after a reload": MO.left?.stored === "on" && MK.kept?.motion === "on" && MK.kept.reduced === true && JSON.stringify(MK.kept.checked) === '["motionOn"]' && MK.kept.css === "still",
+    "Settings: back to the system's, kept as that, and the page follows the browser": MK.system?.motion === "system" && MK.system.stored === "system" && MK.system.reduced === MK.system.prefers &&
+      MK.system.prefers === REDUCED,
+  };
+  for (const [name, ok] of Object.entries(menuChecks)) if (!ok) bad.push(`${name}: ${JSON.stringify({ MN, MO, MK }).slice(0, 1500)}`);
   // Session 14: the weave. Every drawing's cells held to pi_weave; then what moves.
   const woven = phases.reduce((n, r) => n + (r.weave?.checked ?? 0), 0);
   if (woven <= 50) bad.push(`only ${woven} drawings of the weave checked`);
@@ -389,13 +436,13 @@ function judge(phases) {
   // Share (issue 7; D145 item 1, D147): the link Share makes is the Amen's, at the page's address.
   const SH = p.share?.share || {};
   const shareChecks = {
-    "Share: a 28 px tile 8 px left of the ?, labelled for a screen reader": SH.tile?.w === 28 && SH.tile?.h === 28 && SH.tile?.gap === 8 && SH.tile?.top === 0 && SH.tile?.label === "Share this whole beat as a link: all its patterns",
+    "Share: a row of the menu that shuts it and shares at once": SH.row?.text === "Sharethis whole beat, as a link" && SH.row?.shut === true,
     "Share: the share sheet gets the beat's name, words that say it is the whole beat, all its patterns, and a link at the page's own address": SH.loaded === 0 && SH.isAmen === true &&
       SH.sheet?.title === "Amen Break" && SH.sheet?.text === "A whole beat for Pocket Instruments' Rhythm: Amen Break, all 4 patterns" && SH.sheet?.page === true && SH.sheet?.notice === false &&
       SH.sheet?.said === "Shared: the whole beat, Amen Break, all 4 patterns.",
     "Share: its link reads back, by the check's own pib_link_read, to the Amen's snapshot byte for byte": SH.sheet?.opens === true,
     "Share: a sheet closed without sharing says nothing more": SH.closed?.said === "" && SH.closed?.notice === false,
-    "Share: with no share sheet, the clipboard, and the page says so": SH.clip?.shown === true && SH.clip.same === true && SH.clip.field === false && SH.clip.closed === true &&
+    "Share: with no share sheet, the clipboard, and the page says so": SH.clip?.shown === true && SH.clip.same === true && SH.clip.field === false && SH.clip.closed === true && SH.clip.focus === "menumark" &&
       SH.clip.text === `Link copied: the whole beat, Amen Break, all 4 patterns (${SH.sheet?.length} characters).`,
     "Share: with the clipboard refused, the link in a field, selected; esc closes it": SH.field?.shown === true && SH.field.same === true && SH.field.visible === true && SH.field.selected === true && SH.field.closed === true &&
       SH.field.text === "Copy this link: the whole beat, Amen Break, all 4 patterns.",

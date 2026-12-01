@@ -1,5 +1,7 @@
 // Pictures of the phone page for Kenny's eye (issue 101): a key's lights in colour and with
-// the colour taken out, sound held with its marks, and the keys helper.
+// the colour taken out, sound held with its marks, and the keys helper. Since issue 178 (D157):
+// the menu shut, open and on one sheet (Settings), each in colour and grey, and every picture
+// at the ruled 390 by 844 (430 by 932 until then).
 //
 //   node web/shot.mjs <out dir>      writes page-*.png there (headless Chromium on the PATH)
 //
@@ -28,7 +30,7 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const profile = mkdtempSync(join(tmpdir(), "pi-shot-"));
 const chrome = spawn("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
-  "--remote-debugging-port=0", "--window-size=430,932", "--force-device-scale-factor=2", `--user-data-dir=${profile}`, "about:blank"],
+  "--remote-debugging-port=0", "--window-size=390,844", "--force-device-scale-factor=2", `--user-data-dir=${profile}`, "about:blank"],
   { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((res, rej) => {
   let err = "";
@@ -54,6 +56,7 @@ const shoot = async (name, grey = false) => {
   writeFileSync(join(outDir, name), Buffer.from(result.data, "base64"));
   console.log(`wrote ${join(outDir, name)}`);
 };
+await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: false });
 await cdp("Page.enable");
 await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/web/rhythm.html` });
 await new Promise((r) => setTimeout(r, 1500));
@@ -81,6 +84,17 @@ await run(`${prelude}
   await sleep(100);`);
 await shoot("page-lights-playing.png");
 await shoot("page-lights-playing-grey.png", true);
+// The menu (issue 178): shut (the frame above, the target in the display's corner), open on its
+// eight rows, and on Settings' sheet.
+await shoot("page-menu-shut.png");
+await shoot("page-menu-shut-grey.png", true);
+await run(`document.getElementById("menumark").click();`);
+await shoot("page-menu-open.png");
+await shoot("page-menu-open-grey.png", true);
+await run(`document.getElementById("rowSettings").click();`);
+await shoot("page-menu-sheet.png");
+await shoot("page-menu-sheet-grey.png", true);
+await run(`document.getElementById("menuClose").click();`);
 // 2. Sound held: the fields are the sounds in use, the bar on the chosen sound, a dash on each
 // sample; sounds 1 and 4 sounding (cores, white: nothing is heard stopped).
 await run(`${prelude}
@@ -96,7 +110,7 @@ await run(`${prelude}
 await shoot("page-sound-held.png");
 await shoot("page-sound-held-grey.png", true);
 // 3. The keys helper.
-await run(`${prelude} delete performance.now; await r.ctx.resume(); r.send([33, 16, 0, 0]); document.getElementById("helpmark").click(); await sleep(200);`);
+await run(`${prelude} delete performance.now; await r.ctx.resume(); r.send([33, 16, 0, 0]); document.getElementById("menumark").click(); document.getElementById("rowKeys").click(); await sleep(200);`);
 await shoot("page-helper.png");
 // 4. Patterns (issue 141, ENGINE.md §21): patterns 1 to 3 hold steps, the chain 1 2 plays and
 // pattern 2 is playing; pattern held, key 3 pressed and let go: the next chain, pattern 3
@@ -105,7 +119,7 @@ await shoot("page-helper.png");
 // The display: `pattern 2 2/2 → 3`.
 await run(`${prelude}
   delete performance.now; await r.ctx.resume();
-  document.getElementById("helpclose").click();
+  document.getElementById("menuClose").click();
   r.send([5, 0, 0, 0], [32, 19, 0, 0], [32, 17, 0, 0], [33, 17, 0, 0], [33, 19, 0, 0]);
   const cmds = [];
   for (const s of [0, 4, 8, 12]) cmds.push([16, 0, s, 1]);
