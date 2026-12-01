@@ -35,20 +35,21 @@
 // SPDX-License-Identifier: MIT
 const PAGE = 65536;
 // Since ABI 16 (ENGINE.md §21, D133 item 1) two pages: the engine's room is 32 KiB, the view 88
-// bytes (96 since ABI 17, §16, in the same place) and a snapshot's room version 5's most, 22 100. Until then one page, the engine 4 KiB,
+// bytes (96 since ABI 17, §16, in the same place; 360 since ABI 18, D166, so the snapshot's room
+// and the commands moved up) and a snapshot's room version 5's most, 22 100. Until then one page, the engine 4 KiB,
 // the events at 4096, the mix at 7168, the view (64) at 7680, the snapshot (1472) at 7744 and
 // the commands at 9216.
 const HOST = 2 * PAGE;
 const EVENTS = 32768,
   CAP = 256,
   AUDIO = 35840,
-  CMDS = 58624,
+  CMDS = 58880,
   CMDS_MAX = Math.floor((HOST - CMDS) / 12);
 // The instrument's: the view and a snapshot's room, between the mix (one channel, 128 frames,
 // so 512 bytes from AUDIO) and the commands.
 const VIEW = 36352,
-  VIEW_SIZE = 96,
-  SNAP = 36480,
+  VIEW_SIZE = 360,
+  SNAP = 36736,
   SNAP_ROOM = CMDS - SNAP;
 const TRACE_MAX = 65536; // numbers kept since a mark: four an event
 

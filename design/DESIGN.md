@@ -328,6 +328,13 @@ fern, the effects' own dye, where "madder" stands below.
 
 ### The animation ⚠ (~~proposed, not built~~ built in Session 14 as a first attempt, D84; not accepted)
 
+**Superseded on 2026-12-01 by D166** (Kenny's ruling; `docs/ENGINE.md` §16, "ruled 2026-12-01";
+built in the core and on the page, the terminal and Rack to follow): the weave is the record
+of the music, one cell a step, a row a voice with voice 1 at the bottom, a diamond a bar, a
+note in its family's colour at the beater fading to grey over a bar, the cloth gliding under
+the beater at rest. The seven rules below, the beat's diamond, the flash and the five warp
+threads are kept as the record of the first attempt; none of them is drawn any more.
+
 **Where it stands (2026-11-23):** the seven rules below are drawn, once, in the core
 (`core/src/weave.rs`; `ENGINE.md` §16), and the page and the Rack display paint the same
 cells. Kenny has not watched it move. Until they have, nothing below "How each rule is

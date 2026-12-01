@@ -49,14 +49,14 @@
 //     Ctrl+click fx again lets it go and sends nothing, and a click is then a plain press;
 //   - the sheet's "through fx" (D69): a tap sends FXSOUND 0 for that sound alone, the view
 //     says so and the switch goes dark; a second tap sends 1;
-//   - the weave (added in Session 14; ENGINE.md §16): in every phase, every drawing's cells,
-//     read back off the canvas by colour, are pi_weave's for the view they were drawn from
-//     (the checker's own instance of the .wasm), and the page painted if and only if the
-//     cells changed; played with two sounds a step, the shuttle travels (four or more
-//     drawings in one step) and a white flash is seen; with reduced motion asked for, no
-//     white is drawn and a step is one drawing; stopped, nothing is painted. With
-//     PI_REDUCED=1 the browsers are launched with reduced motion as their own setting, and
-//     nothing may flash or travel in any phase;
+//   - the weave (added in Session 14; ENGINE.md §16, D166 since 2026-12-01): in every phase,
+//     every drawing's cells, read back off the canvas by colour where pi_weave_glide says they
+//     are, are pi_weave's for the view they were drawn from (the checker's own instance of the
+//     .wasm), and the page painted if and only if the cells or the glide changed; played with
+//     two sounds a step, the cloth glides (four or more drawings in one step); with reduced
+//     motion asked for, nothing glides and a step is one drawing; stopped, nothing is painted.
+//     With PI_REDUCED=1 the browsers are launched with reduced motion as their own setting, and
+//     nothing may glide or travel in any phase;
 //   - P6's browser half: the pattern entered by keys while it plays, the snapshot the page
 //     saved is byte for byte one the wasm host loaded and got straight-sixteenths' trace from
 //     (a "# straight-sixteenths ... snapshot <hex>" label in the Node report), and is what
@@ -540,22 +540,22 @@ function judge(phases) {
       MO.first?.motion === "system" &&
       MO.first.stored === null &&
       JSON.stringify(MO.first.checked) === '["motionSystem"]',
-    "Settings: on, kept, woven still, and no white drawn":
+    "Settings: on, kept, woven still, and nothing drawn gliding":
       MO.on?.motion === "on" &&
       MO.on.reduced === true &&
       MO.on.stored === "on" &&
       JSON.stringify(MO.on.checked) === '["motionOn"]' &&
       MO.on.css === "still" &&
       MO.on.drawn?.drawings > 10 &&
-      MO.on.drawn.whites === 0,
-    "Settings: off, kept, woven moving, and white drawn whatever the browser asks":
+      MO.on.drawn.glides === 0,
+    "Settings: off, kept, woven moving, and drawn gliding whatever the browser asks":
       MO.off?.motion === "off" &&
       MO.off.reduced === false &&
       MO.off.stored === "off" &&
       JSON.stringify(MO.off.checked) === '["motionOff"]' &&
       MO.off.css === "moving" &&
       MO.off.drawn?.drawings > 10 &&
-      MO.off.drawn.whites > 0,
+      MO.off.drawn.glides > 0,
     "Settings: on is still on after a reload":
       MO.left?.stored === "on" &&
       MK.kept?.motion === "on" &&
@@ -585,16 +585,16 @@ function judge(phases) {
   if (!(S.moving?.drawings > 20 && S.reduced?.drawings > 20))
     bad.push(`the weave was not seen moving: ${JSON.stringify(S)}`);
   else {
-    if (!prefers && !(S.moving.whites > 0))
-      bad.push(`two sounds a step and no white flash drawn: ${JSON.stringify(S.moving)}`);
+    if (!prefers && !(S.moving.glides > 0))
+      bad.push(`playing, and no drawing glided: ${JSON.stringify(S.moving)}`);
     if (!prefers && !(S.moving.travel >= 4))
-      bad.push(`the shuttle did not travel inside a step: ${JSON.stringify(S.moving)}`);
-    if (prefers && !(S.moving.whites === 0 && S.moving.travel === 1))
+      bad.push(`the cloth did not glide inside a step: ${JSON.stringify(S.moving)}`);
+    if (prefers && !(S.moving.glides === 0 && S.moving.travel === 1))
       bad.push(
         `the browser asks for reduced motion and the weave moved: ${JSON.stringify(S.moving)}`,
       );
-    if (S.reduced.whites !== 0)
-      bad.push(`reduced motion drew white rows: ${JSON.stringify(S.reduced)}`);
+    if (S.reduced.glides !== 0)
+      bad.push(`reduced motion drew a glide: ${JSON.stringify(S.reduced)}`);
     if (S.reduced.travel !== 1)
       bad.push(`reduced motion and the weave moved inside a step: ${JSON.stringify(S.reduced)}`);
     if (S.stoppedPaints !== 0) bad.push(`stopped, the weave was painted ${S.stoppedPaints} times`);
@@ -1034,8 +1034,8 @@ for (const name of browsers) {
     `play ${name} at ${one?.rate} Hz: ${bad.length ? "FAILED" : "passed"}; ${results.length} phases, ${drawn} drawings checked; ` +
       `P6: ${p6.hex ? "snapshot " + p6.hex.slice(32, 48) + "…" : "no snapshot"}, audio ${p6.behindMs} ms behind the page's clock over ${p6.seconds} s; ` +
       `lights held to §14 in ${whites} phases (cores: ${pw.writeOn ?? 0} with write on, ${pw.writeOff ?? 0} off, ${pw.fern ?? 0} fern; twill ${pw.twill ?? 0}; dash ${pw.dash ?? 0}); ` +
-      `the weave held to pi_weave in ${woven} drawings${REDUCED ? " (the browser asking for reduced motion)" : ""}: moving, ${S.moving?.whites} with a flash and ${S.moving?.travel} drawings in a step; ` +
-      `reduced, ${S.reduced?.whites} and ${S.reduced?.travel}; stopped, ${S.stoppedPaints} paints; ` +
+      `the weave held to pi_weave in ${woven} drawings${REDUCED ? " (the browser asking for reduced motion)" : ""}: moving, ${S.moving?.glides} gliding and ${S.moving?.travel} drawings in a step; ` +
+      `reduced, ${S.reduced?.glides} and ${S.reduced?.travel}; stopped, ${S.stoppedPaints} paints; ` +
       `patterns: the flicker ${D?.flickerPlaying?.inner?.join("/") ?? "-"} ms, held while playing ${D?.hidden?.framesHidden ?? 0} drawings with no frame; ` +
       `a drag of ${D?.throttle?.params ?? 0} changes in ${D?.throttle?.dragMs ?? 0} ms saved ${D?.throttle?.saves ?? 0} times`,
   );

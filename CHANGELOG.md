@@ -13,6 +13,13 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- On the page the display's weave is now the record of the music: one column a step, a row
+  for each of the sixteen sounds (the kick at the bottom), a diamond a bar. A sound lights its
+  row at the beater the moment it plays, in its family's colour, and fades to a grey mark over
+  a bar; inside the diamond it keeps its colour. A held effect hatches its own row. The cloth
+  glides under the beater; with reduced motion it steps. Two beats weave two different
+  cloths. The terminal and Rack show the same cloth, stepped, until their own turns (D166;
+  #PR).
 - On its side, installed full screen or in a wide window, the page lies sideways: the grid on
   the left, the display, sliders and function keys on the right, the keys the size they are
   upright. A notch takes room from the function keys, never the grid. In a browser tab on its
