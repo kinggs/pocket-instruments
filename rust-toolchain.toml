@@ -3,4 +3,6 @@
 [toolchain]
 channel = "1.100.0"
 profile = "minimal"
+# The formatter and the linter the gates run (issue 219).
+components = ["rustfmt", "clippy"]
 targets = ["wasm32-unknown-unknown"]

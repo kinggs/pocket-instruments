@@ -1523,6 +1523,8 @@ const RATIOS: [u32; 25] = [
 /// Slider B on a sample, from the middle up: the whole sample. Below the middle it plays
 /// for less, down to this many microseconds at 0: each track's shortest code length
 /// (VOICES.md, "As built"). A sample shorter than this plays whole at every setting.
+// Eight a row, tracks 1 to 8 then 9 to 16, so a track is found by its column.
+#[rustfmt::skip]
 const SHORTEST_US: [u64; TRACKS] = [
     100_000, 50_000, 10_000, 100_000, 20_000, 10_000, 200_000, 50_000,
     50_000, 5_000, 150_000, 100_000, 30_000, 20_000, 50_000, 50_000,

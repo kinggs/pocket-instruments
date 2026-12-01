@@ -1,0 +1,5 @@
+# rustfmt's default style, with one option: the style edition, pinned, so a newer toolchain
+# never reformats the tree (the style guide changes only between style editions). Both
+# workspaces read this file: rustfmt looks for it in each file's folder and those above.
+# Issue 219. Only stable options belong here: an unstable one would need a nightly toolchain.
+style_edition = "2024"
