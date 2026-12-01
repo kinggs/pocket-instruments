@@ -3,7 +3,7 @@
 //! SPDX-License-Identifier: MIT
 use pi_term::audio::{self, Shared};
 use pi_term::ffi::*;
-use pi_term::host::{Action, Host, Mode, Overlay};
+use pi_term::host::{self, Action, Host, Mode, Overlay};
 use pi_term::input::{Event, Input, KITTY_FLAGS, Reader};
 use pi_term::menu::{self, Choice, Intro, Menu};
 use pi_term::settings::{self, Settings};
@@ -234,6 +234,9 @@ fn rhythm(t: &mut Term, s: &Settings, from_menu: bool, report: &mut Vec<String>)
     }
 
     let mut host = Host::new(t.mode);
+    // The colon's list (D157 items 8 and 10, proposed): `q`'s words, the bank, what is in force.
+    let config = settings::config_path().map(|p| (p.display().to_string(), p.exists()));
+    host.menu = host::menu_info(s, t.mode, t.why, config.as_ref().map(|(p, there)| (p.as_str(), *there)), from_menu, bank_.menu());
     // A test aid, not an option: Hyprland's `send_key_state` moves focus to the window and back
     // around every event it sends, and foot says so, which lets every held key go (as the page
     // does on blur). The end-to-end check sets this to hold keys across its events.
