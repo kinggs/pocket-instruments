@@ -116,9 +116,12 @@ verify:
 	$(STEP) banner "make verify: all checks passed ($(words $(TEST_STEPS)) steps of make test, $(words $(PLAY_STEPS)) of make play)"
 
 # What each area of the repository runs on the fast path. "all" is every area: a change to the
-# Makefile, Cargo's files, the pins, CI, or a path harness/changed.sh does not name.
-FAST_core    := check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm
-FAST_beat    := check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm
+# Makefile, Cargo's files, the pins, CI, or a path harness/changed.sh does not name. The core and
+# the beat crate run the terminal's tests too: the terminal links both (a fault planted in the
+# core's default tempo also fails term/tests/bank.rs, issue 211's proof), and they run beside
+# test-core, which takes longer, so they cost no wall time.
+FAST_core    := check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
+FAST_beat    := check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
 FAST_term    := term-test
 FAST_web     := check-web test-wasm
 FAST_release := check-release
@@ -133,7 +136,7 @@ verify-and-fix:
 	  core) steps="$$steps $(FAST_core)";; beat) steps="$$steps $(FAST_beat)";; term) steps="$$steps $(FAST_term)";; \
 	  web) steps="$$steps $(FAST_web)";; release) steps="$$steps $(FAST_release)";; jacks) steps="$$steps $(FAST_jacks)";; \
 	  all) steps="$(FAST_all)";; none) ;; esac; done; \
-	if [ -n "$$steps" ]; then $(MAKE) $(SYNC) $$steps; fi; \
+	if [ -n "$$steps" ]; then $(MAKE) $(SYNC) $$steps || { echo "❌ make verify-and-fix: a step failed (above). Fix it, then run make verify-and-fix again."; exit 1; }; fi; \
 	sh harness/step.sh table; \
 	case " $$areas " in *" web "*|*" all "*) web=" web/ was only parsed (web/syntax.mjs): the page runs only in make verify.";; *) web="";; esac; \
 	sh harness/step.sh banner "make verify-and-fix: fast path passed ($$areas)"; \
