@@ -15,7 +15,8 @@ https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html
 
 ## How it was checked
 
-<!-- Paste the last three lines of `make test`. It passed if it exited 0. -->
+<!-- Paste the closing banner of `make verify` (from the line that starts `✅ make verify`).
+     CI runs no browser, so this is the only browser gate. It passed if it exited 0. -->
 <!-- Audio path: `make bench` before and after. -->
 <!-- Rack: the result of `make -C rack selftest`. -->
 <!-- Rack: what you loaded in VCV Rack and what you heard. -->

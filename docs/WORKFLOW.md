@@ -287,3 +287,16 @@ D22 asks for every one to be listed and explained. So far:
 | ~~⚠ Not deliberate: with write off no step is lit; the hardware lights the chosen sound's steps in both modes~~ Closed in Session 20: with write off the chosen sound's steps are lit, as on the hardware | D37 guessed it; D71 had the fact; D72 item 3 and D82 decided it; built 2026-11-23 |
 | A firing and the playhead are two lights (white and the frame), where the hardware flashes one key for either | D36's two lights; D72 item 3 keeps them apart with write off too |
 | No sync modes, clock, alarm or battery | hardware business |
+
+## Our own workflow: two speeds of gate (issue 211)
+
+This file is about the instrument's presses; this one section is about how we change it, because
+Kenny asked for the rule here as well as in `AGENTS.md` (issue 211, 2026-12-01).
+
+- **While working: `make verify-and-fix`.** Only what the change touches, asked of git; no browser,
+  no sound. Seconds, not minutes.
+- **Once, before a pull request: `make verify`.** Everything `make test` and `make play` run.
+- **CI runs no browser,** so a pull request's description pastes the closing banner of a local
+  `make verify`. Nobody else will have run the page.
+
+`AGENTS.md`, "Commands that work", says what each runs and how long it takes.
