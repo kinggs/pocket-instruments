@@ -4100,6 +4100,252 @@ in the image (no guarantees, minimal testing by its own account, and of the line
 only Node 22 is still supported, to 2027-04-30); a new image (the build would still be on 2.23, and the tests still need a Node
 that runs there).
 
+### D155 — Kenny's four rulings of 2026-12-01: the weave's diamonds take a family's colour and the weave is decoration; one menu on the phone and in the terminal; sideways for the installed app and a wide window
+**2026-12-01 · ruled (Kenny, on the boards of the design canvas; his rulings are comments on issues 175, 178 and 7, relayed by the coordinating session) · item 2 is the one exception to D36 and D115 item 2, "no state is told by hue alone" · answers issue 175, issue 178 and the open part of issue 7 (D110 item 8's "landscape as well as portrait if it is not much") · nothing built · what the rulings left unsaid is proposed in D156 to D159 (O45)**
+
+The boards are on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page Rhythm:
+`#artboard-WeaveColourC`, `#artboard-MenuPhone` (option A), `#artboard-MenuTerminal`,
+`#artboard-Landscape`. ⚠ None was rendered and checked by the session that drew it, and
+that session did not read the code: every size is arithmetic at 390 by 844, and the
+weave's cells are the board's own drawing, not the engine's.
+
+1. **Colour in the weave: option C, the diamond takes the colour** (issue 175). The
+   diamond's outer ring takes the colour of the family of the sound that fired on that
+   step, a quarter of the diamond a step. An effect shows as a fern twill across its
+   steps. Four families, as the board groups them: drums, madder (kick, snare, synth
+   snare, low tom, high tom: keys 1, 2, 5, 11, 12); metal, ochre (hat, open hat, cymbal,
+   cowbell: 3, 4, 7, 13); hands and noise, ecru (sticks, noise, clap, click: 6, 8, 9, 10);
+   tones, sky (blip, tone, bass: 14, 15, 16). A step with no sound is thread. A diamond's
+   rings no longer tell the beat's density by colour; its size still does.
+2. **The weave is decoration.** It carries no state of its own: everything it shows is also
+   on the keys, which keep shape and place. So in the weave, and only there, a family may
+   be told by colour alone. "No state is told by hue alone" stands everywhere else.
+3. **One menu** (issue 178). On the phone one `menu` target, 48 by 48 px, in the display's
+   corner replaces the `?` and Share marks. It opens eight rows of 64 px: Playing it, Keys,
+   Beat, Sounds, Settings, Share, Watch a PO-12 played, Credits. The page does not scroll;
+   what sat under the instrument moves into the menu. In the terminal the colon opens one
+   list in the display; a letter opens a line, esc shuts it, the beat keeps playing. `?`
+   still opens the keys at once on both. Rack is not changed.
+4. **On its side** (issue 7). The sideways layout (the grid left; the display, the sliders
+   and the function keys right; the keys 92 px as D139) is for the installed, full-screen
+   app and for a wide desktop window. In a browser tab on its side the page asks to be
+   installed or turned upright: a tab leaves about 340 px of height and the keys need 390.
+
+Not chosen: for the weave, A, the selvedge (the designer's recommendation: colour along the
+cloth's two edges, sounds madder and effects fern, nothing told by hue alone) and B, a
+thread a family (a weft thread at a height for each family); for the menu, B, `?`, set and
+link side by side (three targets beside the weave, and 48 px taken from it).
+
+Kenny's standing constraints hold for every build of these: nothing goes to a store or a
+plugin library before the demos and the source have gone to Teenage Engineering and VCV
+(D19, D131); no Teenage Engineering material enters the repository, and the two videos are
+links out only (D137, R53); dark, high contrast, readable with weak eyes.
+
+### D156 — The weave's colour, for the build: the view carries which families fired and where an effect was heard, sixteen steps back; the core draws it; two new palette numbers; no colour shows the ring and not the family
+**2026-12-01 · proposed (the planning session, for Kenny: O45) · designs D155 items 1 and 2 for a build · `docs/ENGINE.md` §16, "proposed 2026-12-01"; `design/DESIGN.md`, "The animation" · ABI 17: the view grows from 88 to 96 bytes; no snapshot change, no command, nothing on the sound path · not built**
+
+What the code is, against the board. The weave is drawn once, in the core
+(`core/src/weave.rs`), as a pure function of the view's first 64 bytes, and three hosts
+paint its cells. Of the past it knows one bit a step: whether a sound was set (bytes 52,
+53). It does not know which sound fired on a woven step, nor where an effect was heard. So
+option C cannot be drawn from today's view, and the engine has no notion of a family.
+
+1. **The core draws it; no painter derives a colour.** A host that kept its own history of
+   firings would hold a drawing rule and a state, which §16 forbids, and three hosts would
+   keep three histories read at three frame rates. Not chosen.
+2. **The four families are defined once, in the core:** a table of sixteen in
+   `core/src/weave.rs`, D155 item 1's grouping. `docs/ENGINE.md` §16 has the table;
+   `docs/VOICES.md` names a sound's family beside it. The families are a drawing's, not the
+   sound's: nothing on the sound path reads them.
+3. **The view carries facts, the weave the rule.** Two new fields, both the moment's and in
+   no snapshot, as bytes 48 to 54 are:
+   - bytes 88 to 95, a u64: nibble *i* is the families that fired on the step woven *i*
+     steps ago (bit 0 drums, 1 metal, 2 hands and noise, 3 tones). Nibble 0 is the
+     playhead's step so far, taps included, as byte 54 is. A new cloth clears it.
+   - bytes 70 and 71 (zero today), a u16: bit *i*, an effect was heard at some tick of the
+     step woven *i* steps ago; bit 0 is this step so far.
+   `PI_VIEW_SIZE` becomes 96 and the ABI 17. Fired, not set, as Kenny's words say ("the
+   sound that fired"); the diamond's size still goes by set (D84 item 3).
+4. **One colour a quarter: the first family in the order drums, metal, hands and noise,
+   tones.** The board draws its step 13 (kick, snare and clap) madder. Because the view
+   carries every family that fired, a different rule later (the rarest first, or a ring
+   shared out) is a change to `weave.rs` alone. ⚠ A beat with a kick on most steps will
+   read mostly madder: for Kenny's eye.
+5. **The diamond, as the board draws it:** the outer two cells of its reach are the ring,
+   each column in its step's colour; the heart (two cells from the middle) stays ecru; what
+   is between is the display's dark. The beater stays ochre, the flash white, the shuttle
+   ecru. ⚠ An ochre ring (metal) meets the ochre beater, as the half diamond does today
+   (`design/DESIGN.md`, "Not done").
+6. **The twill:** on the plain cloth of a step where an effect was heard, the cells on
+   every fourth diagonal are fern. The diamond is drawn over it.
+7. **Palette numbers 7, sky, and 8, fern.** Each painter gains two colours and no rule.
+8. **`pi_weave` still takes 64 bytes.** Given fewer than 96 it reads no family and no
+   effect: the rings thread, no twill. So `fixtures/weave-views.txt`'s sixty views stay
+   valid inputs, and new 96-byte lines join them.
+9. **With no colour.** In the terminal a ring's cells are plain blocks whatever the family
+   (madder, ecru and thread already are; sky and fern join them; ochre stays bold, as the
+   beater is), and the twill shows by its shape. Nothing stands in for the family: no
+   glyph, no pattern. That is D155 item 2. The grey proofs (`design/*-grey.png`) prove the
+   keys; a grey picture of the weave is taken to show the ring and the twill are there,
+   and is not held to telling families apart.
+10. **Cost, to be measured by the build, not guessed:** the history is written once a step
+    and on a firing, not once a frame; `make bench` and `make pairs` before and after say
+    what a frame of `pi_process` pays. The view is eight bytes longer for every host's
+    buffer. Rack's paint (issue 67) is the same number of cells.
+
+Not chosen: sixteen track masks in the view (32 bytes, and the family table would be the
+weave's alone: more bytes for the same picture); the families as a host table (three
+copies); the first sound set, not fired (cheaper, as the pattern is known, but not what
+Kenny ruled, and a tap would weave nothing).
+
+⚠ For Kenny's eye and ear, none of it tried: the grouping of the sixteen sounds; item 4's
+order; whether four colours read at 1 mm cells; sky on the tile ground; the twill beside a
+small diamond.
+
+### D157 — The menu, for the build: on the phone the eight rows hold what is built and Settings holds only what the page can honour; in the terminal the colon keeps its command line and gains the list
+**2026-12-01 · proposed (the planning session, for Kenny: O45) · designs D155 item 3 for a build · amends D145's "a Share control beside `?`" (Share becomes a row) and D119 item 6's `?` mark on the page; D125's launcher and its item 5 stand; D127 item 2's `:q` and Ctrl+Q stand · `design/DESIGN.md`, "The phone"; `docs/TERMINAL.md`, "The map" · hosts only · not built**
+
+What the code is, against the boards. On the page (`web/rhythm.html`) there are four
+sections under the instrument, Sounds, Beat, Playing it and Credits, and two marks of
+28 px, `#helpmark` and `#sharemark`. There is **no Settings section and no videos**. In the
+terminal the colon is already a command line on the footer row (`w`, `save`, `wq`, `x`,
+`e`, `open`, `bank`, `bank <n>`, `new`, `link`, `q`, `quit`), accepted as built (D127
+item 2, D147). The board's letters are p, k, b, s, t, l, v, q, and its note that "each
+letter here is the first letter of its command" is true of three of them only.
+
+The phone:
+
+1. **`#menumark`, 48 by 48 px, takes the display's top right corner;** `#helpmark` and
+   `#sharemark` go. The tempo's numerals drop from 42 to 34 px to sit under it, as the board
+   draws. The menu is a dialog over the keys, from under the display to the bottom; where
+   eight rows of 64 px do not fit the screen's height, the list scrolls inside itself.
+2. **The rows, and what each opens:** Playing it, five lines, then today's text; Keys,
+   today's helper; Beat, today's Beat section; Sounds, today's Sounds section; Settings
+   (item 3); Share, which shares at once, as the mark did; Watch a PO-12 played (item 4);
+   Credits, today's, with the build line. A row's sheet scrolls inside itself. The ids
+   inside the sections stay, so the tests that press them keep their names.
+3. **Settings holds only what the page can honour.** Of Rack's menu, the beat and the
+   sounds have their own rows, and the clock, the jacks and the self-test are Rack's alone.
+   What is left is one setting: reduced motion (as the system asks, on, off), kept in the
+   page's storage beside the beat. The build adds no other setting.
+4. **The two videos are links out** (R53): each named by its maker and its year, opened by
+   a tap in a new tab with no referrer. Above them one line: these are other people's
+   videos of Teenage Engineering's instrument, and this project is not affiliated with
+   either. Nothing of them is fetched, embedded or stored.
+5. **The page does not scroll while the instrument fits.** Where a window is too small for
+   either layout, it scrolls, so nothing is out of reach.
+6. **Keys:** `?` opens Keys at once and `esc` shuts whatever is open, as now. `m`, which
+   scrolled to the sheet, opens Sounds, as it does in the terminal.
+
+The terminal:
+
+7. **The colon opens both: the list in the display, the command line on the footer.** The
+   line takes text and Enter as today, and every command that exists keeps its word and its
+   meaning. The list takes the display's rows, as a held function key's meanings do; the
+   keys below stay lit, and the beat keeps playing.
+8. **A row's letter, typed first, shows its row at once in the display;** the line holds the
+   letter. Enter is asked only for what changes something: `l` copies the link (`:link`),
+   `q` goes back to the instruments (`:q`; "quit" in the list when no menu started the
+   instrument), `b` and then a number loads a beat (`:bank <n>`), `s` opens the sounds
+   sheet to switch its sounds. `p`, `k`, `t` and `v` only show. `esc` shuts all of it.
+9. **So nothing typed today breaks:** `:q` and Enter, `:w`, `:e <file>`, `:bank 3`, `:link`,
+   `:open`, `:new`, `:x`, `:save`. The letters are commands too: `p`, `k`, `s`, `t`, `v`
+   are new; `b`, `l` and `q` are the commands they already begin.
+10. **`t`, settings, shows what is in force and where each came from,** as the launcher does
+    (D125 item 4), and the config file's path. A setting is still changed in that file or
+    on the command line: D125 item 5 stands.
+11. **`v` shows the two addresses with their makers and item 4's line.** The terminal
+    opens no browser.
+12. **D125's launcher is untouched.** It is the menu of instruments, outside one; this is
+    the menu inside one, and its `q` row leads back there. `?` and `m` stay.
+13. **The pocket size** (48 by 10) gives the list its eight display rows and keeps the
+    line on the last.
+
+Not chosen for the terminal: a row's letter acting at once with no line (`:bank 3`,
+`:save` and `:link` would open a row and then play the rest of the word on the keys, and
+`:q` then Enter would land on the launcher's Enter and start the instrument again); every
+row needing Enter (it honours every command and no part of "a letter opens a line"); a
+second key for the list (the ruling names the colon).
+
+⚠ For Kenny: every word in the list and the five lines of Playing it are stand-ins; the
+menu's sizes are not tried on a phone; whether one setting earns a Settings row; whether a
+link to a video of the hardware sits rightly beside "not affiliated" (issue 178's
+question, answered here only by the line above them).
+
+### D158 — Installing the page and its sideways layout, for the build: a manifest and a service worker beside the page; the layout chosen by what fits, not by guessing the device; a notch takes its inset from the function keys
+**2026-12-01 · proposed (the planning session, for Kenny: O45) · designs D155 item 4 and issue 7's install, offline shell and "`web/` opens on the instrument" for a build · reads D139's 92 px as the key a phone has upright (item 4) · `design/DESIGN.md`, "The phone" · the page only · not built**
+
+What the code is. The page has no manifest, no service worker and no `display-mode` rule.
+It has `viewport-fit=cover`, a theme colour, a 180 px touch icon, and insets at the top
+and bottom only. A key's height is already a formula of the window, 92 px at 390 by 844
+and 84.5 px on a phone 360 px wide. The typeface comes from Google Fonts. `web/index.html`
+is proof P4's page.
+
+Installing:
+
+1. **`web/rhythm.webmanifest`:** the name, `start_url` `rhythm.html`, `scope` `./`,
+   `display` `fullscreen` (then `standalone`), `orientation` `any`, the table's colour, and
+   icons of 192 and 512 px, plain and maskable, drawn by `design/make_favicon.py` from the
+   favicon's grid. For iOS, `apple-mobile-web-app-capable` and the touch icon there is.
+2. **`web/sw.js`, the offline shell:** it keeps the page, the worklet, the two `.wasm`, the
+   manifest and icons, the typeface, the sixteen samples and the bank. Network first, the
+   kept copy when the network fails or is slow. Why not cache first: a kept page beside a
+   newer `.wasm` is two ABIs; network first has no version to manage and Pages builds
+   nothing at deploy. Its scope is its folder, so `main`'s and each `pr-<n>/` preview's
+   are separate.
+3. **The typeface is served from `web/`** (`design/fonts/`' JetBrains Mono ExtraBold, OFL,
+   as a `.woff2`), not from Google: offline it would otherwise fall back, and the page
+   then asks no third party for anything.
+4. **`web/` opens on the instrument:** `web/index.html` sends on to `rhythm.html`, keeping
+   the fragment a link carries; P4's page moves to `web/p4.html` with its harness.
+
+On its side:
+
+5. **The key is the size the phone has upright.** "The keys stay 92 px" is D139's figure
+   at 390 px; upright the grid is as wide as the screen, so on its side it is as tall. The
+   layout is offered when the window is wider than tall and the room inside the safe area
+   gives a key at least nine tenths of the upright one, and at least 720 px of width.
+   Otherwise, on its side, the page shows the ask.
+6. **So the layout is chosen by what fits, and only the ask's words by where the page is.**
+   Installed, full screen, there is room. A tab's bars take it (about 340 px of 390: a key
+   of 79 against 92), so a tab gets the ask: install it, or turn it upright. Installed and
+   still too small (an old, short phone), the ask says turn it upright. A wide desktop
+   window has room. "Installed" is read from `display-mode` and iOS's `navigator.standalone`.
+7. **A notch.** The four insets pad the table, so nothing sits under a notch or a home
+   bar. The grid and the display keep their sizes; the function keys give up the width,
+   down to 48 px for the lower four (the thumb's floor of the menu board). A word runs
+   across its key where it fits at 16 px and up it where it does not, as upright. On a
+   phone 844 by 390 with 47 px insets each side the lower four are about 55 px ⚠, and a
+   home bar's 21 px takes the key to about 87 (over nine tenths, so the layout holds).
+8. **A desktop window is not grown.** The board's second picture grows the layout 1.4
+   times (a key of 129 px) and opens the menu as a column at the right; Kenny's words keep
+   the keys at 92. The build centres the layout at its own size, the key capped as upright;
+   growing is left for a ruling.
+9. **The menu on its side** is the same eight rows, two columns of four, over the whole
+   instrument. ⚠ Not drawn on any board.
+
+Not chosen: asking the device what it is (a user agent, or `display-mode` alone, to choose
+the layout: a foldable, a tablet and a desktop window on a small screen all answer wrongly,
+and the height answers for all of them); locking the orientation (browsers allow it only
+full screen, and the ruling wants both); a fixed 390 px bar (most Android phones are 360
+to 412 wide and would never get the layout).
+
+⚠ Not verified, each for a real device: that Chrome on Android offers the install and
+opens full screen; anything on iOS (proof P4 waits for an iPhone); the insets' sizes;
+that a tab on its side really leaves about 340 px; network first on a weak signal.
+
+### D159 — `design/tui/` is frozen: no build reads it, adds to it or refreshes it
+**2026-12-01 · proposed (the planning session, for Kenny: O45) · `design/tui/README.md` already says the folder is behind the canvas · nothing built**
+
+`design/tui/` is a copy of the canvas's first eight boards as their source; the canvas now
+has more than twenty, the four of D155 among them, and CONTRIBUTING's "A look" makes the
+canvas where a look is drawn and ruled. So: the builds of D155 take their boards from the
+canvas by the anchors D155 gives; a picture of what was built goes to `design/` as a
+`.png` and to the canvas as a *Built* board; nobody copies a new board into `design/tui/`.
+Where a build touches a section of `design/DESIGN.md` that cites a `tui/` board, it adds
+the canvas's anchor beside it. Whether the folder is then deleted is Kenny's (O45):
+recommended, once `design/DESIGN.md`'s eight mentions point at the canvas.
+
 ## Open
 
 | ID | Question | Needs |
@@ -4148,3 +4394,4 @@ that runs there).
 | O42 | ~~Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4~~ | **Answered 2026-11-30: D149** (B, rests on zero, by ear). Was: Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
 | O43 | ~~How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag~~ | **Answered 2026-11-30: D152** (accepted as proposed). Was: Kenny. Recommended: accept as proposed; then the build issues in its pull request |
 | O44 | The Amen's swing in the reference patch, on the external clock (found while building D151, 2026-11-30): swing applies (9 ticks of a step, 12.0 ms at the LFO's 117 bpm), and MELODY never drifts from DRUMS, but swing goes by the grid's parity (§5, D24) and on edges the play key sends `PLAY 1` alone (§13), so with no RESET wired which steps swing depends on how many clock edges a module has counted since the patch loaded. Tried in a headless Rack: of eight starts without RESET, two swung steps 2, 4 … 16 as written and six swung steps 1, 3 … 15, as each start's edge parity fell (the kick on 1, the backbeats, the ride, the pedal hat 12 ms late, the ghosts on time, and DRUMS's downbeat 12 ms behind MELODY's note on step 1). With Push's TRIG into both RESET ins, every start swung as written. Which: (a) Push's TRIG into both RESET ins (Kenny's own idea of 2026-11-30, taken out then as not needed; it is needed for swing); (b) no swing in the patch (DRUMS's snapshot with swing 0, a stated change on top of the file, like the lanes); (c) swing on MELODY too (does not fix the phase: both would swing the wrong steps together); (d) a design change, so that play on edges starts on an even grid step (an engine change, its own design pull request) | Kenny. Recommended: (a) now, as it changes no engine and no file; (d) asked as a design issue for every Rack player with a swung beat on an external clock. **(a) applied in the patch 2026-11-30** (pull request 194), on Kenny's own words of that day ("Alternatively we could send the 'trigger' input from Play to the resets?"); still open for his ruling, and (d) is the real fix for any player with an outside clock and swing, who has no such cable (issue 196). **Since D153 (2026-11-30, #198)** option (d) is built: a start begins the swing with step 1 on every clock (§5), so the patch's RESET cables are belt and braces, harmless (a reset's first step is unswung too) and no longer needed for swing. Kenny rules whether they stay, as ENGINE.md §19 says |
+| O45 | What D156 to D159 propose so that D155's four rulings can be built, most consequential first: (1) the weave's colour is drawn in the core from two new view fields, the view 96 bytes and the ABI 17 (D156 items 1 and 3); (2) the terminal's colon keeps its command line and gains the list, a row's letter showing its row at once and Enter asked only for what changes something (D157 items 7 to 9); (3) the sideways layout is chosen by what fits: a key at least nine tenths of the upright one, the lower function keys down to 48 px beside a notch, a desktop window not grown (D158 items 5 to 8); (4) network first for the offline shell, the typeface served from `web/`, `web/index.html` sending on to the instrument (D158 items 2 to 4); (5) one colour a quarter, drums, metal, hands and noise, tones in that order, and the four families as the board groups them (D156 items 2 and 4); (6) on the phone Settings holds reduced motion only, and the two videos are links with one line above them (D157 items 3 and 4); (7) with no colour the weave shows the ring and not the family (D156 item 9); (8) `design/tui/` frozen, and whether it is deleted (D159) | Kenny; by eye and ear for (5), on a phone for (3). Recommended: accept as proposed. The builds (issues 175, 178, 7 and the two opened from them) follow the proposals until he rules |
