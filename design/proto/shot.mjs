@@ -177,37 +177,47 @@ await shoot("cloths-6-slow.png", `only=cloths&freeze=1&style=6&${slow}`);
 // are patterns 2, 1 and 3 with their effects. Each picture is the gliding cloth and its twin.
 const two = (r2 = "", more = "") =>
   `only=r2&beat=shot&freeze=76&size=large${r2 ? "&r2=" + r2 : ""}${more}`;
+const at = (size, q) => q.replace("large", size);
 await shoot("r2-base.png", two());
 await shoot("r2-base-grey.png", two("", "&grey"));
-await shoot("r2-base-phone.png", two().replace("large", "phone"));
-await shoot("r2-base-phone-grey.png", two("", "&grey").replace("large", "phone"));
-await shoot("r2-base-rack.png", two().replace("large", "rack"));
+await shoot("r2-base-phone.png", at("phone", two()));
+await shoot("r2-base-phone-grey.png", at("phone", two("", "&grey")));
+await shoot("r2-base-rack.png", at("rack", two()));
 await shoot("r2-start.png", two().replace("freeze=76", "freeze=22"));
-await shoot("r2-fade-beat.png", two("fade=4"));
-await shoot("r2-fade-two-bars.png", two("fade=32"));
-await shoot("r2-lens.png", two("lens=1"));
+// The head: each switch the other way from its default; the nudge and the laying caught early in a step.
+await shoot("r2-head-round-two.png", two("ride=0,pack=0,warp16=0,weft=0"));
+await shoot("r2-ride-off.png", two("ride=0"));
+await shoot("r2-warp-five.png", two("warp16=0"));
+await shoot("r2-weft-plain.png", two("weft=0"));
+await shoot("r2-pack-nudge.png", two("", "&phase=6"));
+await shoot("r2-lay-early.png", two("lay=1", "&phase=14"));
+await shoot("r2-lay-early-grey.png", two("lay=1", "&phase=14&grey"));
 await shoot("r2-beater-2.png", two("beater=2"));
-await shoot("r2-no-ticks.png", two("ticks=0"));
-await shoot("r2-fx-none.png", two("streak=0"));
-await shoot("r2-fx-streak-grey.png", two("", "&grey"));
-await shoot("r2-fx-texture.png", two("streak=0,texture=1"));
-await shoot("r2-fx-texture-grey.png", two("streak=0,texture=1", "&grey"));
-for (const bend of ["notch", "bulge", "skew"])
-  await shoot(`r2-fx-${bend}.png`, two(`streak=0,bend=${bend}`));
-await shoot("r2-fx-notch-grey.png", two("streak=0,bend=notch", "&grey"));
-await shoot("r2-fx-all.png", two("texture=1,bend=notch"));
-await shoot("r2-over.png", two("over=1,twin=terminal"));
-await shoot("r2-over-grey.png", two("over=1,twin=terminal", "&grey"));
+// The effect on its own row: three textures and none, at each size, in grey, above the terminal twin.
+for (const fx of ["dash", "dot", "hatch", "off"]) {
+  await shoot(`r2-fx-${fx}.png`, two(`fxrow=${fx},twin=terminal`));
+  if (fx === "off") continue;
+  await shoot(`r2-fx-${fx}-grey.png`, two(`fxrow=${fx},twin=terminal`, "&grey"));
+  await shoot(`r2-fx-${fx}-phone.png`, at("phone", two(`fxrow=${fx},twin=terminal`)));
+  await shoot(`r2-fx-${fx}-phone-grey.png`, at("phone", two(`fxrow=${fx},twin=terminal`, "&grey")));
+  await shoot(`r2-fx-${fx}-rack.png`, at("rack", two(`fxrow=${fx},twin=terminal`)));
+}
+await shoot("r2-fx-core.png", two("core=1"));
+await shoot("r2-fx-core-phone.png", at("phone", two("core=1")));
+await shoot("r2-fx-texture-by-kind.png", two("fxrow=off,texture=1"));
+// The rest, each the other way from its default.
+await shoot("r2-stripe.png", two("stripe=1"));
+await shoot("r2-stripe-grey.png", two("stripe=1", "&grey"));
+await shoot("r2-lens-off.png", two("lens=0"));
+await shoot("r2-fade-bar.png", two("fade=16"));
+await shoot("r2-over-off.png", two("over=0"));
 await shoot("r2-threads.png", two("threads=1,twin=terminal"));
 await shoot("r2-threads-grey.png", two("threads=1,twin=terminal", "&grey"));
-await shoot("r2-threads-phone.png", two("threads=1,twin=terminal").replace("large", "phone"));
-await shoot("r2-over-threads.png", two("over=1,threads=1,twin=terminal"));
 await shoot("r2-terminal.png", two("twin=terminal"));
 await shoot("r2-terminal-grey.png", two("twin=terminal", "&grey"));
 await shoot("r2-cloths.png", "only=r2cloths&freeze=1");
 await shoot("r2-cloths-grey.png", "only=r2cloths&freeze=1&grey");
 await shoot("r2-cloths-fresh.png", "only=r2cloths&freeze=1&r2=rest=fresh");
-await shoot("r2-cloths-threads.png", "only=r2cloths&freeze=1&r2=threads=1,over=1");
 await shoot("r2-cloths-wide.png", "only=r2cloths&freeze=1", 1200);
 
 // THE WATCH: the page playing for real (its audio muted by the browser's flag), at the phone's
@@ -243,7 +253,10 @@ const seen = JSON.parse(
   gaps.sort((a, b) => a - b);
   return JSON.stringify({ frames: log.length, seconds: (log[log.length - 1][0] - log[0][0]) / 1000, steps: log[log.length - 1][2] - log[0][2],
     medianGapMs: gaps[gaps.length >> 1], worstGapMs: gaps[gaps.length - 1], gapsOver34ms: gaps.filter((x) => x > 34).length,
-    backwards: back, devicePixelsMovedAFrame: moves, audio: ctx.state, rate: ctx.sampleRate });
+    backwards: back, devicePixelsMovedAFrame: moves,
+    shuttleRowsMovedAFrame: log.slice(1).reduce((m, f, i) => { const d = Math.abs(f[3] - log[i][3]); m[d] = (m[d] || 0) + 1; return m; }, {}),
+    shuttleTurns: log.map((f, i) => (i ? Math.sign(f[3] - log[i - 1][3]) : 0)).filter((d) => d).filter((d, i, all) => i && d !== all[i - 1]).length,
+    framesNudged: log.filter((f) => f[4]).length, audio: ctx.state, rate: ctx.sampleRate });
 })()`),
 );
 console.log("watch:", JSON.stringify(seen));

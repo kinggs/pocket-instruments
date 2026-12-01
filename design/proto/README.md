@@ -11,99 +11,132 @@ leaves its thread, where and when it fired, in its colour, and an effect changes
 threads are woven. The test: could you tell two beats apart by their cloth, and recognise the
 same beat by the same cloth?
 
-## Round two (2026-12-01, after Kenny watched round one)
+## Round two, as changed in round three (2026-12-01)
 
-Kenny chose a direction: "I do like Kenny's Idea. And I like the Slow loom, 1 cell, a step,
-even. I feel like we could combine this idea with the way that we colour the diamonds today."
-Round two is the first section of the page; round one's six variants are below it, unchanged.
-Still nothing ruled and nothing in the engine.
+Kenny chose a direction after round one ("I do like Kenny's Idea. And I like the Slow loom, 1
+cell, a step, even... combine this idea with the way that we colour the diamonds today") and
+watched it built: "Loving the evolution... the gliding cloth looks amazing." Round three
+changes that section in place, from his notes. It is the first section of the page; round
+one's six variants are below it, unchanged. Still nothing ruled and nothing in the engine.
 
 **The base:** one cell a step, a diamond a bar, the even diamond 16 tall, voice 1 at the
-bottom, the shuttle once a beat. The page opens on Shot Silk, at the "large" size.
+bottom. The page opens on Shot Silk, at the "large" size.
+
+**The defaults are Kenny's favourites:** fade a beat, the lens on, beater one cell, over and
+under on, the stepped twin. The head's and the effect's defaults are this session's ⚠: the
+shuttle rides, the beater packs, sixteen threads with the shed, the weft takes colour, the
+dashed thread; "notes laid as it passes" is off.
 
 | What | As drawn | Decided in the building ⚠ |
 |---|---|---|
-| The fade | A note is born in full colour at the beater, fades in three flat tones over the fade's length (a beat, a bar, two bars) and then stays a grey mark in its row | One cell cannot hold a pattern, so the faded families are told apart by four greys, drums lightest, not by pattern as asked |
-| The diamond | A diamond a bar; each column is a step and the ring's cells in it take the colour of what fired on that step, as today's rule (drums, metal, hands, tones, the first; thread for none). It does not fade | Its size is how many of the bar's sixteen steps have a sound *set*, known when the bar starts, so it does not change size as it is woven. Notes are drawn over the diamond |
-| The lens (off by default) | A note inside the diamond keeps a tone: full in the ring, dark in the band, light in the heart, and does not fade there | |
-| The beater | A dim ochre line one or two cells wide, with a full-colour block in each row that fires on this step, for the whole step | Dimmed so that metal's ochre block stands on it. Rule 4 (the beater's width as loudness) and rule 6 (the flash) are not in round two |
-| The glide | On play the beater starts at the far left and moves right; at column 64 it rests and the cloth glides left under it | The newest column grows from nothing under the beater while its step plays, so nothing pops and the diamond is woven in a column at a time |
-| Helps for the eye | Selvedge ticks under the cloth, one a beat and a brighter one a bar, travelling with it (a switch). The growing column. Cells keep whole device pixels, so a gliding cell never changes width | The ticks are a 17th row, or the host's own step-mark row. Whole device pixels make the phone's 2.8 px cell 3 px (2.67 on a screen of three device pixels) |
-| The stepped twin | The same cloth one whole cell a step, the shuttle jumping: what reduced motion gets | |
-| The terminal twin | Stepped, cells with no gap (a half block), the fade in two steps (colour, then grey) | Dropped: the glide, the growing column, two of the fade's tones, the halo, over and under, visible threads |
+| The fade | A note is born in full colour at the beater, fades in three flat tones over a beat, a bar or two bars, then stays a grey mark in its row | One cell cannot hold a pattern, so the faded families are four greys, drums lightest |
+| The diamond | A diamond a bar; each column is a step and the ring's cells in it take the colour of what fired on that step (drums, metal, hands, tones, the first; thread for none). It does not fade | Its size is how many of the bar's sixteen steps have a sound *set*, so it is steady while woven. Notes are drawn over it |
+| The lens | A note inside the diamond keeps a tone and does not fade there: full in the ring, dark in the band, light in the heart | |
+| The beater | A dim ochre line, with a full-colour block in each row that fires on this step | Rule 4 (width as loudness) and rule 6 (the flash) are not here |
+| The glide | On play the beater starts at the far left and moves right; at column 64 it rests and the cloth glides left under it | The newest column grows from nothing under the beater while its step plays. Cells keep whole device pixels, so the phone's 2.8 px cell is 3 px |
+| The twins | Stepped: one whole cell a step. Terminal: stepped, cells with no gap, the fade in two steps | The terminal drops the glide, the growing column, two fade tones, over and under, threads, the nudge, the dot and the hatch |
 
-**Effects are per channel.** The engine holds `fx_sounds`, a bit a sound, all sixteen at
-`pi_init`, global and saved in the snapshot; `PI_CMD_FXSOUND` sets it; the view's bytes 58 and
-59 show it; a beat file says `sound <key> dry`. An effect in the lane is heard only on the
-sounds in it (and a repeat replays only those). ⚠ The page calls a channel "in the effect" on
-a step when the effect was heard there, the sound goes through the effects, and it fired on
-that step or one of the three before. The last part is the page's guess at "still ringing".
+### What changed in round three
 
-**Shot Silk** (`shot-silk.beat`, written for this page from no book, product or unit): 120
-bpm, chain 1 2 1 3. Kick, snare and bass are `dry`; hat, clap, blip, click, toms, cymbal and
-tone go through the effects. Lane: pattern 1, effect 7 on steps 11 to 14; pattern 2, effect 4
-on 5 to 8 and effect 11 on 13 to 16; pattern 3, effect 2 on 1 to 4, 6 on 9 to 12, 9 on 13 to 16.
+**1. The head, to look as if it weaves.** Each is a switch.
 
-### What was seen
+| Switch | What it does | Seen |
+|---|---|---|
+| The shuttle rides beside the beater | The shuttle is in the two columns right of the beater (it was six cells away). It goes down on one beat and up on the next, since the cloth grows sideways and the weft is vertical | It now reads as one head: a line, and a block running along it with a thread behind |
+| Its weft takes the notes' colour (added here) | The thread behind the shuttle is coloured, in each row it has passed, by what has fired there this beat. Why: it shows the thread carrying the notes into the cloth, and it is never early, since it only repeats what the beater has already shown on time | A few coloured cells in the white thread; plain enlarged, small at the phone's size |
+| The beater packs | For the first fifth of each step the beater is a third of a cell to the left | In the log 49 of 252 frames were nudged, one or two a step. ⚠ In a still it is a pixel or two; whether it reads as a beat is for a person watching |
+| Sixteen warp threads, and the shed | A dim thread on every row, a voice a thread. In the second half of a step, the threads of the voices *set* on the next step brighten for four cells ahead of the beater | The warp is now a flat dim field, plainer than five bright threads. The shed's bright cells are easy to find. ⚠ It shows what is set, so a step with a chance brightens and may not sound |
+| Notes laid as it passes (off) | A voice's block appears on the beater only once the shuttle has crossed its row | See below |
 
-**The motion.** `shot.mjs` plays the page for real in headless Chromium (muted by the
-browser), at the phone's size and two device pixels a CSS pixel, waits for the cloth to glide,
-then logs every frame for 4.18 s: 33.5 steps, a little over two bars at 120 bpm
-(`shots/r2-watch.json`, and six frames in a row, `r2-watch-1.png` to `-6.png`).
+**"Notes laid as it passes", and timing.** A shuttle that crosses once a beat reaches a row up
+to a beat after its note sounded: 500 ms at 120 bpm, plainly late. So with this switch on the
+shuttle crosses once a *step*, in the step's first third, and rests. A block is then at most
+a third of a step late: 42 ms at 120 bpm, two or three frames, 62 ms at 80 bpm. ⚠ That keeps
+a note from showing visibly late, at a price: the shuttle is a flick eight times a second
+again, which is what Kenny found too fast. The two wishes pull against each other; the weft's
+colour is the honest half of this idea at the slow speed.
 
-- 252 frames, 16.7 ms apart, the worst 17 ms; none dropped; the cloth never moved backwards.
-- Each frame the cloth moved 1 device pixel (214 frames) or 0 (37): at this size it travels
-  48 device pixels a second on a 60 Hz screen, so about every seventh frame holds still.
-  ⚠ That is a small regular hitch a person may or may not see; a 3x phone would move 64 px a
-  second and hitch less.
-- No blur and no shimmer in the frames: every cell is the same width in every frame. No
-  tearing inside the cloth. At the left edge a column leaves a pixel at a time, so the first
-  column is often a sliver.
-- ⚠ This is a log and six stills, read by an agent. Nobody has watched it with eyes in real
-  time, and headless Chromium is not a phone.
+**2. The dots at the bottom.** The selvedge ticks are gone, and the grid is 16 rows again.
+What is left in the bottom rows are notes: **the grey marks in the two bottom rows are voice
+1 (kick) and voice 2 (snare) after their fade.** They are the lightest of the four greys, on
+purpose, and stand clear of the ground; they looked like part of the ticks because the ticks
+sat right under them. In their place, off by default: "a faint stripe every beat", the ground
+a little lighter on every fourth column. ⚠ Seen: it is faint and the diamond already marks the
+bar; it adds little.
 
-| Switch | Seen |
-|---|---|
-| The fade | ⚠ Hard to judge from stills: with the ring coloured and the streak on, the fading notes are a small part of what is coloured, and a beat's fade and a bar's look nearly alike frozen. It needs watching. The four greys are told apart only as "light" and "dark" |
-| The diamond | The ring's colours come through clearly, in the stills and in every cloth: this is what carries a beat's identity once the notes are grey. Floor is ochre with madder at the beats; Amen is madder and thread |
-| The lens | Little to see: a few cells inside the diamond keep a tone. With the ring already coloured it adds almost nothing in the still |
-| The beater | A block is plain at "large" and a 3 px square at the phone's size: seen, small. Metal's ochre block on the dim ochre line is the weakest. ⚠ Two cells wide was taken (`r2-beater-2.png`) and not read closely |
-| Streak with halo | The streak reads as a green run on the channel. ⚠ The halo does read as something on the neighbouring rows: two channels a row apart merge into one green slab, and in grey the streak cannot be told from fresh notes. On the diamond the halo ate the dark band, so it is now drawn on the ground only |
-| Texture by kind | Faint. A run of four steps is four cells wide, enough for the basket and the rib to differ and not for the twill and the herringbone |
-| The bend | The bulge reads best: the diamond visibly swells and joins its neighbour. The skew reads as a kink. The notch reads as a broken ring, a fault more than a mark. All three survive grey and a terminal |
-| Over and under | A fine checker over everything, plainest on the dark band and the heart. The diamond and the ring stay readable. It is not in the terminal twin. ⚠ Seen enlarged only |
-| Visible threads | It does look woven enlarged. It costs a great deal: every cell has half its ink, the diamond dims, and at the phone's size the dashes are 1 or 2 px and the cloth turns to noise. It cannot be shown in a terminal's half blocks |
-| No colour | The diamond, the grey marks, the ticks, the bends and the beater's blocks survive. The ring's family, the streak against a note, and the fade's first tones do not |
+**3. The diamond's bends** (notch, bulge, skew) are removed, and the streak and its halo with them.
+
+**4. An effect textures the row of its own number.** Effect *n* is drawn on row *n* (voice
+*n*'s row) for the steps it was heard, as key *n*'s lights carry sound *n*'s field and effect
+*n*'s twill. Row *n* is then key *n*'s history: its sound and its effect.
+
+| Texture | Large | The phone's size, Rack's size | Grey | Terminal twin |
+|---|---|---|---|---|
+| A dashed fern thread (every other cell) | Read at once | Read: a cell is a cell | Not told from a note | Shown |
+| A fern dot in each cell | Tiny teal specks, easy to miss | ⚠ 1 px; taken, expected lost | Lost | Cannot be shown |
+| A diagonal hatch in each cell | A faint scratch | ⚠ taken, expected lost | Lost | Cannot be shown |
+
+- **The dashed thread is the one that survives,** and it is the default. An effect held for
+  four steps is two fern cells, so a short effect is a small mark.
+- **A note on row *n* while effect *n* is held is drawn as a note,** over the texture; the
+  texture shows on the steps between. So sound *n*'s notes are never hidden by effect *n*.
+- **A note that sounded through an effect** can carry a fern core, a switch, off by default:
+  it is a third of a cell, so 1 px at the phone's size. ⚠ Taken (`r2-fx-core*.png`), not read closely.
+- Round two's texture by kind is kept as an off-by-default comparison.
+- ⚠ Row *n* now means two things, sound *n* and effect *n*, which share nothing but the key.
+  Whether a player reads it that way is the question.
+
+**Shot Silk shows effects on six rows over its four bars:** 7 (steps 11 to 14 of pattern 1),
+4 and 11 (pattern 2), 2, 6 and 9 (pattern 3). It is unchanged: 120 bpm, chain 1 2 1 3, kick,
+snare and bass `dry`.
+
+### The motion, watched again
+
+`shot.mjs` plays the page for real in headless Chromium (muted), at the phone's size, waits
+for the glide, then logs every frame for 4.18 s, 33.5 steps at 120 bpm (`shots/r2-watch.json`,
+`r2-watch-1.png` to `-6.png`).
+
+- 252 frames 16.7 ms apart, the worst 17.1 ms; none dropped; the cloth never moved backwards.
+- The cloth moved 1 device pixel on 214 frames and 0 on 37: about every seventh frame holds still.
+- The shuttle moved one row or none each frame (100 moves) and turned 8 times, once a beat:
+  a steady run down, then up, beside the beater, about 3.3 rows a step.
+- 49 frames were nudged.
+- ⚠ A log and stills read by an agent, not eyes on a phone.
 
 ### What round two would cost the engine (an estimate, nothing built)
 
 | Need | What it takes |
 |---|---|
-| A place between cells | Nothing new in the view: the tick (bytes 0 to 3) and the steps woven (48) already give it. `pi_weave` would return, beside the cells, a shift in 96ths of a cell; the host moves the cells by it. The cells themselves change once a step, so a host repaints less often than today. The growing column is the host clipping at the beater |
-| 16 rows, 78 columns of one step each | As round one's estimate: `PI_WEAVE_H` 16, and a history of about 80 steps in place of 16 |
-| The fade | No age is stored: a note's age is its column's distance from the newest. The fade's length is a host setting in `flags`. Four tones a family: the palette goes from 9 to about 25 |
-| Which tracks fired, a step | A u16 a step: 160 bytes for 80 steps (the diamond's ring is derived from it) |
-| The diamond's size from what is set | The count of set steps for each bar in view: 5 bytes, or the engine reads its own pattern |
-| Effects per channel | The effect's number a step (80 bytes) and `fx_sounds` (2 bytes, already in the view). ⚠ "Still ringing" is not known to the engine cheaply; a design would have to say what a channel "in the effect" means |
-| In all | A view of about 350 bytes against 96, one new ABI number, a new fixture format, the weave's tests and `fixtures/weave-views.txt` reworked |
+| A place between cells | Nothing new in the view: the tick and the steps woven give it. `pi_weave` would return a shift in 96ths of a cell beside the cells. The nudge and the shuttle's row come from the same tick |
+| 16 rows, 78 columns of one step each | `PI_WEAVE_H` 16, and a history of about 80 steps in place of 16 |
+| The fade and the lens | No age is stored: a note's age is its column's distance from the newest. Four tones a family, and the lens's two more: a palette of about 30 against 9 |
+| Which tracks fired, a step | A u16 a step: 160 bytes for 80 steps |
+| The diamond's size from what is set | A count for each bar in view, 5 bytes |
+| The effect on row *n* | The effect's number a step: 80 bytes. `fx_sounds` is needed only for the fern core |
+| Sixteen warp threads and the shed | **What is set on the next step, which the view does not hold today:** a u16, 2 bytes, for one step ahead. The engine has the pattern and the chain, so it can say; across a change of pattern it must look at the next pattern. A longer look ahead is 2 bytes a step |
+| In all | A view of about 350 bytes against 96, one new ABI number, a new fixture format, the weave's tests reworked |
 
 **A terminal** can show: 16 rows in 8 lines of half blocks, whole-cell steps, the diamond and
-its ring, colour then grey, the streak without its halo, the bend, the ticks, the beater's
-blocks. It cannot show the glide, the tones between, over and under, or threads. Under
-`NO_COLOR` it keeps shape only: the diamond, marks, bends.
+its ring, colour then grey, the dashed thread, the shuttle beside the beater, the shed, the
+beater's blocks. It cannot show the glide, the nudge, the tones between, over and under,
+threads, a dot or a hatch. Under `NO_COLOR`: shape only.
 
-### New questions for Kenny's eye
+### Questions for Kenny's eye, round three
 
-1. Does the glide feel like cloth leaving a loom, and is the small hitch seen?
-2. Is the growing column at the beater right, or should a column arrive whole?
-3. The fade's length: a beat, a bar or two? Are four greys enough when a pattern cannot fit?
-4. With the ring coloured and lasting, do the grey marks still earn their place?
-5. The beater: one cell or two? Should a block last the whole step or only flash?
-6. Effects: the streak, the bulge, or both? Is the halo worth its confusion with neighbours?
-7. Does the diamond's size from what is *set* (steady) read better than from what fired?
-8. Over and under: keep? Visible threads: is there a size at which it is worth its cost?
-9. Are the selvedge ticks a help, and do they belong in the weave or in the step marks under it?
-10. Shot Silk: is this the kind of beat a new look should be judged on?
+1. Does the head now read as weaving? Which of its switches earn their place?
+2. Is the shuttle beside the beater too much white next to the line?
+3. "Notes laid as it passes" needs a fast shuttle to be on time. Slow shuttle with a coloured
+   weft, or fast shuttle that lays the notes?
+4. Sixteen dim threads against five bright ones: which is the better loom?
+5. The shed shows what is *set*. Is a thread that brightens and then stays silent a fault?
+6. Does effect *n* on row *n* read, when row *n* is also sound *n*? Is two cells enough for a
+   short effect?
+7. The dashed thread is green cells among the notes. In grey it is a note. Does that matter,
+   given the weave is decoration?
+8. Should a note that went through an effect carry a mark at all?
+9. Is the faint stripe every beat worth having, with the ticks gone?
+10. Still open from round two: is the small hitch in the glide seen; is the growing column
+    right; are four greys enough?
 
 ### Round two's pictures (`shots/r2-*.png`)
 
@@ -111,14 +144,22 @@ Shot Silk at its 76th step unless said; each is the gliding cloth above its twin
 
 | File | What |
 |---|---|
-| `r2-base.png`, `-grey`, `-phone`, `-phone-grey`, `-rack` | The defaults: a bar's fade, streak on |
+| `r2-base.png`, `-grey`, `-phone`, `-phone-grey`, `-rack` | The defaults |
 | `r2-start.png` | The 22nd step: the beater still moving right |
-| `r2-fade-beat.png`, `r2-fade-two-bars.png`, `r2-lens.png`, `r2-beater-2.png`, `r2-no-ticks.png` | One switch changed each |
-| `r2-fx-none.png`, `r2-fx-streak-grey.png`, `r2-fx-texture.png`, `-grey`, `r2-fx-notch.png`, `-grey`, `r2-fx-bulge.png`, `r2-fx-skew.png`, `r2-fx-all.png` | The effect treatments, off, alone and together |
-| `r2-over.png`, `-grey`, `r2-threads.png`, `-grey`, `-phone`, `r2-over-threads.png` | The woven looks, each above the terminal twin |
-| `r2-terminal.png`, `-grey` | The terminal twin |
-| `r2-cloths.png`, `-grey`, `-fresh`, `-threads`, `-wide` | Each beat as one cloth, round two's way |
+| `r2-head-round-two.png` | The head as it was in round two: shuttle six cells away, five threads |
+| `r2-ride-off.png`, `r2-warp-five.png`, `r2-weft-plain.png`, `r2-beater-2.png` | One head switch the other way each |
+| `r2-pack-nudge.png` | Caught early in a step, the beater nudged |
+| `r2-lay-early.png`, `-grey` | "Notes laid as it passes", the shuttle part way |
+| `r2-fx-dash.png`, `r2-fx-dot.png`, `r2-fx-hatch.png`, each with `-grey`, `-phone`, `-phone-grey`, `-rack`; `r2-fx-off.png` | The three textures and none, above the terminal twin |
+| `r2-fx-core.png`, `-phone`, `r2-fx-texture-by-kind.png` | The fern core; round two's texture, to compare |
+| `r2-stripe.png`, `-grey`, `r2-lens-off.png`, `r2-fade-bar.png`, `r2-over-off.png` | One switch the other way each |
+| `r2-threads.png`, `-grey`, `r2-terminal.png`, `-grey` | Visible threads; the terminal twin |
+| `r2-cloths.png`, `-grey`, `-fresh`, `-wide` | Each beat as one cloth, round two's way |
 | `r2-watch-1.png` to `-6.png`, `r2-watch.json` | The live watch |
+
+⚠ Read closely by an agent: the defaults (large and phone), the dot, the hatch, the dash at
+the phone's size in grey, the laying, the nudge and one watch frame. The rest were taken
+and not each opened.
 
 # Round one
 
