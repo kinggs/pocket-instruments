@@ -31,6 +31,67 @@ pub enum Overlay {
     /// `:link`: the beat's link over the display, for the terminal's own selection to copy
     /// (docs/LINK.md, "Sharing"; D145 item 3). Esc closes.
     Link(crate::link::Shown),
+    /// A row of the colon's list kept after enter (`p`, `t`, `v`: they only show; D157 item 8,
+    /// proposed ⚠). The line is closed; esc shuts the row.
+    Row(char),
+}
+
+/// The colon's list, in its order: a row's letter and its words (docs/TERMINAL.md, "The map",
+/// "Ruled 2026-12-01"; D155 item 3, D157 items 7 to 13, proposed, O45). `q`'s words are
+/// `QUIT_ALONE` when no menu started the instrument. Every word is a stand-in for Kenny ⚠.
+pub const MENU_ROWS: [(char, &str); 8] = [
+    ('p', "playing it"),
+    ('k', "keys"),
+    ('b', "beat"),
+    ('s', "sounds"),
+    ('t', "settings"),
+    ('l', "copy this beat's link"),
+    ('v', "two videos of a PO-12"),
+    ('q', "back to the instruments"),
+];
+pub const QUIT_ALONE: &str = "quit";
+
+/// What the display shows of the colon's list: the list, or one row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shown {
+    List,
+    Row(char),
+}
+
+/// What the list needs from outside the host, set once by main.rs (D157 items 8 and 10).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MenuInfo {
+    /// D125's launcher started the instrument: `q` goes back there. Otherwise it quits.
+    pub from_menu: bool,
+    /// The bank's beats, numbered, as `:bank` lists them.
+    pub bank: Vec<String>,
+    /// What is in force and where each came from: name, value, source (D125 item 4).
+    pub settings: Vec<(String, String, String)>,
+    /// The config file's path, and whether it is there.
+    pub config: Option<(String, bool)>,
+}
+
+/// The list's facts, as the launcher shows them (`menu.rs`, `rows`; a test in
+/// `term/tests/screens.rs` holds the words the same). D125's launcher is not touched (D157
+/// item 12), so its private `rows` is not shared.
+pub fn menu_info(s: &crate::settings::Settings, mode: Mode, why: &str, config: Option<(&str, bool)>, from_menu: bool, bank: Vec<String>) -> MenuInfo {
+    let word = if mode == Mode::Hold { "hold" } else { "tap" };
+    let keys = if s.keys.0.is_some() { word.to_string() } else { format!("{word} ({why})") };
+    let audio = match s.audio.0 {
+        crate::audio::Backend::Default => "default",
+        crate::audio::Backend::PipeWire => "pipewire",
+        crate::audio::Backend::None => "none, silent",
+    };
+    let settings = [
+        ("keys", keys, s.keys.1),
+        ("sound", audio.to_string(), s.audio.1),
+        ("colour", if s.mono.0 { "off" } else { "on" }.to_string(), s.mono.1),
+        ("motion", if s.reduced.0 { "reduced" } else { "full" }.to_string(), s.reduced.1),
+    ]
+    .into_iter()
+    .map(|(n, v, f)| (n.to_string(), v, f.word().to_string()))
+    .collect();
+    MenuInfo { from_menu, bank, settings, config: config.map(|(p, t)| (p.to_string(), t)) }
 }
 
 /// Something for the program around the host to do.
@@ -100,6 +161,8 @@ pub struct Host {
     pub hand: [Option<u16>; 2],
     pub view: [u8; PI_VIEW_SIZE],
     pub overlay: Overlay,
+    /// What the colon's list needs from outside (D157); main.rs sets it.
+    pub menu: MenuInfo,
     out: Vec<Cmd>,
     actions: Vec<Action>,
 }
@@ -114,6 +177,7 @@ impl Host {
             hand: [None, None],
             view: [0; PI_VIEW_SIZE],
             overlay: Overlay::None,
+            menu: MenuInfo::default(),
             out: Vec::new(),
             actions: Vec::new(),
         }
@@ -126,6 +190,23 @@ impl Host {
 
     pub fn take_actions(&mut self) -> Vec<Action> {
         std::mem::take(&mut self.actions)
+    }
+
+    /// What the display shows of the colon's list (D157 items 7 and 8): the list while the
+    /// line is open, one row while the line holds only that row's letter or the row was kept
+    /// after enter, and nothing otherwise.
+    pub fn shown(&self) -> Option<Shown> {
+        match &self.overlay {
+            Overlay::Row(c) => Some(Shown::Row(*c)),
+            Overlay::Command(t) => {
+                let mut cs = t.chars();
+                match (cs.next(), cs.next()) {
+                    (Some(c), None) if MENU_ROWS.iter().any(|&(l, _)| l == c) => Some(Shown::Row(c)),
+                    _ => Some(Shown::List),
+                }
+            }
+            _ => None,
+        }
     }
 
     pub fn is_latched(&self, k: u8) -> bool {
@@ -335,7 +416,7 @@ impl Host {
                 return;
             }
             Overlay::Sheet => return self.sheet_key(e),
-            Overlay::Bank(_) | Overlay::Link(_) => {
+            Overlay::Bank(_) | Overlay::Link(_) | Overlay::Row(_) => {
                 if e.kind == Kind::Press && e.key == Key::Esc {
                     self.overlay = Overlay::None;
                 }
@@ -494,7 +575,9 @@ impl Host {
 
     /// The command line (D116 item 2, proposed ⚠): `w [file]`, `e <file>`, `q`; since issue
     /// 164 (D141, D142, proposed ⚠) `bank`, `bank <n>`, `new`; and since issue 7 (D145 item 3)
-    /// `link` and `open <link>`.
+    /// `link` and `open <link>`. Since issue 204 (D157 items 8 and 9, proposed ⚠) a row's
+    /// letter alone is a command too: `p`, `t`, `v` keep their row, `k` the helper, `s` the
+    /// sounds sheet, `b` and `l` are `bank` and `link`, `q` was already one.
     fn command_key(&mut self, e: KeyEvent, mut text: String) {
         if e.kind == Kind::Release {
             return;
@@ -508,6 +591,10 @@ impl Host {
                 match cmd {
                     "q" | "quit" => self.actions.push(Action::Quit),
                     "w" | "save" => self.actions.push(Action::Save(arg)),
+                    "p" | "t" | "v" if arg.is_none() => self.overlay = Overlay::Row(cmd.chars().next().unwrap_or('p')),
+                    "k" if arg.is_none() => self.overlay = Overlay::Helper,
+                    "s" if arg.is_none() => self.overlay = Overlay::Sheet,
+                    "l" if arg.is_none() => self.actions.push(Action::Link),
                     "wq" | "x" => {
                         self.actions.push(Action::Save(arg));
                         self.actions.push(Action::Quit);
@@ -517,7 +604,7 @@ impl Host {
                         Some(f) => self.actions.push(Action::Open(f)),
                         None => self.actions.push(Action::Say("open what? :e <file>".into())),
                     },
-                    "bank" => match arg.as_deref().map(str::parse::<usize>) {
+                    "bank" | "b" => match arg.as_deref().map(str::parse::<usize>) {
                         None => self.actions.push(Action::Bank(None)),
                         Some(Ok(n)) => self.actions.push(Action::Bank(Some(n))),
                         Some(Err(_)) => self.actions.push(Action::Say("which beat? :bank lists them, :bank <n> loads one".into())),

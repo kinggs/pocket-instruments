@@ -527,3 +527,41 @@ bracketed paste, so a link pasted on the `:` line with its line ends arrives who
 |---|---|
 | `term/tests/link.rs`, 9 tests | Every link the terminal writes (each case of `fixtures/beat-links.txt` that opens, each bank beat) is `harness/links.mjs`'s, the page's codec, byte for byte; the fifteen designed cases read as worked; `:open` of the page's Amen link loads the Amen, keeps the four and a fill's own text in `rhythm.previous.beat`, says D147's words, and `:e` of the kept file brings it back; the `own` case names key 9; the eight refusals each say the crate's words, change nothing and write no previous file; with no beat path nothing is loaded; `:link` gives the page's link and D147's heading, and OSC 52 its base64 (RFC 4648's vectors); page, terminal, page gives the page's link and `beat.mjs` reads it to the Amen's text; `:open`, `:e` with a link or a file, `:link`; the wrapped case pasted in two reads arrives whole and opens the Amen, the long line shows its end, a paste outside the line plays nothing; the link drawn at 80 by 24 a row at a time (its rows as a selection read back), at 48 by 10 said too long, and the warning over 2 000 characters |
 | The real binary in a headless tmux (tap, `--audio none`, 80 by 24) | A first start on the Amen; `:link`: the heading, seven rows that joined are the page's link, and tmux's buffer (OSC 52, `set-clipboard on`) the same link; `:bank 2`; `:open ` and the page's link pasted (bracketed, folded at 76 characters): the line showed `:…` and the link's end, enter opened the Amen, `rhythm.previous.beat` became Floor's file byte for byte; `:link` again gave the page's link; the fixture's damaged link said the crate's words and left `rhythm.previous.beat` as it was; `:q` exited 0 and said both long footer lines again whole |
+
+## Built (issue 204, 2026-12-01): the colon's list
+
+On D155 item 3 (ruled) and D157 items 7 to 13, **proposed, not yet ruled by Kenny (O45)**:
+"The map", "Ruled 2026-12-01", is the brief (added by pull request 203). Every word of the list
+and the five lines of Playing it are stand-ins ⚠ for Kenny.
+
+- **`:` opens both.** The line is on the footer as before (`Overlay::Command`); the display shows
+  the list. At 80 by 24 the list takes the display's ten rows, a heading and the eight rows, and
+  the keys, sliders and function keys stay drawn and lit below; in the pocket size it takes the
+  eight display rows and the line keeps the last. The beat keeps playing; while the line is open
+  the keys go to it, as before.
+- **A row's letter, as the line's first and only character, shows its row** (`Host::shown`);
+  a second character brings the list back and the line is a command again. Enter: `p`, `t`, `v`
+  keep their row with the line closed (`Overlay::Row`; esc shuts it, keys do nothing under it, as
+  under the bank's list); `k` is `?`'s helper; `s` the sounds sheet, as `m`; `b` is `bank` and
+  `b <n>` is `bank <n>`; `l` is `link`; `q` is `q`. `p`, `k`, `s`, `t` and `v` given an argument
+  are not commands.
+- **`k` and `s` draw what `?` and the sheet draw.** `k` takes `?`'s 22 rows, so the keys are not
+  drawn under it ⚠ (the helper does not fit ten rows); `s` takes the display's ten.
+- **`t`** lists the four settings as the launcher does (D125 item 4), with the same words
+  (`host::menu_info`; a test holds them to the launcher's), the config file's path and whether
+  it is there, and that a setting is changed in the file or on the command line (D125 item 5).
+  The pocket size drops the reason after the keys' mode, as the launcher's pocket does.
+- **`v`** has R53's two videos, each maker and year on a row and the address on the next, and
+  D157 item 4's line. Nothing is fetched and no browser is opened.
+- **`q`** says "back to the instruments" when D125's launcher started the instrument and "quit"
+  when `pocket-instruments rhythm` did. `term/src/menu.rs` is not changed.
+- `?`, `m`, the help text and the launcher are unchanged.
+
+| Check | Result |
+|---|---|
+| `term/tests/keys.rs`, 3 new tests | In hold and in tap, `:` opens the line and the list; each of the eight letters shows its row, sends no key and does nothing before enter; backspace brings the list back; esc shuts all of it. Enter on each letter does the table's action; `v` opens nothing. `:bank 3`, `:save x`, `:link`, `:quit`, `:wq` each show the letter's row, then the list, then do the command |
+| `term/tests/screens.rs`, 6 new tests | At 80 by 24 the heading on row 2, the eight rows on rows 3 to 10, the keys lit below and the line on row 24; at 48 by 10 the eight on rows 2 to 9 and the line on row 10 (rows counted from 1). Each row's words at both sizes, the bank's seven beats on `b`, and the list gone while a row shows. `v`: both makers and addresses on rows of their own and the line. `t`: each setting's value and source, the path, the same words as the launcher. `q`'s words both ways. With no colour, the display's rows are the same characters, no colour and no underline is sent, the heading is bold and the cursor reversed |
+| Existing tests | `m_question_colon_esc_and_ctrl_q`, `colon_bank_bank_n_and_new`, the nine in `link.rs` and `term/tests/launcher.rs` pass unedited |
+| `make test` | Passes; `target/report-rust.txt` and every `target/render-*.f32` the same bytes as before the change |
+| The real binary in a headless tmux (tmux has no kitty protocol, so tap; `--audio none`) | 80 by 24, started as `rhythm`: `:` showed the list with `q  quit` and the keys lit; `v`, `t`, `b` each showed their row; `:bank 2` showed the list and enter loaded Floor, the footer said `Floor; the last beat kept: :e rhythm.previous.beat`, and that file was the Amen's bank file byte for byte; `b 2` did the same; `:p` and enter kept the row until esc; `:q` and enter exited 0. Started from the launcher: the list said `q  back to the instruments`, `:q` went back to the launcher, `q` there exited 0. 48 by 10: the list on rows 2 to 9 and `:` on row 10; every letter's row; `:bank 2` loaded Floor; `:q` exited 0. With `NO_COLOR` at both sizes no truecolour was sent and the words were whole |
+| Pictures | `design/term/term-colon-list.ans`, `-list-no-color`, `-row-b`, `-row-q`, `-row-t`, `-row-v`, `-pocket`, `-pocket-row-t`, `-pocket-no-color` (`cat` one in foot); `design/term-colon-list.png` and `-pocket.png`, drawn from the captures in headless Chromium ⚠ (not a terminal's own picture). Not put on the design canvas as a *Built* board: Kenny's canvas is left to him |
