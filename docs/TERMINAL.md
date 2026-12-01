@@ -185,8 +185,13 @@ The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the ste
 | `m` | the sounds sheet |
 | `?` | the keys helper |
 | `esc` | lets every latch go; closes a sheet |
-| `:` | a command line: `w` saves the beat, `e <file>` opens one, `q` quits ⚠ |
+| `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
+
+The rows from `t` `g` down are `SHORTCUTS` in `term/src/host.rs`, and the words after `:` are its
+`COMMANDS`; the helper, `--help` and a refused command's list are drawn from them, and
+`term/tests/keytable.rs` holds this table to them both ways (D165 item 3). The rows above are
+`KEYMAP` and the latch, which no table can say.
 
 ⚠ `:` and Ctrl+Q are D116 item 2's, not ruled (D119 item 3 does not name them). This design
 proposes them as written; `:`'s "export" (D116) is left out until someone asks for it.
