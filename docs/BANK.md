@@ -51,6 +51,7 @@ to read that folder.
 |---|---|---|---|---|---|
 | `amen-break.beat` | 714 bytes | 5 732 | 7.059 s | 0.989 s | 0.819 (−1.7 dBFS) |
 | `amen-break.beat` since D151, measured 2026-11-30 with `node beat/beat.mjs render` (the same 48 kHz, the chain once) | 902 | 5 732 | 7.059 s | 0.978 s | 0.992 (−0.1 dBFS) ⚠ |
+| `amen-break.beat` since D168 (`volume 12`), measured 2026-12-01 the same way | 912 | 5 732 | 7.059 s | 0.901 s (the tail ends sooner, quieter) | 0.558 (−5.1 dBFS) |
 | `floor.beat` | 272 | 1 640 | 1.935 s | 0.889 s | 0.361 (−8.9 dBFS) |
 | `boom-bap.beat` | 288 | 1 640 | 2.667 s | 0.976 s | 0.489 (−6.2 dBFS) |
 | `two-step.beat` | 256 | 1 640 | 1.818 s | 0.904 s | 0.423 (−7.5 dBFS) |
@@ -193,7 +194,8 @@ pattern 4   kick  ..xx .... ..x. ....
 ```
 
 The peak, 0.992, is under the bank test's 1 with little room: ⚠ a further edit to the Amen can
-fail it.
+fail it. **Since D168** the file says `volume 12`, the volume a fresh start plays, and the peak is
+0.558: the room is back.
 
 **What is relied on to ship it, said plainly and not ruled here:** a four-bar drum rhythm,
 commonly described in public notation, written out step by step on our own synthesised voices
