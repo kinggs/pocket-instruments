@@ -43,12 +43,15 @@
 #include <cstring>
 #include <vector>
 
-static pi_cmd cmd(uint8_t type, uint8_t a = 0, uint8_t b = 0, uint32_t value = 0) { return pi_cmd{0, type, a, b, 0, value}; }
+static pi_cmd cmd(uint8_t type, uint8_t a = 0, uint8_t b = 0, uint32_t value = 0) {
+    return pi_cmd{0, type, a, b, 0, value};
+}
 
-static double run(const std::vector<pi_cmd> &setup, uint32_t channels = PI_AUDIO_MIX, bool lend = false, uint32_t block = 128) {
+static double run(const std::vector<pi_cmd>& setup, uint32_t channels = PI_AUDIO_MIX,
+                  bool lend = false, uint32_t block = 128) {
     const uint32_t rate = 48000, blocks = rate * 10 / block;
     std::vector<uint64_t> mem((pi_size() + 7) / 8);
-    pi_engine *e = pi_init(mem.data(), uint32_t(mem.size() * 8), rate, 1);
+    pi_engine* e = pi_init(mem.data(), uint32_t(mem.size() * 8), rate, 1);
     if (!e) {
         std::fprintf(stderr, "pi_init refused\n");
         std::exit(1);
@@ -63,7 +66,7 @@ static double run(const std::vector<pi_cmd> &setup, uint32_t channels = PI_AUDIO
     (void)lend;
 #endif
     pi_event ev[256];
-    static float audio[128 * 50]; // a loop layout is read too: silence comes back
+    static float audio[128 * 50];  // a loop layout is read too: silence comes back
     std::memset(audio, 0, sizeof audio);
     pi_process(e, 1, setup.data(), uint32_t(setup.size()), ev, 256, audio, channels);
     float sink = 0;
@@ -73,17 +76,21 @@ static double run(const std::vector<pi_cmd> &setup, uint32_t channels = PI_AUDIO
         sink += audio[(i % block) * channels + (channels > 1 ? 16 : 0)];
     }
     auto t1 = std::chrono::steady_clock::now();
-    if (sink != sink) std::printf("(a NaN)\n"); // keeps the sound from being optimised away
+    if (sink != sink) std::printf("(a NaN)\n");  // keeps the sound from being optimised away
     return std::chrono::duration<double, std::nano>(t1 - t0).count() / (double(blocks) * block);
 }
 
-static void report(const char *name, const std::vector<pi_cmd> &setup, uint32_t channels = PI_AUDIO_MIX, bool lend = false, uint32_t block = 128) {
+static void report(const char* name, const std::vector<pi_cmd>& setup,
+                   uint32_t channels = PI_AUDIO_MIX, bool lend = false, uint32_t block = 128) {
     double best = 1e30;
     for (int i = 0; i < 5; i++) best = std::min(best, run(setup, channels, lend, block));
     char what[48] = "the mix";
     if (channels != PI_AUDIO_MIX) std::snprintf(what, sizeof what, "%u channels", channels);
-    if (block == 1) std::snprintf(what + std::strlen(what), sizeof what - std::strlen(what), ", a frame a call");
-    std::printf("bench %-7s %7.1f ns a frame (best of five, 10 s at 48 kHz, %s)\n", name, best, what);
+    if (block == 1)
+        std::snprintf(what + std::strlen(what), sizeof what - std::strlen(what),
+                      ", a frame a call");
+    std::printf("bench %-7s %7.1f ns a frame (best of five, 10 s at 48 kHz, %s)\n", name, best,
+                what);
 }
 
 int main() {
@@ -103,7 +110,8 @@ int main() {
 
     std::vector<pi_cmd> all = idle;
     for (uint8_t t = 0; t < PI_TRACKS; t++)
-        for (uint8_t i = 0; i < 4; i++) all.push_back(cmd(PI_CMD_STEP, t, uint8_t((t + 4 * i) % 16), 1));
+        for (uint8_t i = 0; i < 4; i++)
+            all.push_back(cmd(PI_CMD_STEP, t, uint8_t((t + 4 * i) % 16), 1));
     all.push_back(cmd(PI_CMD_RESET));
     all.push_back(cmd(PI_CMD_PLAY, 0, 0, 1));
 
@@ -113,14 +121,16 @@ int main() {
 #ifdef PI_CMD_FX
     std::vector<pi_cmd> repeat = all;
     repeat.insert(repeat.end() - 2, 16, cmd(PI_CMD_FX));
-    for (uint8_t s = 0; s < PI_STEPS; s++) repeat[repeat.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, 11);
+    for (uint8_t s = 0; s < PI_STEPS; s++)
+        repeat[repeat.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, 11);
     report("repeat", repeat);
 #endif
 #if PI_ABI_VERSION >= 7
     for (uint32_t effect : {1u, 2u, 3u, 5u, 6u, 7u, 8u}) {
         std::vector<pi_cmd> lane = beat;
         lane.insert(lane.end() - 2, 16, cmd(PI_CMD_FX));
-        for (uint8_t s = 0; s < PI_STEPS; s++) lane[lane.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, effect);
+        for (uint8_t s = 0; s < PI_STEPS; s++)
+            lane[lane.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, effect);
         char name[8];
         std::snprintf(name, sizeof name, "fx %u", effect);
         report(name, lane);
@@ -130,7 +140,8 @@ int main() {
     {
         std::vector<pi_cmd> lane = beat;
         lane.insert(lane.end() - 2, 16, cmd(PI_CMD_FX));
-        for (uint8_t s = 0; s < PI_STEPS; s++) lane[lane.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, s % 2 == 0 ? 1 : 0);
+        for (uint8_t s = 0; s < PI_STEPS; s++)
+            lane[lane.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, s % 2 == 0 ? 1 : 0);
         report("fx 1/0", lane);
     }
 #endif
@@ -164,7 +175,8 @@ int main() {
 #if PI_ABI_VERSION >= 13
     std::vector<pi_cmd> feedback = beat;
     feedback.insert(feedback.end() - 2, 16, cmd(PI_CMD_FX));
-    for (uint8_t s = 0; s < PI_STEPS; s++) feedback[feedback.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, 14);
+    for (uint8_t s = 0; s < PI_STEPS; s++)
+        feedback[feedback.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, 14);
     report("fx 14", feedback, PI_AUDIO_MIX, true);
 #endif
     return 0;

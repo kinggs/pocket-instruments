@@ -18,7 +18,8 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-const BAR_DB = -80, LOUD_ENOUGH_DB = -20;
+const BAR_DB = -80,
+  LOUD_ENOUGH_DB = -20;
 const db = (x) => (x === 0 ? -Infinity : 20 * Math.log10(x));
 const floats = (path) => {
   const b = readFileSync(path);
@@ -35,7 +36,8 @@ if (args.length < 2 || args.length % 2) {
 let failed = 0;
 for (let i = 0; i < args.length; i += 2) {
   const [pa, pb] = [args[i], args[i + 1]];
-  const a = floats(pa), b = floats(pb);
+  const a = floats(pa),
+    b = floats(pb);
   const fail = (why) => {
     failed++;
     console.log(`P7 FAIL ${pa} against ${pb}: ${why}`);
@@ -44,7 +46,9 @@ for (let i = 0; i < args.length; i += 2) {
     fail(`${a.f.length} samples against ${b.f.length}`);
     continue;
   }
-  let peak = 0, worst = 0, bad = false;
+  let peak = 0,
+    worst = 0,
+    bad = false;
   for (let n = 0; n < a.f.length; n++) {
     if (!Number.isFinite(a.f[n]) || !Number.isFinite(b.f[n])) bad = true;
     peak = Math.max(peak, Math.abs(a.f[n]), Math.abs(b.f[n]));
@@ -66,12 +70,15 @@ for (let i = 0; i < args.length; i += 2) {
     continue;
   }
   if (sameOnly && !same) {
-    fail(`they differ by ${diff.toFixed(1)} dB: inside P7's bar, but not the same bytes, and --same asks for them`);
+    fail(
+      `they differ by ${diff.toFixed(1)} dB: inside P7's bar, but not the same bytes, and --same asks for them`,
+    );
     continue;
   }
   console.log(
     `P7 ${pa}: ${a.f.length} samples, peak ${db(peak).toFixed(1)} dB; differs from ${pb} by ` +
-      `${diff === -Infinity ? "nothing" : diff.toFixed(1) + " dB"}` + (same ? ` (the same bytes, ${sha})` : " (not the same bytes)"),
+      `${diff === -Infinity ? "nothing" : diff.toFixed(1) + " dB"}` +
+      (same ? ` (the same bytes, ${sha})` : " (not the same bytes)"),
   );
 }
 process.exit(failed ? 1 : 0);

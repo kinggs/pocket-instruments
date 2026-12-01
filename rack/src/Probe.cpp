@@ -33,8 +33,8 @@
 #include "pi_engine.h"
 
 using namespace rack;
-extern Plugin *pluginInstance;
-extern const char *const pi_build; // plugin.cpp: the commit this plugin was built from
+extern Plugin* pluginInstance;
+extern const char* const pi_build;  // plugin.cpp: the commit this plugin was built from
 
 struct FixtureCmd {
     uint32_t at;
@@ -42,7 +42,7 @@ struct FixtureCmd {
     uint32_t value;
 };
 struct Fixture {
-    const char *name;
+    const char* name;
     uint32_t seed, mbpm, steps;
     std::vector<FixtureCmd> cmds;
     std::vector<pi_event> expect;
@@ -53,8 +53,9 @@ static const std::vector<Fixture> FIXTURES = {
 };
 
 // The starter pack's names, in track order, for the menu (samples/tracks.txt has the files).
-static const char *const KEY_NAMES[PI_TRACKS] = {"Bass drum", "Snare", "Closed hat", "Open hat", "Synth snare", "Sticks",
-    "Cymbal", "Noise", "Clap", "Click", "Low tom", "High tom", "Cow bell", "Blip", "Tone", "Bass tone"};
+static const char* const KEY_NAMES[PI_TRACKS] = {
+    "Bass drum", "Snare", "Closed hat", "Open hat", "Synth snare", "Sticks", "Cymbal", "Noise",
+    "Clap",      "Click", "Low tom",    "High tom", "Cow bell",    "Blip",   "Tone",   "Bass tone"};
 
 // A snapshot and how many of its bytes are real. A patch saved before ABI 5 holds version 1,
 // 316 bytes (PI_SNAPSHOT_SIZE_V1): pi_load takes it if it is passed the length read. Until
@@ -72,31 +73,32 @@ struct Probe : Module {
 
     // The other thread's side. Read or written there; the audio thread only loads or stores.
     std::atomic<int> fixtureWanted{3}, track{2};
-    std::atomic<uint32_t> sampledWanted{0}; // bit t: track t plays its sample (D50)
-    std::atomic<uint32_t> passed{0}, failed{0}, aborted{0}, rateChanges{0}, loadsOk{0}, loadsRefused{0},
-        dropped{0}, published{0}, failRun{0}, failIndex{0}, failGot{0}, lastRate{0},
-        peakMillivolts{0}, notFinite{0};
-    pi::Latest<Snap> saved; // audio thread writes, Rack's saving thread reads
-    pi::Latest<Snap> inbox; // Rack's loading thread writes, audio thread reads
+    std::atomic<uint32_t> sampledWanted{0};  // bit t: track t plays its sample (D50)
+    std::atomic<uint32_t> passed{0}, failed{0}, aborted{0}, rateChanges{0}, loadsOk{0},
+        loadsRefused{0}, dropped{0}, published{0}, failRun{0}, failIndex{0}, failGot{0},
+        lastRate{0}, peakMillivolts{0}, notFinite{0};
+    pi::Latest<Snap> saved;  // audio thread writes, Rack's saving thread reads
+    pi::Latest<Snap> inbox;  // Rack's loading thread writes, audio thread reads
 
     // The audio thread's own.
-    alignas(16) uint8_t mem[32768]; // every host's room since ABI 16 (§21: sixteen patterns); 4 KiB until then
+    alignas(16) uint8_t
+        mem[32768];  // every host's room since ABI 16 (§21: sixteen patterns); 4 KiB until then
     // The starter pack, read once when the module is made, before any audio. The engine reads
     // these for as long as the module lives (pi_set_sample's contract); nothing changes them.
     std::vector<int16_t> pack[PI_TRACKS];
     uint32_t sampledSent = 0;
     int packLoaded = 0;
-    pi_engine *e = nullptr;
+    pi_engine* e = nullptr;
     dsp::SchmittTrigger clockTrig, resetTrig;
     int fixture = -1;
     uint32_t rate = 0, sinceReset = 0, generation = 0;
     bool running = false, edges = false, mismatch = false, mustPublish = false;
-    uint32_t m = 0, got = 0;                  // the next run step; events seen this pass
-    uint64_t frameInRun = 0, nextStep = 0;    // table clock: where the next step falls
-    uint64_t anchor = 0, anchorStep = 0;      // fixtures/README.md, "A reset"
+    uint32_t m = 0, got = 0;                // the next run step; events seen this pass
+    uint64_t frameInRun = 0, nextStep = 0;  // table clock: where the next step falls
+    uint64_t anchor = 0, anchorStep = 0;    // fixtures/README.md, "A reset"
     uint64_t lastStepAt = 0, stepLen = 0;
     uint32_t gate = 0;
-    float audio = 0.f; // the last frame's mix, held between passes
+    float audio = 0.f;  // the last frame's mix, held between passes
 
     Probe() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
@@ -118,14 +120,17 @@ struct Probe : Module {
         std::ifstream list(asset::plugin(pluginInstance, "res/samples/tracks.txt"));
         std::string name;
         for (uint32_t t = 0; t < PI_TRACKS && std::getline(list, name); t++) {
-            std::ifstream f(asset::plugin(pluginInstance, "res/samples/" + name + ".s16"), std::ios::binary);
-            std::vector<char> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            std::ifstream f(asset::plugin(pluginInstance, "res/samples/" + name + ".s16"),
+                            std::ios::binary);
+            std::vector<char> bytes((std::istreambuf_iterator<char>(f)),
+                                    std::istreambuf_iterator<char>());
             pack[t].resize(bytes.size() / 2);
             std::memcpy(pack[t].data(), bytes.data(), pack[t].size() * 2);
             if (!pack[t].empty()) packLoaded++;
         }
         if (packLoaded != int(PI_TRACKS))
-            WARN("Pocket Instruments: %d of 16 samples found; the rest play their code voices", packLoaded);
+            WARN("Pocket Instruments: %d of 16 samples found; the rest play their code voices",
+                 packLoaded);
     }
 
     // Every pi_init starts the engine with no samples and every track on code.
@@ -137,42 +142,51 @@ struct Probe : Module {
 
     ~Probe() { report("removed"); }
 
-    void report(const char *when) {
-        INFO("Pocket Instruments probe (%s): %u passes matched, %u did not, %u cut short; rate %u Hz, "
-             "%u rate changes, %u events dropped, %u snapshots published, %u loaded, %u refused; "
-             "audio peak %.2f V, %u samples not finite; %d of 16 samples found, %d tracks on samples",
-             when, passed.load(), failed.load(), aborted.load(), lastRate.load(), rateChanges.load(),
-             dropped.load(), published.load(), loadsOk.load(), loadsRefused.load(),
-             peakMillivolts.load() / 1000.0, notFinite.load(), packLoaded, __builtin_popcount(sampledWanted.load()));
+    void report(const char* when) {
+        INFO(
+            "Pocket Instruments probe (%s): %u passes matched, %u did not, %u cut short; rate %u "
+            "Hz, "
+            "%u rate changes, %u events dropped, %u snapshots published, %u loaded, %u refused; "
+            "audio peak %.2f V, %u samples not finite; %d of 16 samples found, %d tracks on "
+            "samples",
+            when, passed.load(), failed.load(), aborted.load(), lastRate.load(), rateChanges.load(),
+            dropped.load(), published.load(), loadsOk.load(), loadsRefused.load(),
+            peakMillivolts.load() / 1000.0, notFinite.load(), packLoaded,
+            __builtin_popcount(sampledWanted.load()));
         if (failed.load())
-            INFO("Pocket Instruments probe: first mismatch in pass %u at event %u (got tick<<8|type|track: %u)",
-                 failRun.load(), failIndex.load(), failGot.load());
+            INFO(
+                "Pocket Instruments probe: first mismatch in pass %u at event %u (got "
+                "tick<<8|type|track: %u)",
+                failRun.load(), failIndex.load(), failGot.load());
     }
 
     static uint64_t stepFrame(uint64_t n, uint32_t rate, uint32_t mbpm) {
-        return (n * rate * 15000 + mbpm - 1) / mbpm; // F(n), fixtures/README.md
+        return (n * rate * 15000 + mbpm - 1) / mbpm;  // F(n), fixtures/README.md
     }
 
     void verdict() {
-        const Fixture &fx = FIXTURES[fixture];
+        const Fixture& fx = FIXTURES[fixture];
         if (mismatch || got != fx.expect.size()) {
             if (!mismatch && failed == 0) {
                 failRun = passed + 1;
                 failIndex = got;
-                failGot = 0xffffffffu; // the pass ended short
+                failGot = 0xffffffffu;  // the pass ended short
             }
             failed++;
-        } else passed++;
+        } else
+            passed++;
     }
 
-    void process(const ProcessArgs &args) override {
+    void process(const ProcessArgs& args) override {
         if (!e) return;
         uint32_t r = uint32_t(std::lround(args.sampleRate));
         bool nowEdges = inputs[CLOCK_INPUT].isConnected();
         bool resetIn = resetTrig.process(inputs[RESET_INPUT].getVoltage(), 0.1f, 2.f);
         bool clockIn = clockTrig.process(inputs[CLOCK_INPUT].getVoltage(), 0.1f, 2.f);
-        if (resetIn) sinceReset = 0;
-        else if (sinceReset < 0xffffffffu) sinceReset++;
+        if (resetIn)
+            sinceReset = 0;
+        else if (sinceReset < 0xffffffffu)
+            sinceReset++;
         if (sinceReset < r / 1000) clockIn = false;
 
         // Between blocks: whatever ends the pass in hand without a verdict.
@@ -188,7 +202,7 @@ struct Probe : Module {
             rate = r;
             lastRate = r;
         }
-        if (const Snap *s = inbox.take()) {
+        if (const Snap* s = inbox.take()) {
             (pi_load(e, s->b, s->len) == PI_OK ? loadsOk : loadsRefused)++;
             mustPublish = true;
             cut = true;
@@ -212,14 +226,16 @@ struct Probe : Module {
                 verdict();
                 running = false;
             }
-            if (!running) { // a fresh engine, as a harness makes one for every run
-                fixture = clamp(fixtureWanted.load(std::memory_order_relaxed), 0, int(FIXTURES.size()) - 1);
+            if (!running) {  // a fresh engine, as a harness makes one for every run
+                fixture = clamp(fixtureWanted.load(std::memory_order_relaxed), 0,
+                                int(FIXTURES.size()) - 1);
                 fixtureWanted = fixture;
-                const Fixture &fx = FIXTURES[fixture];
+                const Fixture& fx = FIXTURES[fixture];
                 e = pi_init(mem, sizeof mem, rate, fx.seed);
                 givePack();
                 cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, fx.mbpm};
-                cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, edges ? PI_SOURCE_EDGES : PI_SOURCE_TABLE};
+                cmds[n++] =
+                    pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, edges ? PI_SOURCE_EDGES : PI_SOURCE_TABLE};
                 running = true;
                 mismatch = false;
                 mustPublish = true;
@@ -227,8 +243,8 @@ struct Probe : Module {
                 frameInRun = anchor = anchorStep = 0;
                 stepLen = 0;
             }
-            const Fixture &fx = FIXTURES[fixture];
-            for (const FixtureCmd &c : fx.cmds) {
+            const Fixture& fx = FIXTURES[fixture];
+            for (const FixtureCmd& c : fx.cmds) {
                 if (c.at != m || n >= 63) continue;
                 cmds[n++] = pi_cmd{0, c.type, c.a, c.b, 0, c.value};
                 if (c.type == PI_CMD_RESET) {
@@ -253,21 +269,22 @@ struct Probe : Module {
         }
 
         if (running) {
-            const Fixture &fx = FIXTURES[fixture];
+            const Fixture& fx = FIXTURES[fixture];
             pi_event ev[PI_EVENTS_MIN];
             uint32_t count = pi_process(e, 1, cmds, n, ev, PI_EVENTS_MIN, &audio, PI_AUDIO_MIX);
             int gateTrack = track.load(std::memory_order_relaxed);
             for (uint32_t i = 0; i < count; i++) {
-                const pi_event &x = ev[i];
+                const pi_event& x = ev[i];
                 if (!mismatch) {
                     bool ok = got < fx.expect.size();
                     if (ok) {
-                        const pi_event &w = fx.expect[got];
-                        ok = x.tick == w.tick && x.type == w.type && x.track == w.track && x.step == w.step;
+                        const pi_event& w = fx.expect[got];
+                        ok = x.tick == w.tick && x.type == w.type && x.track == w.track &&
+                             x.step == w.step;
                     }
                     if (!ok) {
                         mismatch = true;
-                        if (failed == 0) { // keep the first one
+                        if (failed == 0) {  // keep the first one
                             failRun = passed + 1;
                             failIndex = got;
                             failGot = x.tick << 8 | uint32_t(x.type) << 4 | x.track;
@@ -291,9 +308,9 @@ struct Probe : Module {
             if (g != generation || mustPublish) {
                 generation = g;
                 mustPublish = false;
-                Snap &out = saved.write();
+                Snap& out = saved.write();
                 out.len = pi_save(e, out.b, PI_SNAPSHOT_SIZE);
-                if (out.len != 0) { // ABI 16: as long as pi_save says (§21)
+                if (out.len != 0) {  // ABI 16: as long as pi_save says (§21)
                     saved.publish();
                     published++;
                 }
@@ -308,27 +325,32 @@ struct Probe : Module {
         // Rack's audio level, then bent by tanh towards 10 V, so nothing passes it (RACK-RULES).
         float v = 5.f * audio;
         if (!std::isfinite(v)) {
-            v = 0.f; // never NaN or infinity down a cable (RACK-RULES.md)
+            v = 0.f;  // never NaN or infinity down a cable (RACK-RULES.md)
             notFinite++;
         }
         v = 10.f * std::tanh(v / 10.f);
         outputs[AUDIO_OUTPUT].setVoltage(running ? v : 0.f);
         uint32_t mv = uint32_t(std::fabs(v) * 1000.f);
-        if (running && mv > peakMillivolts.load(std::memory_order_relaxed)) peakMillivolts.store(mv, std::memory_order_relaxed);
+        if (running && mv > peakMillivolts.load(std::memory_order_relaxed))
+            peakMillivolts.store(mv, std::memory_order_relaxed);
         bool bad = failed.load(std::memory_order_relaxed) != 0;
-        lights[PASS_LIGHT].setBrightness(!bad && passed.load(std::memory_order_relaxed) ? 1.f : 0.f);
+        lights[PASS_LIGHT].setBrightness(!bad && passed.load(std::memory_order_relaxed) ? 1.f
+                                                                                        : 0.f);
         lights[FAIL_LIGHT].setBrightness(bad ? 1.f : 0.f);
     }
 
     // Rack calls these on its own thread while process() runs on the audio thread.
-    json_t *dataToJson() override {
-        json_t *root = json_object();
-        json_object_set_new(root, "fixture", json_string(FIXTURES[clamp(fixtureWanted.load(), 0, int(FIXTURES.size()) - 1)].name));
+    json_t* dataToJson() override {
+        json_t* root = json_object();
+        json_object_set_new(
+            root, "fixture",
+            json_string(FIXTURES[clamp(fixtureWanted.load(), 0, int(FIXTURES.size()) - 1)].name));
         json_object_set_new(root, "track", json_integer(track.load()));
         json_object_set_new(root, "samples", json_integer(sampledWanted.load()));
-        if (const Snap *s = saved.latest())
-            json_object_set_new(root, "snapshot", json_string(string::toBase64(s->b, s->len).c_str()));
-        json_t *p3 = json_object();
+        if (const Snap* s = saved.latest())
+            json_object_set_new(root, "snapshot",
+                                json_string(string::toBase64(s->b, s->len).c_str()));
+        json_t* p3 = json_object();
         json_object_set_new(p3, "passed", json_integer(passed.load()));
         json_object_set_new(p3, "failed", json_integer(failed.load()));
         json_object_set_new(p3, "cutShort", json_integer(aborted.load()));
@@ -344,22 +366,25 @@ struct Probe : Module {
         return root;
     }
 
-    void dataFromJson(json_t *root) override {
-        if (json_t *j = json_object_get(root, "fixture"))
+    void dataFromJson(json_t* root) override {
+        if (json_t* j = json_object_get(root, "fixture"))
             for (size_t i = 0; i < FIXTURES.size(); i++)
-                if (json_is_string(j) && FIXTURES[i].name == std::string(json_string_value(j))) fixtureWanted = int(i);
-        if (json_t *j = json_object_get(root, "track")) track = clamp(int(json_integer_value(j)), 0, int(PI_TRACKS) - 1);
-        if (json_t *j = json_object_get(root, "samples")) sampledWanted = uint32_t(json_integer_value(j)) & 0xffffu;
-        if (json_t *j = json_object_get(root, "snapshot")) {
+                if (json_is_string(j) && FIXTURES[i].name == std::string(json_string_value(j)))
+                    fixtureWanted = int(i);
+        if (json_t* j = json_object_get(root, "track"))
+            track = clamp(int(json_integer_value(j)), 0, int(PI_TRACKS) - 1);
+        if (json_t* j = json_object_get(root, "samples"))
+            sampledWanted = uint32_t(json_integer_value(j)) & 0xffffu;
+        if (json_t* j = json_object_get(root, "snapshot")) {
             std::vector<uint8_t> bytes;
             try {
                 bytes = string::fromBase64(json_string_value(j) ? json_string_value(j) : "");
-            } catch (const std::exception &) {
+            } catch (const std::exception&) {
             }
             // Any version the core has written; the core checks which, and refuses the rest.
             // Version 5 can be as short as PI_SNAPSHOT_SIZE_MIN, 276 (ABI 16), under version 1.
             if (bytes.size() >= PI_SNAPSHOT_SIZE_MIN) {
-                Snap &in = inbox.write();
+                Snap& in = inbox.write();
                 in.len = uint32_t(std::min<size_t>(bytes.size(), PI_SNAPSHOT_SIZE));
                 std::copy(bytes.begin(), bytes.begin() + in.len, in.b);
                 inbox.publish();
@@ -371,11 +396,12 @@ struct Probe : Module {
 struct ProbeWidget : ModuleWidget {
     uint32_t seenPassed = 0, seenFailed = 0;
 
-    ProbeWidget(Probe *module) {
+    ProbeWidget(Probe* module) {
         setModule(module);
         box.size = Vec(RACK_GRID_WIDTH * 4, RACK_GRID_HEIGHT);
         float x = box.size.x / 2;
-        addChild(createLightCentered<MediumLight<GreenRedLight>>(Vec(x, 60), module, Probe::PASS_LIGHT));
+        addChild(
+            createLightCentered<MediumLight<GreenRedLight>>(Vec(x, 60), module, Probe::PASS_LIGHT));
         addInput(createInputCentered<PJ301MPort>(Vec(x, 140), module, Probe::CLOCK_INPUT));
         addInput(createInputCentered<PJ301MPort>(Vec(x, 200), module, Probe::RESET_INPUT));
         addOutput(createOutputCentered<PJ301MPort>(Vec(x, 280), module, Probe::GATE_OUTPUT));
@@ -383,7 +409,7 @@ struct ProbeWidget : ModuleWidget {
     }
 
     // The blank panel: one flat fill. The look is design/'s and is not built yet (D15).
-    void draw(const DrawArgs &args) override {
+    void draw(const DrawArgs& args) override {
         nvgBeginPath(args.vg);
         nvgRect(args.vg, 0, 0, box.size.x, box.size.y);
         nvgFillColor(args.vg, nvgRGB(0x26, 0x26, 0x26));
@@ -393,7 +419,7 @@ struct ProbeWidget : ModuleWidget {
 
     // The log is written here, on Rack's thread, never on the audio thread.
     void step() override {
-        if (Probe *p = getModule<Probe>()) {
+        if (Probe* p = getModule<Probe>()) {
             uint32_t ok = p->passed.load(), bad = p->failed.load();
             if (bad != seenFailed || ok >= seenPassed + 16) {
                 seenPassed = ok;
@@ -404,32 +430,38 @@ struct ProbeWidget : ModuleWidget {
         ModuleWidget::step();
     }
 
-    void appendContextMenu(Menu *menu) override {
-        Probe *p = getModule<Probe>();
+    void appendContextMenu(Menu* menu) override {
+        Probe* p = getModule<Probe>();
         if (!p) return;
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuLabel(string::f("Build %s", pi_build)));
-        menu->addChild(createMenuLabel(string::f("%u passes matched, %u did not", p->passed.load(), p->failed.load())));
-        menu->addChild(createSubmenuItem("Fixture", FIXTURES[p->fixtureWanted.load()].name, [=](Menu *sub) {
-            for (size_t i = 0; i < FIXTURES.size(); i++)
-                sub->addChild(createCheckMenuItem(FIXTURES[i].name, "", [=]() { return p->fixtureWanted.load() == int(i); },
-                                                  [=]() { p->fixtureWanted = int(i); }));
-        }));
-        menu->addChild(createSubmenuItem("Sounds", "", [=](Menu *sub) {
+        menu->addChild(createMenuLabel(
+            string::f("%u passes matched, %u did not", p->passed.load(), p->failed.load())));
+        menu->addChild(
+            createSubmenuItem("Fixture", FIXTURES[p->fixtureWanted.load()].name, [=](Menu* sub) {
+                for (size_t i = 0; i < FIXTURES.size(); i++)
+                    sub->addChild(createCheckMenuItem(
+                        FIXTURES[i].name, "", [=]() { return p->fixtureWanted.load() == int(i); },
+                        [=]() { p->fixtureWanted = int(i); }));
+            }));
+        menu->addChild(createSubmenuItem("Sounds", "", [=](Menu* sub) {
             sub->addChild(createMenuItem("All code", "", [=]() { p->sampledWanted = 0; }));
             sub->addChild(createMenuItem("All samples", "", [=]() { p->sampledWanted = 0xffffu; }));
             sub->addChild(new MenuSeparator);
             for (int i = 0; i < int(PI_TRACKS); i++)
-                sub->addChild(createCheckMenuItem(string::f("%d %s: sample", i + 1, KEY_NAMES[i]), "",
-                                                  [=]() { return (p->sampledWanted.load() >> i & 1) != 0; },
-                                                  [=]() { p->sampledWanted ^= 1u << i; }));
+                sub->addChild(createCheckMenuItem(
+                    string::f("%d %s: sample", i + 1, KEY_NAMES[i]), "",
+                    [=]() { return (p->sampledWanted.load() >> i & 1) != 0; },
+                    [=]() { p->sampledWanted ^= 1u << i; }));
         }));
-        menu->addChild(createSubmenuItem("Gate follows track", string::f("%d", p->track.load()), [=](Menu *sub) {
-            for (int i = 0; i < int(PI_TRACKS); i++)
-                sub->addChild(createCheckMenuItem(string::f("%d", i), "", [=]() { return p->track.load() == i; },
-                                                  [=]() { p->track = i; }));
-        }));
+        menu->addChild(createSubmenuItem(
+            "Gate follows track", string::f("%d", p->track.load()), [=](Menu* sub) {
+                for (int i = 0; i < int(PI_TRACKS); i++)
+                    sub->addChild(createCheckMenuItem(
+                        string::f("%d", i), "", [=]() { return p->track.load() == i; },
+                        [=]() { p->track = i; }));
+            }));
     }
 };
 
-Model *modelProbe = createModel<Probe, ProbeWidget>("Probe");
+Model* modelProbe = createModel<Probe, ProbeWidget>("Probe");

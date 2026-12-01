@@ -7,26 +7,29 @@ alike; this file adds the map, the commands and how to work an issue.
 
 | The moment | What to run |
 |---|---|
-| After every edit | `make verify-and-fix`. It formats the Rust, refreshes a stale `web/*.wasm`, and runs only what the change touches, Clippy for those areas included. Seconds |
+| After every edit | `make verify-and-fix`. It formats the Rust, the JavaScript and CSS and the C++, refreshes a stale `web/*.wasm`, and runs only what the change touches, Clippy and Biome's lint for those areas included. Seconds |
 | Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two minutes |
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
-| `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay Rust out by hand |
+| `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay code out by hand |
 | Clippy found something | Fix it in the code. A lint that fights the code's deliberate style is allowed once, in the workspace's `Cargo.toml`, with its reason. A fix that could move a number the engine computes is not a lint fix: allow the lint on that item, with `reason = "..."`, and list it for the maintainer |
+| Biome's lint (`lint-js`) found something | Fix it in the code. Where the fix would change what the page does, shows or measures, leave the code, allow the rule in that file with `biome-ignore` and its reason, and list it for the maintainer |
+| The C++ compiler warned | Fix it: warnings are errors in the harness, the jacks test and the Rack plugin. clang-tidy is an occasional audit, never a gate (`CONTRIBUTING.md`) |
 
 Where formatting and linting run:
 
-| | Formats the Rust | Checks the format | Clippy, warnings denied | Browsers |
+| | Formats (rustfmt, Biome, clang-format) | Checks the format | Clippy and Biome's lint, warnings denied | Browsers |
 |---|---|---|---|---|
 | `make verify-and-fix` | Yes (`fmt`) | No: `fmt` has just run | The areas the change touches | No |
-| `make verify` | No | Yes (`fmt-check`) | Every package | Yes |
-| CI (`make test`, `.github/workflows/test.yml`) | No | Yes | Every package | No |
+| `make verify` | No | Yes (`fmt-check`) | Every package and every `.js`, `.mjs` and `.css` file | Yes |
+| CI (`make test`, `.github/workflows/test.yml`) | No | Yes | Every package and every `.js`, `.mjs` and `.css` file | No |
 
 Why: five build sessions on 2026-12-01 ran the full gate, browsers included, after nearly
 every edit, and that was most of their command time ([issue 211](https://github.com/kinggs/pocket-instruments/issues/211)).
 CI runs no browser (Kenny, issue 211), so the banner of your own `make verify` is the only
 proof the page was run. rustfmt and Clippy are in both gates so that nobody argues about
-layout and Rust's own linter reads every change ([issue 219](https://github.com/kinggs/pocket-instruments/issues/219)).
+layout and Rust's own linter reads every change ([issue 219](https://github.com/kinggs/pocket-instruments/issues/219)); Biome and
+clang-format do the same for the JavaScript, CSS and C++ ([issue 221](https://github.com/kinggs/pocket-instruments/issues/221)).
 "Commands that work", below, has what each step runs and how long it takes.
 
 ## What this is
@@ -132,6 +135,11 @@ merges first.
   a fix that could move a number the engine computes is not a lint fix, so allow it on that item
   with `reason = "..."` and list it for the maintainer. `#[rustfmt::skip]` only where columns
   carry meaning, with one line of why.
+- **The JavaScript and CSS by Biome, the C and C++ by clang-format, both in the gates** (issue
+  221), at `mise.toml`'s versions. Biome's recommended lint denies warnings; a rule a fix would
+  break the page for is allowed in that file with `biome-ignore` and its reason. The C++ is
+  compiled with warnings as errors. What each formatter leaves alone is in `biome.jsonc` (HTML)
+  and `.clang-format-ignore` (the two C contracts), with why.
 - **Efficiency is measured, not guessed.** A change on the audio path says what it costs a
   frame, before and after: `make bench` for the engine, `perf record` on a headless Rack
   for the module's `process` (the commands Kenny used are in `docs/history/PLAN.md`,
@@ -164,10 +172,10 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | Command | What it does |
 |---|---|
 | `mise install` | Once: the pinned Rust (`rust-toolchain.toml`, `mise.toml`) |
-| `make verify-and-fix` | The daily loop: the toolchain check, `fmt` (`cargo fmt`, both workspaces), `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, Clippy for those areas among it, each step timed |
+| `make verify-and-fix` | The daily loop: the toolchain check, `fmt` (`cargo fmt` on both workspaces, `biome format` and `clang-format`), `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, Clippy for those areas among it, each step timed |
 | `make verify` | The full gate: `make test`'s steps, then `make play`'s, each timed, ending in the banner a pull request pastes |
 | `make build` | The static library and the `.wasm`, the core's and the beat file's (`libpi_beat.a`, `pi_beat.wasm`) |
-| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`) and runs Clippy on each package, warnings denied (`lint-core`, `lint-beat`, `lint-term`). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
+| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`), runs Clippy on each package (`lint-core`, `lint-beat`, `lint-term`) and Biome's lint (`lint-js`), warnings denied. Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
 | `make web` | Copies the new `.wasm` files to `web/pi_core.wasm` and `web/pi_beat.wasm`. `make test` fails if a committed copy is stale |
 | `make bench` | Nanoseconds a frame of `pi_process`. Pinned to one CPU: `BENCH_CPU=<n>` |
 | `make pairs OLD=<a bench>` | This build beside another, ten interleaved rounds |
