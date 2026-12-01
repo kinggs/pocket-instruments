@@ -587,3 +587,172 @@ fn the_pattern_footer_says_how_to_choose_chain_and_copy_in_each_mode() {
     let tap = foot(Mode::Tap);
     assert!(tap.contains("shift+key chain") && tap.contains("p, key copy") && tap.trim_end().ends_with("tap"), "{tap}");
 }
+
+// ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
+
+use pi_term::host::{MenuInfo, menu_info};
+use pi_term::settings::{Args, Config, resolve};
+
+fn rows_of(g: &Grid) -> Vec<String> {
+    g.plain().lines().map(str::to_string).collect()
+}
+
+/// A host with the line open on `typed`, and what main.rs gives the list.
+fn colon(typed: &str, from_menu: bool) -> Host {
+    let mut h = host();
+    let s = resolve(&Args::default(), &Config::default(), false);
+    h.menu = menu_info(&s, Mode::Hold, "this terminal reports key-up", Some(("/c/pocket-instruments/config.toml", true)), from_menu, pi_term::bank::Bank::compiled().menu());
+    h.overlay = Overlay::Command(typed.into());
+    h
+}
+
+const TITLES: [&str; 8] = ["playing it", "keys", "beat", "sounds", "settings", "copy this beat's link", "two videos of a PO-12", "back to the instruments"];
+
+/// The list takes the display's rows at 80 by 24 (1 to 10) with the keys lit under it, and the
+/// eight display rows at 48 by 10; the line stays on the footer (D157 items 7 and 13).
+#[test]
+fn the_colon_s_list_is_drawn_in_the_display_with_the_keys_lit_at_both_sizes() {
+    let h = colon("", true);
+    let d = draw(&blank(), 0, &h);
+    let main = rows_of(&d.main);
+    for (i, (letter, title)) in "pkbstlvq".chars().zip(TITLES).enumerate() {
+        let r = &main[2 + i];
+        assert!(r.starts_with(&format!("  {letter}  {title}")), "main row {}: {r}", 2 + i);
+        let p = &rows_of(&d.pocket)[1 + i];
+        assert!(p.starts_with(&format!(" {letter}  {title}")), "pocket row {}: {p}", 1 + i);
+    }
+    assert!(main[1].contains("the menu") && main[1].contains("esc closes"), "{}", main[1]);
+    for r in &main[11..23] {
+        assert!(!TITLES.iter().any(|t| r.contains(t)), "the list stays in the display: {r}");
+    }
+    assert_eq!(main_key(&d.main, 4)[1][2], Cell::text('q', Tok::Ecru, Tok::Tile), "the keys are drawn under the list");
+    assert_eq!(d.main.at(1, 23), Cell::text(':', Tok::Ecru, Tok::Ground), "the line on the footer, as today");
+    assert_eq!(d.main.at(2, 23), Cell::text(' ', Tok::Ground, Tok::Ecru), "and its cursor");
+    assert_eq!(d.pocket.at(1, 9), Cell::text(':', Tok::Ecru, Tok::Ground), "the pocket's line on its last row");
+    // The row's letter is a key's legend, on tile, as the sounds sheet draws a key.
+    assert_eq!(d.main.at(2, 2), Cell::text('p', Tok::Ecru, Tok::Tile));
+}
+
+/// Each letter typed first shows its row, at both sizes; typed on, the list again.
+#[test]
+fn each_letter_shows_its_row_at_both_sizes() {
+    let bank = pi_term::bank::Bank::compiled().menu();
+    let says: [(char, &[&str]); 8] = [
+        ('p', &["playing it", "7+key chooses a sound", "space plays"]),
+        ('k', &["the keys", "1234 qwer asdf zxcv", "esc or ? closes"]),
+        ('b', &["beat", ":w", ":e <file>", ":new"]),
+        ('s', &["the sounds", "bass drum"]),
+        ('t', &["settings", "keys", "colour", "config"]),
+        ('l', &["copy this beat's link", "enter"]),
+        ('v', &["two videos of a PO-12", "Ricky Tinez", "XNB"]),
+        ('q', &["back to the instruments", "enter"]),
+    ];
+    for (c, words) in says {
+        let d = draw(&blank(), 0, &colon(&c.to_string(), true));
+        for (size, g) in [("main", &d.main), ("pocket", &d.pocket)] {
+            let text = g.plain();
+            for w in words {
+                assert!(text.contains(w), "{c} at {size}: no {w:?}\n{text}");
+            }
+            if c == 'b' {
+                for l in &bank {
+                    assert!(text.contains(l.as_str()), "{c} at {size}: {l} not drawn\n{text}");
+                }
+            }
+            for (l, t) in "pkbstlvq".chars().zip(TITLES).filter(|&(l, _)| l != c) {
+                assert!(!text.contains(&format!("{l}  {t}")), "{c} at {size}: the list is gone\n{text}");
+            }
+        }
+        if !matches!(c, 'k') {
+            assert_eq!(main_key(&d.main, 4)[1][2], Cell::text('q', Tok::Ecru, Tok::Tile), "{c}: the keys stay lit at 80 by 24");
+        }
+    }
+    let d = draw(&blank(), 0, &colon("bank 3", true));
+    assert!(d.main.plain().contains("the menu"), "typed on, the list again");
+}
+
+/// `v` holds R53's two addresses and their makers, and the line that neither is ours.
+#[test]
+fn v_holds_r53_s_two_addresses_and_makers_and_the_line() {
+    let d = draw(&blank(), 0, &colon("v", true));
+    for g in [&d.main, &d.pocket] {
+        let text = g.plain();
+        for w in ["Ricky Tinez, 2018", "https://www.youtube.com/watch?v=nlD7HYoXkLE", "XNB, 2022", "https://www.youtube.com/watch?v=suClJvy4rX0"] {
+            assert!(rows_of(g).iter().any(|r| r.trim() == w || r.trim_start().starts_with(w)), "{w} on a row of its own:\n{text}");
+        }
+        let joined = rows_of(g).iter().map(|r| r.trim()).collect::<Vec<_>>().join(" ");
+        assert!(joined.contains("other people's videos of Teenage Engineering's instrument"), "{joined}");
+        assert!(joined.contains("not affiliated with either"), "{joined}");
+    }
+}
+
+/// `t` says what is in force and where each came from, as the launcher does (D125 item 4),
+/// and the config file's path; a setting is still changed in the file (D125 item 5).
+#[test]
+fn t_names_each_setting_s_source_as_the_launcher_does() {
+    let file = Config { audio: Some(pi_term::audio::Backend::None), ..Config::default() };
+    let s = resolve(&pi_term::settings::parse_args(&["--reduced-motion".to_string()]).unwrap(), &file, true);
+    let mut h = host();
+    h.menu = menu_info(&s, Mode::Hold, "this terminal reports key-up", Some(("/c/pocket-instruments/config.toml", false)), true, vec![]);
+    h.overlay = Overlay::Command("t".into());
+    let d = draw(&blank(), 0, &h);
+    let main = d.main.plain();
+    for (name, value, from) in [("keys", "hold (this terminal reports key-up)", "default"), ("sound", "none, silent", "config"), ("colour", "off", "NO_COLOR"), ("motion", "reduced", "option")] {
+        let line = main.lines().find(|l| l.trim_start().starts_with(name)).unwrap_or_else(|| panic!("no {name}:\n{main}"));
+        assert!(line.contains(value) && line.trim_end().ends_with(from), "{line}");
+    }
+    assert!(main.contains("/c/pocket-instruments/config.toml not there"), "{main}");
+    assert!(main.contains("changed in that file or on the command line"), "{main}");
+    let pocket = d.pocket.plain();
+    for w in ["keys", "hold", "default", "sound", "config", "colour", "NO_COLOR", "motion", "option", "config.toml"] {
+        assert!(pocket.contains(w), "pocket: no {w}\n{pocket}");
+    }
+    // The same words the launcher shows for the same settings.
+    let i = pi_term::menu::Intro { settings: &s, mode: Mode::Hold, why: "this terminal reports key-up", config: None, note: None, version: "0", help: "" };
+    let launcher = pi_term::menu::intro_screen(&pi_term::menu::Menu::default(), &i).plain();
+    for (name, value, from) in &h.menu.settings {
+        let line = format!("{name:<8}{value}  {from}");
+        assert!(launcher.contains(&line), "the launcher says {line:?}:\n{launcher}");
+    }
+}
+
+/// `q`'s words by how the instrument was started: back to the instruments from the menu,
+/// quit when `pocket-instruments rhythm` started it (D157 item 8).
+#[test]
+fn q_s_words_by_how_the_instrument_was_started() {
+    for (from_menu, word, not) in [(true, "back to the instruments", "quit"), (false, "quit", "back to the instruments")] {
+        for typed in ["", "q"] {
+            let d = draw(&blank(), 0, &colon(typed, from_menu));
+            for g in [&d.main, &d.pocket] {
+                let text = g.plain();
+                let row = text.lines().find(|l| l.trim_start().starts_with("q  ")).unwrap_or_else(|| panic!("no q row:\n{text}"));
+                assert!(row.contains(word) && !row.contains(not), "{from_menu} {typed:?}: {row}");
+            }
+        }
+    }
+    let _ = MenuInfo::default();
+}
+
+/// No colour (`NO_COLOR`): the list and each row in normal, bold and reverse only, the words
+/// whole (D115 item 5).
+#[test]
+fn with_no_colour_the_list_is_normal_bold_and_reverse_only() {
+    for typed in ["", "p", "b", "t", "l", "v", "q", "k", "s"] {
+        let d = draw(&blank(), 0, &colon(typed, true));
+        for g in [d.main, d.pocket] {
+            // The display's rows (1 to 10 at 80 by 24; 1 to 8 in the pocket, 1 to 22 for k's
+            // helper) are words only: every character survives no colour.
+            let rows = if typed == "k" && g.h == 24 { 22 } else if g.h == 24 { 10 } else { 8 };
+            let (plain, mono) = (g.plain(), g.plain_mono());
+            for (a, b) in plain.lines().zip(mono.lines()).skip(1).take(rows) {
+                assert_eq!(a, b, "{typed:?}: the words survive no colour");
+            }
+            let sent = Painter::new(true).paint(g);
+            assert!(!sent.contains("38;2") && !sent.contains("48;2") && !sent.contains("58;2"), "{typed:?}: no colour at all");
+            assert!(!sent.contains("\x1b[4m") && !sent.contains(";4m") && !sent.contains(";4;"), "{typed:?}: no underline");
+        }
+    }
+    let d = draw(&blank(), 0, &colon("", true));
+    assert!(d.main.at(2, 1).mono().1.bold, "the heading is bold");
+    assert!(d.main.at(2, 23).mono().1.reverse, "the cursor is reversed");
+}
