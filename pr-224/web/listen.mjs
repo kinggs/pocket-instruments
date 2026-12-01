@@ -38,7 +38,21 @@ const root = fileURLToPath(new URL("..", import.meta.url)); // pocket-instrument
 const serveOnly = process.argv[2] === "--serve";
 const asked = serveOnly ? [] : process.argv.slice(2);
 const browsers = asked.length ? asked : ["chromium", "firefox"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".beat": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" }; // .beat: the bank (issue 164); the icons: the favicon; the manifest and the typeface: installing (issue 7)
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".wasm": "application/wasm",
+  ".s16": "application/octet-stream",
+  ".txt": "text/plain",
+  ".beat": "text/plain",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
+  ".woff2": "font/woff2",
+}; // .beat: the bank (issue 164); the icons: the favicon; the manifest and the typeface: installing (issue 7)
 
 let waiting = null;
 const server = createServer((req, res) => {
@@ -56,22 +70,42 @@ const server = createServer((req, res) => {
     res.writeHead(404).end();
     return;
   }
-  res.writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" }).end(readFileSync(path));
+  res
+    .writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" })
+    .end(readFileSync(path));
 });
-await new Promise((r) => server.listen(serveOnly ? Number(process.argv[3] || 8417) : 0, "127.0.0.1", r));
+await new Promise((r) =>
+  server.listen(serveOnly ? Number(process.argv[3] || 8417) : 0, "127.0.0.1", r),
+);
 if (serveOnly) {
-  console.log(`Serving the repository until Ctrl+C. Listen at http://127.0.0.1:${server.address().port}/web/listen.html`);
+  console.log(
+    `Serving the repository until Ctrl+C. Listen at http://127.0.0.1:${server.address().port}/web/listen.html`,
+  );
   await new Promise(() => {});
 }
 const url = `http://127.0.0.1:${server.address().port}/web/listen.html?auto`;
 
 function launch(name, profile) {
   if (name === "chromium")
-    return startBrowser("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
-      `--user-data-dir=${profile}`, url], { stdio: "ignore" });
-  writeFileSync(join(profile, "user.js"),
-    'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n');
-  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, url], { stdio: "ignore" });
+    return startBrowser(
+      "chromium",
+      [
+        "--headless=new",
+        "--autoplay-policy=no-user-gesture-required",
+        "--no-first-run",
+        "--disable-gpu",
+        `--user-data-dir=${profile}`,
+        url,
+      ],
+      { stdio: "ignore" },
+    );
+  writeFileSync(
+    join(profile, "user.js"),
+    'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n',
+  );
+  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, url], {
+    stdio: "ignore",
+  });
 }
 
 function judge(r) {
@@ -83,28 +117,40 @@ function judge(r) {
     else if (!(p > 0.05)) bad.push(`key ${i + 1}: no sound (loudest ${p})`);
   });
   if (r.peaks.length !== 16) bad.push(`${r.peaks.length} keys tried, not 16`);
-  if (r.samplePeaks.length !== 16) bad.push(`${r.samplePeaks.length} keys tried as samples, not 16`);
-  r.samplePeaks.forEach((p, i) => { if (!(p >= 0.4 && p <= 0.55)) bad.push(`key ${i + 1} as a sample: loudest ${p}, not near 0.5`); });
+  if (r.samplePeaks.length !== 16)
+    bad.push(`${r.samplePeaks.length} keys tried as samples, not 16`);
+  r.samplePeaks.forEach((p, i) => {
+    if (!(p >= 0.4 && p <= 0.55)) bad.push(`key ${i + 1} as a sample: loudest ${p}, not near 0.5`);
+  });
   const changed = r.samplePeaks.filter((p, i) => p.toFixed(4) !== r.peaks[i]?.toFixed(4)).length;
   if (changed < 16) bad.push(`only ${changed} keys sounded different as samples`);
-  [0, 9, 15].forEach((k, j) => { if (r.back[j] !== r.peaks[k]) bad.push(`key ${k + 1} after "All code": ${r.back[j]}, first ${r.peaks[k]}`); });
+  [0, 9, 15].forEach((k, j) => {
+    if (r.back[j] !== r.peaks[k])
+      bad.push(`key ${k + 1} after "All code": ${r.back[j]}, first ${r.peaks[k]}`);
+  });
   const distinct = new Set(r.peaks.map((p) => p.toFixed(4))).size;
   if (distinct < 14) bad.push(`only ${distinct} different voices behind the sixteen keys`);
-  if (!(r.kick.short > 0 && r.kick.long > 2 * r.kick.short)) bad.push(`slider B: the bass drum lasted ${r.kick.short} reports at 0 % and ${r.kick.long} at 100 %`);
+  if (!(r.kick.short > 0 && r.kick.long > 2 * r.kick.short))
+    bad.push(
+      `slider B: the bass drum lasted ${r.kick.short} reports at 0 % and ${r.kick.long} at 100 %`,
+    );
   const fx = r.fx || [];
-  if (fx.length !== 10 || fx[0][0] !== 0) bad.push(`${fx.length} effect runs, not the dry beat and nine`);
+  if (fx.length !== 10 || fx[0][0] !== 0)
+    bad.push(`${fx.length} effect runs, not the dry beat and nine`);
   else {
     const dry = fx[0][1];
     if (!(dry > 0.05)) bad.push(`the dry beat: no sound (loudest ${dry})`);
     for (const [e, p] of fx.slice(1)) {
       if (!(p > 0.05)) bad.push(`effect ${e}: no sound (loudest ${p})`);
-      else if (p.toFixed(4) === dry.toFixed(4)) bad.push(`effect ${e}: loudest ${p}, the dry beat's: not heard`);
+      else if (p.toFixed(4) === dry.toFixed(4))
+        bad.push(`effect ${e}: loudest ${p}, the dry beat's: not heard`);
     }
   }
   return bad;
 }
 
-let ran = 0, failed = 0;
+let ran = 0,
+  failed = 0;
 for (const name of browsers) {
   if (spawnSync("which", [name]).status !== 0) {
     console.log(`listen ${name}: not installed, skipped`);
@@ -128,8 +174,12 @@ for (const name of browsers) {
   console.log(`listen ${name} at ${result.rate} Hz: ${bad.length ? "FAILED" : "passed"}`);
   console.log(`  loudest per key: ${result.peaks.map((p) => p.toFixed(3)).join(" ")}`);
   console.log(`  as samples:      ${result.samplePeaks.map((p) => p.toFixed(3)).join(" ")}`);
-  console.log(`  bass drum: ${result.kick.short} reports at B 0 %, ${result.kick.long} at 100 %; ${result.samples} samples`);
-  console.log(`  effects, loudest over a bar (0 is dry): ${(result.fx || []).map(([e, p]) => `${e}: ${p.toFixed(4)}`).join(", ")}`);
+  console.log(
+    `  bass drum: ${result.kick.short} reports at B 0 %, ${result.kick.long} at 100 %; ${result.samples} samples`,
+  );
+  console.log(
+    `  effects, loudest over a bar (0 is dry): ${(result.fx || []).map(([e, p]) => `${e}: ${p.toFixed(4)}`).join(", ")}`,
+  );
   for (const b of bad) console.log(`  ${b}`);
 }
 server.close();
