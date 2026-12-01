@@ -4462,6 +4462,35 @@ with items 1, 2 and 6; `AGENTS.md` and `docs/WORKFLOW.md` still call D140, the b
 beat file, the link and patterns proposed or not built. ⚠ The review that led here ran
 nothing: what it calls built is read from merged pull requests and `CHANGELOG.md`.
 
+### D162 — A licence check for the terminal program's dependencies, before the second test build; where the terminal program is distributed, in order, parked behind the gate
+**2026-12-01 · decided (Kenny, to the coordinating session, on two proposals drawn from the distribution research for his sister project, `kinggs/scarlett-tui` issue 5: "Yes to both, pass them to the roadmap session.") · adds to D150 (what a release archive carries) · changes nothing of D110 item 1, D131 or D161 items 1 and 2: nothing is published or submitted anywhere before the gate (issue 53) · nothing built**
+
+1. **A dependency licence check** (issue 214). The terminal program links its Rust
+   dependencies statically and `v2.0.0-alpha.1` ships it. A `deny.toml` allow-list, with
+   `cargo deny check` in the gate and in CI, and one third-party licence file in the
+   release archive. It is part of the polish to `alpha.2` (D161 item 3), because it is
+   about something already released. Read on `main` this day: no `deny.toml`; two named
+   dependencies, `crossterm` and `cpal`, and 140 packages in `term/Cargo.lock`; the tarball
+   carries `LICENSE`, `CREDITS.md` and cpal's Apache licence only. `core/` and `beat/` have
+   no dependencies. ⚠ Nobody has read the 140 licences; a licence that is not plainly
+   permissive is Kenny's to rule.
+2. **The order for distributing the terminal program,** recorded in issue 53 and parked
+   behind its gate: GitHub Release binaries (done, D150), then crates.io, then the AUR; a
+   `.deb` later; Flatpak, Snap, AppImage, Homebrew and a PPA judged not worth it; Debian,
+   Fedora and nixpkgs left to a packager. Before any crates.io publish, each still to
+   check: the three crates are `publish = false` and set no `rust-version`, so the minimum
+   Rust version is to be the lowest a CI job proves, not the development pin of 1.100.0;
+   an `include` list, as crates.io keeps what it is given; asset names `cargo binstall`
+   finds without metadata; and the names free on crates.io, the AUR and Debian.
+
+⚠ The order and the verdicts are the sister project's research, taken as findings, not
+checked again here; that research marks several of its own points ⚠ (the PPA's and
+Fedora's rules, from memory). ⚠ `term/` reaches the core as a static library through the C
+ABI, so whether `cargo install` could build it from crates.io at all is not known. Looked
+up 2026-11-27 (issue 45): the names were free on the AUR, in Arch's repositories and on
+crates.io; not looked up since, and Debian never. The binary has `--version` (read in
+`term/src/main.rs` and `release.yml`; not run for this entry).
+
 ## Open
 
 | ID | Question | Needs |
