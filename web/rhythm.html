@@ -264,6 +264,47 @@
   /* A short screen: the function keys' words still fit up the key. */
   @media (max-height: 720px) { .f { font-size: 16px; } }
 
+  /* On its side (D155 item 4; D158 items 5 to 9; issue 205; the board "on its side"). The script's
+     layout() chooses upright, side or ask, and sets the sizes as px: --k the key, --right the
+     right-hand column, --pt --pr --pb --pl the four insets (at least 2 px). Nothing here applies
+     upright. The grid on the left, as tall as the safe area; the display over the sliders and the
+     function keys on the right. The key is never larger than the phone's upright one, so a desktop
+     window is not grown (item 8): the layout is centred at its own size. */
+  html[data-layout="side"] body, html[data-layout="ask"] body { height: 100svh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  html[data-layout="side"] .table { flex: none; margin: 0; min-height: 0;
+    width: calc(var(--pl) + var(--pr) + 4 * var(--k) + 30px + var(--right)); height: calc(var(--pt) + var(--pb) + 4 * var(--k) + 18px);
+    padding: var(--pt) var(--pr) var(--pb) var(--pl); }
+  html[data-layout="side"] .body { display: grid; gap: 12px; grid-template-columns: calc(4 * var(--k) + 6px) var(--right); grid-template-rows: 124px minmax(0, 1fr); }
+  html[data-layout="side"] .grid { grid-column: 1; grid-row: 1 / 3; grid-template-columns: repeat(4, var(--k)); align-content: start; }
+  html[data-layout="side"] .k { height: var(--k); }
+  html[data-layout="side"] .display { grid-column: 2; grid-row: 1; }
+  html[data-layout="side"] .bottom { grid-column: 2; grid-row: 2; min-height: 0; }
+  html[data-layout="side"] .fkeys .row { min-height: 0; }
+  /* The words: 20 px in the top row and 16 below, as the board; across the key where the word fits
+     and up it where it does not (item 7), which layout() measures. */
+  html[data-layout="side"] .fkeys .row.three .f { font-size: 20px; }
+  html[data-layout="side"] .fkeys .row.four .f { font-size: 16px; }
+  html[data-layout="side"] .f.across span { writing-mode: horizontal-tb; transform: none; }
+  /* The menu on its side (item 9): over the whole instrument, the eight rows in two columns of four.
+     ⚠ Not drawn on any board. The same in the ask. */
+  html[data-layout="side"] .menu, html[data-layout="ask"] .menu { top: calc(var(--pt) + 6px); right: calc(var(--pr) + 6px); bottom: calc(var(--pb) + 6px); left: calc(var(--pl) + 6px); }
+  html[data-layout="side"] .mlist:not([hidden]), html[data-layout="ask"] .mlist:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 64px); grid-auto-flow: column; column-gap: 2px; }
+  html[data-layout="side"] .mrow, html[data-layout="ask"] .mrow { min-width: 0; }
+  html[data-layout="side"] .mrow span, html[data-layout="side"] .mrow i, html[data-layout="ask"] .mrow span, html[data-layout="ask"] .mrow i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* The ask (items 5 and 6): wider than tall and no room for the keys. One screen, dark, the
+     instrument out of sight but playing on, the menu in its corner. ⚠ The words are stand-ins. */
+  .ask { display: none; }
+  html[data-layout="ask"] .table { flex: none; width: 100vw; max-width: none; height: 100svh; min-height: 0; margin: 0; padding: var(--pt) var(--pr) var(--pb) var(--pl); }
+  html[data-layout="ask"] .body { display: none; }
+  html[data-layout="ask"] .ask { display: flex; flex-direction: column; justify-content: center; position: relative; height: 100%; padding: 16px 72px 16px 24px;
+    background: var(--ground); border: 2px dashed var(--thread); color: var(--lilac); font-size: 18px; line-height: 1.4; overflow-y: auto; }
+  .ask h1 { margin: 0 0 12px; color: var(--ecru); font-size: 24px; line-height: 1.2; }
+  .ask p { margin: 0 0 10px; }
+  .ask b { color: var(--ecru); }
+  .ask .askmenu { position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; background: var(--tile); color: var(--ecru); font-size: 16px; }
+  .ask .askmenu[aria-expanded="true"] { background: var(--ecru); color: var(--ground); }
+
   /* Reduced motion as Settings has it (D157 item 3): the system's, on or off. The script sets the
      attribute; until it runs, the system's. */
   @media (prefers-reduced-motion: reduce) { html:not([data-motion]) * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
@@ -299,6 +340,18 @@
       </div>
     </div>
   </div>
+  <!-- The ask (D155 item 4, D158 items 5 and 6; issue 205): shown in place of the instrument when
+       the window is wider than tall and the keys have no room. Its words by where the page is:
+       a tab whose screen would fit the keys full screen is asked to install, or to turn upright;
+       anything else, to turn upright. Play goes on under it. ⚠ The words are stand-ins. -->
+  <section class="ask" id="ask" aria-labelledby="askHead">
+    <button class="askmenu" id="askMenu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
+    <h1 id="askHead">Turn it upright</h1>
+    <p id="askInstall" hidden><b>Install it</b> and it opens full screen, where the keys fit on their side: in the browser's menu, <b>Install app</b> or <b>Add to Home screen</b>.</p>
+    <p id="askTurn">On its side this screen is too short for the keys. Upright, they are full size.</p>
+    <p id="askWindow">In a window on a computer: make it taller, or narrower than it is tall.</p>
+    <p>A beat that was playing plays on.</p>
+  </section>
   <!-- The menu (D155 item 3, D157 items 1 to 6; issue 178): a dialog over the keys, opened by
        the menu target. Eight rows, Playing it first; a row opens its sheet here, but Share,
        which shares at once. ? opens Keys and m opens Sounds at once; esc shuts it all. The
@@ -800,7 +853,8 @@ function closeMenu() {
   $("menu").hidden = true;
   menuSheet = null;
   $("menumark").setAttribute("aria-expanded", "false");
-  $("menumark").focus();
+  $("askMenu").setAttribute("aria-expanded", "false");
+  $(document.documentElement.dataset.layout === "ask" ? "askMenu" : "menumark").focus();
 }
 // Tab and Shift+Tab go round what the menu holds, and never out under it (aria-modal).
 function trapFocus(e) {
@@ -819,6 +873,73 @@ for (const row of rows) row.addEventListener("click", () => {
   closeMenu();                         // Share (D157 item 2): it shares at once, as the mark did
   share();
 });
+$("askMenu").addEventListener("click", () => {
+  if (!$("menu").hidden) return closeMenu();
+  openMenu();
+  $("askMenu").setAttribute("aria-expanded", "true");
+});
+
+// --- The layout (D158 items 5 to 9; issue 205): upright, on its side, or the ask, chosen by what
+// fits in the window and its safe area, never by what the device says it is. ---
+// Upright the key is a formula of the window (the .k rule above): on this screen held upright it
+// would be upKey(short side, long side). On its side the key is the safe height's, never more
+// than upright's, so a desktop window is not grown (item 8). The right-hand column is the board's
+// 442 px at most; the function keys give up width to a notch (item 7) down to 318 px, where the
+// four lower keys are 48 px. Sideways needs a key at least nine tenths of upright's and 720 px of
+// safe width (item 5). Wider than tall and not that: the ask, its words by where the page is
+// (item 6). Upright, nothing here touches the page.
+const RIGHT_MAX = 442, RIGHT_MIN = 104 + 10 + 4 * 48 + 3 * 4, SAFE_W = 720;
+const upKey = (s, l) => Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
+const insetProbe = document.createElement("div");
+insetProbe.style.cssText = "position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; " +
+  "padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+document.body.append(insetProbe);
+const insets = () => {
+  const cs = getComputedStyle(insetProbe);
+  return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+};
+const installed = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+// What fits in a window w by h with these insets, beside upright's key u.
+function sideways(w, h, ins, u) {
+  const pt = Math.max(2, ins.t), pr = Math.max(2, ins.r), pb = Math.max(2, ins.b), pl = Math.max(2, ins.l);
+  const k = Math.min(u, (h - pt - pb - 18) / 4);
+  const room = w - pl - pr - 30 - 4 * k;
+  const ok = w > h && k >= 0.9 * u && w - ins.l - ins.r >= SAFE_W && room >= RIGHT_MIN;
+  return { ok, k, right: Math.min(RIGHT_MAX, room), pt, pr, pb, pl };
+}
+function layout() {
+  const w = innerWidth, h = innerHeight, ins = insets();
+  const s = Math.min(screen.width, screen.height) || Math.min(w, h), l = Math.max(screen.width, screen.height) || Math.max(w, h);
+  const u = upKey(s, l), side = sideways(w, h, ins, u);
+  const mode = w <= h ? "upright" : side.ok ? "side" : "ask";
+  const root = document.documentElement, was = root.dataset.layout;
+  root.dataset.layout = mode;
+  for (const [name, v] of [["k", side.k], ["right", side.right], ["pt", side.pt], ["pr", side.pr], ["pb", side.pb], ["pl", side.pl]])
+    root.style.setProperty(`--${name}`, `${v}px`);
+  const said = window.piLayout = { mode, w, h, insets: ins, upright: u, key: side.k, right: side.right }; // for web/hit.mjs
+  if (mode === "ask") {
+    // Installing helps only if this screen, full screen, would fit the keys on their side.
+    const help = !installed() && sideways(l, s, ins, u).ok;
+    $("askHead").textContent = help ? "On its side it needs the whole screen" : "Turn it upright";
+    $("askInstall").hidden = !help;
+    $("askTurn").textContent = help ? "Or turn it upright to play it here." : "On its side this screen is too short for the keys. Upright, they are full size.";
+    $("askWindow").hidden = matchMedia("(pointer: coarse)").matches;
+    said.words = help ? "install" : "upright";
+  }
+  // A function key's word runs across where it fits and up where it does not (item 7).
+  for (const f of document.querySelectorAll(".fkeys .f")) {
+    f.classList.toggle("across", mode === "side");
+    if (mode === "side") f.classList.toggle("across", f.firstElementChild.getBoundingClientRect().width <= f.clientWidth - 2);
+  }
+  // The menu's target moved: the open menu's aria and focus follow it.
+  if (was && was !== mode && !$("menu").hidden) {
+    $("menumark").setAttribute("aria-expanded", String(mode !== "ask"));
+    $("askMenu").setAttribute("aria-expanded", String(mode === "ask"));
+  }
+}
+addEventListener("resize", layout);
+matchMedia("(display-mode: fullscreen), (display-mode: standalone)").addEventListener("change", layout);
+layout();
 
 // A held key whose release this page will never see: let it go.
 addEventListener("blur", () => releaseAll("c"));
