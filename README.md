@@ -18,7 +18,7 @@ VCV Rack modules and in a Linux terminal, from one shared engine.
 
 <p align="center"><b>In a terminal</b></p>
 <p align="center">
-  <img src="design/term-playing.png" alt="Rhythm in a terminal: the weave across the top, the sixteen keys and two sliders below, the beat playing" width="640">
+  <img src="design/term-playing.svg" alt="Rhythm in a terminal: the weave across the top, the sixteen keys and two sliders below, the beat playing" width="640">
 </p>
 
 <p align="center"><em>On a phone; <code>Showcase.vcv</code>, the reference patch (<code>rack/patch/showcase.json</code>);
