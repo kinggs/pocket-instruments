@@ -4492,12 +4492,13 @@ crates.io; not looked up since, and Debian never. The binary has `--version` (re
 `term/src/main.rs` and `release.yml`; not run for this entry).
 
 ### D163 — The whole of the release preparation goes into the second test build; the first test build's archive is left as it is
-**2026-12-01 · ruled (Kenny, to the coordinating session, on the question D162 item 1 and issue 214 left him; his words are quoted, the reading of them is the coordinating session's, told to him and marked ⚠) · widens D162 item 1 and issue 214 · moves four checks from issue 53's parked list into issue 214 · changes nothing of D110 item 1, D131 or D161 items 1 and 2 · nothing built**
+**2026-12-01 · ruled (Kenny, to the coordinating session, on the question D162 item 1 and issue 214 left him; both in his words, relayed; the three items were first the coordinating session's reading of his first sentence, and he confirmed them the same day) · widens D162 item 1 and issue 214 · moves four checks from issue 53's parked list into issue 214 · changes nothing of D110 item 1, D131 or D161 items 1 and 2 · nothing built**
 
 Kenny: "I think we should just add the full release stuff to alpha 2."
 
-⚠ Read by the coordinating session as the three items below. If Kenny corrects the
-reading, a later decision says so.
+The coordinating session read that as the three items below and put the reading to him.
+Kenny, the same day: "That reading is right, keep publishing parked." So the three items
+are his ruling.
 
 1. **`v2.0.0-alpha.1`'s archive is left as it is:** not replaced, and with no note beyond
    what `alpha.2`'s notes say.
