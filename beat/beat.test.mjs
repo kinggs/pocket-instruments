@@ -83,9 +83,9 @@ test("check: every .beat in fixtures/ and beats/ exits 0, one ok line a file", (
     assert.equal(r.code, 0, r.out + r.err);
     const lines = r.out.trimEnd().split("\n");
     assert.equal(lines.length, files.length);
-    lines.forEach((l, i) =>
-      assert.ok(l.startsWith(`${files[i]}: ok. `) && !l.includes("not canonical"), l),
-    );
+    lines.forEach((l, i) => {
+      assert.ok(l.startsWith(`${files[i]}: ok. `) && !l.includes("not canonical"), l);
+    });
   }
   // docs/BEAT.md's line for the Amen, word for word.
   assert.equal(

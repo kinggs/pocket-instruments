@@ -214,7 +214,9 @@ async function start() {
         } catch {}
       }
     }
-    listeners.slice().forEach((f) => f(d)); // a copy: a listener that takes itself out must not make the next one miss this message (issue 164)
+    listeners.slice().forEach((f) => {
+      f(d);
+    }); // a copy: a listener that takes itself out must not make the next one miss this message (issue 164)
   };
   for (const msg of early.splice(0)) node.port.postMessage(msg);
   // D142 (proposed): a person's page with no beat stored (or storage it cannot read) is a new
@@ -293,11 +295,11 @@ function unlatch(k) {
   schedule();
 }
 function releaseAll(prefix) {
-  holders.forEach((set, k) =>
+  holders.forEach((set, k) => {
     [...set].forEach((who) => {
       if (!prefix || who.startsWith(prefix)) release(k, who);
-    }),
-  );
+    });
+  });
 }
 
 for (const el of [...keys, ...fkeys]) {
@@ -383,7 +385,11 @@ function shortcut(e) {
       KeyG: () => nudge(0, -NUDGE),
       KeyY: () => nudge(1, NUDGE),
       KeyH: () => nudge(1, -NUDGE),
-      Space: () => !e.repeat && (press(KEY.play, "s"), release(KEY.play, "s")),
+      Space: () => {
+        if (e.repeat) return;
+        press(KEY.play, "s");
+        release(KEY.play, "s");
+      },
       Comma: () => (sh ? swing(-1) : tempo(-1000)),
       Period: () => (sh ? swing(1) : tempo(1000)),
       Minus: () => volume(vol() - 1),
@@ -563,7 +569,7 @@ function layout() {
     ["pl", side.pl],
   ])
     root.style.setProperty(`--${name}`, `${v}px`);
-  const said = (window.piLayout = {
+  const said = {
     mode,
     w,
     h,
@@ -571,7 +577,8 @@ function layout() {
     upright: u,
     key: side.k,
     right: side.right,
-  }); // for web/hit.mjs
+  };
+  window.piLayout = said; // for web/hit.mjs
   if (mode === "ask") {
     // Installing helps only if this screen, full screen, would fit the keys on their side.
     const help = !installed() && sideways(l, s, ins, u).ok;
@@ -709,12 +716,12 @@ sounds.forEach((row, t) => {
 });
 // D69, D66 item 4: through the effects or not (FXSOUND), drawn from the view's bytes 58 and 59.
 // It plays nothing: the difference is heard only while an effect is.
-sounds.forEach((row, t) =>
+sounds.forEach((row, t) => {
   row.fx.addEventListener("click", () => {
     const on = latest.view ? (u16(latest.view, 58) >> t) & 1 : 1;
     send([CMD.fxsound, t, 0, on ? 0 : 1]);
-  }),
-);
+  });
+});
 $("allCode").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 0])));
 $("allSample").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 1])));
 
@@ -1382,7 +1389,7 @@ const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i
 async function openLinkNew(got) {
   rhythm.linkSeen = location.hash;
   const i = beatInfo(got.snap);
-  await loadSnap(got.snap, "the link's beat", (name) =>
+  await loadSnap(got.snap, "the link's beat", (_name) =>
     [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "),
   );
   clearLink();
@@ -1439,7 +1446,7 @@ $("linkOpen").addEventListener("click", async () => {
   clearLink();
   const i = beatInfo(got.snap);
   // As a load from the bank (D141): the beat in play goes to Your last beat.
-  await replaceWith(got.snap, "the link's beat", (name) =>
+  await replaceWith(got.snap, "the link's beat", (_name) =>
     [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "),
   );
 });

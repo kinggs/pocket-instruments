@@ -1,5 +1,6 @@
 /* The phone page's style, moved out of web/rhythm.html unchanged (issue 221).
    SPDX-License-Identifier: MIT */
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules' order is the page's look; moving one changes which rule wins, a look for Kenny to rule (issue 221) */
 /* JetBrains Mono ExtraBold, design/fonts/' cut as a .woff2 (OFL: fonts/OFL.txt). One weight. */
 @font-face {
   font-family: "JetBrains Mono";
@@ -986,6 +987,7 @@ html[data-layout="ask"] .ask {
 
 /* Reduced motion as Settings has it (D157 item 3): the system's, on or off. The script sets the
      attribute; until it runs, the system's. */
+/* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must win over every transition and animation on the page, whatever its selector */
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion]) * {
     transition: none !important;
@@ -998,3 +1000,4 @@ html[data-motion="still"] * {
   animation: none !important;
   scroll-behavior: auto !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: reduced motion */

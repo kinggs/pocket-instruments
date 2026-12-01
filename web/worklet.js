@@ -71,7 +71,7 @@ class Engine extends AudioWorkletProcessor {
       const total = o.samples.reduce((a, b) => a + (b ? b.byteLength : 0), 0);
       let at = this.pi.memory.grow(Math.ceil(total / PAGE)) * PAGE;
       o.samples.forEach((b, t) => {
-        if (!b || !b.byteLength) return;
+        if (!b?.byteLength) return;
         new Uint8Array(this.pi.memory.buffer, at, b.byteLength).set(new Uint8Array(b));
         if (this.pi.pi_set_sample(this.e, t, at, b.byteLength / 2) !== 1)
           throw new Error(`track ${t}'s sample was refused`);
@@ -193,7 +193,7 @@ class Engine extends AudioWorkletProcessor {
     v.setUint32(p + 8, c[4], true);
   }
 
-  process(inputs, outputs) {
+  process(_inputs, outputs) {
     const out = outputs[0][0];
     if (this.done || !this.e || !out) return false;
     const frames = this.end ? Math.min(out.length, this.end - this.now) : out.length;

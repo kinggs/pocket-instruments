@@ -1,0 +1,11 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  // Biome formats and lints the JavaScript and CSS (issue 221). HTML is left alone: Biome's HTML
+  // formatter is still experimental. Git's ignore files keep target/, the SDK and node_modules out.
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**/*.js", "**/*.mjs", "**/*.css"] },
+  // Spaces and a width of 100, as the Rust has (rustfmt.toml).
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  // No assists: organizeImports reorders imports, and an import's place is the order modules run.
+  "assist": { "enabled": false }
+}

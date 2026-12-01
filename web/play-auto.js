@@ -73,7 +73,7 @@ const patternDown = (v) => !!((u32(v, 8) >> 17) & 1) || r.latched.has(17);
 // What every drawing showed while pattern was down: [time, the active key's field drawn, the
 // active pattern, whether it is used]; and how often a frame, a core, a twill would have shown
 // and did not, and the display's chain place and waiting pattern were drawn.
-let flicks = [];
+const flicks = [];
 out.pheld = {
   framesHidden: 0,
   playing: 0,
@@ -572,8 +572,10 @@ async function phaseBpm() {
   const ids = {};
   for (const c of fx.commands) {
     if (c.cmd === "step") r.send([16, c.track, c.step, c.value]);
-    else if (c.cmd === "key_down") hold(keyEl(c.key), (ids[c.key] = pid++));
-    else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
+    else if (c.cmd === "key_down") {
+      ids[c.key] = pid++;
+      hold(keyEl(c.key), ids[c.key]);
+    } else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
     else if (c.cmd === "param") r.slide(c.slider, c.value);
     else throw new Error(`a command the page cannot send: ${c.cmd}`);
   }
@@ -615,7 +617,8 @@ const click = (el) => {
 async function phaseLatch() {
   await r.ready;
   await r.ctx.resume();
-  const L = (out.latch = {});
+  const L = {};
+  out.latch = L;
   // Ctrl+click sound: held, and lit as latched. Click key 16: chosen, and nothing held.
   shiftClick(r.fkeys[0]);
   let v = await settle((x) => u32(x, 8) & (1 << 16), "sound latched");
@@ -740,7 +743,8 @@ const key = (type, code, more = {}) =>
 async function phaseKeys() {
   await r.ready;
   await r.ctx.resume();
-  const K = (out.keys = {});
+  const K = {};
+  out.keys = K;
   let log = [];
   r.onPost = (m) => {
     if (m.cmds) log.push(...m.cmds.map((c) => c.join(" ")));
@@ -903,7 +907,8 @@ const crc32 = (bytes) => {
 async function phaseKeep() {
   await r.ready;
   await r.ctx.resume();
-  const K = (out.keep = {});
+  const K = {};
+  out.keep = K;
   const saved = next("snapshot");
   r.post({ save: true });
   const now = new Uint8Array((await saved).snapshot);
@@ -998,7 +1003,11 @@ function runSteps() {
       t.last = v[25];
     }
     t.views[t.run] = v;
-    t.waiters = t.waiters.filter(([n, res]) => (t.run >= n ? (res(), false) : true));
+    t.waiters = t.waiters.filter(([n, res]) => {
+      if (t.run < n) return true;
+      res();
+      return false;
+    });
   };
   r.listeners.push(f);
   t.at = (n) => (t.run >= n ? Promise.resolve() : new Promise((res) => t.waiters.push([n, res])));
@@ -1030,7 +1039,8 @@ async function phasePunch() {
   await r.ready;
   await r.ctx.resume();
   const fx = await (await fetch("../fixtures/fx-repeat-punch.json")).json();
-  const P = (out.punch = { want: fx.views.map((x) => x.view), wantTrace: fx.expect });
+  const P = { want: fx.views.map((x) => x.view), wantTrace: fx.expect };
+  out.punch = P;
   await settle();
   const t = runSteps();
   r.post({ mark: true });
@@ -1048,7 +1058,11 @@ async function phasePunch() {
     await t.at(c.at);
     const byKeys = c.at >= 8; // the first pass by touch, the rest by the computer keys
     if (c.cmd === "key_down")
-      byKeys ? kb("keydown", c.key) : hold(keyEl(c.key), (ids[c.key] = pid++));
+      if (byKeys) kb("keydown", c.key);
+      else {
+        ids[c.key] = pid++;
+        hold(keyEl(c.key), ids[c.key]);
+      }
     else if (c.cmd === "key_up") byKeys ? kb("keyup", c.key) : lift(keyEl(c.key), ids[c.key]);
     else throw new Error(`a command the page cannot send: ${c.cmd}`);
   }
@@ -1078,7 +1092,8 @@ async function phaseShuffle() {
   await r.ready;
   await r.ctx.resume();
   const fx = await (await fetch("../fixtures/fx-shuffle.json")).json();
-  const Q = (out.shuffle = { want: fx.views.map((x) => x.view), wantTrace: fx.expect });
+  const Q = { want: fx.views.map((x) => x.view), wantTrace: fx.expect };
+  out.shuffle = Q;
   await settle();
   const t = runSteps();
   r.post({ mark: true });
@@ -1117,7 +1132,8 @@ async function phaseWritten() {
   await r.ready;
   await r.ctx.resume();
   const fx = await (await fetch("../fixtures/keeps-what-it-was-written-with.json")).json();
-  const W = (out.written = { want: fx.views.map((x) => x.view), got: [] });
+  const W = { want: fx.views.map((x) => x.view), got: [] };
+  out.written = W;
   if (
     fx.views.map((x) => x.at).join() !== "0,1,2,4,8" ||
     fx.commands.at(-1).cmd !== "play" ||
@@ -1128,8 +1144,10 @@ async function phaseWritten() {
   const ids = {};
   for (const at of [0, 1, 2]) {
     for (const c of fx.commands.filter((c) => c.at === at)) {
-      if (c.cmd === "key_down") hold(keyEl(c.key), (ids[c.key] = pid++));
-      else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
+      if (c.cmd === "key_down") {
+        ids[c.key] = pid++;
+        hold(keyEl(c.key), ids[c.key]);
+      } else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
       else if (c.cmd === "param") r.slide(c.slider, c.value);
       else throw new Error(`a command the page cannot send: ${c.cmd}`);
     }
@@ -1167,8 +1185,10 @@ async function playFixture(name) {
   const viewAt = new Map(fx.views.map((x) => [x.at, x.view]));
   const ids = {};
   const send = (c) => {
-    if (c.cmd === "key_down") hold(keyEl(c.key), (ids[c.key] = pid++));
-    else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
+    if (c.cmd === "key_down") {
+      ids[c.key] = pid++;
+      hold(keyEl(c.key), ids[c.key]);
+    } else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
     else if (c.cmd === "param") r.slide(c.slider, c.value);
     else {
       const e = pedit(c);
@@ -1273,7 +1293,8 @@ function flicker(since, until = Infinity) {
 async function phaseShift() {
   await r.ready;
   await r.ctx.resume();
-  const D = (out.pshift = {});
+  const D = {};
+  out.pshift = D;
   let log = [];
   r.onPost = (m) => {
     if (m.cmds) log.push(...m.cmds.map((c) => c.join(" ")));
@@ -1496,7 +1517,8 @@ async function oldBeat() {
 async function phaseOld() {
   await r.ready;
   await r.ctx.resume();
-  const O = (out.old = {});
+  const O = {};
+  out.old = O;
   for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
   O.loaded = r.latest.loaded;
   let kept = null;
@@ -1507,7 +1529,7 @@ async function phaseOld() {
     ? new DataView(Uint8Array.from(atob(kept), (c) => c.charCodeAt(0)).buffer).getUint16(4, true)
     : null;
   O.keptSize = kept ? atob(kept).length : null;
-  let v = await settle();
+  const v = await settle();
   O.view = { pat: v[64], chain: nibbles(v, 72, v[66]), used: u16(v, 68), len: v[28] };
   r.post({ mark: true });
   tap(r.fkeys[5], pid++); // play: RESET then PLAY 1 (§13), so ticks start at 0
@@ -1563,7 +1585,8 @@ async function asked() {
 async function phaseBeat() {
   await r.ready;
   await r.ctx.resume();
-  const B = (out.beat = {});
+  const B = {};
+  out.beat = B;
   const refuse = await myBeat();
   const file = new Uint8Array(
     await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer(),
@@ -1703,7 +1726,8 @@ async function waitBeat(want, what) {
 async function phaseFirst() {
   await r.ready;
   await r.ctx.resume();
-  const F = (out.first = {});
+  const F = {};
+  out.first = F;
   const { first, snap } = await bankFirst();
   for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
   F.loaded = r.latest.loaded;
@@ -1779,7 +1803,8 @@ async function phaseFirst() {
 async function phaseKept() {
   await r.ready;
   await r.ctx.resume();
-  const K = (out.kept = {});
+  const K = {};
+  out.kept = K;
   const mineBeat = await readBeat(
     new Uint8Array(await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer()),
   );
@@ -1793,7 +1818,8 @@ async function phaseKept() {
 async function phaseBadBank() {
   await r.ready;
   await r.ctx.resume();
-  const B = (out.badbank = {});
+  const B = {};
+  out.badbank = B;
   B.said = await said((t) => t !== "", "the broken bank's words");
   await sleep(300);
   B.loaded = r.latest.loaded;
@@ -1838,7 +1864,8 @@ const clickId = (id) => byId(id).click();
 async function phaseShare() {
   await r.ready;
   await r.ctx.resume();
-  const S = (out.share = {});
+  const S = {};
+  out.share = S;
   const { snap: amen } = await bankFirst();
   for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
   S.loaded = r.latest.loaded;
@@ -1959,7 +1986,8 @@ async function phaseLinkFirst() {
   }, 5);
   await r.ready;
   await r.ctx.resume();
-  const F = (out.linkfirst = {});
+  const F = {};
+  out.linkfirst = F;
   const { snap: amen } = await bankFirst();
   for (let i = 0; i < 800 && r.latest.loaded === null; i++) await sleep(10);
   F.loaded = r.latest.loaded;
@@ -1985,7 +2013,8 @@ async function phaseLinkFirst() {
 async function phaseLinkAsk() {
   await r.ready;
   await r.ctx.resume();
-  const A = (out.linkask = {});
+  const A = {};
+  out.linkask = A;
   const link = sessionStorage.getItem("pi-link");
   const mine = await readBeat(
     new Uint8Array(await (await fetch("../fixtures/beat-four-and-a-fill.beat")).arrayBuffer()),
@@ -2141,7 +2170,8 @@ const PREP = {
 async function phaseFxLatch() {
   await r.ready;
   await r.ctx.resume();
-  const X = (out.fxlatch = {});
+  const X = {};
+  out.fxlatch = X;
   let log = [];
   r.onPost = (m) => {
     if (m.cmds) log.push(...m.cmds.map((c) => c.join(" ")));
@@ -2249,7 +2279,8 @@ async function phaseFxLatch() {
 async function phaseStill() {
   await r.ready;
   await r.ctx.resume();
-  const S = (out.still = {});
+  const S = {};
+  out.still = S;
   const take = () => {
     const t = seen;
     seen = tally();
@@ -2284,7 +2315,8 @@ async function phaseStill() {
 // sheets; the two videos are links out, credited, under one line, and nothing of them is loaded.
 async function phaseMenu() {
   await r.ready;
-  const M = (out.menu = { rows: [], sheets: {} });
+  const M = { rows: [], sheets: {} };
+  out.menu = M;
   byId("menumark").click();
   for (const row of document.querySelectorAll("#menuList .mrow")) {
     M.rows.push([row.id, row.querySelector("span").textContent]);
@@ -2343,7 +2375,8 @@ async function phaseMenu() {
 async function phaseMotion() {
   await r.ready;
   await r.ctx.resume();
-  const M = (out.motion = {});
+  const M = {};
+  out.motion = M;
   const take = () => {
     const t = seen;
     seen = tally();
@@ -2400,7 +2433,8 @@ async function phaseMotion() {
 // After a reload the setting is what was left; back to the system's, it is kept as that.
 async function phaseMotionKept() {
   await r.ready;
-  const M = (out.motionkept = {});
+  const M = {};
+  out.motionkept = M;
   const state = () => ({
     motion: r.motion(),
     reduced: r.reduced(),

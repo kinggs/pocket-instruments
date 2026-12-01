@@ -114,7 +114,9 @@ export function renderKit(m, samples, delay) {
     ? m.pi.memory.grow(Math.ceil((4 * m.pi.pi_delay_frames(Math.max(...RATES))) / PAGE)) * PAGE
     : 0;
   return (e, rate) => {
-    pack.forEach(([at, frames], t) => assert.equal(m.pi.pi_set_sample(e, t, at, frames), 1));
+    pack.forEach(([at, frames], t) => {
+      assert.equal(m.pi.pi_set_sample(e, t, at, frames), 1);
+    });
     if (line) assert.equal(m.pi.pi_set_delay(e, line, m.pi.pi_delay_frames(rate)), 1);
     return e;
   };

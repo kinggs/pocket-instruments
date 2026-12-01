@@ -223,7 +223,10 @@ export function renderBeat(kit, snap, rate, times) {
 export function wav(audio, rate) {
   const data = new Uint8Array(audio.buffer, audio.byteOffset, audio.length * 4);
   const head = new DataView(new ArrayBuffer(58));
-  const tag = (at, s) => [...s].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0)));
+  const tag = (at, s) =>
+    [...s].forEach((c, i) => {
+      head.setUint8(at + i, c.charCodeAt(0));
+    });
   tag(0, "RIFF");
   head.setUint32(4, 50 + data.length, true);
   tag(8, "WAVE");
@@ -261,7 +264,10 @@ export function grids(trace, info, times) {
         count: Array.from({ length: 16 }, () => new Array(16).fill(0)),
       });
   const startOf = [];
-  bars.reduce((at, b) => (startOf.push(at), at + b.length), 0);
+  bars.reduce((at, b) => {
+    startOf.push(at);
+    return at + b.length;
+  }, 0);
   let step = -1,
     bar = 0;
   for (const line of trace.split("\n")) {
@@ -355,7 +361,8 @@ function kitOf(built) {
     core,
     beat,
     get lend() {
-      return (lend ??= renderKit(core, true, true));
+      lend ??= renderKit(core, true, true);
+      return lend;
     },
   };
 }

@@ -177,7 +177,7 @@ export function diff(against, saved) {
 
   // Cables: by their two ends, the saved patch's module ids read as against's.
   const mod = (p, id) => p.modules.find((m) => m.id === id);
-  const end = (p, c, ids) =>
+  const end = (_p, c, ids) =>
     `${ids?.get(c.outputModuleId) ?? c.outputModuleId}:${c.outputId}>${ids?.get(c.inputModuleId) ?? c.inputModuleId}:${c.inputId}`;
   const words = (p, c) => {
     const o = mod(p, c.outputModuleId),

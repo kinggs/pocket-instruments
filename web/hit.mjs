@@ -318,9 +318,9 @@ for (const [px, py] of [
   want.push("nothing");
 }
 const got = await at(points);
-points.forEach(([x, y], i) =>
-  hold(`a press at (${x}, ${y}) reached ${got[i]}, not ${want[i]}`, got[i] === want[i]),
-);
+points.forEach(([x, y], i) => {
+  hold(`a press at (${x}, ${y}) reached ${got[i]}, not ${want[i]}`, got[i] === want[i]);
+});
 
 // Opened: the box, the head's esc and the eight rows by position.
 const ROWS = [
@@ -374,12 +374,12 @@ for (const [px, py] of [[352, 174]]) {
   rowWant.push("esc");
 }
 const rowGot = await at(rowPts);
-rowPts.forEach(([x, y], i) =>
+rowPts.forEach(([x, y], i) => {
   hold(
     `a press at (${x}, ${y}) on the open menu reached ${rowGot[i]}, not ${rowWant[i]}`,
     rowGot[i] === rowWant[i],
-  ),
-);
+  );
+});
 points.push(...rowPts);
 
 // Every target the page shows, in each state, at least 48 by 48; and the page never scrolls.
@@ -637,12 +637,12 @@ const sideCase = async (name, opts, want) => {
         t.y + t.h <= opts.h - ins.bottom + 0.01,
     );
   const got = await at(pts);
-  pts.forEach(([x, y], i) =>
+  pts.forEach(([x, y], i) => {
     hold(
       `${name}: a press at (${x}, ${y}) reached ${got[i]}, not ${wants[i]}`,
       got[i] === wants[i],
-    ),
-  );
+    );
+  });
   sidePresses += pts.length;
   // Every state: targets 48 by 48, no word cut in the menu, and nothing scrolls.
   const s = await sweep(SHEETS);
@@ -690,12 +690,12 @@ om.rows.forEach((r, i) => {
   }
 });
 const mGot = await at(mPts);
-mPts.forEach(([x, y], i) =>
+mPts.forEach(([x, y], i) => {
   hold(
     `A: a press at (${x}, ${y}) on the open menu reached ${mGot[i]}, not ${mWant[i]}`,
     mGot[i] === mWant[i],
-  ),
-);
+  );
+});
 sidePresses += mPts.length;
 await run(`document.getElementById("menuClose").click();`);
 // Play at A, by a touch on the play key, then the tab's bars come: the ask, and the beat plays on.
@@ -717,7 +717,7 @@ hold(
   `B: under the ask the beat does not play on: ${JSON.stringify(c1)} then ${JSON.stringify(c2)}`,
   c1?.layout === "ask" && c1?.play === 1 && c2?.play === 1 && c2.ticks > c1.ticks,
 );
-const B = await sideCase(
+await sideCase(
   "B 844 by 340, a tab",
   { w: 844, h: 340, sw: 844, sh: 390 },
   { mode: "ask", words: "install" },
