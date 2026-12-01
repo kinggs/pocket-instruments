@@ -753,8 +753,8 @@ the function keys side by side.
   the second mark stays 36 by 2 px, the frame and the other lights keep their pixel sizes, and
   below 720 px tall a function key's word still drops to 16 px.
 - **Ruled 2026-12-01 (D155 items 3 and 4); the build's readings ~~proposed~~ accepted (D157,
-  D158; D160); the menu built 2026-12-01 (issue 178, pull request 208), on its side not
-  built.** Boards: ["the phone's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-MenuPhone)
+  D158; D160); the menu built 2026-12-01 (issue 178, pull request 208), on its side built
+  2026-12-01 (issue 205).** Boards: ["the phone's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-MenuPhone)
   (option A) and ["on its side, and a wide window"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Landscape).
   - **One `menu` target, 48 by 48 px, in the display's top right corner,** in place of the
     `?` and Share marks; the tempo 34 px under it. Every target a thumb must find is at
@@ -781,6 +781,38 @@ the function keys side by side.
     sheet's head has a second 48 px key, `menu`, back to the list. Pictures:
     `design/page-menu-shut.png`, `page-menu-open.png` and `page-menu-sheet.png` (Settings),
     each with a `-grey` twin.
+  - **On its side as built** (issue 205; `web/hit.mjs` holds each size below in Chromium and
+    presses each target by position). One function in `web/rhythm.html`, `layout()`, chooses
+    from the window, the screen and the safe area. Upright the page is as before, pixel for
+    pixel. On its side the key is `(height − top − bottom − 18) / 4`, never more than the
+    key the same screen has upright; the right-hand column is what is left, at most 442 px;
+    sideways needs nine tenths of upright's key, 720 px of safe width and 318 px for the
+    column (the lower four function keys at 48). Otherwise the ask.
+
+    | Window | Layout | Key | Function keys (top, lower) |
+    |---|---|---|---|
+    | 390 by 844 | upright, unchanged | 92 | 84 and 62 by 151 |
+    | 844 by 390, full screen | sideways | 92 | 106.67 and 79 by 117 |
+    | 844 by 390, insets 47 a side and 21 below | sideways | 87.25 | 83 and 61.25 by 107.5 |
+    | 800 by 360, full screen | sideways | 84.5 | |
+    | 844 by 340, a tab | the ask: install, or turn it upright | | |
+    | 667 by 375 | the ask: turn it upright | | |
+    | 1280 by 800, a desktop window | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 137 |
+
+    The display is 124 px, as wide as the column (442 at 844). A function key's word is 20 px
+    in the top row and 16 below, across the key where it fits and up it where it does not
+    (with the notch, `pattern` and `function` run up). The menu opens over the whole
+    instrument, its eight rows in two columns of four, Playing it to Sounds down the first.
+    The ask takes the instrument's place: one screen, a heading of 24 px and lines of 18, the
+    `menu` target in its corner; the beat plays on under it. Its words say install only
+    where this screen, full screen, would fit the keys and the page is not installed. A
+    desktop window is not grown (D158 item 8). Pictures: `design/page-side.png` (and
+    `-grey`), `page-side-menu.png`, `page-side-notch.png`, `page-ask-install.png`,
+    `page-ask-upright.png`, `page-desktop.png` (and `-grey`).
+  - ⚠ Built where the board and D158 are silent, for Kenny: a desktop window's key is
+    upright's on that screen (102 px, the 430 px table's), not 92; the ask's words; a line
+    for a computer's window on the ask where the pointer is not a finger's; the menu's two
+    columns, not drawn. Tried on no phone, no real notch, nothing on iOS.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 

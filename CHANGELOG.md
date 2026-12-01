@@ -13,6 +13,11 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- On its side, installed full screen or in a wide window, the page lies sideways: the grid on
+  the left, the display, sliders and function keys on the right, the keys the size they are
+  upright. A notch takes room from the function keys, never the grid. In a browser tab on its
+  side, where the keys do not fit, the page asks to be installed or turned upright, and the
+  beat plays on (D155 item 4; D158; #205).
 - The page installs as an app, full screen, with its own icon, and after one visit it opens
   and plays with no network. It always asks the network first, so an update arrives on the
   next load. The typeface now comes with the page, so it asks no other site for anything.
