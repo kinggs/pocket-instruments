@@ -790,7 +790,7 @@ the function keys side by side.
     `design/page-menu-shut.png`, `page-menu-open.png` and `page-menu-sheet.png` (Settings),
     each with a `-grey` twin.
   - **On its side as built** (issue 205; `web/hit.mjs` holds each size below in Chromium and
-    presses each target by position). One function in `web/rhythm.html`, `layout()`, chooses
+    presses each target by position). One function in `web/rhythm.mjs` (the page's script since issue 221), `layout()`, chooses
     from the window, the screen and the safe area. Upright the page is as before, pixel for
     pixel. On its side the key is `(height − top − bottom − 18) / 4`, never more than the
     key the same screen has upright; the right-hand column is what is left, at most 442 px;

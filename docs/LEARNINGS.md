@@ -1999,3 +1999,15 @@ above; these are what only the chain showed.
   turned `make test` red, and every dry run with it. Planted-fault tests now build their own
   changelog in each state (full; just after a release; empty), and only one check reads the real
   file. A test of a procedure should walk the procedure's states, not today's file.
+
+## 2026-12-01 — the page's script and style moved out of rhythm.html (issue 221)
+
+- **A file left out of the offline shell can be caught only by a check that happens to depend on
+  it.** With `rhythm.css` missing from `web/sw.js`'s `SHELL`, `web/install.mjs` still failed,
+  but only on the typeface, because `@font-face` lives in the stylesheet. An unstyled page still
+  reports "Ready.". A direct check now names the stylesheet. With `rhythm.mjs` missing, there is
+  no `window.rhythm` and the engine check fails. When a page gains a file, plant it missing
+  from the shell, and read which check names it.
+- **Reading `cssRules` of a stylesheet that failed to load throws** a `SecurityError` in
+  Chromium; it does not return an empty list. A check written as `s.cssRules.length > 0`
+  stopped its whole phase until the read was wrapped in `try`.
