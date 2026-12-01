@@ -4380,6 +4380,117 @@ as D104 and D136 were: Kenny's eye and ear may still overrule.
 the canvas's other anchors (`#artboard-<the board's name>`) and the canvas's own index;
 none was opened in a browser.
 
+### D161 — Kenny's eight rulings on the roadmap: what happens if Teenage Engineering stays silent; polish to a second test build; the readings accepted in one decision; the sittings trimmed; one hour with the PO-12; six issues parked; issue 202 closed
+**2026-12-01 · ruled (Kenny, answering eight questions put to him by the session that reviewed the roadmap and every open issue; each answer chosen from options, two in his own words) · answers O39 and issues 152 and 161 · narrows O18 · changes when proof P8 is asked for (D22) · says what follows D19's ask if no answer comes · parks O10's and O20's open halves with their issues · no file of the engine changes; nothing built**
+
+1. **If Teenage Engineering stays silent.** Kenny: "I *think* we action like this: We send a
+   follow-up and perhaps use their support channel to contact them if they haven't responded
+   by Monday next week. If there is nothing by the 14th of December, we go ahead in good
+   faith that we did everything as best we could on our side." So: a follow-up, and their
+   support channel, if nothing has come by Monday 2026-12-07; and from 2026-12-14, silence
+   is recorded as what they said, and the work goes ahead.
+2. **What "go ahead" covers: the page and the terminal only.** They may be announced. The
+   Rack plugin stays a download on GitHub, and it is not offered to the VCV Library until
+   Teenage Engineering answers, as Kenny told both on 2026-11-30. The two messages and the
+   record of the silence are Kenny's to send and to write (issue 53).
+3. **While they are silent, nothing new is built.** The work is a second test build,
+   `alpha.2`, of what exists made right: the Rack self-test's flake (issue 59), one pass
+   over the documents (issue 76, with issue 104 and a shorter README), and whatever Kenny's
+   sittings find. The lane and chain editor (issue 5), the step multiplier (issue 20), the
+   hat cut (issue 19) and Sampler (issue 23) were offered as what comes after, and not
+   chosen for now.
+4. **Every reading that needs only a read is accepted as built,** in this one decision.
+   Kenny's ear and hand may still overrule any of them, as with D104 and D136. They are:
+   - the ten readings the beat file's build made where `docs/BEAT.md` was silent, and its
+     text room of 96 KiB (issue 161);
+   - §21's "pattern held" row stands, and it moves two existing views, `keys-bpm-family`
+     at 10 and `keys-tap-and-choose` at 13; the two sentences of §21 that say no view of
+     formats 1 to 4 moves are wrong for those two lines (issue 152);
+   - PLAY in's rules, D138 items 4, 7 and 8 (O39);
+   - the seven readings of the bank's build (`docs/BANK.md`) and the link's small open
+     points (`docs/LINK.md`);
+   - D73, D77, D79 and D83, and the readings of Sessions 11, 19 and 21;
+   - D59's eight;
+   - D80's eighteen items as built (O18). O18's three points that need Rack stay open: the
+     panel with cables in, A OUT to A IN one hit late, and a marked repeat crossing the bus.
+   Not covered, because each needs a phone, Rack or an ear: Session 12's four, O19 (the
+   weave), O23 and O25 (effects 13 and 14, and the repeat), and every stand-in word and look.
+5. **The four sittings are cut to what still matters** (issues 129 to 132). A box that a
+   later decision overtook is struck with that decision's number; a box that is the same
+   as another is merged; nothing is struck for any other reason. Issue 130 opens with a
+   new section for the builds of 2026-12-01: the phone's menu, where the `fx` and `write`
+   blocks sit (issue 207), installing and the offline shell, the page on its side, the
+   weave's colour, and the bank's other six beats (issue 134). The order is the phone,
+   Rack, the PO-12, the desk.
+6. **One trimmed hour with the PO-12** (issue 131): which way the hats cut, the step
+   multiplier's values, the sliders' checks 3 and 4, when a pattern change lands, effect
+   1's release, the three takes, and the kick's take (issue 192). **Proof P8 becomes that
+   sitting's list of differences and is no longer a gate:** D22 made showing the showpiece
+   wait on it, and the showpiece was shown on 2026-11-30 without it. The list is still
+   wanted; each difference is still marked deliberate or to fix (D29).
+7. **Six things are parked,** closed as not planned and listed in issue 133 with what would
+   bring each back, as D131 item 5 did: the small Rack breakout (issue 13), with Connect to
+   MixMaster (issue 14) and the neighbour connection (issue 18), back when Rack 3's rework
+   of expanders is known (R60) or Kenny asks; a gesture for probability and a short length
+   (issue 17; O10 stays open with it); what Antigravity's sandbox blocks (issue 57); and
+   what issue 177's pass did not build (the bolder sliders, the cowbell's pitches, key 10,
+   the eleven voices untouched), which stays written in `docs/VOICES-PASS.md`.
+8. **Issue 202 is closed: the page is not too loud.** Kenny: "I think we can remove this. I
+   had a config issue on my machine that bumped the browser to 107%". The reading of −0.71
+   dBFS was taken through that setting. The engine's own numbers stand as facts and ask for
+   nothing: the bank's Amen Break peaks at 0.992 of full scale in the render (pull request
+   194).
+9. **The housekeeping of the same day:** issues that were built are closed (7, 134, 207, and
+   205 when its pull request merges); fragments are folded into the issue that already
+   holds them (83 into 39; 157, 61, 60, 67 and 62 into 186; 16 into 191; 71 into 15; 66 into
+   130; 21 and 45 into 53; 104 into 76); the Patterns milestone is closed; issue 84, the
+   roadmap, is rewritten to this decision.
+
+Not chosen: a date in January for the silence (the reviewer's recommendation; Kenny's date
+is 14 December); offering the plugin to the Library after a note to VCV, or with none;
+building the step multiplier and the hat cut, the editor, or Sampler's design while waiting;
+ruling the readings one by one, or all but issue 161's two on line order and tabs; keeping
+every box of the sittings as it stood, or striking all that are older than 2026-11-26;
+parking all comparison with the PO-12, or keeping only what a press does; parking the
+editor, effects 15 and 16 and Pocket Operations' patterns as well; a trim of 3 dB on the
+page.
+
+⚠ Left for the documents pass (issue 76), not done by this entry: the ⚠ comes off the
+accepted readings in `docs/BEAT.md`, `docs/BANK.md` and `docs/LINK.md`; §21 of
+`docs/ENGINE.md` gains the line issue 152 asks for; `docs/PROOFS.md` P8 and P9 are annotated
+with items 1, 2 and 6; `AGENTS.md` and `docs/WORKFLOW.md` still call D140, the bank, the
+beat file, the link and patterns proposed or not built. ⚠ The review that led here ran
+nothing: what it calls built is read from merged pull requests and `CHANGELOG.md`.
+
+### D162 — A licence check for the terminal program's dependencies, before the second test build; where the terminal program is distributed, in order, parked behind the gate
+**2026-12-01 · decided (Kenny, to the coordinating session, on two proposals drawn from the distribution research for his sister project, `kinggs/scarlett-tui` issue 5: "Yes to both, pass them to the roadmap session.") · adds to D150 (what a release archive carries) · changes nothing of D110 item 1, D131 or D161 items 1 and 2: nothing is published or submitted anywhere before the gate (issue 53) · nothing built**
+
+1. **A dependency licence check** (issue 214). The terminal program links its Rust
+   dependencies statically and `v2.0.0-alpha.1` ships it. A `deny.toml` allow-list, with
+   `cargo deny check` in the gate and in CI, and one third-party licence file in the
+   release archive. It is part of the polish to `alpha.2` (D161 item 3), because it is
+   about something already released. Read on `main` this day: no `deny.toml`; two named
+   dependencies, `crossterm` and `cpal`, and 140 packages in `term/Cargo.lock`; the tarball
+   carries `LICENSE`, `CREDITS.md` and cpal's Apache licence only. `core/` and `beat/` have
+   no dependencies. ⚠ Nobody has read the 140 licences; a licence that is not plainly
+   permissive is Kenny's to rule.
+2. **The order for distributing the terminal program,** recorded in issue 53 and parked
+   behind its gate: GitHub Release binaries (done, D150), then crates.io, then the AUR; a
+   `.deb` later; Flatpak, Snap, AppImage, Homebrew and a PPA judged not worth it; Debian,
+   Fedora and nixpkgs left to a packager. Before any crates.io publish, each still to
+   check: the three crates are `publish = false` and set no `rust-version`, so the minimum
+   Rust version is to be the lowest a CI job proves, not the development pin of 1.100.0;
+   an `include` list, as crates.io keeps what it is given; asset names `cargo binstall`
+   finds without metadata; and the names free on crates.io, the AUR and Debian.
+
+⚠ The order and the verdicts are the sister project's research, taken as findings, not
+checked again here; that research marks several of its own points ⚠ (the PPA's and
+Fedora's rules, from memory). ⚠ `term/` reaches the core as a static library through the C
+ABI, so whether `cargo install` could build it from crates.io at all is not known. Looked
+up 2026-11-27 (issue 45): the names were free on the AUR, in Arch's repositories and on
+crates.io; not looked up since, and Debian never. The binary has `--version` (read in
+`term/src/main.rs` and `release.yml`; not run for this entry).
+
 ## Open
 
 | ID | Question | Needs |
@@ -4394,16 +4505,16 @@ none was opened in a browser.
 | O8 | ~~Answered by D23.~~ The hardware is played with two fingers: hold a function key, press a grid key or turn a knob. A mouse has one pointer. How are combinations made in Rack? Proposed: a click on a function key latches it (it glows) until the next grid press or a second click; computer keys held while hovering also work. The phone browser has real multi-touch and needs neither | Session 1, with D22 in mind; try it at P8 |
 | O11 | ~~On the hardware each grid key is its own sound in play mode (R26, R27). Sixteen tracks from the start, or four and twelve dead keys?~~ | Answered 2026-11-19: D30 |
 | O12 | ~~Answered 2026-11-19: the owner is content with the textile theme ("I think"). It still goes to O7 and D19 at P9.~~ The chosen look, Loom, animates a loom weaving with a shuttle and thread. The original's protected display art (R6) shows a sewing machine and thread spools. Different drawing, neighbouring subject. Is a textile theme far enough away, or should the display's subject move? | The owner, before the look is built on; then O7 and D19 at P9 |
-| O10 | Probability and a short length are not on the hardware. What gesture sets them without colliding with its combinations? | `WORKFLOW.md`, after the hardware hour. Not in the first build (D52) |
+| O10 | Probability and a short length are not on the hardware. What gesture sets them without colliding with its combinations? | `WORKFLOW.md`, after the hardware hour. Not in the first build (D52). **Parked 2026-12-01: D161 item 7** (issue 17, listed in issue 133) |
 | O13 | ~~Answered 2026-11-19 for now: D47.~~ Do the hats cut each other off, and which way? `VOICES.md` says the open hat (4) cuts the closed (3) "as a real hat does"; on a real hat it is the closed that cuts the open. The hardware's behaviour is not known. Built 2026-11-19 with neither cutting the other. Recommended: closed cuts open, as a kit does, then checked on the PO-12 (D29). Cost either way: a few lines in `Voices::trigger`; the sixteen-channel layout (D33) shows the cut in track 3's channel | The owner; the hardware when to hand |
 | O14 | ~~Answered 2026-11-19, provisionally: D48.~~ The mix now passes 1: the four drums together peak at 2.1 (+6.6 dB, `harness/render-beat.json`). Where is it kept in bounds: a level and a limiter in the core, or each host saturating (D44's open item; `ENGINE.md` §10 put it "with the second voice")? Meanwhile the Rack Probe bends its output with tanh towards 10 V, so it can be heard; the browser page does nothing. Recommended: a fixed master level in the core (so a phone and Rack sound alike, D22) and each host saturating at its own ceiling. A limiter in the core would have to stay bit-identical (`+ − × ÷` only) | The owner, before the instrument's own output is built |
 | O15 | ~~Effects (next: D65): what the PO-12's fx does (punch-in, layering, per sound), what our first fx in the core is, and how each sound reaches either the internal fx or a Rack effect, with fx triggers out per channel (one, or three, sends and returns?). The owner's brief is in `PLAN.md`, Session 15~~ | Answered 2026-11-23 by Session 15, as proposals: D66 (the lane), D67 (the first effects), D68 (Rack), D69 (the page). The owner accepts or overrules; the hardware checks are in `WORKFLOW.md` |
 | O16 | ~~The owner's rulings on Session 15: D66 to D69 as proposed? In particular: effects always recorded, as the PO-12 (or only with write on); a switch a sound for "per channel"; three more jacks on the panel and the wordmark moved (or an expander); D70's breakout for MixMaster; D71, the grid's lights as the hardware has them~~ | Answered 2026-11-23: D72. (Was recommended: accept D66 to D69; D71 yes, as a small session before the weave; D70 after the effects) |
 | O17 | ~~Sliders a step (D74): the design as proposed? The four CV jacks on an expander with D70's voice jacks, or a second jack row?~~ | Answered 2026-11-23: D75 (the simpler rule) and D76 (a second row on the panel) |
 | O9 | ~~How do the three blocks stack on a phone, and does one instrument fill the screen or share it?~~ | Answered 2026-11-19: D36 |
-| O18 | Session 18's rulings (D80): the eighteen items as built? And its three open points: the two-row panel judged with cables in; A OUT to A IN being one hit late; a marked repeat crossing the bus | The owner, in Rack. Recommended: accept the items; play the slider loop before ruling on the lateness |
+| O18 | Session 18's rulings (D80): the eighteen items as built? And its three open points: the two-row panel judged with cables in; A OUT to A IN being one hit late; a marked repeat crossing the bus | The owner, in Rack. Recommended: accept the items; play the slider loop before ruling on the lateness. **Answered in part 2026-12-01: D161 item 4** (the eighteen items accepted as built). Open: the three points, in Rack (issue 129) |
 | O19 | The weave's first attempt (Session 14, D84): does it read as a cloth being woven when it moves, on the phone and in Rack? D84's sixteen items as built? Above all item 8 (a diamond growing as its beat fills), item 9 (the jump a beat), item 11 (the flash's length) and item 14 (every cell a square) | The owner, watching it play: `web/rhythm.html` and the Rhythm module. `PLAN.md`, "After Session 14's first attempt", lists what to look at. When accepted, three views and their cells are committed as the picture to hold to (Session 14's fourth box) |
-| O20 | Each effect to its own Rack module (D86): sixteen channels on FX SEND and FX RETURN first, then small breakouts, in place of one large expander? And a trigger in for each sound? | The owner, after trying D86 item 2's patch by hand. Recommended: yes to both. **Answered in part 2026-11-24: D87** (the sixteen channels, the return summed). Open: the breakouts and the trigger in |
+| O20 | Each effect to its own Rack module (D86): sixteen channels on FX SEND and FX RETURN first, then small breakouts, in place of one large expander? And a trigger in for each sound? | The owner, after trying D86 item 2's patch by hand. Recommended: yes to both. **Answered in part 2026-11-24: D87** (the sixteen channels, the return summed). Open: the breakouts and the trigger in. **Parked 2026-12-01: D161 item 7** (issue 13, listed in issue 133) |
 | O21 | ~~Session 23's rulings (D88 items 4 to 12): as designed? Above all item 6 (the return before the volume), item 9 (the settings count only while FX SEND or FX RETURN is patched) and item 10 (nothing guards the comb) | The owner, in Rack, once Session 24 has built it. Recommended: accept; judge item 10 with a delay at half wet in each setting. **Built 2026-11-24 (Session 24):** ready to play; its Handover in `PLAN.md` has the steps and the builder's readings (⚠)~~ **Answered 2026-11-24: D89** |
 | O22 | ~~Session 25's rulings (D91 items 1, 2 and 4 to 8): as designed? Above all item 2 (a second repeat looks back for itself, or keeps the step), item 5 (no tail on our delay) and item 7 (effect 3 rests off zero, so it thumps on silence) | The owner, by ear, once Session 26 has built it. Recommended: accept; judge item 7 on the phone and in Rack, where AUDIO carries the offset~~ **Answered 2026-11-24: D92** (accepted before the build; the ear may still overrule) |
 | O23 | Session 27's rulings (D93): as designed? Above all item 1 (twelve keys on: is that what the PO-12's 13 does on other sounds?), item 4 (a shuffled note takes the sounding sound's sliders) and item 7 (the feedback stands still while nothing sounds, or rings on, or fades) | The owner. Recommended: accept, build (Session 28), then judge 7 by ear on a sparse beat and a busy one; take c settles item 1 (sound 8 should play as 4, and 15 as 11). **Built 2026-11-24 (Session 28)** as written, but item 5's gain, 2.24 → 2.05 by the comparison item 9 asked for (`ENGINE.md` §18): ready to hear; its Handover in `PLAN.md` has the steps **Take c read 2026-11-25 (R76): item 1 is not confirmed.** Sound 8 did not play as the map's sound 4, nor 15 as its 11; a take with every sound on its own step is asked for |
@@ -4422,7 +4533,7 @@ none was opened in a browser.
 | O36 | ~~The new single-key shortcuts (D116 item 2: `t g y h`, `space`, `, .`, `< >`, `- =`, `m`, `?`, `esc`; in the terminal `:` and Ctrl+Q): each as proposed?~~ | **Answered 2026-11-26: D119 item 3.** Was: The owner, one by one. ⚠ First check each against what Rack and a browser already do with it |
 | O37 | ~~The Rack plugin's slug: `PocketInstruments` as now, or `pocket-instruments` as the name is written everywhere else (D127 item 4)?~~ **Answered 2026-11-27: D128, `pocket-instruments`.** Once the VCV Library has it, it cannot change. Changing it means patches saved with the old slug no longer find the module; none is published | Kenny |
 | O38 | ~~Patterns as designed (D133 to D135)? Above all: the sixteen in the engine and every host's room at 32 KiB (D133 item 1); the beat file read and written by one crate beside the core (D134 item 2); snapshot version 5 variable in length (D133 item 4); the view at 88 bytes (D133 item 5); the length each pattern's (D133 item 3); Shift keeping a latched pattern and latching write (D135); write mode put back after a copy (D133 item 6); the terminal's saved beat as text (D134 item 5). And the two lights R90 did not show: during a chain, and an empty chosen pattern~~ | **Answered 2026-11-27: D136** (all eight as recommended; the two lights at their defaults, ⚠). Was: Kenny. Recommended: accept as designed; the two lights at their defaults until Kenny's PO-12 shows them |
-| O39 | What D138 left open for Kenny (its items 4, 7 and 8; the jack, its place and the button were ruled the same day): PLAY in's one rule, a gate plays while high and a trigger under 10 ms toggles, with no menu; a finger on play wins; unpatching is not a stop; a cable patched while high starts a stopped module; and the warning about a clock that saves its running state. The build follows them until he rules | Kenny, in Rack once built. Recommended: accept as designed |
+| O39 | ~~What D138 left open for Kenny (its items 4, 7 and 8; the jack, its place and the button were ruled the same day): PLAY in's one rule, a gate plays while high and a trigger under 10 ms toggles, with no menu; a finger on play wins; unpatching is not a stop; a cable patched while high starts a stopped module; and the warning about a clock that saves its running state. The build follows them until he rules~~ | **Answered 2026-12-01: D161 item 4** (accepted as designed and built). Was: Kenny, in Rack once built. Recommended: accept as designed |
 | O40 | ~~What D140 to D142 propose for the agent's command, the bank and the default, most consequential first: (1) a new player on every host opens on the Amen Break, and what is relied on to ship it (a rhythm written out from public notation on our own sounds, credited, no recording; R97 notes who owned the track's copyright; no legal conclusion), with no licence word in its credit until ruled; (2) the command is `node beat/beat.mjs` over the committed `.wasm`, not a terminal subcommand; (3) what Rack takes is the `.beat` file through its beat menu, not a `.vcv`; (4) the bank lives in `beats/`, ordered by `beats/bank.txt` whose first line is the default, carried by each host and read by `pib_read` at run time; (5) which of the seven beats stay, by ear; (6) the empty instrument: Rack's Initialize stays empty, Empty on the page, `:new` in the terminal; (7) a load keeps the replaced beat once (page storage, Rack's undo, `rhythm.previous.beat`), and the terminal's words `:bank`, `:bank <n>`; (8) the Amen's readings: ghosts as short snares, the ride on the closed hat, the crash on the cymbal, tempo 136, and two effect 4 throws in the reference patch's four bars~~ | **Answered 2026-11-30: D147** (accepted as proposed; items 5 and 8 his ear may still overrule; `docs/BANK.md`'s seven built readings stay open). Was: Kenny, by ear for (5) and (8). Recommended: accept as proposed. The builds (issues 163, 164 and 165) follow the proposals until he rules |
 | O41 | ~~What D143 to D146 propose for the link and for issue 22, most consequential first: (1) opening a link on the page asks first when the player has a beat of their own, and opens the whole beat, keeping theirs as Your last beat; a new player is not asked (D144; the alternatives: the link's patterns into free patterns, or one chosen pattern); (2) the link is the beat file's text as a zlib stream in base64url in the fragment, `#beat=rhythm.1.`, with its own form number beside the beat's version, and one codec in the beat crate (D143); (3) every beat makes a link, with a warning over 2 000 characters (the bank's are 301 to 480, the worst 17 574), and the reader's caps (D143 item 5); (4) the Share control beside `?`, its picture by platform, the page's own address in its links; Copy and Paste beat link in Rack (the words: Kenny asked "Import Link"); `:link` and `:open` in the terminal; `pack --link` (D145); (5) issue 22: a transfer format is not Teenage Engineering material but what it carries can be; `libpo` only ever ported with credit, never linked; not now (D146); (6) the ⚠ readings: direction-changing characters in a name; Your last beat holding one beat~~ | **Answered 2026-11-30: D147** (accepted as proposed; the words say a link is the whole beat, all its patterns; item 6's readings and the page's own address stay open). Was: Kenny. Recommended: accept as proposed; build the link (`docs/LINK.md`) before the offline shell, install and landscape, which are separate issues |
 | O42 | ~~Effect 3, tamed (D149): which of A (half dry, `bus + 0.5 × (today − bus)`), B (rests on zero, `floor(4.6 × bus + 0.5) / 4.6`), C (twelve levels) or A and B together, or another mix than 0.5? Listen in `target/crush-compare/`, files 0 to 4~~ | **Answered 2026-11-30: D149** (B, rests on zero, by ear). Was: Kenny, by ear. Recommended: A. The build follows the pick; nothing moves until he picks |
