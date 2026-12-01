@@ -83,7 +83,7 @@ pull request. Issue 219 has the research behind these choices.
 
 **JavaScript and CSS are formatted and linted by Biome; C and C++ are formatted by
 clang-format and compiled with warnings as errors** (issue 221). The versions are pinned in
-`mise.toml` and checked by `make check-toolchain`, because another formatter version lays the
+`mise.toml` and checked by `make check-formatters`, because another formatter version lays the
 code out differently. Both lay code out with spaces and a width of 100, as the Rust has.
 Biome's recommended rules deny warnings. Fix what Biome finds. Where the fix would change
 what the page does, shows or measures, leave the code, allow the rule in that file with

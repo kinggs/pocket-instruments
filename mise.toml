@@ -4,7 +4,7 @@
 # for `mise trust` in every fresh clone. The Makefile adds the wasm target instead.
 [tools]
 rust = "1.100.0"
-# The formatters and Biome's linter (issue 221). `make check-toolchain` holds the gates to these
+# The formatters and Biome's linter (issue 221). `make check-formatters` holds the gates to these
 # versions: another formatter version lays the code out differently and the check fails.
 biome = "2.6.9"
 clang-format = "23.1.6"

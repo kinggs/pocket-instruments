@@ -17,7 +17,7 @@ CXX    ?= c++
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
+.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
   verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install
@@ -160,12 +160,12 @@ fix: build
 # (the C and C++; issue 221). `fmt` rewrites and names each file it changed; `fmt-check` changes
 # nothing and fails on any file a formatter would change. Under a second each. What each tool
 # lays out, and what it leaves alone, is in rustfmt.toml, biome.jsonc, .clang-format and
-# .clang-format-ignore. The versions are mise.toml's (`make check-toolchain`).
+# .clang-format-ignore. The versions are mise.toml's (`make check-formatters`).
 CPP_SOURCES = $(shell git ls-files '*.c' '*.cpp' '*.h' '*.hpp')
 BIOME_UNFORMATTED = biome format --colors=off --reporter=github . 2>/dev/null | sed -n 's|^::error title=format,file=$(CURDIR)/\([^,]*\),.*|\1|p' | sort -u
 CPP_UNFORMATTED = clang-format --dry-run $(CPP_SOURCES) 2>&1 | sed -n 's|^\([^:]*\):[0-9]*:[0-9]*: warning: code should be clang-formatted.*|\1|p' | sort -u
 FIXED = sed 's|^$(CURDIR)/||; s|^|fixed: formatted |; s|$$|: commit it|'
-fmt:
+fmt: check-formatters
 	$(STEP) start $@
 	@for m in Cargo.toml term/Cargo.toml; do out=$$(cargo fmt --manifest-path $$m --all -- -l) || exit 1; \
 	  [ -z "$$out" ] || echo "$$out" | $(FIXED); done
@@ -175,7 +175,7 @@ fmt:
 	$(STEP) done $@
 
 FMT_FAIL = { echo "fmt-check: the files above are not as $$tool lays them out: run make verify-and-fix, which formats them, and commit"; exit 1; }
-fmt-check:
+fmt-check: check-formatters
 	$(STEP) start $@
 	@tool=rustfmt; for m in Cargo.toml term/Cargo.toml; do cargo fmt --manifest-path $$m --all --check >/dev/null || { \
 	  cargo fmt --manifest-path $$m --all -- --check -l | sed 's|^$(CURDIR)/||; s|^|not formatted: |'; $(FMT_FAIL); }; done
@@ -185,7 +185,7 @@ fmt-check:
 
 # Linted by Biome's recommended rules, warnings denied (issue 221): every .js, .mjs and .css file,
 # about 30 ms. A rule a file allows is allowed in that file, with its reason (web/rhythm.css).
-lint-js:
+lint-js: check-formatters
 	$(STEP) start $@
 	biome lint --colors=off --error-on-warnings --diagnostic-level=warn . || { echo "$@: Biome's finding above. Fix it; where the fix would change what the page does or measures, allow the rule there with its reason (CONTRIBUTING.md)"; exit 1; }
 	$(STEP) done $@
@@ -397,8 +397,14 @@ check-toolchain:
 	[ "$$pin" = "$$run" ] || { echo "rust-toolchain.toml pins $$pin but rustc is $$run (run: mise install)"; exit 1; }; \
 	rustup target list --installed | grep -qx wasm32-unknown-unknown || rustup target add wasm32-unknown-unknown; \
 	rustup component list --installed | grep -q '^rustfmt' || rustup component add rustfmt; \
-	rustup component list --installed | grep -q '^clippy' || rustup component add clippy; \
-	for t in biome clang-format; do want="$$(sed -n "s/^$$t = \"\(.*\)\"/\1/p" mise.toml)"; \
+	rustup component list --installed | grep -q '^clippy' || rustup component add clippy
+
+# The formatters and Biome's linter at mise.toml's versions (issue 221): another version lays the
+# code out differently. A prerequisite of the steps that use them (fmt, fmt-check, lint-js), so
+# the gates refuse to run without them, and never of build or rack-lib: Rack's and the release's
+# runners only compile, and have neither tool (pull request 225's first CI run).
+check-formatters:
+	@for t in biome clang-format; do want="$$(sed -n "s/^$$t = \"\(.*\)\"/\1/p" mise.toml)"; \
 	  got="$$($$t --version 2>/dev/null | sed -n 's/^Version: //p; s/.*clang-format version \([0-9.]*\).*/\1/p')"; \
 	  [ "$$want" = "$$got" ] || { echo "mise.toml pins $$t $$want but $$t is $${got:-missing} (run: mise install)"; exit 1; }; done
 
