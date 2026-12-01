@@ -517,22 +517,28 @@ fn pattern_held_the_grid_shows_the_used_patterns_the_chain_shown_and_the_active_
     assert_eq!((u16_at(&v, 14), u16_at(&v, 16)), (0b10, 1), "the next chain while one waits (⚠ open (chain lights): the default)");
 }
 
+/// §21 (ABI 16) said the weave reads only the first 64 bytes. Since ABI 17 (§16, D156) it reads
+/// bytes 70, 71 and 88 to 95 of a view of 96 too; the patterns' bytes still move no cell, and
+/// ABI 16's view of 88 still weaves as one of 64.
 #[test]
-fn the_weave_takes_a_view_of_64_bytes_or_more_and_reads_only_the_first_64() {
+fn the_weave_takes_a_view_of_64_bytes_or_more_and_the_patterns_bytes_move_no_cell() {
     let mut h = Host::new(SR, 1);
     h.block(1, &[on(0, 0), copy(3), chain(3), play()]);
     h.run(BAR + 3 * STEP, 128, &[]);
     let v = h.view();
-    let mut cells = [[0u8; PI_WEAVE_CELLS]; 3];
+    let mut cells = [[0u8; PI_WEAVE_CELLS]; 4];
     let mut other = v;
-    other[64..].fill(0xa5);
+    other[64..70].fill(0xa5);
+    other[72..88].fill(0xa5);
     unsafe {
         assert_eq!(pi_weave(v.as_ptr(), VIEW as u32, 0, cells[0].as_mut_ptr(), PI_WEAVE_CELLS as u32), PI_WEAVE_CELLS as u32);
-        assert_eq!(pi_weave(v.as_ptr(), 64, 0, cells[1].as_mut_ptr(), PI_WEAVE_CELLS as u32), PI_WEAVE_CELLS as u32);
-        assert_eq!(pi_weave(other.as_ptr(), VIEW as u32, 0, cells[2].as_mut_ptr(), PI_WEAVE_CELLS as u32), PI_WEAVE_CELLS as u32);
-        assert_eq!(pi_weave(v.as_ptr(), 63, 0, cells[2].as_mut_ptr(), PI_WEAVE_CELLS as u32), 0);
+        assert_eq!(pi_weave(other.as_ptr(), VIEW as u32, 0, cells[1].as_mut_ptr(), PI_WEAVE_CELLS as u32), PI_WEAVE_CELLS as u32);
+        assert_eq!(pi_weave(v.as_ptr(), 64, 0, cells[2].as_mut_ptr(), PI_WEAVE_CELLS as u32), PI_WEAVE_CELLS as u32);
+        assert_eq!(pi_weave(other.as_ptr(), 88, 0, cells[3].as_mut_ptr(), PI_WEAVE_CELLS as u32), PI_WEAVE_CELLS as u32);
+        assert_eq!(pi_weave(v.as_ptr(), 63, 0, cells[3].as_mut_ptr(), PI_WEAVE_CELLS as u32), 0);
     }
-    assert!(cells[0] == cells[1] && cells[1] == cells[2]);
+    assert!(cells[0] == cells[1], "the patterns' bytes move no cell");
+    assert!(cells[2] == cells[3], "88 bytes weave as 64");
 }
 
 // ---- Snapshot version 5 ----

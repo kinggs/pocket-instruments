@@ -52,6 +52,9 @@ Kenny's brief for it: dark, high contrast, easy to read with weak eyes.
 | `rack-weave-step13-100.png`, `-200.png` | Step 13 of the same bar as two sounds fire together: three diamonds, the three newest columns of cloth white (rule 6's flash), the beater three cells wide, the shuttle just leaving the top |
 | `rack-weave-busy-100.png`, `-200.png` | The third bar of a busier pattern, write on, four sounds on this step: the cloth has scrolled, so three woven beats and the one on the loom. Diamonds for four, three and one step set (madder round ochre round ecru; the same a size smaller; a small ecru one), then half of the next meeting the beater at its widest, four cells; the shuttle on its way back up, its thread below it. ⚠ The half diamond's ochre runs into the ochre beater: one of the things to judge |
 | `rack-weave-stopped-200.png` | Stopped after seven steps: the cloth as it was left, the beater back to one cell, the shuttle at the top with no thread, `step --` |
+| `rack-weave-colour-step03-100.png`, `-200.png`, `-step07-`, `-step13-` | Issue 175's build (ABI 17, D155 items 1 and 2, D156), from Rack's screenshot mode with the face given a view the real engine wrote (`PI_FACE_SHOT=5`, `PI_SHOT_VIEW`; never shipped). The board's bar (the canvas's option C): step 3 (a diamond with a madder, a sky and an ochre quarter), step 7 (the second diamond's silent step 6 in thread, the fern twill over steps 6 and 7), step 13 (kick, snare and clap: a madder quarter, the flash, the twill on 13) |
+| `phone-weave-colour-step03.png`, `-step07`, `-step13`, `-step13-grey` | The same bar played by the phone page's own engine at three device pixels a CSS pixel, frozen at each step; `-grey` with the colour taken out: the rings and the twill are there and the family is not told |
+| `term/term-weave-colour-step03.ans`, `-step07`, `-step13`, `-step13-no-color` | The same bar in the terminal host, in a headless tmux read back with `capture-pane -e` (`cat` one in a truecolour terminal); `-no-color` under `NO_COLOR`: plain blocks whatever the family, the twill by its shape |
 | `phone-weave-step13.png` | The phone page's display at three device pixels a CSS pixel (a headless browser, the view filled by hand): the same moment as `rack-weave-step13`, to compare the two hosts' painting of the same cells |
 | `play-jack-options.png` | Issue 147 (D138): the top of the panel today and with a PLAY jack in three places, drawn by `make_panel.py` with the sockets and keys sketched over it (not Rack's own drawing), as put to Kenny. 1: PLAY in under RESET, nothing moved; 2: in only, the column spaced; 3, then recommended: PLAY in under RESET and PLAY out under AUDIO. Each passes `--check`. **Kenny chose 2, with the column moved up a little** (`play-jack-ruled.png`) |
 | `rack-play-jack-100.png`, `-200.png` | Issue 147's build (D138), from Rack's own screenshot mode at 100% and 200%: the module before (left) and with PLAY under RESET and the column moved up (right). Nothing lit: no module runs in that mode |
@@ -379,7 +382,7 @@ cloth only, and thin warp lines a cell cannot draw.
 The warp is five thread-coloured rows from the cloth's edge to the right. Play starts a new
 cloth, and so does a reset while playing.
 
-#### Ruled 2026-12-01: a family's colour in the diamond, and the weave is decoration (D155 items 1 and 2; not built)
+#### Ruled 2026-12-01: a family's colour in the diamond, and the weave is decoration (D155 items 1 and 2; D156, accepted in D160; built 2026-12-01, issue 175, pull request 209)
 
 The board: ["C, the diamond takes the colour"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-WeaveColourC)
 on the design canvas. ⚠ Its cells are the board's own drawing; the cells to build are
@@ -401,6 +404,11 @@ on the design canvas. ⚠ Its cells are the board's own drawing; the cells to bu
 - ⚠ Not tried by eye or ear: the grouping, which family shows when several fire (drums,
   metal, hands and noise, tones, in that order: D156 item 4), sky on the tile ground at
   1 mm, an ochre ring beside the ochre beater.
+- **As built** (`docs/ENGINE.md` §16, "Built"): the board's bar played through the engine at
+  steps 3, 7 and 13 in Rack (`rack-weave-colour-step*-100.png`, `-200.png`), on the phone
+  (`phone-weave-colour-step*.png`, step 13 in grey too) and in the terminal
+  (`term/term-weave-colour-step*.ans`, step 13 under `NO_COLOR` too). Each host paints the
+  core's cells; step 13 shows the ochre ring touching the ochre beater. ⚠ Not seen by Kenny.
 
 **What it must stay clear of (R6, D20):** the original's display shows a sewing machine and
 thread spools. Nothing here is a machine, a needle or a spool: the parts are a loom's (warp,

@@ -74,7 +74,7 @@ const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
 test("the module imports nothing and its memory grows by a page for the host", { skip }, () => {
   const m = load();
   assert.deepEqual(m.imports, [], "no imports: no glue to write");
-  assert.equal(m.pi.pi_abi_version(), 16); // ABI 16: sixteen patterns, the view at 88, snapshot version 5 (§21)
+  assert.equal(m.pi.pi_abi_version(), 17); // ABI 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
   assert.equal(m.pi.memory.buffer.byteLength, m.base + HOST);
   // Memory the module was not given is refused, not written.
   assert.equal(m.pi.pi_init(0, m.pi.pi_size(), 48000, 1), 0, "null");
@@ -89,8 +89,8 @@ test("every fixture gives its trace on both sources, at every rate and block siz
   for (const file of names) {
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
     const name = file.replace(/\.json$/, "");
-    assert.ok([1, 2, 3, 4, 5].includes(fx.format));
-    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 5's");
+    assert.ok([1, 2, 3, 4, 5, 6].includes(fx.format));
+    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 6's");
     const format = fx.format; // format 3's views carry §17's fields, format 4's §20's too, format 5's §21's
     assert.equal(fx.ticks_per_step, 96);
     // A run's text is its trace, then its views: run() holds each view to its own line.
@@ -172,20 +172,24 @@ test("the set of views weaves, from the .wasm", { skip }, () => {
   const lines = readFileSync(here("../fixtures/weave-views.txt"), "utf8").split("\n").filter((l) => l && !l.startsWith("#"));
   assert.ok(lines.length >= 40, `the set is ${lines.length} views`);
   let report = "";
+  // A view is 64 bytes (ABI 15's) or, since ABI 17, 96 with the colour (section 16), woven at
+  // its own length. The cells go after the longest.
+  const OUT = m.base + 96;
   for (const l of lines) {
     const [name, flags, hex] = l.split(" ");
-    assert.equal(hex.length, 128, name);
+    assert.ok(hex.length === 128 || hex.length === 192, name);
+    const len = hex.length / 2;
     const mem = new Uint8Array(m.pi.memory.buffer);
-    for (let i = 0; i < 64; i++) mem[m.base + i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
-    mem.fill(0xee, m.base + 64, m.base + 64 + CELLS + 1);
+    for (let i = 0; i < len; i++) mem[m.base + i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
+    mem.fill(0xee, OUT, OUT + CELLS + 1);
     // Refused, and nothing written: a short view, too little room.
-    assert.equal(m.pi.pi_weave(m.base, 63, +flags, m.base + 64, CELLS), 0);
-    assert.equal(m.pi.pi_weave(m.base, 64, +flags, m.base + 64, CELLS - 1), 0);
-    assert.ok(mem.subarray(m.base + 64, m.base + 64 + CELLS).every((b) => b === 0xee));
-    assert.equal(m.pi.pi_weave(m.base, 64, +flags, m.base + 64, CELLS), CELLS);
-    assert.equal(mem[m.base + 64 + CELLS], 0xee, "nothing past the cells");
+    assert.equal(m.pi.pi_weave(m.base, 63, +flags, OUT, CELLS), 0);
+    assert.equal(m.pi.pi_weave(m.base, len, +flags, OUT, CELLS - 1), 0);
+    assert.ok(mem.subarray(OUT, OUT + CELLS).every((b) => b === 0xee));
+    assert.equal(m.pi.pi_weave(m.base, len, +flags, OUT, CELLS), CELLS);
+    assert.equal(mem[OUT + CELLS], 0xee, "nothing past the cells");
     report += `# ${name} ${flags}\n`;
-    for (let y = 0; y < H; y++) report += Array.from(mem.subarray(m.base + 64 + y * W, m.base + 64 + (y + 1) * W), (c) => String(c)).join("") + "\n";
+    for (let y = 0; y < H; y++) report += Array.from(mem.subarray(OUT + y * W, OUT + (y + 1) * W), (c) => String(c)).join("") + "\n";
   }
   if (process.env.PI_WEAVE) writeFileSync(process.env.PI_WEAVE, report);
 });

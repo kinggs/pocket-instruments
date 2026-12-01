@@ -1,13 +1,14 @@
-//! The core's C ABI (`core/include/pi_engine.h`, version 16), as this host calls it. Only what
+//! The core's C ABI (`core/include/pi_engine.h`, version 17), as this host calls it. Only what
 //! the terminal uses. `pi_engine.h` is the contract; where this differs from it, it is right.
 //!
 //! SPDX-License-Identifier: MIT
 
-pub const PI_ABI_VERSION: u32 = 16;
+pub const PI_ABI_VERSION: u32 = 17;
 pub const PI_TRACKS: usize = 16;
 pub const PI_STEPS: usize = 16;
-/// ABI 16 (ENGINE.md §21): 88 bytes (64 until then); the weave reads the first 64.
-pub const PI_VIEW_SIZE: usize = 88;
+/// ABI 17 (ENGINE.md §16): 96 bytes (88 in ABI 16, 64 before); the weave reads bytes 0 to 63,
+/// 70, 71 and 88 to 95, the last two fields its colour.
+pub const PI_VIEW_SIZE: usize = 96;
 /// ABI 16: snapshot version 5's most, sixteen patterns written. A save is as long as `pi_save`
 /// says: `PI_SNAPSHOT_SIZE_MIN` and 1 364 a pattern written.
 pub const PI_SNAPSHOT_SIZE: usize = 22100;
@@ -81,6 +82,10 @@ pub const PI_VIEW_NEXT_LEN: usize = 67;
 pub const PI_VIEW_USED: usize = 68;
 pub const PI_VIEW_CHAIN: usize = 72;
 pub const PI_VIEW_NEXT: usize = 80;
+/// ABI 17 (§16): where an effect was heard (u16) and the families that fired (u64), a bit and
+/// a nibble a step woven; read by the core's weave and by the fixtures' text, not by the host.
+pub const PI_VIEW_FX_WOVE: usize = 70;
+pub const PI_VIEW_FAMILIES: usize = 88;
 
 pub const PI_VIEW_FLAG_PLAYING: u8 = 1;
 pub const PI_VIEW_FLAG_WRITE: u8 = 2;

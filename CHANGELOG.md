@@ -34,6 +34,11 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   Sounds, Settings, Share, Watch a PO-12 played and Credits. Settings has reduced motion (as
   the system asks, on or off), and Watch has links to two videos by other people. `?` still
   opens the keys and `m` opens Sounds (D155, D157; #208).
+- The display's weave takes colour: each diamond's outer ring is the colour of the family of
+  sound that fired on its step (drums madder, metal ochre, hands and noise ecru, tones sky;
+  thread where nothing fired), and a step where an effect was heard is a fern twill. With no
+  colour the ring and the twill are still there; the keys still show everything the weave
+  does (D155 items 1 and 2, D156; issue 175, #209).
 
 ## [2.0.0-alpha.1] - 2026-11-30
 

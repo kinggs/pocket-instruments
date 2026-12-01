@@ -1044,17 +1044,20 @@ $("allSample").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.
 // (core/src/weave.rs): this holds a palette and a square.
 const WEAVE_W = 78, WEAVE_H = 15, CELLS = WEAVE_W * WEAVE_H;
 // pi_engine.h's PI_WEAVE_*: design/DESIGN.md's tokens by number. 0, the display, is not painted.
-const PALETTE = [null, "--thread", "--ecru", "--white", "--ochre", "--tile", "--madder"]
+// ABI 17 (ENGINE.md §16, D156 item 7): 7 sky and 8 fern, a family's ring and the twill.
+const PALETTE = [null, "--thread", "--ecru", "--white", "--ochre", "--tile", "--madder", "--sky", "--fern"]
   .map((name) => name && getComputedStyle(document.documentElement).getPropertyValue(name).trim());
 let loom = null;
 async function weaver(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm, {});
   const pi = instance.exports, base = pi.memory.grow(1) * 65536; // the host's own page (§8)
+  // The whole view, at its own length: since ABI 17 the weave reads its colour from bytes 70,
+  // 71 and 88 to 95 (§16). The cells after the longest view.
   return (view, flags) => {
     const mem = new Uint8Array(pi.memory.buffer);
     mem.set(view, base);
-    if (pi.pi_weave(base, 64, flags, base + 64, CELLS) !== CELLS) throw new Error("pi_weave wrote nothing");
-    return mem.subarray(base + 64, base + 64 + CELLS);
+    if (pi.pi_weave(base, view.length, flags, base + 128, CELLS) !== CELLS) throw new Error("pi_weave wrote nothing");
+    return mem.subarray(base + 128, base + 128 + CELLS);
   };
 }
 // design/DESIGN.md: with reduced motion asked for, the core is told (the shuttle jumps and

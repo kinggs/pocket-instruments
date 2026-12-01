@@ -47,6 +47,17 @@ Hats 3 and 4 share a source, and 4 should cut 3 off when both fire, as a real ha
 way round (closing the hat cuts the open one off). Kenny's ruling: neither, for now,
 and keep it a switch (D47).
 
+**Families, for the weave's colour only** (D155 item 1, D156 item 2; `core/src/weave.rs`,
+`FAMILY`; `docs/ENGINE.md` §16). Nothing on the sound path reads them. ⚠ The grouping is the
+board's, not tried by ear or eye.
+
+| Family | Keys | The ring's colour |
+|---|---|---|
+| Drums | 1 bass drum, 2 snare, 5 synth snare, 11 low tom, 12 high tom | madder |
+| Metal | 3 closed hat, 4 open hat, 7 cymbal, 13 cow bell | ochre |
+| Hands and noise | 6 sticks, 8 noise, 9 hand clap, 10 click | ecru |
+| Tones | 14 blip, 15 tone, 16 bass tone | sky |
+
 ## As built
 
 Every number below is the builder's first setting, chosen to sit inside the recipe and
