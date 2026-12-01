@@ -334,7 +334,19 @@ fn space_tempo_swing_and_volume() {
         "< at 0 stays 0"
     );
     assert_eq!(t.shift('.')[0], Cmd::new(PI_CMD_SWING, 0, 0, 1));
-    // The volume is bpm held and a key, as the page sends it; 16 is the most.
+    // The volume is bpm held and a key, as the page sends it: from pi_init's 12 (D168), one up
+    // is key 13 and one down key 11.
+    assert_eq!(t.host.view[PI_VIEW_VOLUME], 12, "pi_init's volume");
+    assert_eq!(
+        t.press('='),
+        vec![down(PI_KEY_BPM), down(12), up(12), up(PI_KEY_BPM)]
+    );
+    assert_eq!(
+        t.press('-'),
+        vec![down(PI_KEY_BPM), down(10), up(10), up(PI_KEY_BPM)]
+    );
+    // 16 is the most.
+    t.host.view[PI_VIEW_VOLUME] = 16;
     assert_eq!(t.press('='), vec![]);
     assert_eq!(
         t.press('-'),

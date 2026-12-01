@@ -374,7 +374,7 @@ addEventListener("keyup", (e) => {
 // is the build's reading, not ruled: a slider 4096 (a sixteenth), the tempo one bpm, the swing
 // one, the volume one. By the key's place (e.code), as CODES; `?` by its character too.
 const NUDGE = 4096;
-const vol = () => (latest.view ? latest.view[27] : 16);
+const vol = () => (latest.view ? latest.view[27] : 12); // before the first view, pi_init's (D168)
 function shortcut(e) {
   const c = e.code,
     sh = e.shiftKey,
@@ -1219,7 +1219,9 @@ $("beatYes").addEventListener("click", () => {
 // the page, in bank.txt's order. bank.txt's first line is the beat a new player opens on; nothing
 // here names which. Each beat is fetched and read by beatRead (pib_read) when it is wanted, as an
 // opened file is; there is no copy of any beat in the page. ---
-const EMPTY = new TextEncoder().encode("pocket-instruments beat 1\n"); // pi_init's beat: every line at its default (BEAT.md)
+// pi_init's beat: every line at its default (BEAT.md) but the volume, which the file leaves at 16
+// and pi_init gives as 12 (D168).
+const EMPTY = new TextEncoder().encode("pocket-instruments beat 1\nvolume 12\n");
 async function bankFiles() {
   const r = await fetch(`${BANK}bank.txt`, { cache: "no-store" });
   if (!r.ok) throw new Error(`the bank's list could not be fetched (${r.status})`);

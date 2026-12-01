@@ -21,15 +21,15 @@
     {"at": 18, "cmd": "key_up", "key": 18}
   ],
   "views": [
-    {"at": 0, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=120000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 2, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=120000 len=16 swing=0 held=040000 field=ffff stitch=0000 bar=0001 sampled=0000 a=0 b=21845 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 3, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=140000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 5, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=140000 len=16 swing=0 held=040000 field=ffff stitch=0000 bar=0001 sampled=0000 a=0 b=29126 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 9, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=140000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 12, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=140000 len=16 swing=0 held=040000 field=ffff stitch=0000 bar=0001 sampled=0000 a=0 b=29126 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 14, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=140000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 17, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=140000 len=16 swing=0 held=040000 field=ffff stitch=0000 bar=0001 sampled=0000 a=0 b=29126 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
-    {"at": 18, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=16 tempo=80000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"}
+    {"at": 0, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=120000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 2, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=120000 len=16 swing=0 held=040000 field=0fff stitch=0000 bar=0001 sampled=0000 a=0 b=21845 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 3, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=140000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 5, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=140000 len=16 swing=0 held=040000 field=0fff stitch=0000 bar=0001 sampled=0000 a=0 b=29126 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 9, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=140000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 12, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=140000 len=16 swing=0 held=040000 field=0fff stitch=0000 bar=0001 sampled=0000 a=0 b=29126 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 14, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=140000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 17, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=140000 len=16 swing=0 held=040000 field=0fff stitch=0000 bar=0001 sampled=0000 a=0 b=29126 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"},
+    {"at": 18, "view": "view play=0 write=1 edges=0 sounds=0 step=- sel=0 vol=12 tempo=80000 len=16 swing=0 held=000000 field=0001 stitch=0008 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"}
   ],
   "expect": [
   ]

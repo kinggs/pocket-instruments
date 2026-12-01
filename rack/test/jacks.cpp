@@ -155,12 +155,12 @@ static std::vector<pi_cmd> beat(bool bassDrum, uint32_t volume) {
         if (s % 5 == 1) c.push_back(cmd(PI_CMD_STEP, 6, s, 1));
     }
     c.push_back(cmd(PI_CMD_VOICE, 6, 0, 1));
-    if (volume != 16) {  // the bpm key and grid key volume - 1 set it (ENGINE.md §13)
-        c.push_back(cmd(PI_CMD_KEY_DOWN, PI_KEY_BPM));
-        c.push_back(cmd(PI_CMD_KEY_DOWN, uint8_t(volume - 1)));
-        c.push_back(cmd(PI_CMD_KEY_UP, uint8_t(volume - 1)));
-        c.push_back(cmd(PI_CMD_KEY_UP, PI_KEY_BPM));
-    }
+    // The bpm key and grid key volume - 1 set it (ENGINE.md §13), 16 as well: pi_init gives 12
+    // since D168 (16 until then, when 16 needed no key).
+    c.push_back(cmd(PI_CMD_KEY_DOWN, PI_KEY_BPM));
+    c.push_back(cmd(PI_CMD_KEY_DOWN, uint8_t(volume - 1)));
+    c.push_back(cmd(PI_CMD_KEY_UP, uint8_t(volume - 1)));
+    c.push_back(cmd(PI_CMD_KEY_UP, PI_KEY_BPM));
     c.push_back(cmd(PI_CMD_PLAY, 0, 0, 1));
     return c;
 }
@@ -473,8 +473,10 @@ static void fxLoop() {
                 c = {cmd(PI_CMD_ROUTE, PI_ROUTE_SOUNDS, 0, 1),
                      cmd(PI_CMD_ROUTE, PI_ROUTE_FX, 0, fx.route(k.patched)),
                      cmd(PI_CMD_ROUTE, PI_ROUTE_FX_INSERT, 0, fx.insert(k.patched)),
-                     cmd(PI_CMD_PLAY, 0, 0, 1),
-                     cmd(PI_CMD_KEY_DOWN, PI_KEY_FX),
+                     // Volume 16, × 1, as the cases were worked: pi_init gives 12 since D168.
+                     cmd(PI_CMD_KEY_DOWN, PI_KEY_BPM), cmd(PI_CMD_KEY_DOWN, 15),
+                     cmd(PI_CMD_KEY_UP, 15), cmd(PI_CMD_KEY_UP, PI_KEY_BPM),
+                     cmd(PI_CMD_PLAY, 0, 0, 1), cmd(PI_CMD_KEY_DOWN, PI_KEY_FX),
                      cmd(PI_CMD_KEY_DOWN, uint8_t(k.effect - 1))};
             float io[PI_AUDIO_LOOP] = {};
             const float ret[PI_TRACKS] = {1.25f};

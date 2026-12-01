@@ -25,10 +25,10 @@
     {"at": 17, "cmd": "play", "value": 0}
   ],
   "views": [
-    {"at": 2, "view": "view play=1 write=0 edges=0 sounds=1 step=2 sel=0 vol=16 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0 fx=2 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=0000000000000124 fxw=0001"},
-    {"at": 7, "view": "view play=1 write=0 edges=0 sounds=1 step=7 sel=0 vol=16 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=2,1,2,0,0,0,0,0,2,0,0,0,0,1,1,0 fx=0 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=000000001248300d fxw=0024"},
-    {"at": 12, "view": "view play=1 write=0 edges=0 sounds=1 step=4 sel=0 vol=16 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=4,1,4,0,0,0,0,0,3,0,0,0,0,2,1,0 fx=0 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=0001248300d12483 fxw=0484"},
-    {"at": 18, "view": "view play=0 write=0 edges=0 sounds=1 step=- sel=0 vol=16 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=5,2,4,0,0,0,0,0,4,0,0,0,0,2,2,0 fx=0 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=248300d1248300d0 fxw=4848"}
+    {"at": 2, "view": "view play=1 write=0 edges=0 sounds=1 step=2 sel=0 vol=12 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0 fx=2 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=0000000000000124 fxw=0001"},
+    {"at": 7, "view": "view play=1 write=0 edges=0 sounds=1 step=7 sel=0 vol=12 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=2,1,2,0,0,0,0,0,2,0,0,0,0,1,1,0 fx=0 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=000000001248300d fxw=0024"},
+    {"at": 12, "view": "view play=1 write=0 edges=0 sounds=1 step=4 sel=0 vol=12 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=4,1,4,0,0,0,0,0,3,0,0,0,0,2,1,0 fx=0 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=0001248300d12483 fxw=0484"},
+    {"at": 18, "view": "view play=0 write=0 edges=0 sounds=1 step=- sel=0 vol=12 tempo=120000 len=8 swing=0 held=000000 field=0011 stitch=00de bar=0001 sampled=0000 a=32768 b=32768 fires=5,2,4,0,0,0,0,0,4,0,0,0,0,2,2,0 fx=0 fxsteps=0024 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=0 next=- used=0001 fam=248300d1248300d0 fxw=4848"}
   ],
   "expect": [
     "0 step 0",
