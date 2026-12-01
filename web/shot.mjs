@@ -19,44 +19,102 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = process.argv[2];
-if (!outDir) { console.error("usage: shot.mjs <out dir>"); process.exit(2); }
+if (!outDir) {
+  console.error("usage: shot.mjs <out dir>");
+  process.exit(2);
+}
 mkdirSync(outDir, { recursive: true });
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".s16": "application/octet-stream", ".txt": "text/plain", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" }; // the installed page's (issue 7)
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".wasm": "application/wasm",
+  ".s16": "application/octet-stream",
+  ".txt": "text/plain",
+  ".webmanifest": "application/manifest+json",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+}; // the installed page's (issue 7)
 const server = createServer((req, res) => {
   const path = normalize(join(root, decodeURIComponent(req.url.split("?")[0])));
-  if (!path.startsWith(root) || !existsSync(path) || !TYPES[extname(path)]) return res.writeHead(404).end();
-  res.writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" }).end(readFileSync(path));
+  if (!path.startsWith(root) || !existsSync(path) || !TYPES[extname(path)])
+    return res.writeHead(404).end();
+  res
+    .writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" })
+    .end(readFileSync(path));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const profile = profileDir("pi-shot-");
-const chrome = startBrowser("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
-  "--remote-debugging-port=0", "--window-size=390,844", "--force-device-scale-factor=2", `--user-data-dir=${profile}`, "about:blank"],
-  { stdio: ["ignore", "ignore", "pipe"] });
+const chrome = startBrowser(
+  "chromium",
+  [
+    "--headless=new",
+    "--autoplay-policy=no-user-gesture-required",
+    "--no-first-run",
+    "--disable-gpu",
+    "--remote-debugging-port=0",
+    "--window-size=390,844",
+    "--force-device-scale-factor=2",
+    `--user-data-dir=${profile}`,
+    "about:blank",
+  ],
+  { stdio: ["ignore", "ignore", "pipe"] },
+);
 const wsUrl = await new Promise((res, rej) => {
   let err = "";
-  chrome.stderr.on("data", (d) => { err += d; const m = err.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); });
+  chrome.stderr.on("data", (d) => {
+    err += d;
+    const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
+    if (m) res(m[1]);
+  });
   setTimeout(() => rej(new Error("chromium did not start")), 15000);
 });
 const port = new URL(wsUrl).port;
-const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page");
+const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(
+  (t) => t.type === "page",
+);
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener("open", r));
 let id = 0;
 const pending = new Map();
-ws.addEventListener("message", (m) => { const d = JSON.parse(m.data); if (pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } });
-const cdp = (method, params = {}) => new Promise((res) => { pending.set(++id, res); ws.send(JSON.stringify({ id, method, params })); });
+ws.addEventListener("message", (m) => {
+  const d = JSON.parse(m.data);
+  if (pending.has(d.id)) {
+    pending.get(d.id)(d);
+    pending.delete(d.id);
+  }
+});
+const cdp = (method, params = {}) =>
+  new Promise((res) => {
+    pending.set(++id, res);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
 const run = async (expr) => {
-  const r = await cdp("Runtime.evaluate", { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true });
+  const r = await cdp("Runtime.evaluate", {
+    expression: `(async () => { ${expr} })()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails));
   return r.result?.result?.value;
 };
 const shoot = async (name, grey = false) => {
-  await run(`document.documentElement.style.filter = ${grey ? '"grayscale(1)"' : '""'}; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`);
+  await run(
+    `document.documentElement.style.filter = ${grey ? '"grayscale(1)"' : '""'}; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`,
+  );
   const { result } = await cdp("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(outDir, name), Buffer.from(result.data, "base64"));
   console.log(`wrote ${join(outDir, name)}`);
 };
-await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: false });
+await cdp("Emulation.setDeviceMetricsOverride", {
+  width: 390,
+  height: 844,
+  deviceScaleFactor: 2,
+  mobile: false,
+});
 await cdp("Page.enable");
 await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/web/rhythm.html` });
 await new Promise((r) => setTimeout(r, 1500));
@@ -110,7 +168,9 @@ await run(`${prelude}
 await shoot("page-sound-held.png");
 await shoot("page-sound-held-grey.png", true);
 // 3. The keys helper.
-await run(`${prelude} delete performance.now; await r.ctx.resume(); r.send([33, 16, 0, 0]); document.getElementById("menumark").click(); document.getElementById("rowKeys").click(); await sleep(200);`);
+await run(
+  `${prelude} delete performance.now; await r.ctx.resume(); r.send([33, 16, 0, 0]); document.getElementById("menumark").click(); document.getElementById("rowKeys").click(); await sleep(200);`,
+);
 await shoot("page-helper.png");
 // 4. Patterns (issue 141, ENGINE.md §21): patterns 1 to 3 hold steps, the chain 1 2 plays and
 // pattern 2 is playing; pattern held, key 3 pressed and let go: the next chain, pattern 3
@@ -136,7 +196,9 @@ await run(`${prelude}
   await sleep(100);`);
 await shoot("page-pattern-held.png");
 await shoot("page-pattern-held-grey.png", true);
-await run(`const t = performance.now(); performance.now = () => t + 260; dispatchEvent(new Event("resize")); await new Promise((res) => setTimeout(res, 100));`);
+await run(
+  `const t = performance.now(); performance.now = () => t + 260; dispatchEvent(new Event("resize")); await new Promise((res) => setTimeout(res, 100));`,
+);
 await shoot("page-pattern-held-dark.png");
 await shoot("page-pattern-held-dark-grey.png", true);
 // 5. On its side (issue 205; D158 items 5 to 9): the beat above playing, pattern let go, caught
@@ -153,9 +215,18 @@ await run(`${prelude}
   const t = performance.now(); performance.now = () => t;
   await sleep(100);`);
 const turn = async (w, h, sw, sh, insets = { top: 0, right: 0, bottom: 0, left: 0 }, scale = 2) => {
-  await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, screenWidth: sw, screenHeight: sh, deviceScaleFactor: scale, mobile: false });
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width: w,
+    height: h,
+    screenWidth: sw,
+    screenHeight: sh,
+    deviceScaleFactor: scale,
+    mobile: false,
+  });
   await cdp("Emulation.setSafeAreaInsetsOverride", { insets });
-  await run(`dispatchEvent(new Event("resize")); await new Promise((res) => setTimeout(res, 200));`);
+  await run(
+    `dispatchEvent(new Event("resize")); await new Promise((res) => setTimeout(res, 200));`,
+  );
 };
 await turn(844, 390, 844, 390);
 await shoot("page-side.png");

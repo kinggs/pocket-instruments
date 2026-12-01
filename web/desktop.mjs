@@ -30,7 +30,18 @@ if (!reportPath) {
   process.exit(2);
 }
 const browsers = asked.length ? asked : ["chromium", "firefox"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" }; // the installed page's (issue 7)
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".json": "application/json",
+  ".wasm": "application/wasm",
+  ".webmanifest": "application/manifest+json",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+}; // the installed page's (issue 7)
 
 // The Node report, by label.
 const sections = new Map();
@@ -55,7 +66,9 @@ const server = createServer((req, res) => {
     res.writeHead(404).end();
     return;
   }
-  res.writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" }).end(readFileSync(path));
+  res
+    .writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" })
+    .end(readFileSync(path));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const voices = !!process.env.PI_VOICES;
@@ -63,25 +76,44 @@ const url = `http://127.0.0.1:${server.address().port}/web/p4.html?auto${voices 
 
 function launch(name, profile) {
   if (name === "chromium")
-    return startBrowser("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
-      `--user-data-dir=${profile}`, url], { stdio: "ignore" });
+    return startBrowser(
+      "chromium",
+      [
+        "--headless=new",
+        "--autoplay-policy=no-user-gesture-required",
+        "--no-first-run",
+        "--disable-gpu",
+        `--user-data-dir=${profile}`,
+        url,
+      ],
+      { stdio: "ignore" },
+    );
   // Firefox: sound may start without a tap only if the profile says so.
-  writeFileSync(join(profile, "user.js"),
-    'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n');
-  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, url], { stdio: "ignore" });
+  writeFileSync(
+    join(profile, "user.js"),
+    'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n',
+  );
+  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, url], {
+    stdio: "ignore",
+  });
 }
 
 function judge(name, r) {
   const bad = [];
   // The page plays the format 1 fixtures: it sends edits, not keys (fixtures/README.md).
-  const onDisk = readdirSync(join(root, "fixtures")).filter((f) => f.endsWith(".json"))
-    .filter((f) => JSON.parse(readFileSync(join(root, "fixtures", f), "utf8")).format === 1).map((f) => f.replace(/\.json$/, "")).sort();
+  const onDisk = readdirSync(join(root, "fixtures"))
+    .filter((f) => f.endsWith(".json"))
+    .filter((f) => JSON.parse(readFileSync(join(root, "fixtures", f), "utf8")).format === 1)
+    .map((f) => f.replace(/\.json$/, ""))
+    .sort();
   const inPage = [...new Set(r.runs.map((x) => x.name))].sort();
-  if (inPage.join() !== onDisk.join()) bad.push(`the page ran ${inPage.join(", ")} but the fixtures are ${onDisk.join(", ")}`);
+  if (inPage.join() !== onDisk.join())
+    bad.push(`the page ran ${inPage.join(", ")} but the fixtures are ${onDisk.join(", ")}`);
   if (r.runs.length !== 24) bad.push(`${r.runs.length} runs, not 24`);
   if (r.failed) bad.push(`the page counted ${r.failed} failures`);
   for (const rate of [44100, 48000, 96000])
-    if (r.runs.filter((x) => x.rate === rate).length !== 8) bad.push(`not eight runs at ${rate} Hz`);
+    if (r.runs.filter((x) => x.rate === rate).length !== 8)
+      bad.push(`not eight runs at ${rate} Hz`);
   if (r.runs.some((x) => x.dropped !== 0)) bad.push("events were dropped");
   let matched = 0;
   for (const part of r.report.split(/^(?=# )/m)) {
@@ -92,14 +124,19 @@ function judge(name, r) {
     else bad.push(`${label}: not the Node report's trace`);
   }
   if (matched !== 24) bad.push(`${matched} of 24 traces are the Node report's`);
-  const events = r.runs.reduce((n, x) => n + x.events, 0), blocks = r.runs.reduce((n, x) => n + x.blocks, 0);
-  console.log(`P4 ${name}: ${matched} of 24 traces are byte for byte the Node report's; ${events} events in ${blocks} blocks, ABI ${r.runs[0]?.abi}` +
-    (r.notes.length ? `; notes: ${[...new Set(r.notes)].join("; ")}` : "") + `\n   ${r.agent}`);
+  const events = r.runs.reduce((n, x) => n + x.events, 0),
+    blocks = r.runs.reduce((n, x) => n + x.blocks, 0);
+  console.log(
+    `P4 ${name}: ${matched} of 24 traces are byte for byte the Node report's; ${events} events in ${blocks} blocks, ABI ${r.runs[0]?.abi}` +
+      (r.notes.length ? `; notes: ${[...new Set(r.notes)].join("; ")}` : "") +
+      `\n   ${r.agent}`,
+  );
   for (const b of bad.slice(0, 5)) console.log(`P4 ${name} FAILED: ${b}`);
   return bad.length === 0;
 }
 
-let ran = 0, failed = 0;
+let ran = 0,
+  failed = 0;
 for (const name of browsers) {
   if (spawnSync("sh", ["-c", `command -v ${name}`]).status !== 0) {
     console.log(`P4 ${name}: not installed, skipped`);
@@ -121,9 +158,16 @@ for (const name of browsers) {
     failed++;
   } else if (voices) {
     // A finding on a desktop, not a bar: the bar is the phone's.
-    console.log(`P7 ${name}: ${result.held} copies held at ${result.rate} Hz\n` +
-      result.stages.map((s) => `   ${s.ok ? "ok" : "NO"} ${s.n}: ${(s.load * 100).toFixed(1)} % of real time, ${s.behind.toFixed(0)} ms behind`).join("\n") +
-      (result.notes.length ? `\n   notes: ${result.notes.join("; ")}` : ""));
+    console.log(
+      `P7 ${name}: ${result.held} copies held at ${result.rate} Hz\n` +
+        result.stages
+          .map(
+            (s) =>
+              `   ${s.ok ? "ok" : "NO"} ${s.n}: ${(s.load * 100).toFixed(1)} % of real time, ${s.behind.toFixed(0)} ms behind`,
+          )
+          .join("\n") +
+        (result.notes.length ? `\n   notes: ${result.notes.join("; ")}` : ""),
+    );
   } else if (!judge(name, result)) failed++;
 }
 server.close();

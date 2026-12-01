@@ -150,7 +150,7 @@ not. `--keys hold` and `--keys tap` force either.
 | answers the query inside herdr (`HERDR_ENV=1`) | tap | its releases are not real (R80) |
 | does not answer (tmux, the Linux console, most others) | tap | no key-up to read (R79) |
 
-**Hold** is the page's logic, line for line (`web/rhythm.html`, `press`, `release`,
+**Hold** is the page's logic, line for line (`web/rhythm.mjs`, `press`, `release`,
 `latch`): a key down sends `KEY_DOWN`, its release `KEY_UP`; Shift with sound, pattern,
 bpm, function or fx latches it (D113); a latched key lets go when the next press ends, but
 fx, which stays latched until Shift-pressed again and is down only while a grid key is

@@ -1,0 +1,5 @@
+# The two C contracts are tables of `#define NAME value /* comment */` whose columns carry meaning.
+# clang-format splits a long one into a macro continued with a backslash (issue 221: 27 of them in
+# pi_engine.h, 5 in pi_beat.h), so it is not run on them. They change by a decision, with the docs.
+core/include/pi_engine.h
+beat/include/pi_beat.h

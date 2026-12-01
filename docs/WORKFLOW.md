@@ -303,5 +303,9 @@ Kenny asked for the rule here as well as in `AGENTS.md` (issue 211, 2026-12-01).
 - **Rust is formatted by rustfmt and linted by Clippy** (issue 219). `make verify-and-fix`
   formats the change and lints the areas it touches; `make verify` and CI fail on a file
   rustfmt would change and on any Clippy warning. Allows and skips carry their reason.
+- **The JavaScript and CSS by Biome, the C and C++ by clang-format** (issue 221), the same
+  way: formatted on the fast path, checked and linted (Biome's recommended rules, warnings
+  denied) by `make verify` and CI. The C++ is compiled with warnings as errors. clang-tidy is an
+  audit, never a gate (`CONTRIBUTING.md`).
 
 `AGENTS.md`, "Commands that work", says what each runs and how long it takes.

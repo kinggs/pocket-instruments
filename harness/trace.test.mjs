@@ -9,15 +9,33 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beatRead, loadBeat } from "./beat.mjs";
-import { CMD, EDITS, HOST, RATES, SNAP, SNAP_ROOM, WASM, engine, load, renderKit, run, schedule, toCmd } from "./engine.mjs";
+import {
+  CMD,
+  EDITS,
+  HOST,
+  RATES,
+  SNAP,
+  SNAP_ROOM,
+  WASM,
+  engine,
+  load,
+  renderKit,
+  run,
+  schedule,
+  toCmd,
+} from "./engine.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const FIXTURES = here("../fixtures/");
 const built = existsSync(WASM);
-const skip = built || process.env.PI_REQUIRE_WASM ? false : "pi_core.wasm is not built (make build)";
+const skip =
+  built || process.env.PI_REQUIRE_WASM ? false : "pi_core.wasm is not built (make build)";
 
 const BLOCKS = [1, 128, 512];
-const SOURCES = [["table", 0], ["edges", 1]];
+const SOURCES = [
+  ["table", 0],
+  ["edges", 1],
+];
 // The loading, the engine, the starter pack, effect 4's line, the schedule and the run are in
 // engine.mjs, shared with the agent's command (beat/beat.mjs; issue 163).
 
@@ -53,19 +71,30 @@ function keptSnapshotOf(m, fx, rate, snap) {
   for (let p = 0; p < 16; p++) {
     if (!((u16(92) >> p) & 1)) continue;
     for (let t = 0; t < 16; t++) {
-      const on = u16(at + 2 * t), has = u16(at + 304 + 2 * t);
-      for (let st = 0; st < 16; st++) if ((on >> st) & 1 && !((has >> st) & 1)) kept.copyWithin(at + 336 + 4 * (16 * t + st), 24 + 4 * t, 28 + 4 * t);
+      const on = u16(at + 2 * t),
+        has = u16(at + 304 + 2 * t);
+      for (let st = 0; st < 16; st++)
+        if ((on >> st) & 1 && !((has >> st) & 1))
+          kept.copyWithin(at + 336 + 4 * (16 * t + st), 24 + 4 * t, 28 + 4 * t);
       kept[at + 304 + 2 * t] = (on | has) & 0xff;
       kept[at + 305 + 2 * t] = (on | has) >> 8;
     }
     at += 1364;
   }
-  new DataView(kept.buffer).setUint32(kept.length - 4, crc32(kept.subarray(0, kept.length - 4)), true);
+  new DataView(kept.buffer).setUint32(
+    kept.length - 4,
+    crc32(kept.subarray(0, kept.length - 4)),
+    true,
+  );
   const e = engine(m, rate, fx.seed);
   new Uint8Array(m.pi.memory.buffer, m.base + SNAP, kept.length).set(kept);
   assert.equal(m.pi.pi_load(e, m.base + SNAP, kept.length), 0);
   assert.equal(m.pi.pi_save(e, m.base + SNAP, SNAP_ROOM), kept.length);
-  assert.deepEqual(new Uint8Array(m.pi.memory.buffer, m.base + SNAP, kept.length).slice(), kept, "the core saves the same bytes");
+  assert.deepEqual(
+    new Uint8Array(m.pi.memory.buffer, m.base + SNAP, kept.length).slice(),
+    kept,
+    "the core saves the same bytes",
+  );
   return kept;
 }
 
@@ -81,11 +110,17 @@ test("the module imports nothing and its memory grows by a page for the host", {
   assert.equal(m.pi.pi_init(m.base + 1, m.pi.pi_size(), 48000, 1), 0, "misaligned");
 });
 
-test("every fixture gives its trace on both sources, at every rate and block size", { skip }, () => {
+test("every fixture gives its trace on both sources, at every rate and block size", {
+  skip,
+}, () => {
   const m = load();
-  const names = readdirSync(FIXTURES).filter((n) => n.endsWith(".json")).sort();
+  const names = readdirSync(FIXTURES)
+    .filter((n) => n.endsWith(".json"))
+    .sort();
   assert.ok(names.length >= 10);
-  let report = "", runs = 0, beats = 0;
+  let report = "",
+    runs = 0,
+    beats = 0;
   for (const file of names) {
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
     const name = file.replace(/\.json$/, "");
@@ -126,7 +161,18 @@ test("every fixture gives its trace on both sources, at every rate and block siz
         for (const block of BLOCKS) {
           const label = `${name} ${sourceName} ${rate} ${block}`;
           const { cmds, end, views } = schedule(fx, rate, source, false);
-          const got = run(m, engine(m, rate, fx.seed), cmds, end, block, null, views, label, 1, format);
+          const got = run(
+            m,
+            engine(m, rate, fx.seed),
+            cmds,
+            end,
+            block,
+            null,
+            views,
+            label,
+            1,
+            format,
+          );
           assert.equal(got, wanted(views), label);
           report += `# ${name} ${sourceName} ${rate} ${block}\n${got}`;
           runs++;
@@ -137,7 +183,18 @@ test("every fixture gives its trace on both sources, at every rate and block siz
         new Uint8Array(m.pi.memory.buffer, m.base + SNAP, snap.length).set(snap);
         assert.equal(m.pi.pi_load(e, m.base + SNAP, snap.length), 0);
         const { cmds, end, views } = schedule(fx, rate, source, true);
-        const got = run(m, e, cmds, end, 128, null, views, `${name} ${sourceName} ${rate} from a snapshot`, 1, format);
+        const got = run(
+          m,
+          e,
+          cmds,
+          end,
+          128,
+          null,
+          views,
+          `${name} ${sourceName} ${rate} from a snapshot`,
+          1,
+          format,
+        );
         assert.equal(got, wanted(views), `${name} ${sourceName} ${rate} from a snapshot`);
         report += `# ${name} ${sourceName} ${rate} snapshot ${hex(snap)}\n${got}`;
         runs++;
@@ -147,7 +204,18 @@ test("every fixture gives its trace on both sources, at every rate and block siz
         const k = engine(m, rate, fx.seed + 12345);
         new Uint8Array(m.pi.memory.buffer, m.base + SNAP, kept.length).set(kept);
         assert.equal(m.pi.pi_load(k, m.base + SNAP, kept.length), 0);
-        const gotKept = run(m, k, cmds, end, 128, null, views, `${name} ${sourceName} ${rate} from a kept snapshot`, 1, format);
+        const gotKept = run(
+          m,
+          k,
+          cmds,
+          end,
+          128,
+          null,
+          views,
+          `${name} ${sourceName} ${rate} from a kept snapshot`,
+          1,
+          format,
+        );
         assert.equal(gotKept, wanted(views), `${name} ${sourceName} ${rate} from a kept snapshot`);
         report += `# ${name} ${sourceName} ${rate} kept snapshot ${hex(kept)}\n${gotKept}`;
         runs++;
@@ -168,8 +236,12 @@ test("every fixture gives its trace on both sources, at every rate and block siz
 // host's page.
 test("the set of views weaves, from the .wasm", { skip }, () => {
   const m = load();
-  const W = 78, H = 15, CELLS = W * H;
-  const lines = readFileSync(here("../fixtures/weave-views.txt"), "utf8").split("\n").filter((l) => l && !l.startsWith("#"));
+  const W = 78,
+    H = 15,
+    CELLS = W * H;
+  const lines = readFileSync(here("../fixtures/weave-views.txt"), "utf8")
+    .split("\n")
+    .filter((l) => l && !l.startsWith("#"));
   assert.ok(lines.length >= 40, `the set is ${lines.length} views`);
   let report = "";
   // A view is 64 bytes (ABI 15's) or, since ABI 17, 96 with the colour (section 16), woven at
@@ -189,7 +261,9 @@ test("the set of views weaves, from the .wasm", { skip }, () => {
     assert.equal(m.pi.pi_weave(m.base, len, +flags, OUT, CELLS), CELLS);
     assert.equal(mem[OUT + CELLS], 0xee, "nothing past the cells");
     report += `# ${name} ${flags}\n`;
-    for (let y = 0; y < H; y++) report += Array.from(mem.subarray(OUT + y * W, OUT + (y + 1) * W), (c) => String(c)).join("") + "\n";
+    for (let y = 0; y < H; y++)
+      report +=
+        Array.from(mem.subarray(OUT + y * W, OUT + (y + 1) * W), (c) => String(c)).join("") + "\n";
   }
   if (process.env.PI_WEAVE) writeFileSync(process.env.PI_WEAVE, report);
 });
@@ -197,7 +271,9 @@ test("the set of views weaves, from the .wasm", { skip }, () => {
 // P7: the same scenarios harness.cpp renders (every harness/render-*.json), from the .wasm.
 // Written only when asked (`make test` sets PI_RENDER); compare.mjs then holds each pair to
 // the same bytes.
-const SCENARIOS = readdirSync(here(".")).filter((n) => /^render-.*\.json$/.test(n)).sort();
+const SCENARIOS = readdirSync(here("."))
+  .filter((n) => /^render-.*\.json$/.test(n))
+  .sort();
 for (const file of SCENARIOS) {
   const name = file.replace(/^render-|\.json$/g, "");
   test(`P7: ${name} renders from the .wasm`, { skip }, () => {
@@ -209,7 +285,11 @@ for (const file of SCENARIOS) {
     // written with its channel count in the name (harness.cpp does the same).
     // "loops": the loop layouts (§19), each rendered with its inputs given (run() says how).
     const layouts = [...(fx.layouts ?? [1]), ...(fx.loops ?? [])];
-    assert.ok(layouts.includes(1) && (fx.layouts ?? [1]).every((c) => [1, 16, 17].includes(c)) && (fx.loops ?? []).every((c) => [18, 50].includes(c)));
+    assert.ok(
+      layouts.includes(1) &&
+        (fx.layouts ?? [1]).every((c) => [1, 16, 17].includes(c)) &&
+        (fx.loops ?? []).every((c) => [18, 50].includes(c)),
+    );
     for (const [sourceName, source] of SOURCES) {
       for (const rate of RATES) {
         const { cmds, end } = schedule(fx, rate, source, false);
@@ -217,19 +297,36 @@ for (const file of SCENARIOS) {
         const out = {};
         for (const channels of layouts) {
           const audio = new Float32Array(end * channels);
-          const loud = run(m, withPack(engine(m, rate, fx.seed), rate), cmds, end, 128, audio, [], "", channels);
+          const loud = run(
+            m,
+            withPack(engine(m, rate, fx.seed), rate),
+            cmds,
+            end,
+            128,
+            audio,
+            [],
+            "",
+            channels,
+          );
           assert.equal(loud, quiet, "sound changes no event");
           assert.ok(audio.some((s) => s !== 0) && audio.every(Number.isFinite), "it made a sound");
           out[channels] = new Uint32Array(audio.buffer);
           const suffix = channels === 1 ? "" : `-${channels}ch`;
-          if (process.env.PI_RENDER) writeFileSync(`${process.env.PI_RENDER}-${name}-${sourceName}-${rate}${suffix}.f32`, new Uint8Array(audio.buffer));
+          if (process.env.PI_RENDER)
+            writeFileSync(
+              `${process.env.PI_RENDER}-${name}-${sourceName}-${rate}${suffix}.f32`,
+              new Uint8Array(audio.buffer),
+            );
         }
         // §15: the seventeen channels are the sixteen, then the mix, bit for bit.
         if (out[17]) {
           assert.ok(out[16], "layout 17 is held to layout 16");
           for (let f = 0; f < end; f++) {
-            for (let t = 0; t < 16; t++) if (out[17][f * 17 + t] !== out[16][f * 16 + t]) assert.fail(`${sourceName} ${rate}: frame ${f} track ${t}`);
-            if (out[17][f * 17 + 16] !== out[1][f]) assert.fail(`${sourceName} ${rate}: frame ${f}, the mix`);
+            for (let t = 0; t < 16; t++)
+              if (out[17][f * 17 + t] !== out[16][f * 16 + t])
+                assert.fail(`${sourceName} ${rate}: frame ${f} track ${t}`);
+            if (out[17][f * 17 + 16] !== out[1][f])
+              assert.fail(`${sourceName} ${rate}: frame ${f}, the mix`);
           }
         }
       }

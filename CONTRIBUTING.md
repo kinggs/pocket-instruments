@@ -81,6 +81,27 @@ what Clippy finds; a lint that fights the code's deliberate style is allowed onc
 lint fix: leave the code, allow the lint on that item with `reason = "..."`, and say so in the
 pull request. Issue 219 has the research behind these choices.
 
+**JavaScript and CSS are formatted and linted by Biome; C and C++ are formatted by
+clang-format and compiled with warnings as errors** (issue 221). The versions are pinned in
+`mise.toml` and checked by `make check-formatters`, because another formatter version lays the
+code out differently. Both lay code out with spaces and a width of 100, as the Rust has.
+Biome's recommended rules deny warnings. Fix what Biome finds. Where the fix would change
+what the page does, shows or measures, leave the code, allow the rule in that file with
+`biome-ignore` and its reason, and say so in the pull request. Left alone, each with why:
+HTML (`biome.jsonc`: Biome's HTML formatter is experimental) and the two C contracts
+(`.clang-format-ignore`).
+
+clang-tidy is an occasional audit, never a gate: it is slow, and much of what it reports is a
+judgement, not a fault. Run it on our files with the analyzer and the bugprone checks:
+
+```
+clang-tidy --quiet --checks='-*,clang-analyzer-*,bugprone-*' harness/harness.cpp -- -std=c++17 -Icore/include -Ibeat/include
+clang-tidy --quiet --checks='-*,clang-analyzer-*,bugprone-*' rack/src/Rhythm.cpp -- -std=c++11 -Icore/include \
+  -Ibeat/include -Irack/build -I$RACK_DIR/include -I$RACK_DIR/dep/include -DARCH_LIN
+```
+
+Read only the lines naming our files: most of its output is the Rack SDK's.
+
 **The same bits on every host.** The sound path uses only `+ − × ÷` and casts. The core stays
 `no_std`, with no allocator and no dependencies. `make test` checks this on what was built,
 and holds the Rust, C++ and WebAssembly runs to one report.
@@ -113,9 +134,9 @@ build a framework for the next one yet.
 | Command | What it does | When |
 |---|---|---|
 | `make build` | Builds the core as a static library and as WebAssembly | Any time |
-| `make verify-and-fix` | Formats the Rust, then runs only what your change touches, asked of git, Clippy for those areas included: no browser, no sound. Prints each step's time. Also the repair for a failed format check | After every edit |
+| `make verify-and-fix` | Formats the Rust, the JavaScript and CSS and the C++, then runs only what your change touches, asked of git, Clippy and Biome's lint for those areas included: no browser, no sound. Prints each step's time. Also the repair for a failed format check | After every edit |
 | `make verify` | Everything `make test` and `make play` run, nothing fixed, ending in a banner | Once, before you say the work is done or open a pull request; never after each edit |
-| `make test` | Checks the format and Clippy, runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
+| `make test` | Checks the format, Clippy and Biome's lint, runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
 | `make web` | Copies the built `.wasm` beside the page. `make test` fails if the committed copy is stale | When the core changed |
 | `make bench` | Prints what a frame costs, in nanoseconds | Before and after an audio path change |
 | `make fuzz OLD=<an older libpi_core.a>` | Checks that this build and an older one give the same output on random input | When a change must move no byte |

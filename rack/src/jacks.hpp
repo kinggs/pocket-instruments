@@ -42,20 +42,20 @@ namespace pi {
 
 // RETURN: `volts` is the cable's sixteen channels; only the sounds in `mask` are written (the
 // core reads no others).
-inline void returnIn(float *io, const float *volts, uint32_t mask) {
+inline void returnIn(float* io, const float* volts, uint32_t mask) {
     for (uint32_t t = 0; t < PI_TRACKS; t++)
         if (mask >> t & 1) io[t] = volts[t] / 5.f;
 }
 // FX RETURN (D88 item 11): every channel the cable carries, summed in channel order as Rack's
 // getVoltageSum does, then divided by 5. Unpatched (0 channels) it is 0, which the core adds
 // as nothing.
-inline void fxReturnIn(float *io, const float *volts, int channels) {
+inline void fxReturnIn(float* io, const float* volts, int channels) {
     float sum = 0.f;
     for (int c = 0; c < channels; c++) sum += volts[c];
     io[PI_LOOP_FX] = sum / 5.f;
 }
 // A IN (`first` PI_LOOP_A) or B IN (PI_LOOP_B): the core holds each to 0 to 1.
-inline void sliderIn(float *io, uint32_t first, const float *volts, uint32_t mask) {
+inline void sliderIn(float* io, uint32_t first, const float* volts, uint32_t mask) {
     for (uint32_t t = 0; t < PI_TRACKS; t++)
         if (mask >> t & 1) io[first + t] = volts[t] / 10.f;
 }
@@ -92,8 +92,10 @@ struct FxSettings {
         rack = s == FX_OURS ? rack & ~bit : rack | bit;
         inPlace = s == FX_IN_PLACE ? inPlace | bit : inPlace & ~bit;
     }
-    uint32_t route(bool patched) const { return patched ? rack & 0xffffu : 0; }            // ROUTE 1
-    uint32_t insert(bool patched) const { return patched ? rack & inPlace & 0xffffu : 0; } // ROUTE 4
+    uint32_t route(bool patched) const { return patched ? rack & 0xffffu : 0; }  // ROUTE 1
+    uint32_t insert(bool patched) const {
+        return patched ? rack & inPlace & 0xffffu : 0;
+    }  // ROUTE 4
     // A patch saved before ABI 11 kept FX RETURN's ticks as "fx": -1 for the defaults (which,
     // with every send live and the return summed, change nothing: all Ours), else a mask of the
     // effects that crossed over to FX RETURN, which is in place of the dry now (D88 item 2).
@@ -110,11 +112,11 @@ inline float rampStep(uint32_t rate) { return 500.f / float(rate ? rate : 1); }
 // ---- Volts out. ----
 
 struct Jacks {
-    uint32_t trigLeft[PI_TRACKS] = {}; // frames each trigger has still to stay high
-    uint32_t trigLive = 0;             // bit t: TRIGGERS' channel t is not yet back at 0 V
-    uint32_t notFinite = 0;            // samples that would have gone out as NaN or infinity
-    float fxGain[PI_TRACKS] = {};      // FX SEND: each effect's gain, 0 to 1
-    uint32_t fxLive = 0;               // bit n - 1: effect n's gain is not 0
+    uint32_t trigLeft[PI_TRACKS] = {};  // frames each trigger has still to stay high
+    uint32_t trigLive = 0;              // bit t: TRIGGERS' channel t is not yet back at 0 V
+    uint32_t notFinite = 0;             // samples that would have gone out as NaN or infinity
+    float fxGain[PI_TRACKS] = {};       // FX SEND: each effect's gain, 0 to 1
+    uint32_t fxLive = 0;                // bit n - 1: effect n's gain is not 0
 
     float safe(float v) {
         if (std::isfinite(v)) return v;
@@ -138,8 +140,8 @@ struct Jacks {
     //             again and is not a new pulse.
     //   VOICES    5 V times each track, only while patched: `voices` is the output's voltages, or
     //             nullptr and nothing is worked out.
-    uint32_t frame(const float *frame, const pi_event *events, uint32_t nevents, uint32_t trigFrames, float *trig, bool trigPatched,
-                   float *voices) {
+    uint32_t frame(const float* frame, const pi_event* events, uint32_t nevents,
+                   uint32_t trigFrames, float* trig, bool trigPatched, float* voices) {
         uint32_t started = 0;
         for (uint32_t i = 0; i < nevents; i++)
             if (events[i].type == PI_EV_TRIG && events[i].track < PI_TRACKS) {
@@ -166,7 +168,8 @@ struct Jacks {
     // AUDIO: the core's mix (a frame's PI_LOOP_MIX) at 5 V to 1.0, bent by tanh towards 10 V.
     float audioOut(float mix) {
         float v = safe(5.f * mix);
-        return v == 0.f ? v : 10.f * std::tanh(v / 10.f); // silence (±0) costs no tanh; tanh(±0) is ±0
+        return v == 0.f ? v
+                        : 10.f * std::tanh(v / 10.f);  // silence (±0) costs no tanh; tanh(±0) is ±0
     }
 
     // FX SEND, from a loop frame (D88 items 4 and 5): channel n is 5 V times the bus times
@@ -175,7 +178,7 @@ struct Jacks {
     // whose gain is not 0 are visited: one that reaches 0 is written exactly 0 V once, and then
     // left, so `volts` (the output's own voltages) must start at 0. Every channel always live:
     // a send with nothing returned is Kenny's kept patch (D87).
-    void fxSend(const float *loop, uint32_t heard, float step, float *volts) {
+    void fxSend(const float* loop, uint32_t heard, float step, float* volts) {
         if (heard - 1 < PI_TRACKS) fxLive |= 1u << (heard - 1);
         if (!fxLive) return;
         float v = safe(5.f * loop[PI_LOOP_FX]);
@@ -198,12 +201,12 @@ struct Jacks {
     }
     // A new engine: every gain at 0. The caller zeroes the output's voltages.
     void clearSend() {
-        for (float &g : fxGain) g = 0.f;
+        for (float& g : fxGain) g = 0.f;
         fxLive = 0;
     }
 
     // A OUT (`first` PI_LOOP_A) or B OUT (PI_LOOP_B), from a PI_AUDIO_LOOP_SLIDERS frame.
-    void sliderOut(const float *loop, uint32_t first, float *volts) {
+    void sliderOut(const float* loop, uint32_t first, float* volts) {
         for (uint32_t t = 0; t < PI_TRACKS; t++) volts[t] = safe(10.f * loop[first + t]);
     }
 };
@@ -214,7 +217,9 @@ inline float gate(uint32_t heard, uint32_t channel) { return heard == channel + 
 // The layout a frame needs (§19): the sliders' fifty channels only when one of the four
 // slider jacks is in use, the loop's eighteen only when RETURN takes a sound or FX SEND or FX
 // RETURN is patched, and otherwise PI_AUDIO_BOTH, exactly as before the loops existed.
-inline uint32_t layout(bool sliders, bool loop) { return sliders ? PI_AUDIO_LOOP_SLIDERS : loop ? PI_AUDIO_LOOP : PI_AUDIO_BOTH; }
+inline uint32_t layout(bool sliders, bool loop) {
+    return sliders ? PI_AUDIO_LOOP_SLIDERS : loop ? PI_AUDIO_LOOP : PI_AUDIO_BOTH;
+}
 
 // Whether this frame reads the keys and sliders (D99, Session 33): every 16th frame, as VCV's
 // own modules read their parameters, under 0.4 ms late at 44.1 kHz; and every frame in a
@@ -224,7 +229,9 @@ inline uint32_t layout(bool sliders, bool loop) { return sliders ? PI_AUDIO_LOOP
 // jacks are read on every frame, never through this. A press shorter than 16 frames can fall
 // between two scans and is not seen (RACK-RULES.md); no hand can make one.
 constexpr uint32_t SCAN_FRAMES = 16;
-inline bool scans(uint32_t frame, bool fixtureTest) { return fixtureTest || frame % SCAN_FRAMES == 0; }
+inline bool scans(uint32_t frame, bool fixtureTest) {
+    return fixtureTest || frame % SCAN_FRAMES == 0;
+}
 
 // Which clock source the module sends (D64, D100; ENGINE.md §4, designed 2026-11-25): CLOCK
 // unpatched, the table; patched, one edge a step, as SEQ-3 counts; patched with the menu's
@@ -238,15 +245,20 @@ inline uint32_t source(bool clockPatched, bool beat) {
 // / 10 rounded down, or "--" while ext is 0 (before the second edge, a stopped clock);
 // otherwise "bpm" and the stored tempo in whole bpm, rounded down. Writes the number into
 // `num` and returns the label. (ext in place of bpm is D100 item 5's stand-in for Kenny's eye.)
-inline uint32_t viewU32(const uint8_t *v, uint32_t at) {
-    return uint32_t(v[at]) | uint32_t(v[at + 1]) << 8 | uint32_t(v[at + 2]) << 16 | uint32_t(v[at + 3]) << 24;
+inline uint32_t viewU32(const uint8_t* v, uint32_t at) {
+    return uint32_t(v[at]) | uint32_t(v[at + 1]) << 8 | uint32_t(v[at + 2]) << 16 |
+           uint32_t(v[at + 3]) << 24;
 }
-inline uint32_t viewExt(const uint8_t *v) { return uint32_t(v[PI_VIEW_EXT]) | uint32_t(v[PI_VIEW_EXT + 1]) << 8; }
-inline const char *tempoShown(const uint8_t *v, char *num, size_t cap) {
+inline uint32_t viewExt(const uint8_t* v) {
+    return uint32_t(v[PI_VIEW_EXT]) | uint32_t(v[PI_VIEW_EXT + 1]) << 8;
+}
+inline const char* tempoShown(const uint8_t* v, char* num, size_t cap) {
     if (v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_EDGES) {
         uint32_t ext = viewExt(v);
-        if (ext) std::snprintf(num, cap, "%u", unsigned(ext / 10));
-        else std::snprintf(num, cap, "--");
+        if (ext)
+            std::snprintf(num, cap, "%u", unsigned(ext / 10));
+        else
+            std::snprintf(num, cap, "--");
         return "ext";
     }
     std::snprintf(num, cap, "%u", unsigned(viewU32(v, PI_VIEW_TEMPO) / 1000));
@@ -255,7 +267,7 @@ inline const char *tempoShown(const uint8_t *v, char *num, size_t cap) {
 
 // The tempo a firing's white is held at for half a step (§14): ext x 100 thousandths of a bpm
 // while ext is not 0, else the stored tempo.
-inline uint32_t whiteMbpm(const uint8_t *v) {
+inline uint32_t whiteMbpm(const uint8_t* v) {
     uint32_t ext = viewExt(v);
     return ext ? ext * 100 : viewU32(v, PI_VIEW_TEMPO);
 }
@@ -266,7 +278,8 @@ inline uint32_t whiteMbpm(const uint8_t *v) {
 // masks the module last sent the core. Each light means the same with write on or off.
 enum Mark : uint8_t { MARK_NONE, MARK_DASH, MARK_RING, MARK_DISC };
 struct Routes {
-    uint32_t sounds, fx, insert; // ROUTE 0 (RETURN), 1 (Rack's), 4 (in its place); Routes{} is none
+    uint32_t sounds, fx,
+        insert;  // ROUTE 0 (RETURN), 1 (Rack's), 4 (in its place); Routes{} is none
 };
 struct Lights {
     bool frame, twill, field, core, fern, stitch, bar, pressed;
@@ -279,8 +292,8 @@ struct Lights {
 // the normal playing views"), and the active pattern's field is lit and dark in turn, a quarter
 // of a second each, whether or not that pattern is used (§21, ⚠ open (empty flicker), its
 // default). `flickerLit` is that turn, on the drawing thread's clock (patternFlicker).
-inline Lights keyLights(const uint8_t *v, int n, bool coreOn, bool fxLatched, Routes r, bool patternLatched = false,
-                        bool flickerLit = true) {
+inline Lights keyLights(const uint8_t* v, int n, bool coreOn, bool fxLatched, Routes r,
+                        bool patternLatched = false, bool flickerLit = true) {
     uint32_t held = viewU32(v, PI_VIEW_HELD), bit = 1u << n, heard = v[PI_VIEW_HEARD];
     uint32_t flags = v[PI_VIEW_FLAGS];
     auto mask = [&](uint32_t at) { return (uint32_t(v[at]) | uint32_t(v[at + 1]) << 8) & bit; };
@@ -295,11 +308,15 @@ inline Lights keyLights(const uint8_t *v, int n, bool coreOn, bool fxLatched, Ro
     l.pressed = held & bit;
     l.mark = MARK_NONE;
     if (held >> PI_KEY_SOUND & 1) {
-        if (r.sounds & bit) l.mark = MARK_RING;
-        else if (mask(PI_VIEW_SAMPLED)) l.mark = MARK_DASH;
+        if (r.sounds & bit)
+            l.mark = MARK_RING;
+        else if (mask(PI_VIEW_SAMPLED))
+            l.mark = MARK_DASH;
     } else if ((held >> PI_KEY_FX & 1) || fxLatched) {
-        if (r.fx & r.insert & bit) l.mark = MARK_DISC;
-        else if (r.fx & bit) l.mark = MARK_RING;
+        if (r.fx & r.insert & bit)
+            l.mark = MARK_DISC;
+        else if (r.fx & bit)
+            l.mark = MARK_RING;
     }
     if ((held >> PI_KEY_PATTERN & 1) || patternLatched) {
         l.frame = l.twill = l.core = l.fern = false;
@@ -319,12 +336,14 @@ inline bool patternFlicker(double seconds) { return seconds < 0 || uint64_t(seco
 struct PatternText {
     char pattern[16], place[8], next[12];
 };
-inline PatternText patternText(const uint8_t *v) {
+inline PatternText patternText(const uint8_t* v) {
     PatternText t{};
     std::snprintf(t.pattern, sizeof t.pattern, "pattern %u", unsigned(v[PI_VIEW_PATTERN] & 15) + 1);
     if (v[PI_VIEW_CHAIN_LEN] > 1)
-        std::snprintf(t.place, sizeof t.place, "%u/%u", unsigned(v[PI_VIEW_POS]) + 1, unsigned(v[PI_VIEW_CHAIN_LEN]));
-    if (v[PI_VIEW_NEXT_LEN]) std::snprintf(t.next, sizeof t.next, "\xe2\x86\x92 %u", unsigned(v[PI_VIEW_NEXT] & 15) + 1);
+        std::snprintf(t.place, sizeof t.place, "%u/%u", unsigned(v[PI_VIEW_POS]) + 1,
+                      unsigned(v[PI_VIEW_CHAIN_LEN]));
+    if (v[PI_VIEW_NEXT_LEN])
+        std::snprintf(t.next, sizeof t.next, "\xe2\x86\x92 %u", unsigned(v[PI_VIEW_NEXT] & 15) + 1);
     return t;
 }
 
@@ -336,8 +355,9 @@ inline PatternText patternText(const uint8_t *v) {
 // calls it once a frame with `moved` true while the engine holds a move not yet saved.
 // rack/test/jacks.cpp, "saves", holds it.
 struct SaveGate {
-    uint32_t since = 0xffffffffu; // frames since the last save, held at `gap`; the first is at once
-    uint32_t answered = 0;        // the last `ask` seen; the module hands it back once it is saved
+    uint32_t since =
+        0xffffffffu;        // frames since the last save, held at `gap`; the first is at once
+    uint32_t answered = 0;  // the last `ask` seen; the module hands it back once it is saved
     bool frame(bool moved, uint32_t ask, uint32_t gap) {
         if (since < gap) since++;
         bool asked = ask != answered;
@@ -385,4 +405,4 @@ struct PlayIn {
     }
 };
 
-} // namespace pi
+}  // namespace pi

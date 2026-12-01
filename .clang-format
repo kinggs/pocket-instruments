@@ -1,0 +1,12 @@
+# clang-format, from mise (mise.toml pins the version), for our C and C++ (issue 221). The Rack SDK
+# and anything vendored are outside the repository or ignored by git, and never formatted.
+# Google's style changed the fewest lines of the code as it stood; spaces and a width of 100, as
+# the Rust and the JavaScript have.
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 100
+# A comment keeps the lines its writer gave it: reflowing joined the command lines of
+# harness/ours-take.cpp's header into one paragraph.
+ReflowComments: Never
+# An include's place can change what a later one sees: the formatter keeps the order.
+SortIncludes: Never

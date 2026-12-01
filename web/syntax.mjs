@@ -41,5 +41,7 @@ for (const [name, path] of scripts) {
   }
 }
 rmSync(scratch, { recursive: true, force: true });
-console.log(`web: ${scripts.length - bad} of ${scripts.length} scripts parse (syntax only: the pages themselves are checked by make verify).`);
+console.log(
+  `web: ${scripts.length - bad} of ${scripts.length} scripts parse (syntax only: the pages themselves are checked by make verify).`,
+);
 process.exit(bad ? 1 : 0);
