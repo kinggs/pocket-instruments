@@ -221,7 +221,9 @@ worklet design is wrong.
 **Result: running. Both desktop browsers passed, 2026-11-19 (Session 3).** The phones
 are left, and with them the two bars that are about phones.
 
-What was built: `web/index.html` and `web/worklet.js`, bare on purpose. The page fetches
+What was built: `web/index.html` and `web/worklet.js`, bare on purpose. (Since issue 7, D158
+item 4, the page is `web/p4.html` and `web/index.html` sends on to the instrument; `make p4`
+opens `p4.html`. Nothing else changed.) The page fetches
 the raw `.wasm` and sends its bytes to the worklet, which compiles them there, grows the
 module's memory by one page and puts the engine and buffers in it. No generated glue; the
 module imports nothing. `web/desktop.mjs` opens the page in a headless browser, which plays
