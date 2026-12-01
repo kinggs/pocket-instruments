@@ -17,9 +17,9 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,12 +63,12 @@ const url = `http://127.0.0.1:${server.address().port}/web/p4.html?auto${voices 
 
 function launch(name, profile) {
   if (name === "chromium")
-    return spawn("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
+    return startBrowser("chromium", ["--headless=new", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu",
       `--user-data-dir=${profile}`, url], { stdio: "ignore" });
   // Firefox: sound may start without a tap only if the profile says so.
   writeFileSync(join(profile, "user.js"),
     'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n');
-  return spawn("firefox", ["--headless", "--no-remote", "--profile", profile, url], { stdio: "ignore" });
+  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, url], { stdio: "ignore" });
 }
 
 function judge(name, r) {
@@ -106,7 +106,7 @@ for (const name of browsers) {
     continue;
   }
   ran++;
-  const profile = mkdtempSync(join(tmpdir(), `pi-p4-${name}-`));
+  const profile = profileDir(`pi-p4-${name}-`);
   const child = launch(name, profile);
   const result = await new Promise((done) => {
     waiting = done;
