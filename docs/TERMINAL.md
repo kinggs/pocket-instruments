@@ -191,6 +191,29 @@ The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the ste
 ⚠ `:` and Ctrl+Q are D116 item 2's, not ruled (D119 item 3 does not name them). This design
 proposes them as written; `:`'s "export" (D116) is left out until someone asks for it.
 
+**Ruled 2026-12-01 (D155 item 3), the build's reading proposed (D157 items 7 to 13); not
+built.** The colon opens one list in the display, and keeps its command line on the footer.
+Board: ["the terminal's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-MenuTerminal);
+⚠ its letters were drawn without this map.
+
+| Letter | Row | Shows at once | Enter |
+|---|---|---|---|
+| `p` | playing it | five lines | closes the line; the row stays until `esc` |
+| `k` | keys | the helper, as `?` | the same |
+| `b` | beat: the bank, open, save | the bank's list, and the words `:w`, `:e <file>`, `:new` | `bank`: the list stays; `bank <n>` loads beat *n* |
+| `s` | sounds | the sounds sheet | opens it to switch sounds, as `m` |
+| `t` | settings | what is in force and where each came from; the config file's path | the row stays |
+| `l` | copy this beat's link | what `:link` will do | copies it, as `:link` |
+| `v` | two videos of a PO-12 | the two addresses, their makers, and the line that neither is ours (R53) | the row stays |
+| `q` | back to the instruments (or quit, when no menu started it) | the same words | leaves, as `:q` |
+
+A letter shows its row only as the line's first and only character; typed on, the line is
+a command as before and the display goes back to the list. Every command above (`w`,
+`save`, `wq`, `x`, `e`, `open`, `bank`, `new`, `link`, `q`, `quit`) keeps its meaning.
+`esc` shuts the list, the row and the line. The keys stay lit under it and the beat keeps
+playing; while the line is open the keys go to the line, as today. In the pocket size the
+list has the eight display rows and the line the last.
+
 **The sounds sheet** (`m`) is the page's sheet in cells: the sixteen sounds by their keys,
 each saying code or sample and whether it goes through the effects. A grid key switches its
 sound between code and sample and plays it (as a tap on the page's sheet does); Shift and
