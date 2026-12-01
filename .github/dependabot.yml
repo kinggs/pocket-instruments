@@ -1,6 +1,18 @@
 version: 2
 updates:
+  # The actions are pinned to commits with the version in a comment (issue 218); Dependabot
+  # moves the hash and the comment together.
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule:
+      interval: "monthly"
+  # One entry for each folder with its own Cargo.lock (issue 218). The root workspace (core,
+  # beat) has no dependencies today, so its entry is quiet until one is added.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "cargo"
+    directory: "/term"
     schedule:
       interval: "monthly"
