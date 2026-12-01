@@ -39,10 +39,17 @@ const PAGE = 65536;
 // the events at 4096, the mix at 7168, the view (64) at 7680, the snapshot (1472) at 7744 and
 // the commands at 9216.
 const HOST = 2 * PAGE;
-const EVENTS = 32768, CAP = 256, AUDIO = 35840, CMDS = 58624, CMDS_MAX = Math.floor((HOST - CMDS) / 12);
+const EVENTS = 32768,
+  CAP = 256,
+  AUDIO = 35840,
+  CMDS = 58624,
+  CMDS_MAX = Math.floor((HOST - CMDS) / 12);
 // The instrument's: the view and a snapshot's room, between the mix (one channel, 128 frames,
 // so 512 bytes from AUDIO) and the commands.
-const VIEW = 36352, VIEW_SIZE = 96, SNAP = 36480, SNAP_ROOM = CMDS - SNAP;
+const VIEW = 36352,
+  VIEW_SIZE = 96,
+  SNAP = 36480,
+  SNAP_ROOM = CMDS - SNAP;
 const TRACE_MAX = 65536; // numbers kept since a mark: four an event
 
 class Engine extends AudioWorkletProcessor {
@@ -53,7 +60,10 @@ class Engine extends AudioWorkletProcessor {
     this.pi = instance.exports;
     this.base = this.pi.memory.grow(HOST / PAGE) * PAGE;
     // The engine sits before the events: 32 KiB of room (core/src/tests/rules.rs holds pi_size to it).
-    if (this.pi.pi_size() > EVENTS) throw new Error(`the engine is ${this.pi.pi_size()} bytes, more than the ${EVENTS} before the events`);
+    if (this.pi.pi_size() > EVENTS)
+      throw new Error(
+        `the engine is ${this.pi.pi_size()} bytes, more than the ${EVENTS} before the events`,
+      );
     this.e = this.pi.pi_init(this.base, this.pi.pi_size(), sampleRate, o.seed);
     // D50: `samples`, sixteen ArrayBuffers of 16-bit mono at 44.1 kHz (or null), one a track,
     // copied once into pages of their own. The engine reads them from there for good.
@@ -63,7 +73,8 @@ class Engine extends AudioWorkletProcessor {
       o.samples.forEach((b, t) => {
         if (!b || !b.byteLength) return;
         new Uint8Array(this.pi.memory.buffer, at, b.byteLength).set(new Uint8Array(b));
-        if (this.pi.pi_set_sample(this.e, t, at, b.byteLength / 2) !== 1) throw new Error(`track ${t}'s sample was refused`);
+        if (this.pi.pi_set_sample(this.e, t, at, b.byteLength / 2) !== 1)
+          throw new Error(`track ${t}'s sample was refused`);
         at += b.byteLength + (b.byteLength & 1);
       });
     }
@@ -72,43 +83,47 @@ class Engine extends AudioWorkletProcessor {
     if (o.instrument || o.delay) {
       const frames = this.pi.pi_delay_frames(sampleRate);
       const at = this.pi.memory.grow(Math.ceil((4 * frames) / PAGE)) * PAGE;
-      if (this.pi.pi_set_delay(this.e, at, frames) !== 1) throw new Error("effect 4's line was refused");
+      if (this.pi.pi_set_delay(this.e, at, frames) !== 1)
+        throw new Error("effect 4's line was refused");
     }
     // The other copies, one engine's size apart (pi_size, rounded to its alignment) in pages
     // of their own. It was a fixed 512 bytes until the drums took the engine past that.
     this.more = [];
     const extra = Math.max(0, (o.copies || 1) - 1);
     if (extra) {
-      const align = this.pi.pi_align(), size = Math.ceil(this.pi.pi_size() / align) * align;
+      const align = this.pi.pi_align(),
+        size = Math.ceil(this.pi.pi_size() / align) * align;
       const at = this.pi.memory.grow(Math.ceil((extra * size) / PAGE)) * PAGE;
-      for (let i = 0; i < extra; i++) this.more.push(this.pi.pi_init(at + i * size, size, sampleRate, o.seed + 1 + i));
+      for (let i = 0; i < extra; i++)
+        this.more.push(this.pi.pi_init(at + i * size, size, sampleRate, o.seed + 1 + i));
       if (this.more.includes(0)) throw new Error("an engine copy was refused its memory");
     }
     this.every = o.every || 375; // blocks between reports while playing
-    this.spent = 0;              // milliseconds inside process(), summed
-    this.peak = 0;               // the loudest sample since the last report (web/listen.mjs)
-    this.clock = globalThis.performance && performance.now ? () => performance.now() : () => Date.now();
+    this.spent = 0; // milliseconds inside process(), summed
+    this.peak = 0; // the loudest sample since the last report (web/listen.mjs)
+    this.clock =
+      globalThis.performance && performance.now ? () => performance.now() : () => Date.now();
     this.abi = this.pi.pi_abi_version();
     this.cmds = o.cmds || []; // [frame, type, a, b, value], in order
     this.next = 0;
     this.end = o.end || 0;
-    this.tick = !!o.tick;    // a host-made tick on every STEP, so a silent fixture can be heard
+    this.tick = !!o.tick; // a host-made tick on every STEP, so a silent fixture can be heard
     this.ticking = 0;
     this.now = 0;
     this.blocks = 0;
-    this.oddBlocks = 0;      // blocks that were not 128 frames
-    this.trace = [];         // tick, type, track, step: four numbers an event
+    this.oddBlocks = 0; // blocks that were not 128 frames
+    this.trace = []; // tick, type, track, step: four numbers an event
     this.inbox = [];
     this.done = false;
     this.instrument = !!o.instrument;
-    this.taken = 0;          // queue entries taken: commands, loads and marks
+    this.taken = 0; // queue entries taken: commands, loads and marks
     this.tracing = false;
     this.wantSave = false;
     this.wantTrace = false;
     this.lastView = null;
-    this.viewAt = 0;         // the frame the last view was posted at
+    this.viewAt = 0; // the frame the last view was posted at
     this.snapAt = -Infinity; // the frame the last snapshot was posted at
-    this.loadResult = null;  // the last load's result, until a snapshot carries it
+    this.loadResult = null; // the last load's result, until a snapshot carries it
     if (this.instrument) {
       if (o.snapshot) this.load(o.snapshot);
       this.gen = this.pi.pi_generation(this.e);
@@ -137,7 +152,8 @@ class Engine extends AudioWorkletProcessor {
   // The view and the snapshot, after a block (§14, §8).
   publish() {
     const pi = this.pi;
-    if (pi.pi_view(this.e, this.base + VIEW, VIEW_SIZE) !== VIEW_SIZE) throw new Error("pi_view wrote nothing");
+    if (pi.pi_view(this.e, this.base + VIEW, VIEW_SIZE) !== VIEW_SIZE)
+      throw new Error("pi_view wrote nothing");
     const view = new Uint8Array(pi.memory.buffer, this.base + VIEW, VIEW_SIZE);
     const playing = view[24] & 1;
     let moved = !this.lastView;
@@ -148,7 +164,11 @@ class Engine extends AudioWorkletProcessor {
       this.port.postMessage({ view: this.lastView.buffer.slice(0), taken: this.taken });
     }
     const gen = pi.pi_generation(this.e);
-    if (this.wantSave || this.loadResult !== null || (gen !== this.gen && this.now - this.snapAt >= sampleRate / 4)) {
+    if (
+      this.wantSave ||
+      this.loadResult !== null ||
+      (gen !== this.gen && this.now - this.snapAt >= sampleRate / 4)
+    ) {
       const n = pi.pi_save(this.e, this.base + SNAP, SNAP_ROOM);
       const snapshot = new Uint8Array(pi.memory.buffer, this.base + SNAP, n).slice().buffer;
       this.port.postMessage({ snapshot, taken: this.taken, result: this.loadResult });
@@ -192,23 +212,53 @@ class Engine extends AudioWorkletProcessor {
       for (; i < this.inbox.length && count < CMDS_MAX / 2; i++) {
         const c = this.inbox[i];
         if (c.load) break;
-        if (c.mark) { this.trace = []; this.tracing = true; continue; }
+        if (c.mark) {
+          this.trace = [];
+          this.tracing = true;
+          continue;
+        }
         this.put(v, count++, [0, c[0], c[1], c[2], c[3]]);
       }
       this.inbox.splice(0, i);
       this.taken += i;
-    } else for (const c of this.inbox.splice(0, CMDS_MAX / 2)) this.put(v, count++, [0, c[0], c[1], c[2], c[3]]);
-    for (; this.next < this.cmds.length && this.cmds[this.next][0] < this.now + frames && count < CMDS_MAX; this.next++) {
+    } else
+      for (const c of this.inbox.splice(0, CMDS_MAX / 2))
+        this.put(v, count++, [0, c[0], c[1], c[2], c[3]]);
+    for (
+      ;
+      this.next < this.cmds.length &&
+      this.cmds[this.next][0] < this.now + frames &&
+      count < CMDS_MAX;
+      this.next++
+    ) {
       const c = this.cmds[this.next];
       this.put(v, count++, [c[0] - this.now, c[1], c[2], c[3], c[4]]);
     }
-    const got = this.pi.pi_process(this.e, frames, this.base + CMDS, count, this.base + EVENTS, CAP, this.base + AUDIO, 1);
+    const got = this.pi.pi_process(
+      this.e,
+      frames,
+      this.base + CMDS,
+      count,
+      this.base + EVENTS,
+      CAP,
+      this.base + AUDIO,
+      1,
+    );
     const audio = new Float32Array(this.pi.memory.buffer, this.base + AUDIO, frames);
     out.set(audio);
     if (this.more.length) {
       // Every copy really renders; the sum is scaled back so the level does not climb.
       for (const e of this.more) {
-        this.pi.pi_process(e, frames, this.base + CMDS, count, this.base + EVENTS, CAP, this.base + AUDIO, 1);
+        this.pi.pi_process(
+          e,
+          frames,
+          this.base + CMDS,
+          count,
+          this.base + EVENTS,
+          CAP,
+          this.base + AUDIO,
+          1,
+        );
         for (let f = 0; f < frames; f++) out[f] += audio[f];
       }
       const scale = 1 / (this.more.length + 1);
@@ -218,14 +268,18 @@ class Engine extends AudioWorkletProcessor {
     for (let i = 0; i < got; i++) {
       const p = this.base + EVENTS + 12 * i;
       const type = v.getUint8(p + 8);
-      if (this.end || (this.tracing && this.trace.length < TRACE_MAX)) this.trace.push(v.getUint32(p + 4, true), type, v.getUint8(p + 9), v.getUint8(p + 10));
+      if (this.end || (this.tracing && this.trace.length < TRACE_MAX))
+        this.trace.push(v.getUint32(p + 4, true), type, v.getUint8(p + 9), v.getUint8(p + 10));
       if (type === 1) steps.push(v.getUint32(p, true));
     }
     if (this.tick) {
       // Thirty-two frames of a falling ramp from each STEP's own frame.
       let s = 0;
       for (let f = 0; f < frames; f++) {
-        if (s < steps.length && steps[s] === f) { this.ticking = 32; s++; }
+        if (s < steps.length && steps[s] === f) {
+          this.ticking = 32;
+          s++;
+        }
         if (this.ticking) out[f] += 0.4 * (this.ticking-- / 32) * (this.ticking & 1 ? 1 : -1);
       }
     }
@@ -243,8 +297,13 @@ class Engine extends AudioWorkletProcessor {
     if (this.end && this.now >= this.end) {
       this.done = true;
       this.port.postMessage({
-        trace: this.trace, dropped: this.pi.pi_dropped(this.e), frames: this.now, blocks: this.blocks,
-        oddBlocks: this.oddBlocks, abi: this.abi, rate: sampleRate,
+        trace: this.trace,
+        dropped: this.pi.pi_dropped(this.e),
+        frames: this.now,
+        blocks: this.blocks,
+        oddBlocks: this.oddBlocks,
+        abi: this.abi,
+        rate: sampleRate,
       });
       return false;
     }
@@ -252,7 +311,12 @@ class Engine extends AudioWorkletProcessor {
     // hold against its own clock. If audio stalls, frames fall behind time.
     this.spent += this.clock() - began;
     if (!this.end && this.blocks % this.every === 0) {
-      this.port.postMessage({ frames: this.now, at: currentTime, spent: this.spent, peak: this.peak });
+      this.port.postMessage({
+        frames: this.now,
+        at: currentTime,
+        spent: this.spent,
+        peak: this.peak,
+      });
       this.peak = 0;
     }
     return true;

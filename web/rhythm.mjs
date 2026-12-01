@@ -2,31 +2,84 @@
 // does is said in the comment at the top of rhythm.html.
 //
 // SPDX-License-Identifier: MIT
-const NAMES = ["Bass drum", "Snare", "Closed hat", "Open hat", "Synth snare", "Sticks", "Cymbal", "Noise",
-  "Clap", "Click", "Low tom", "High tom", "Cow bell", "Blip", "Tone", "Bass tone"];
-const CMD = { tempo: 4, swing: 18, fire: 21, voice: 22, fxsound: 24, keyDown: 32, keyUp: 33, param: 34 };
+const NAMES = [
+  "Bass drum",
+  "Snare",
+  "Closed hat",
+  "Open hat",
+  "Synth snare",
+  "Sticks",
+  "Cymbal",
+  "Noise",
+  "Clap",
+  "Click",
+  "Low tom",
+  "High tom",
+  "Cow bell",
+  "Blip",
+  "Tone",
+  "Bass tone",
+];
+const CMD = {
+  tempo: 4,
+  swing: 18,
+  fire: 21,
+  voice: 22,
+  fxsound: 24,
+  keyDown: 32,
+  keyUp: 33,
+  param: 34,
+};
 const KEY = { sound: 16, pattern: 17, bpm: 18, function: 19, fx: 20, play: 21, write: 22 };
 // Function keys: their band and, latched, their face (design/DESIGN.md, "Function key").
-const FKEYS = [["sound", "var(--madder)"], ["pattern", "var(--ochre)"], ["bpm", "var(--sky)"],
-  ["function"], ["fx", "var(--fern)"], ["play"], ["write"]]; // fx: fern since D112 item 3
+const FKEYS = [
+  ["sound", "var(--madder)"],
+  ["pattern", "var(--ochre)"],
+  ["bpm", "var(--sky)"],
+  ["function"],
+  ["fx", "var(--fern)"],
+  ["play"],
+  ["write"],
+]; // fx: fern since D112 item 3
 // Its latched face stays ecru, as the four below have (design/DESIGN.md, "Function key").
 const BAND_ONLY = new Set(["fx"]);
 // D57 item 5, by the key's place on the keyboard, so another layout plays the same shape.
 const CODES = {
-  Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyQ: 4, KeyW: 5, KeyE: 6, KeyR: 7,
-  KeyA: 8, KeyS: 9, KeyD: 10, KeyF: 11, KeyZ: 12, KeyX: 13, KeyC: 14, KeyV: 15,
-  Digit7: 16, Digit8: 17, Digit9: 18, KeyU: 19, KeyI: 20, KeyO: 21, KeyP: 22,
+  Digit1: 0,
+  Digit2: 1,
+  Digit3: 2,
+  Digit4: 3,
+  KeyQ: 4,
+  KeyW: 5,
+  KeyE: 6,
+  KeyR: 7,
+  KeyA: 8,
+  KeyS: 9,
+  KeyD: 10,
+  KeyF: 11,
+  KeyZ: 12,
+  KeyX: 13,
+  KeyC: 14,
+  KeyV: 15,
+  Digit7: 16,
+  Digit8: 17,
+  Digit9: 18,
+  KeyU: 19,
+  KeyI: 20,
+  KeyO: 21,
+  KeyP: 22,
 };
 const STORE = "pocket-instruments/rhythm/beat"; // the snapshot, base64
 const PREVIOUS = "pocket-instruments/rhythm/previous"; // the beat a load from the bank replaced, once (D141)
-const SEED = 1;                                  // keys cannot set a probability, so no draw depends on it
+const SEED = 1; // keys cannot set a probability, so no draw depends on it
 const params = new URLSearchParams(location.search);
-const auto = params.get("auto");                 // web/play.mjs's checks; see the end
+const auto = params.get("auto"); // web/play.mjs's checks; see the end
 // Under ?auto the default is never loaded (D142 item 5), but for the checks of a person's first
 // start: "first" (nothing stored), "kept" (a beat stored) and "badbank" (a broken bank); and the
 // link's (D144): "linkfirst" (nothing stored), "linkask" (a beat stored), "share" (a beat stored).
 const LINKS = auto === "linkfirst" || auto === "linkask"; // the only ?auto checks that read a link (LINK.md)
-const person = !auto || auto === "first" || auto === "kept" || auto === "badbank" || LINKS || auto === "share";
+const person =
+  !auto || auto === "first" || auto === "kept" || auto === "badbank" || LINKS || auto === "share";
 const readsLinks = !auto || LINKS;
 // The bank: beats/ beside the page (pages.yml publishes it). `bank` names another folder under
 // ?auto only, for the broken bank's check (web/play.mjs serves one).
@@ -34,7 +87,11 @@ const BANK = (auto && params.get("bank")) || "../beats/";
 const $ = (id) => document.getElementById(id);
 
 // --- The face, built once. Every light on it is set by draw(), from a view. ---
-const keys = [], marks = [], ticks = [], fkeys = [], sounds = [];
+const keys = [],
+  marks = [],
+  ticks = [],
+  fkeys = [],
+  sounds = [];
 for (let n = 0; n < 16; n++) {
   const b = document.createElement("button");
   b.className = "k";
@@ -57,14 +114,18 @@ FKEYS.forEach(([name, colour], i) => {
   b.className = "f";
   b.dataset.key = 16 + i;
   b.innerHTML = `<span>${name}</span>`;
-  if (colour) { b.style.setProperty("--band", colour); if (!BAND_ONLY.has(name)) b.style.setProperty("--latch", colour); }
+  if (colour) {
+    b.style.setProperty("--band", colour);
+    if (!BAND_ONLY.has(name)) b.style.setProperty("--latch", colour);
+  }
   (i < 3 ? $("fkeys1") : $("fkeys2")).appendChild(b);
   fkeys.push(b);
 });
 NAMES.forEach((name, t) => {
   const row = document.createElement("div");
   row.className = "row";
-  row.innerHTML = `<button class="name">${t + 1} ${name}</button><button class="sw" aria-label="${name}: code or sample">code</button>` +
+  row.innerHTML =
+    `<button class="name">${t + 1} ${name}</button><button class="sw" aria-label="${name}: code or sample">code</button>` +
     `<button class="fxsw" aria-label="${name}: through the effects" aria-pressed="true">through fx</button>`;
   $("sounds").appendChild(row);
   sounds.push({ name: row.children[0], sw: row.children[1], fx: row.children[2] });
@@ -73,17 +134,18 @@ const sliders = [$("slA"), $("slB")];
 
 // --- The engine: the worklet, as listen.html starts it, with the instrument's messages. ---
 const ctx = new AudioContext({ latencyHint: "interactive" });
-let node = null, sent = 0;
-const early = [];                     // messages from before the engine was ready, in order
+let node = null,
+  sent = 0;
+const early = []; // messages from before the engine was ready, in order
 const latest = { view: null, taken: 0, snapshot: null, snapTaken: 0, loaded: null };
 const listeners = [];
-const hand = [null, null];            // §20: where the hand left each slider; null: take the view's
-let reseatAt = Infinity;              // the queue entry count at which a load has been taken
+const hand = [null, null]; // §20: where the hand left each slider; null: take the view's
+let reseatAt = Infinity; // the queue entry count at which a load has been taken
 
 function post(msg, entries) {
-  sent += entries;                    // queue entries, as the worklet counts `taken`
-  window.rhythm?.onPost?.(msg);       // web/play.mjs's checks read what was sent
-  if (msg.load) reseatAt = sent;      // §20: a cap moves to what a load holds, once taken
+  sent += entries; // queue entries, as the worklet counts `taken`
+  window.rhythm?.onPost?.(msg); // web/play.mjs's checks read what was sent
+  if (msg.load) reseatAt = sent; // §20: a cap moves to what a load holds, once taken
   if (node) node.port.postMessage(msg);
   else early.push(msg);
 }
@@ -93,11 +155,13 @@ const send = (...cmds) => post({ cmds }, cmds.length);
 async function samples() {
   const list = (await (await fetch("../samples/tracks.txt")).text()).trim().split("\n");
   if (list.length !== 16) throw new Error("samples/tracks.txt does not name sixteen samples");
-  return Promise.all(list.map(async (name) => {
-    const r = await fetch(`../samples/raw/${name}.s16`);
-    if (!r.ok) throw new Error(`${name}.s16: ${r.status}`);
-    return r.arrayBuffer();
-  }));
+  return Promise.all(
+    list.map(async (name) => {
+      const r = await fetch(`../samples/raw/${name}.s16`);
+      if (!r.ok) throw new Error(`${name}.s16: ${r.status}`);
+      return r.arrayBuffer();
+    }),
+  );
 }
 
 const b64 = {
@@ -108,22 +172,35 @@ function kept() {
   // Under ?auto only the reload check, the old beat's (a version 4 snapshot) and the first start's
   // read what was kept.
   if (auto && auto !== "reload" && auto !== "old" && !person) return null;
-  try { const s = localStorage.getItem(STORE); return s ? b64.from(s) : null; } catch { return null; }
+  try {
+    const s = localStorage.getItem(STORE);
+    return s ? b64.from(s) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function start() {
-  const [wasm, pack] = await Promise.all([fetch("pi_core.wasm").then((r) => r.arrayBuffer()), samples()]);
+  const [wasm, pack] = await Promise.all([
+    fetch("pi_core.wasm").then((r) => r.arrayBuffer()),
+    samples(),
+  ]);
   loom = await weaver(wasm);
   await ctx.audioWorklet.addModule("worklet.js");
   const snapshot = kept();
   node = new AudioWorkletNode(ctx, "pi-engine", {
-    numberOfInputs: 0, outputChannelCount: [1],
+    numberOfInputs: 0,
+    outputChannelCount: [1],
     processorOptions: { wasm, seed: SEED, samples: pack, instrument: true, snapshot, every: 64 },
   });
   node.connect(new GainNode(ctx, { gain: auto ? 0 : 1 })).connect(ctx.destination);
   node.port.onmessage = (m) => {
     const d = m.data;
-    if (d.view) { latest.view = new Uint8Array(d.view); latest.taken = d.taken; schedule(); }
+    if (d.view) {
+      latest.view = new Uint8Array(d.view);
+      latest.taken = d.taken;
+      schedule();
+    }
     if (d.snapshot) {
       latest.snapshot = d.snapshot;
       latest.snapTaken = d.taken;
@@ -131,7 +208,10 @@ async function start() {
       // The snapshot that reports a refused load is not kept, so the bytes that were refused
       // stay until the first edit saves over them.
       if (d.result === null || d.result === undefined || d.result === 0) {
-        try { if (!auto || auto === "reload" || auto === "1" || LINKS) localStorage.setItem(STORE, b64.to(d.snapshot)); } catch {}
+        try {
+          if (!auto || auto === "reload" || auto === "1" || LINKS)
+            localStorage.setItem(STORE, b64.to(d.snapshot));
+        } catch {}
       }
     }
     listeners.slice().forEach((f) => f(d)); // a copy: a listener that takes itself out must not make the next one miss this message (issue 164)
@@ -152,13 +232,19 @@ async function start() {
       if (got) refusedLink(got);
     }
   } else if (link) await offerLink(link);
-  if (readsLinks) addEventListener("hashchange", () => { const l = linkInAddress(); if (l) offerLink(l); });
+  if (readsLinks)
+    addEventListener("hashchange", () => {
+      const l = linkInAddress();
+      if (l) offerLink(l);
+    });
   bankList(); // the Beats list, not waited for
 }
 
 // Sound starts on the first touch (and that touch is a press: its message is queued for the
 // first block). Called on the way up too: some browsers unlock audio only on a release.
-const wake = () => { if (ctx.state !== "running") ctx.resume(); };
+const wake = () => {
+  if (ctx.state !== "running") ctx.resume();
+};
 
 // --- Holding keys: a finger, a pointer or a computer key. A key is down while anything holds it. ---
 const holders = Array.from({ length: 23 }, () => new Set());
@@ -185,7 +271,8 @@ function release(k, who) {
   // key pressed with Shift keeps pattern's latch (⚠ pattern's alone: write, latched for a
   // copy, lets go as the others do; D135 names only pattern).
   const keep = shifted.delete(`${k} ${who}`);
-  if (who !== "L") [...latched].filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern)).forEach(unlatch);
+  if (who !== "L")
+    [...latched].filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern)).forEach(unlatch);
 }
 // D60, D61, D113: Shift+click or Shift+key (Ctrl+click until D113) holds sound, pattern, bpm or
 // function down ("L") until a press ends or it is latched again. Play is left out: it stays
@@ -195,10 +282,22 @@ function release(k, who) {
 // while a grid key is (a key already down brings it down at once).
 const LATCHING = new Set([KEY.sound, KEY.pattern, KEY.bpm, KEY.function, KEY.fx, KEY.write]);
 const latched = new Set();
-function latch(k) { latched.add(k); if (k !== KEY.fx || gridDown()) press(k, "L"); schedule(); }
-function unlatch(k) { latched.delete(k); release(k, "L"); schedule(); }
+function latch(k) {
+  latched.add(k);
+  if (k !== KEY.fx || gridDown()) press(k, "L");
+  schedule();
+}
+function unlatch(k) {
+  latched.delete(k);
+  release(k, "L");
+  schedule();
+}
 function releaseAll(prefix) {
-  holders.forEach((set, k) => [...set].forEach((who) => { if (!prefix || who.startsWith(prefix)) release(k, who); }));
+  holders.forEach((set, k) =>
+    [...set].forEach((who) => {
+      if (!prefix || who.startsWith(prefix)) release(k, who);
+    }),
+  );
 }
 
 for (const el of [...keys, ...fkeys]) {
@@ -208,10 +307,15 @@ for (const el of [...keys, ...fkeys]) {
     wake();
     if (e.button !== 0) return; // a right-click does nothing (D61)
     if (e.shiftKey && LATCHING.has(k)) return (latched.has(k) ? unlatch : latch)(k);
-    try { el.setPointerCapture(e.pointerId); } catch {}
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
     press(k, `p${e.pointerId}`, e.shiftKey);
   });
-  const up = (e) => { wake(); release(k, `p${e.pointerId}`); };
+  const up = (e) => {
+    wake();
+    release(k, `p${e.pointerId}`);
+  };
   el.addEventListener("pointerup", up);
   el.addEventListener("pointercancel", up);
   el.addEventListener("lostpointercapture", up);
@@ -222,14 +326,31 @@ addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   // The link's sheets take no key but esc: on the prompt it is Keep mine (⚠ the build's reading).
   // They lie over the menu, so they come first.
-  if (!$("linkAsk").hidden) { if (e.code === "Escape") { e.preventDefault(); keepMine(); } return; }
-  if (!$("notice").hidden) { if (e.code === "Escape") { e.preventDefault(); notice(null); } return; }
+  if (!$("linkAsk").hidden) {
+    if (e.code === "Escape") {
+      e.preventDefault();
+      keepMine();
+    }
+    return;
+  }
+  if (!$("notice").hidden) {
+    if (e.code === "Escape") {
+      e.preventDefault();
+      notice(null);
+    }
+    return;
+  }
   // The menu (D157 item 6): esc shuts it, whatever is open in it; ? shows Keys, or shuts Keys as
   // it did the helper; Tab stays inside. Every other key is the menu's, as it was the helper's.
   if (!$("menu").hidden) {
-    if (e.code === "Escape") { e.preventDefault(); closeMenu(); }
-    else if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) { e.preventDefault(); if (menuSheet === "helper") closeMenu(); else showSheet("helper"); }
-    else if (e.code === "Tab") trapFocus(e);
+    if (e.code === "Escape") {
+      e.preventDefault();
+      closeMenu();
+    } else if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) {
+      e.preventDefault();
+      if (menuSheet === "helper") closeMenu();
+      else showSheet("helper");
+    } else if (e.code === "Tab") trapFocus(e);
     return;
   }
   if (shortcut(e)) return;
@@ -253,23 +374,36 @@ addEventListener("keyup", (e) => {
 const NUDGE = 4096;
 const vol = () => (latest.view ? latest.view[27] : 16);
 function shortcut(e) {
-  const c = e.code, sh = e.shiftKey, v = latest.view;
-  const act = {
-    KeyT: () => nudge(0, NUDGE), KeyG: () => nudge(0, -NUDGE), KeyY: () => nudge(1, NUDGE), KeyH: () => nudge(1, -NUDGE),
-    Space: () => !e.repeat && (press(KEY.play, "s"), release(KEY.play, "s")),
-    Comma: () => (sh ? swing(-1) : tempo(-1000)), Period: () => (sh ? swing(1) : tempo(1000)),
-    Minus: () => volume(vol() - 1), Equal: () => volume(vol() + 1),
-    KeyM: () => !e.repeat && openMenu("sheetSounds"), // D157 item 6: Sounds, at once (it scrolled to the sheet until then)
-    Escape: () => !e.repeat && letGo(),
-  }[c] || ((e.key === "?" || (c === "Slash" && sh)) && (() => !e.repeat && helper(true)));
+  const c = e.code,
+    sh = e.shiftKey,
+    v = latest.view;
+  const act =
+    {
+      KeyT: () => nudge(0, NUDGE),
+      KeyG: () => nudge(0, -NUDGE),
+      KeyY: () => nudge(1, NUDGE),
+      KeyH: () => nudge(1, -NUDGE),
+      Space: () => !e.repeat && (press(KEY.play, "s"), release(KEY.play, "s")),
+      Comma: () => (sh ? swing(-1) : tempo(-1000)),
+      Period: () => (sh ? swing(1) : tempo(1000)),
+      Minus: () => volume(vol() - 1),
+      Equal: () => volume(vol() + 1),
+      KeyM: () => !e.repeat && openMenu("sheetSounds"), // D157 item 6: Sounds, at once (it scrolled to the sheet until then)
+      Escape: () => !e.repeat && letGo(),
+    }[c] ||
+    ((e.key === "?" || (c === "Slash" && sh)) && (() => !e.repeat && helper(true)));
   if (!act) return false;
   e.preventDefault();
   wake();
   act();
   schedule();
   return true;
-  function tempo(d) { if (v) send([CMD.tempo, 0, 0, Math.max(60000, Math.min(240000, u32(v, 4) + d))]); }
-  function swing(d) { if (v) send([CMD.swing, 0, 0, Math.max(0, Math.min(48, v[29] + d))]); }
+  function tempo(d) {
+    if (v) send([CMD.tempo, 0, 0, Math.max(60000, Math.min(240000, u32(v, 4) + d))]);
+  }
+  function swing(d) {
+    if (v) send([CMD.swing, 0, 0, Math.max(0, Math.min(48, v[29] + d))]);
+  }
 }
 // The slider from where the hand is (§20), as a drag would move it.
 function nudge(which, d) {
@@ -281,19 +415,29 @@ function nudge(which, d) {
 // bpm keeps its release from stepping the tempo. Not while bpm is already down.
 function volume(n) {
   if (n < 1 || n > 16 || holders[KEY.bpm].size) return;
-  send([CMD.keyDown, KEY.bpm, 0, 0], [CMD.keyDown, n - 1, 0, 0], [CMD.keyUp, n - 1, 0, 0], [CMD.keyUp, KEY.bpm, 0, 0]);
+  send(
+    [CMD.keyDown, KEY.bpm, 0, 0],
+    [CMD.keyDown, n - 1, 0, 0],
+    [CMD.keyUp, n - 1, 0, 0],
+    [CMD.keyUp, KEY.bpm, 0, 0],
+  );
 }
 // esc: every latch lets go, fx's too (D119 item 3).
-function letGo() { [...latched].forEach(unlatch); }
+function letGo() {
+  [...latched].forEach(unlatch);
+}
 // The keys helper (D116 item 3, D119 item 6): the menu's Keys sheet since D157.
-function helper(open) { if (open) openMenu("helper"); else closeMenu(); }
+function helper(open) {
+  if (open) openMenu("helper");
+  else closeMenu();
+}
 
 // --- The menu (D155 item 3, D157 items 1, 2 and 6; issue 178). One dialog: the list, or one
 // row's sheet in its place. Shut, focus goes back to the menu target. ---
-let menuSheet = null;                  // the sheet shown (its id), or null for the list
+let menuSheet = null; // the sheet shown (its id), or null for the list
 const rows = [...document.querySelectorAll("#menuList .mrow")];
 function openMenu(sheet = null) {
-  releaseAll("c");                     // a computer key held now would never see its release
+  releaseAll("c"); // a computer key held now would never see its release
   $("menu").hidden = false;
   $("menumark").setAttribute("aria-expanded", "true");
   showSheet(sheet);
@@ -317,21 +461,39 @@ function closeMenu() {
 }
 // Tab and Shift+Tab go round what the menu holds, and never out under it (aria-modal).
 function trapFocus(e) {
-  const can = [...$("menu").querySelectorAll("button, a[href], input, textarea")].filter((el) => !el.disabled && el.getClientRects().length);
+  const can = [...$("menu").querySelectorAll("button, a[href], input, textarea")].filter(
+    (el) => !el.disabled && el.getClientRects().length,
+  );
   if (!can.length) return;
-  const first = can[0], last = can[can.length - 1], at = document.activeElement;
-  if (!$("menu").contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  const first = can[0],
+    last = can[can.length - 1],
+    at = document.activeElement;
+  if (!$("menu").contains(at)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  } else if (e.shiftKey && at === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && at === last) {
+    e.preventDefault();
+    first.focus();
+  }
 }
 $("menumark").addEventListener("click", () => ($("menu").hidden ? openMenu() : closeMenu()));
 $("menuClose").addEventListener("click", closeMenu);
-$("menuBack").addEventListener("click", () => { const was = menuSheet; showSheet(null, rows.find((r) => r.dataset.sheet === was)); });
-for (const row of rows) row.addEventListener("click", () => {
-  if (row.dataset.sheet) return showSheet(row.dataset.sheet);
-  closeMenu();                         // Share (D157 item 2): it shares at once, as the mark did
-  share();
+$("menuBack").addEventListener("click", () => {
+  const was = menuSheet;
+  showSheet(
+    null,
+    rows.find((r) => r.dataset.sheet === was),
+  );
 });
+for (const row of rows)
+  row.addEventListener("click", () => {
+    if (row.dataset.sheet) return showSheet(row.dataset.sheet);
+    closeMenu(); // Share (D157 item 2): it shares at once, as the mark did
+    share();
+  });
 $("askMenu").addEventListener("click", () => {
   if (!$("menu").hidden) return closeMenu();
   openMenu();
@@ -347,48 +509,88 @@ $("askMenu").addEventListener("click", () => {
 // four lower keys are 48 px. Sideways needs a key at least nine tenths of upright's and 720 px of
 // safe width (item 5). Wider than tall and not that: the ask, its words by where the page is
 // (item 6). Upright, nothing here touches the page.
-const RIGHT_MAX = 442, RIGHT_MIN = 104 + 10 + 4 * 48 + 3 * 4, SAFE_W = 720;
-const upKey = (s, l) => Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
+const RIGHT_MAX = 442,
+  RIGHT_MIN = 104 + 10 + 4 * 48 + 3 * 4,
+  SAFE_W = 720;
+const upKey = (s, l) =>
+  Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
 const insetProbe = document.createElement("div");
-insetProbe.style.cssText = "position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; " +
+insetProbe.style.cssText =
+  "position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; " +
   "padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
 document.body.append(insetProbe);
 const insets = () => {
   const cs = getComputedStyle(insetProbe);
-  return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+  return {
+    t: parseFloat(cs.paddingTop) || 0,
+    r: parseFloat(cs.paddingRight) || 0,
+    b: parseFloat(cs.paddingBottom) || 0,
+    l: parseFloat(cs.paddingLeft) || 0,
+  };
 };
-const installed = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+const installed = () =>
+  matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches ||
+  navigator.standalone === true;
 // What fits in a window w by h with these insets, beside upright's key u.
 function sideways(w, h, ins, u) {
-  const pt = Math.max(2, ins.t), pr = Math.max(2, ins.r), pb = Math.max(2, ins.b), pl = Math.max(2, ins.l);
+  const pt = Math.max(2, ins.t),
+    pr = Math.max(2, ins.r),
+    pb = Math.max(2, ins.b),
+    pl = Math.max(2, ins.l);
   const k = Math.min(u, (h - pt - pb - 18) / 4);
   const room = w - pl - pr - 30 - 4 * k;
   const ok = w > h && k >= 0.9 * u && w - ins.l - ins.r >= SAFE_W && room >= RIGHT_MIN;
   return { ok, k, right: Math.min(RIGHT_MAX, room), pt, pr, pb, pl };
 }
 function layout() {
-  const w = innerWidth, h = innerHeight, ins = insets();
-  const s = Math.min(screen.width, screen.height) || Math.min(w, h), l = Math.max(screen.width, screen.height) || Math.max(w, h);
-  const u = upKey(s, l), side = sideways(w, h, ins, u);
+  const w = innerWidth,
+    h = innerHeight,
+    ins = insets();
+  const s = Math.min(screen.width, screen.height) || Math.min(w, h),
+    l = Math.max(screen.width, screen.height) || Math.max(w, h);
+  const u = upKey(s, l),
+    side = sideways(w, h, ins, u);
   const mode = w <= h ? "upright" : side.ok ? "side" : "ask";
-  const root = document.documentElement, was = root.dataset.layout;
+  const root = document.documentElement,
+    was = root.dataset.layout;
   root.dataset.layout = mode;
-  for (const [name, v] of [["k", side.k], ["right", side.right], ["pt", side.pt], ["pr", side.pr], ["pb", side.pb], ["pl", side.pl]])
+  for (const [name, v] of [
+    ["k", side.k],
+    ["right", side.right],
+    ["pt", side.pt],
+    ["pr", side.pr],
+    ["pb", side.pb],
+    ["pl", side.pl],
+  ])
     root.style.setProperty(`--${name}`, `${v}px`);
-  const said = window.piLayout = { mode, w, h, insets: ins, upright: u, key: side.k, right: side.right }; // for web/hit.mjs
+  const said = (window.piLayout = {
+    mode,
+    w,
+    h,
+    insets: ins,
+    upright: u,
+    key: side.k,
+    right: side.right,
+  }); // for web/hit.mjs
   if (mode === "ask") {
     // Installing helps only if this screen, full screen, would fit the keys on their side.
     const help = !installed() && sideways(l, s, ins, u).ok;
     $("askHead").textContent = help ? "On its side it needs the whole screen" : "Turn it upright";
     $("askInstall").hidden = !help;
-    $("askTurn").textContent = help ? "Or turn it upright to play it here." : "On its side this screen is too short for the keys. Upright, they are full size.";
+    $("askTurn").textContent = help
+      ? "Or turn it upright to play it here."
+      : "On its side this screen is too short for the keys. Upright, they are full size.";
     $("askWindow").hidden = matchMedia("(pointer: coarse)").matches;
     said.words = help ? "install" : "upright";
   }
   // A function key's word runs across where it fits and up where it does not (item 7).
   for (const f of document.querySelectorAll(".fkeys .f")) {
     f.classList.toggle("across", mode === "side");
-    if (mode === "side") f.classList.toggle("across", f.firstElementChild.getBoundingClientRect().width <= f.clientWidth - 2);
+    if (mode === "side")
+      f.classList.toggle(
+        "across",
+        f.firstElementChild.getBoundingClientRect().width <= f.clientWidth - 2,
+      );
   }
   // The menu's target moved: the open menu's aria and focus follow it.
   if (was && was !== mode && !$("menu").hidden) {
@@ -397,20 +599,25 @@ function layout() {
   }
 }
 addEventListener("resize", layout);
-matchMedia("(display-mode: fullscreen), (display-mode: standalone)").addEventListener("change", layout);
+matchMedia("(display-mode: fullscreen), (display-mode: standalone)").addEventListener(
+  "change",
+  layout,
+);
 layout();
 
 // A held key whose release this page will never see: let it go.
 addEventListener("blur", () => releaseAll("c"));
-document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) releaseAll();
+});
 
 // --- Sliders: a finger drags the cap from where it shows; a touch alone moves nothing. ---
 // §20 (D75): the cap is the hand. It moves by itself only while bpm is held (to show swing
 // and tempo, the view's bytes 20 to 23) and after a load (to what was loaded); otherwise it
 // stays where the hand left it, whichever sound is chosen. The second mark is the view's
 // bytes 60 to 63: what the chosen sound was last hit with.
-const CAP_H = 44;                     // the cap's height in px, as .sl .cap draws it (D139; 26 until then)
-const finger = [null, null];          // { id, y, from, value } while a finger is on it
+const CAP_H = 44; // the cap's height in px, as .sl .cap draws it (D139; 26 until then)
+const finger = [null, null]; // { id, y, from, value } while a finger is on it
 const bpmHeld = (v) => !!v && !!((u32(v, 8) >> KEY.bpm) & 1);
 const capOf = (v, which) => (bpmHeld(v) || hand[which] === null ? shown(v, which) : hand[which]);
 function slide(which, value) {
@@ -434,7 +641,9 @@ sliders.forEach((el, which) => {
     e.preventDefault();
     wake();
     if (finger[which]) return;
-    try { el.setPointerCapture(e.pointerId); } catch {}
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
     let from = latest.view ? capOf(latest.view, which) : 32768;
     const now = performance.now();
     if (now - lastDown[which] < DOUBLE_MS) {
@@ -449,7 +658,10 @@ sliders.forEach((el, which) => {
   el.addEventListener("pointermove", (e) => {
     const f = finger[which];
     if (!f || f.id !== e.pointerId) return;
-    const v = Math.max(0, Math.min(65535, Math.round(f.from + ((f.y - e.clientY) / Math.max(1, travel())) * 65535)));
+    const v = Math.max(
+      0,
+      Math.min(65535, Math.round(f.from + ((f.y - e.clientY) / Math.max(1, travel())) * 65535)),
+    );
     if (v === f.value) return;
     f.value = v;
     slide(which, v);
@@ -466,20 +678,27 @@ sliders.forEach((el, which) => {
   el.addEventListener("lostpointercapture", up);
 });
 function placeCap(which, v) {
-  const el = sliders[which], tr = el.querySelector(".tr");
-  el.querySelector(".cap").style.top = `${(1 - v / 65535) * Math.max(0, tr.clientHeight - CAP_H)}px`;
+  const el = sliders[which],
+    tr = el.querySelector(".tr");
+  el.querySelector(".cap").style.top =
+    `${(1 - v / 65535) * Math.max(0, tr.clientHeight - CAP_H)}px`;
   el.setAttribute("aria-valuenow", v);
 }
 // The mark's middle is where the cap's middle would be at that value.
 function placeHit(which, v) {
-  const el = sliders[which], tr = el.querySelector(".tr");
-  el.querySelector(".hit").style.top = `${(1 - v / 65535) * Math.max(0, tr.clientHeight - CAP_H) + CAP_H / 2 - 1}px`;
+  const el = sliders[which],
+    tr = el.querySelector(".tr");
+  el.querySelector(".hit").style.top =
+    `${(1 - v / 65535) * Math.max(0, tr.clientHeight - CAP_H) + CAP_H / 2 - 1}px`;
 }
 
 // --- The sheet: each key's code or sample (D50), drawn from the view like the rest. ---
 sounds.forEach((row, t) => {
   // FIRE is an edit (§6): it sounds the track without choosing it, playing or stopped.
-  row.name.addEventListener("click", () => { wake(); send([CMD.fire, t, 0, 0]); });
+  row.name.addEventListener("click", () => {
+    wake();
+    send([CMD.fire, t, 0, 0]);
+  });
   // The switch, then the sound as it now is: in one message, so it lands in one frame,
   // and VOICE comes first (§3: in array order).
   row.sw.addEventListener("click", () => {
@@ -490,10 +709,12 @@ sounds.forEach((row, t) => {
 });
 // D69, D66 item 4: through the effects or not (FXSOUND), drawn from the view's bytes 58 and 59.
 // It plays nothing: the difference is heard only while an effect is.
-sounds.forEach((row, t) => row.fx.addEventListener("click", () => {
-  const on = latest.view ? (u16(latest.view, 58) >> t) & 1 : 1;
-  send([CMD.fxsound, t, 0, on ? 0 : 1]);
-}));
+sounds.forEach((row, t) =>
+  row.fx.addEventListener("click", () => {
+    const on = latest.view ? (u16(latest.view, 58) >> t) & 1 : 1;
+    send([CMD.fxsound, t, 0, on ? 0 : 1]);
+  }),
+);
 $("allCode").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 0])));
 $("allSample").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 1])));
 
@@ -501,21 +722,34 @@ $("allSample").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.
 // pi_weave is a pure function of a view, so the page calls it in its own instance of the same
 // .wasm the worklet runs; no engine is made here. Which cells are lit, and why, is the core's
 // (core/src/weave.rs): this holds a palette and a square.
-const WEAVE_W = 78, WEAVE_H = 15, CELLS = WEAVE_W * WEAVE_H;
+const WEAVE_W = 78,
+  WEAVE_H = 15,
+  CELLS = WEAVE_W * WEAVE_H;
 // pi_engine.h's PI_WEAVE_*: design/DESIGN.md's tokens by number. 0, the display, is not painted.
 // ABI 17 (ENGINE.md §16, D156 item 7): 7 sky and 8 fern, a family's ring and the twill.
-const PALETTE = [null, "--thread", "--ecru", "--white", "--ochre", "--tile", "--madder", "--sky", "--fern"]
-  .map((name) => name && getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+const PALETTE = [
+  null,
+  "--thread",
+  "--ecru",
+  "--white",
+  "--ochre",
+  "--tile",
+  "--madder",
+  "--sky",
+  "--fern",
+].map((name) => name && getComputedStyle(document.documentElement).getPropertyValue(name).trim());
 let loom = null;
 async function weaver(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm, {});
-  const pi = instance.exports, base = pi.memory.grow(1) * 65536; // the host's own page (§8)
+  const pi = instance.exports,
+    base = pi.memory.grow(1) * 65536; // the host's own page (§8)
   // The whole view, at its own length: since ABI 17 the weave reads its colour from bytes 70,
   // 71 and 88 to 95 (§16). The cells after the longest view.
   return (view, flags) => {
     const mem = new Uint8Array(pi.memory.buffer);
     mem.set(view, base);
-    if (pi.pi_weave(base, view.length, flags, base + 128, CELLS) !== CELLS) throw new Error("pi_weave wrote nothing");
+    if (pi.pi_weave(base, view.length, flags, base + 128, CELLS) !== CELLS)
+      throw new Error("pi_weave wrote nothing");
     return mem.subarray(base + 128, base + 128 + CELLS);
   };
 }
@@ -523,7 +757,8 @@ async function weaver(wasm) {
 // nothing flashes). Read each time, and a change redraws.
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 still.addEventListener("change", () => schedule());
-const cloth = $("cloth"), pen = cloth.getContext("2d");
+const cloth = $("cloth"),
+  pen = cloth.getContext("2d");
 const painted = new Uint8Array(CELLS).fill(255); // the cells on the canvas now
 let clothW = 0;
 // The canvas is as wide as its place, in the screen's own pixels, and 15 cells of that tall.
@@ -540,14 +775,21 @@ function fit() {
 // A cell is a flat square five sixths of its place, so the whole display reads as woven
 // (design/DESIGN.md, "The animation": flat colour on a 1 mm weave grid).
 function paint(cells) {
-  const cw = cloth.width / WEAVE_W, gap = cw >= 4 ? Math.max(1, Math.round(cw / 6)) : 0;
+  const cw = cloth.width / WEAVE_W,
+    gap = cw >= 4 ? Math.max(1, Math.round(cw / 6)) : 0;
   pen.clearRect(0, 0, cloth.width, cloth.height);
   for (let c = 1; c < PALETTE.length; c++) {
     pen.fillStyle = PALETTE[c];
     for (let i = 0; i < CELLS; i++) {
       if (cells[i] !== c) continue;
-      const x = Math.round((i % WEAVE_W) * cw), y = Math.round(Math.floor(i / WEAVE_W) * cw);
-      pen.fillRect(x, y, Math.round((i % WEAVE_W + 1) * cw) - x - gap, Math.round((Math.floor(i / WEAVE_W) + 1) * cw) - y - gap);
+      const x = Math.round((i % WEAVE_W) * cw),
+        y = Math.round(Math.floor(i / WEAVE_W) * cw);
+      pen.fillRect(
+        x,
+        y,
+        Math.round(((i % WEAVE_W) + 1) * cw) - x - gap,
+        Math.round((Math.floor(i / WEAVE_W) + 1) * cw) - y - gap,
+      );
     }
   }
   painted.set(cells);
@@ -570,21 +812,29 @@ const MOTION = "pocket-instruments/rhythm/motion";
 const motionKept = !auto || auto === "motion" || auto === "motionkept";
 const MOTIONS = ["system", "on", "off"];
 let motion = "system";
-try { const m = motionKept && localStorage.getItem(MOTION); if (MOTIONS.includes(m)) motion = m; } catch {}
+try {
+  const m = motionKept && localStorage.getItem(MOTION);
+  if (MOTIONS.includes(m)) motion = m;
+} catch {}
 const stillNow = () => motion === "on" || (motion === "system" && still.matches);
 function showMotion() {
-  for (const b of document.querySelectorAll("#sheetSettings [data-motion]")) b.setAttribute("aria-checked", String(b.dataset.motion === motion));
+  for (const b of document.querySelectorAll("#sheetSettings [data-motion]"))
+    b.setAttribute("aria-checked", String(b.dataset.motion === motion));
   const now = stillNow();
   document.documentElement.dataset.motion = now ? "still" : "moving";
-  $("motionSaid").textContent = `In force: ${now ? "reduced" : "full"} motion${motion === "system" ? `, as this system asks (${still.matches ? "reduced" : "no preference"})` : ""}.`;
+  $("motionSaid").textContent =
+    `In force: ${now ? "reduced" : "full"} motion${motion === "system" ? `, as this system asks (${still.matches ? "reduced" : "no preference"})` : ""}.`;
   schedule();
 }
 function setMotion(m) {
   motion = m;
-  try { if (motionKept) localStorage.setItem(MOTION, m); } catch {}
+  try {
+    if (motionKept) localStorage.setItem(MOTION, m);
+  } catch {}
   showMotion();
 }
-for (const b of document.querySelectorAll("#sheetSettings [data-motion]")) b.addEventListener("click", () => setMotion(b.dataset.motion));
+for (const b of document.querySelectorAll("#sheetSettings [data-motion]"))
+  b.addEventListener("click", () => setMotion(b.dataset.motion));
 still.addEventListener("change", showMotion);
 
 // --- Drawing: from the latest view only (§14, "What a host does with it"). ---
@@ -592,32 +842,52 @@ const u16 = (v, i) => v[i] | (v[i + 1] << 8);
 const u32 = (v, i) => (v[i] | (v[i + 1] << 8) | (v[i + 2] << 16) | (v[i + 3] << 24)) >>> 0;
 const shown = (v, which) => u16(v, 20 + 2 * which);
 const lastFires = new Array(16).fill(null);
-const coreUntil = new Array(16).fill(0);  // D120: the core, half a step from a firing, in every row
+const coreUntil = new Array(16).fill(0); // D120: the core, half a step from a firing, in every row
 const sheetUntil = new Array(16).fill(0); // the sheet's names go white on any firing, in either mode
 // §21: the active pattern's key, a quarter of a second lit and a quarter dark while pattern is
 // down (R90: "2 flickers"; ⚠ the rate is ours, not measured).
 const FLICKER_MS = 250;
-let flickerFrom = null;                   // when pattern went down, as this page drew it
+let flickerFrom = null; // when pattern went down, as this page drew it
 // §21, "The display": which pattern plays (byte 64); while a chain of more than one runs, its
 // place (65 + 1 of 66); while a next chain waits (67), the pattern it begins with (80's low
 // four bits). In WORKFLOW.md's words: `pattern 3`, `2/4`, `→ 5`. ⚠ A stand-in.
-const patternLine = (v) => `pattern ${v[64] + 1}` + (v[66] > 1 ? ` ${v[65] + 1}/${v[66]}` : "") + (v[67] ? ` → ${(v[80] & 15) + 1}` : "");
-let queued = false, wakeAt = 0;
+const patternLine = (v) =>
+  `pattern ${v[64] + 1}` +
+  (v[66] > 1 ? ` ${v[65] + 1}/${v[66]}` : "") +
+  (v[67] ? ` → ${(v[80] & 15) + 1}` : "");
+let queued = false,
+  wakeAt = 0;
 function schedule() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; draw(); });
+  requestAnimationFrame(() => {
+    queued = false;
+    draw();
+  });
 }
 function draw() {
   const v = latest.view;
   // Before the first view (no audio thread yet): the caps at pi_init's middles, nothing lit.
-  if (!v) return [0, 1].forEach((which) => { placeCap(which, 32768); placeHit(which, 32768); });
+  if (!v)
+    return [0, 1].forEach((which) => {
+      placeCap(which, 32768);
+      placeHit(which, 32768);
+    });
   const now = performance.now();
-  const held = u32(v, 8), field = u16(v, 12), stitch = u16(v, 14), bar = u16(v, 16), sampled = u16(v, 18);
-  const flags = v[24], step = v[25], playing = flags & 1, stepped = flags & 8;
+  const held = u32(v, 8),
+    field = u16(v, 12),
+    stitch = u16(v, 14),
+    bar = u16(v, 16),
+    sampled = u16(v, 18);
+  const flags = v[24],
+    step = v[25],
+    playing = flags & 1,
+    stepped = flags & 8;
   const mbpm = u32(v, 4);
   // §17, D81: the effect heard (byte 55), the lane (56, 57), the sounds through it (58, 59).
-  const heard = v[55], lane = u16(v, 56), through = u16(v, 58);
+  const heard = v[55],
+    lane = u16(v, 56),
+    through = u16(v, 58);
   // A firing lights the core for half a step at the view's tempo, 40 to 120 ms, in every row
   // and write on or off (D120; until then a white face, and only while the grid was sounds).
   const hold = Math.max(40, Math.min(120, 7500000 / Math.max(1, mbpm)));
@@ -658,7 +928,10 @@ function draw() {
   fkeys.forEach((el, i) => {
     const k = 16 + i;
     el.classList.toggle("press", !!((held >> k) & 1));
-    el.classList.toggle("latch", (k === KEY.play && !!playing) || (k === KEY.write && !!(flags & 2)));
+    el.classList.toggle(
+      "latch",
+      (k === KEY.play && !!playing) || (k === KEY.write && !!(flags & 2)),
+    );
     el.classList.toggle("latched", latched.has(k));
   });
   $("tempo").textContent = Math.floor(mbpm / 1000);
@@ -669,7 +942,10 @@ function draw() {
   $("patline").textContent = patternLine(v);
   weave(v);
   // §20: after a load, the hand is what was loaded; until the first view, likewise.
-  if (latest.taken >= reseatAt) { hand.fill(null); reseatAt = Infinity; }
+  if (latest.taken >= reseatAt) {
+    hand.fill(null);
+    reseatAt = Infinity;
+  }
   for (const which of [0, 1]) {
     if (hand[which] === null) hand[which] = shown(v, which);
     if (!finger[which]) placeCap(which, capOf(v, which));
@@ -687,9 +963,18 @@ function draw() {
   rhythm.drawn = v;
   rhythm.afterDraw?.(v);
   // Wake again when the next white is due to go out, or the flicker is due to turn.
-  const turn = patternDown ? flickerFrom + (Math.floor((now - flickerFrom) / FLICKER_MS) + 1) * FLICKER_MS : Infinity;
-  const next = Math.min(turn, ...coreUntil.filter((t) => t > now), ...sheetUntil.filter((t) => t > now));
-  if (Number.isFinite(next) && next !== wakeAt) { wakeAt = next; setTimeout(schedule, next - now + 1); }
+  const turn = patternDown
+    ? flickerFrom + (Math.floor((now - flickerFrom) / FLICKER_MS) + 1) * FLICKER_MS
+    : Infinity;
+  const next = Math.min(
+    turn,
+    ...coreUntil.filter((t) => t > now),
+    ...sheetUntil.filter((t) => t > now),
+  );
+  if (Number.isFinite(next) && next !== wakeAt) {
+    wakeAt = next;
+    setTimeout(schedule, next - now + 1);
+  }
 }
 addEventListener("resize", schedule);
 showMotion(); // Settings' reduced motion, as kept; it schedules the first drawing
@@ -698,17 +983,36 @@ showMotion(); // Settings' reduced motion, as kept; it schedules the first drawi
 // .wasm (web/pi_beat.wasm; beat/include/pi_beat.h), on this main thread, never in the worklet.
 // The page reads no text itself: one pair of calls, beatRead and beatWrite, and the bytes go to
 // and come from the engine by the page's ordinary load and save (§8). ---
-const PIB = { TEXT_MAX: 98304, MSG_MAX: 192, SNAPSHOT_MAX: 22100, LINK_MAX: 32782, ERR_NEWER: -3, ERR_LONG: -6 };
-let beatLib = null;                    // the module, loaded on the first open or save
+const PIB = {
+  TEXT_MAX: 98304,
+  MSG_MAX: 192,
+  SNAPSHOT_MAX: 22100,
+  LINK_MAX: 32782,
+  ERR_NEWER: -3,
+  ERR_LONG: -6,
+};
+let beatLib = null; // the module, loaded on the first open or save
 async function beatModule() {
-  if (!beatLib) beatLib = (async () => {
-    const { instance } = await WebAssembly.instantiate(await (await fetch("pi_beat.wasm")).arrayBuffer(), {});
-    // pi_beat.h: three pages hold every buffer: the text (the link calls' work buffer too), the
-    // snapshot, the message, own; then a page for a link.
-    const pib = instance.exports, base = pib.memory.grow(3) * 65536;
-    return { pib, text: base, snap: base + PIB.TEXT_MAX, msg: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX, own: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX + PIB.MSG_MAX,
-      link: base + 2 * 65536, big: null };
-  })();
+  if (!beatLib)
+    beatLib = (async () => {
+      const { instance } = await WebAssembly.instantiate(
+        await (await fetch("pi_beat.wasm")).arrayBuffer(),
+        {},
+      );
+      // pi_beat.h: three pages hold every buffer: the text (the link calls' work buffer too), the
+      // snapshot, the message, own; then a page for a link.
+      const pib = instance.exports,
+        base = pib.memory.grow(3) * 65536;
+      return {
+        pib,
+        text: base,
+        snap: base + PIB.TEXT_MAX,
+        msg: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX,
+        own: base + PIB.TEXT_MAX + PIB.SNAPSHOT_MAX + PIB.MSG_MAX,
+        link: base + 2 * 65536,
+        big: null,
+      };
+    })();
   return beatLib;
 }
 // A link (a string: the whole address, its fragment, or beat=... alone) to { snap, own }, or
@@ -719,31 +1023,71 @@ async function linkRead(s) {
   const bytes = new TextEncoder().encode(s);
   let at = b.link;
   if (bytes.length > 65536) {
-    if (!b.big || b.big.size < bytes.length) { const pages = Math.ceil(bytes.length / 65536); b.big = { at: b.pib.memory.grow(pages) * 65536, size: pages * 65536 }; }
+    if (!b.big || b.big.size < bytes.length) {
+      const pages = Math.ceil(bytes.length / 65536);
+      b.big = { at: b.pib.memory.grow(pages) * 65536, size: pages * 65536 };
+    }
     at = b.big.at;
   }
   new Uint8Array(b.pib.memory.buffer, at, bytes.length).set(bytes);
-  const n = b.pib.pib_link_read(at, bytes.length, b.text, PIB.TEXT_MAX, b.snap, PIB.SNAPSHOT_MAX, b.own, b.msg, PIB.MSG_MAX);
+  const n = b.pib.pib_link_read(
+    at,
+    bytes.length,
+    b.text,
+    PIB.TEXT_MAX,
+    b.snap,
+    PIB.SNAPSHOT_MAX,
+    b.own,
+    b.msg,
+    PIB.MSG_MAX,
+  );
   const mem = new Uint8Array(b.pib.memory.buffer);
-  if (n < 0) return { code: n, msg: new TextDecoder().decode(mem.subarray(b.msg, mem.indexOf(0, b.msg))) };
-  return { snap: mem.slice(b.snap, b.snap + n), own: new DataView(b.pib.memory.buffer).getUint32(b.own, true) };
+  if (n < 0)
+    return { code: n, msg: new TextDecoder().decode(mem.subarray(b.msg, mem.indexOf(0, b.msg))) };
+  return {
+    snap: mem.slice(b.snap, b.snap + n),
+    own: new DataView(b.pib.memory.buffer).getUint32(b.own, true),
+  };
 }
 // A snapshot to its link's fragment, "beat=rhythm.1.<data>" (a string), or a code below zero.
 async function linkWrite(snap, own) {
   const b = await beatModule();
   new Uint8Array(b.pib.memory.buffer, b.snap, snap.length).set(snap);
-  const n = b.pib.pib_link_write(b.snap, snap.length, own >>> 0, b.text, PIB.TEXT_MAX, b.link, PIB.LINK_MAX);
-  return n < 0 ? n : new TextDecoder().decode(new Uint8Array(b.pib.memory.buffer).slice(b.link, b.link + n));
+  const n = b.pib.pib_link_write(
+    b.snap,
+    snap.length,
+    own >>> 0,
+    b.text,
+    PIB.TEXT_MAX,
+    b.link,
+    PIB.LINK_MAX,
+  );
+  return n < 0
+    ? n
+    : new TextDecoder().decode(new Uint8Array(b.pib.memory.buffer).slice(b.link, b.link + n));
 }
 // Text (bytes) to a snapshot: { snap, own } (own: bit k − 1, key k's own sample), or { code, msg }.
 async function beatRead(text) {
   const b = await beatModule();
-  if (text.length > PIB.TEXT_MAX) return { code: -1, msg: `the file is ${text.length} bytes; a beat is at most ${PIB.TEXT_MAX}` };
+  if (text.length > PIB.TEXT_MAX)
+    return { code: -1, msg: `the file is ${text.length} bytes; a beat is at most ${PIB.TEXT_MAX}` };
   new Uint8Array(b.pib.memory.buffer, b.text, text.length).set(text);
-  const n = b.pib.pib_read(b.text, text.length, b.snap, PIB.SNAPSHOT_MAX, b.own, b.msg, PIB.MSG_MAX);
+  const n = b.pib.pib_read(
+    b.text,
+    text.length,
+    b.snap,
+    PIB.SNAPSHOT_MAX,
+    b.own,
+    b.msg,
+    PIB.MSG_MAX,
+  );
   const mem = new Uint8Array(b.pib.memory.buffer);
-  if (n < 0) return { code: n, msg: new TextDecoder().decode(mem.subarray(b.msg, mem.indexOf(0, b.msg))) };
-  return { snap: mem.slice(b.snap, b.snap + n), own: new DataView(b.pib.memory.buffer).getUint32(b.own, true) };
+  if (n < 0)
+    return { code: n, msg: new TextDecoder().decode(mem.subarray(b.msg, mem.indexOf(0, b.msg))) };
+  return {
+    snap: mem.slice(b.snap, b.snap + n),
+    own: new DataView(b.pib.memory.buffer).getUint32(b.own, true),
+  };
 }
 // A snapshot (version 5, at the length pi_save returned) to text: bytes, or a code below zero.
 async function beatWrite(snap, own) {
@@ -752,17 +1096,31 @@ async function beatWrite(snap, own) {
   const n = b.pib.pib_write(b.snap, snap.length, own >>> 0, b.text, PIB.TEXT_MAX);
   return n < 0 ? n : new Uint8Array(b.pib.memory.buffer).slice(b.text, b.text + n);
 }
-const beatSay = (s) => { $("beatMsg").textContent = s; };
+const beatSay = (s) => {
+  $("beatMsg").textContent = s;
+};
 // D34: a key whose writer played their own sample plays the starter pack's here (BEAT.md's words).
-const ownWords = (own) => [...Array(16).keys()].filter((k) => (own >> k) & 1)
-  .map((k) => `Key ${k + 1} used its writer's own sample; playing the starter pack's.`).join(" ");
+const ownWords = (own) =>
+  [...Array(16).keys()]
+    .filter((k) => (own >> k) & 1)
+    .map((k) => `Key ${k + 1} used its writer's own sample; playing the starter pack's.`)
+    .join(" ");
 // The beat's name (snapshot bytes 112 to 143, UTF-8, zero-padded), for a file's name and a line.
-const beatName = (snap) => { const n = snap.subarray(112, 144); const end = n.indexOf(0); return new TextDecoder().decode(n.subarray(0, end < 0 ? 32 : end)).trim(); };
+const beatName = (snap) => {
+  const n = snap.subarray(112, 144);
+  const end = n.indexOf(0);
+  return new TextDecoder().decode(n.subarray(0, end < 0 ? 32 : end)).trim();
+};
 // A snapshot holding everything sent so far (§8), asked for now.
 function freshSnapshot() {
   return new Promise((res) => {
     const want = sent;
-    listeners.push(function f(d) { if (d.snapshot && d.taken >= want) { listeners.splice(listeners.indexOf(f), 1); res(new Uint8Array(d.snapshot)); } });
+    listeners.push(function f(d) {
+      if (d.snapshot && d.taken >= want) {
+        listeners.splice(listeners.indexOf(f), 1);
+        res(new Uint8Array(d.snapshot));
+      }
+    });
     post({ save: true }, 0);
   });
 }
@@ -776,7 +1134,12 @@ async function saveBeat() {
   const snap = await freshSnapshot();
   const text = await beatWrite(snap, 0);
   if (typeof text === "number") return beatSay(`The beat could not be written as text (${text}).`);
-  const file = `${(beatName(snap).replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "-") || "rhythm").toLowerCase()}.beat`;
+  const file = `${(
+    beatName(snap)
+      .replace(/[^A-Za-z0-9 _-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-") || "rhythm"
+  ).toLowerCase()}.beat`;
   rhythm.onSave?.(file, text);
   if (!auto) {
     const a = document.createElement("a");
@@ -793,7 +1156,11 @@ async function saveBeat() {
 // Open: the file is read first; a refused one changes nothing and says why, in the crate's
 // words. A good one is not loaded until the player says so, since it replaces the beat here.
 let pendingBeat = null;
-$("beatOpen").addEventListener("click", () => { wake(); $("beatFile").value = ""; $("beatFile").click(); });
+$("beatOpen").addEventListener("click", () => {
+  wake();
+  $("beatFile").value = "";
+  $("beatFile").click();
+});
 $("beatFile").addEventListener("change", async () => {
   const f = $("beatFile").files[0];
   if (!f) return;
@@ -803,11 +1170,16 @@ $("beatFile").addEventListener("change", async () => {
   if (got.code !== undefined) return beatSay(`${f.name} was not opened: ${got.msg}`);
   pendingBeat = { ...got, file: f.name };
   const name = beatName(got.snap);
-  $("beatAskText").textContent = `Open ${name ? `"${name}" from ` : ""}${f.name}? It replaces the beat here; save this one first to keep it.`;
+  $("beatAskText").textContent =
+    `Open ${name ? `"${name}" from ` : ""}${f.name}? It replaces the beat here; save this one first to keep it.`;
   $("beatAsk").hidden = false;
   beatSay("");
 });
-$("beatNo").addEventListener("click", () => { pendingBeat = null; $("beatAsk").hidden = true; beatSay("Kept the beat that is here."); });
+$("beatNo").addEventListener("click", () => {
+  pendingBeat = null;
+  $("beatAsk").hidden = true;
+  beatSay("Kept the beat that is here.");
+});
 // A snapshot loaded by the page's ordinary load, and what is said once the engine has taken it:
 // `ok(name)` or the refusal. Open and the Beats list both load through it.
 function loadSnap(snap, label, ok) {
@@ -815,7 +1187,11 @@ function loadSnap(snap, label, ok) {
     listeners.push(function f(d) {
       if (!d.snapshot || d.result === null || d.result === undefined) return;
       listeners.splice(listeners.indexOf(f), 1);
-      beatSay(d.result === 0 ? ok(beatName(snap)) : `${label} was not opened: the engine refused it (${d.result}).`);
+      beatSay(
+        d.result === 0
+          ? ok(beatName(snap))
+          : `${label} was not opened: the engine refused it (${d.result}).`,
+      );
       res(d.result);
     });
     post({ load: snap.slice().buffer }, 1);
@@ -827,7 +1203,9 @@ $("beatYes").addEventListener("click", () => {
   pendingBeat = null;
   $("beatAsk").hidden = true;
   wake();
-  loadSnap(b.snap, b.file, (name) => [`Opened ${name || b.file}.`, ownWords(b.own)].filter(Boolean).join(" "));
+  loadSnap(b.snap, b.file, (name) =>
+    [`Opened ${name || b.file}.`, ownWords(b.own)].filter(Boolean).join(" "),
+  );
 });
 
 // --- The bank (docs/BANK.md; D141, D142, proposed for Kenny to rule; issue 164): beats/ beside
@@ -838,7 +1216,10 @@ const EMPTY = new TextEncoder().encode("pocket-instruments beat 1\n"); // pi_ini
 async function bankFiles() {
   const r = await fetch(`${BANK}bank.txt`, { cache: "no-store" });
   if (!r.ok) throw new Error(`the bank's list could not be fetched (${r.status})`);
-  return (await r.text()).split("\n").map((l) => l.trim()).filter(Boolean);
+  return (await r.text())
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 }
 // The bank's n-th beat (from 1): { file, snap, name }, or { file, msg }.
 async function bankBeat(n) {
@@ -861,7 +1242,11 @@ async function openDefault() {
   const b = await bankBeat(1);
   if (!b.snap) return beatSay(`Started empty: the bank's first beat did not open: ${b.msg}`);
   rhythm.defaultSnap = b.snap; // what the checks hold the opened beat to
-  await loadSnap(b.snap, b.file, (name) => `A new beat: ${name}, from the bank below. Empty is there too.`);
+  await loadSnap(
+    b.snap,
+    b.file,
+    (name) => `A new beat: ${name}, from the bank below. Empty is there too.`,
+  );
 }
 // What the Beats list's last load replaced, kept once (D141 item 6): in the storage under a second
 // key, and here, so it is there in a page that cannot keep it.
@@ -869,7 +1254,12 @@ let lastBeat = null;
 function previous() {
   if (lastBeat) return lastBeat;
   if (!person && auto) return null;
-  try { const s = localStorage.getItem(PREVIOUS); return s ? new Uint8Array(b64.from(s)) : null; } catch { return null; }
+  try {
+    const s = localStorage.getItem(PREVIOUS);
+    return s ? new Uint8Array(b64.from(s)) : null;
+  } catch {
+    return null;
+  }
 }
 // A load from the list: the beat here kept first, then `snap` loaded.
 async function replaceWith(snap, label, ok) {
@@ -877,36 +1267,65 @@ async function replaceWith(snap, label, ok) {
   if (!node) return beatSay("The engine has not started yet.");
   const here = await freshSnapshot();
   lastBeat = here;
-  try { if (!auto || person) localStorage.setItem(PREVIOUS, b64.to(here)); } catch {}
+  try {
+    if (!auto || person) localStorage.setItem(PREVIOUS, b64.to(here));
+  } catch {}
   const r = await loadSnap(snap, label, ok);
   showLast();
   return r;
 }
-function showLast() { const b = $("beatLast"); if (b) b.hidden = !previous(); }
+function showLast() {
+  const b = $("beatLast");
+  if (b) b.hidden = !previous();
+}
 async function bankList() {
   const box = $("beats");
-  const add = (text, f) => { const b = document.createElement("button"); b.textContent = text; b.addEventListener("click", f); box.appendChild(b); return b; };
+  const add = (text, f) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.addEventListener("click", f);
+    box.appendChild(b);
+    return b;
+  };
   box.textContent = "";
   add("Your last beat", async () => {
     const p = previous();
-    if (p) await replaceWith(p, "Your last beat", (name) => `Your last beat${name ? `, ${name},` : ""} is back; the one it replaced is kept in its place.`);
+    if (p)
+      await replaceWith(
+        p,
+        "Your last beat",
+        (name) =>
+          `Your last beat${name ? `, ${name},` : ""} is back; the one it replaced is kept in its place.`,
+      );
   }).id = "beatLast";
   showLast();
   let files = [];
-  try { files = await bankFiles(); } catch (e) { beatSay(String(e.message || e)); }
+  try {
+    files = await bankFiles();
+  } catch (e) {
+    beatSay(String(e.message || e));
+  }
   for (let n = 1; n <= files.length; n++) {
     const b = await bankBeat(n);
     const btn = add(b.snap ? b.name : `${files[n - 1]} (${b.msg})`, async () => {
       const again = await bankBeat(n); // read when wanted: the file as it is now
       if (!again.snap) return beatSay(`Not loaded, and nothing changed: ${again.msg}`);
-      await replaceWith(again.snap, again.file, (name) => `${name || again.file}, from the bank. Your last beat is kept.`);
+      await replaceWith(
+        again.snap,
+        again.file,
+        (name) => `${name || again.file}, from the bank. Your last beat is kept.`,
+      );
     });
     btn.dataset.bank = n;
     btn.disabled = !b.snap;
   }
   add("Empty", async () => {
     const got = await beatRead(EMPTY);
-    await replaceWith(got.snap, "Empty", () => "Empty: every pattern clear. Your last beat is kept.");
+    await replaceWith(
+      got.snap,
+      "Empty",
+      () => "Empty: every pattern clear. Your last beat is kept.",
+    );
   }).id = "beatEmpty";
   rhythm.bankShown = files.length;
 }
@@ -919,7 +1338,11 @@ async function bankList() {
 function linkInAddress() {
   const h = location.hash;
   if (!h.startsWith("#beat=")) return null;
-  try { return decodeURIComponent(h); } catch { return h; }
+  try {
+    return decodeURIComponent(h);
+  } catch {
+    return h;
+  }
 }
 // LINK.md: once a link is handled (opened, kept, or already open) it leaves the address, so a
 // reload does not ask again; a refused one stays, so a reload after an update tries it again.
@@ -933,7 +1356,8 @@ function beatInfo(snap) {
   let n = 0;
   for (let p = 0; p < 16; p++) n += (written >> p) & 1;
   const chain = Array.from(snap.subarray(96, 96 + snap[94]), (p) => p + 1).join(" ");
-  const c = snap.subarray(144, 272), end = c.indexOf(0);
+  const c = snap.subarray(144, 272),
+    end = c.indexOf(0);
   const credit = new TextDecoder().decode(c.subarray(0, end < 0 ? 128 : end)).trim();
   const patterns = n === 0 ? "no pattern written" : n === 1 ? "1 pattern" : `${n} patterns`;
   // D147, docs/LINK.md "The whole beat, in words": "the whole beat, <name>, all <n> patterns", and
@@ -941,14 +1365,26 @@ function beatInfo(snap) {
   const name = beatName(snap) || "a beat with no name";
   const all = n === 1 ? "its one pattern" : n === 0 ? "no pattern written" : `all ${n} patterns`;
   const head = n === 1 ? "Its one pattern" : n === 0 ? "No pattern written" : `All ${n} patterns`;
-  return { name: beatName(snap), n, patterns, chain, bpm: v.getUint32(16, true) / 1000, credit, all, head, whole: `the whole beat, ${name}, ${all}` };
+  return {
+    name: beatName(snap),
+    n,
+    patterns,
+    chain,
+    bpm: v.getUint32(16, true) / 1000,
+    credit,
+    all,
+    head,
+    whole: `the whole beat, ${name}, ${all}`,
+  };
 }
 const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // A new player (D142's: nothing stored): the link's beat in place of the bank's first, not asked.
 async function openLinkNew(got) {
   rhythm.linkSeen = location.hash;
   const i = beatInfo(got.snap);
-  await loadSnap(got.snap, "the link's beat", (name) => [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "));
+  await loadSnap(got.snap, "the link's beat", (name) =>
+    [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "),
+  );
   clearLink();
 }
 let pendingLink = null;
@@ -992,7 +1428,9 @@ function keepMine() {
   clearLink();
 }
 $("linkKeep").addEventListener("click", keepMine);
-$("linkSave").addEventListener("click", async () => { $("linkAskSaid").textContent = (await saveBeat()) || $("beatMsg").textContent; });
+$("linkSave").addEventListener("click", async () => {
+  $("linkAskSaid").textContent = (await saveBeat()) || $("beatMsg").textContent;
+});
 $("linkOpen").addEventListener("click", async () => {
   const got = pendingLink;
   if (!got) return;
@@ -1001,13 +1439,19 @@ $("linkOpen").addEventListener("click", async () => {
   clearLink();
   const i = beatInfo(got.snap);
   // As a load from the bank (D141): the beat in play goes to Your last beat.
-  await replaceWith(got.snap, "the link's beat", (name) => [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "));
+  await replaceWith(got.snap, "the link's beat", (name) =>
+    [`Opened from a link: ${i.whole}.`, ownWords(got.own)].filter(Boolean).join(" "),
+  );
 });
 
 // A sheet of words over the instrument: a share's, or why a link was refused. null closes it.
 function notice(head, words, field) {
   const box = $("notice");
-  if (head === null) { box.hidden = true; $("menumark").focus(); return; }
+  if (head === null) {
+    box.hidden = true;
+    $("menumark").focus();
+    return;
+  }
   $("noticeHead").textContent = head;
   $("noticeText").textContent = words;
   const f = $("shareField");
@@ -1015,7 +1459,10 @@ function notice(head, words, field) {
   f.value = field || "";
   releaseAll();
   box.hidden = false;
-  if (field) { f.focus(); f.select(); } else $("noticeClose").focus();
+  if (field) {
+    f.focus();
+    f.select();
+  } else $("noticeClose").focus();
 }
 $("noticeClose").addEventListener("click", () => notice(null));
 
@@ -1029,14 +1476,25 @@ async function share() {
   if (!node) return beatSay("The engine has not started yet.");
   const snap = await freshSnapshot();
   const frag = await linkWrite(snap, 0);
-  if (frag === PIB.ERR_LONG) return notice("Share", "This beat is too long for a link: save it as a file.");
-  if (typeof frag === "number") return notice("Share", `The beat could not be made a link (${frag}).`);
-  const url = `${pageAddress()}#${frag}`, i = beatInfo(snap), name = i.name || "a beat";
-  const long = url.length > 2000 ? ` This link is long (${url.length} characters). Some messengers cut long links: if it does not open, save the beat as a file and send that.` : "";
+  if (frag === PIB.ERR_LONG)
+    return notice("Share", "This beat is too long for a link: save it as a file.");
+  if (typeof frag === "number")
+    return notice("Share", `The beat could not be made a link (${frag}).`);
+  const url = `${pageAddress()}#${frag}`,
+    i = beatInfo(snap),
+    name = i.name || "a beat";
+  const long =
+    url.length > 2000
+      ? ` This link is long (${url.length} characters). Some messengers cut long links: if it does not open, save the beat as a file and send that.`
+      : "";
   rhythm.shared = url;
   if (navigator.share) {
     try {
-      await navigator.share({ title: i.name || "Rhythm", text: `A whole beat for Pocket Instruments' Rhythm: ${name}, ${i.all}`, url });
+      await navigator.share({
+        title: i.name || "Rhythm",
+        text: `A whole beat for Pocket Instruments' Rhythm: ${name}, ${i.all}`,
+        url,
+      });
       return beatSay(`Shared: ${i.whole}.${long}`);
     } catch (e) {
       if (e && e.name === "AbortError") return; // the sheet closed: nothing more is said
@@ -1054,32 +1512,62 @@ async function share() {
 
 // What the checks reach (web/play.mjs). The page itself uses none of it.
 const rhythm = {
-  ctx, keys, fkeys, ticks, sliders, sounds, latched, latest, listeners, slide, send, drawn: null, afterDraw: null, onPost: null, onSave: null, // onSave(file, text): what a save gives
-  cloth, paints: 0,                    // the weave's canvas, and how often it has been painted
-  defaultSnap: null, bankShown: null,  // issue 164: the default the page opened on; how many beats the list shows
-  linkSeen: null, shared: null,        // issue 7: the fragment the page last read as a link; the link Share last made
+  ctx,
+  keys,
+  fkeys,
+  ticks,
+  sliders,
+  sounds,
+  latched,
+  latest,
+  listeners,
+  slide,
+  send,
+  drawn: null,
+  afterDraw: null,
+  onPost: null,
+  onSave: null, // onSave(file, text): what a save gives
+  cloth,
+  paints: 0, // the weave's canvas, and how often it has been painted
+  defaultSnap: null,
+  bankShown: null, // issue 164: the default the page opened on; how many beats the list shows
+  linkSeen: null,
+  shared: null, // issue 7: the fragment the page last read as a link; the link Share last made
   previous: () => previous(),
-  reduced: () => stillNow(),           // Settings' reduced motion; a check may also ask for it without either
-  motion: () => motion,                // Settings' choice: "system", "on" or "off"
-  menuSheet: () => menuSheet,          // the menu's sheet shown, or null
-  get sent() { return sent; },
+  reduced: () => stillNow(), // Settings' reduced motion; a check may also ask for it without either
+  motion: () => motion, // Settings' choice: "system", "on" or "off"
+  menuSheet: () => menuSheet, // the menu's sheet shown, or null
+  get sent() {
+    return sent;
+  },
   post: (msg) => post(msg, msg.load || msg.mark ? 1 : 0),
   ready: null,
 };
 window.rhythm = rhythm;
 
 rhythm.ready = start().then(
-  () => { $("status").textContent = "Ready."; },
-  (e) => { $("status").textContent = `The engine did not start: ${e}`; throw e; });
+  () => {
+    $("status").textContent = "Ready.";
+  },
+  (e) => {
+    $("status").textContent = `The engine did not start: ${e}`;
+    throw e;
+  },
+);
 
 // The commit this copy was built from, under the credits (D150 item 7 ⚠ where): pages.yml writes
 // version.txt beside the page ("main, v2.0.0-alpha.1 + 12, 1a2b3c4"). A clone has none: no line.
-fetch("version.txt", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => {
-  t = t.trim();
-  if (!t || t.length > 120 || !/^[\w .,+-]+$/.test(t)) return;
-  $("built").textContent = `This page: ${t}. It is the page as it is today, not a release.`;
-  $("built").hidden = false;
-}, () => {});
+fetch("version.txt", { cache: "no-store" })
+  .then((r) => (r.ok ? r.text() : ""))
+  .then(
+    (t) => {
+      t = t.trim();
+      if (!t || t.length > 120 || !/^[\w .,+-]+$/.test(t)) return;
+      $("built").textContent = `This page: ${t}. It is the page as it is today, not a release.`;
+      $("built").hidden = false;
+    },
+    () => {},
+  );
 
 if (auto) import("./play-auto.js");
 

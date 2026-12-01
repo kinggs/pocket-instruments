@@ -26,21 +26,31 @@ if (!patchPath || !reportPath) {
 }
 const raw = readFileSync(patchPath);
 // Rack 2 saves a zstd-compressed tar holding patch.json; older and hand-made patches are the JSON itself.
-const text = raw[0] === 0x7b ? raw.toString("utf8")
-  : execFileSync("sh", ["-c", 'zstd -dc "$1" | tar -xO patch.json', "sh", patchPath], { maxBuffer: 1 << 26 }).toString("utf8");
+const text =
+  raw[0] === 0x7b
+    ? raw.toString("utf8")
+    : execFileSync("sh", ["-c", 'zstd -dc "$1" | tar -xO patch.json', "sh", patchPath], {
+        maxBuffer: 1 << 26,
+      }).toString("utf8");
 const patch = JSON.parse(text);
 const report = readFileSync(reportPath, "utf8");
 
-const wasm = fileURLToPath(new URL("../target/wasm32-unknown-unknown/release/pi_core.wasm", import.meta.url));
+const wasm = fileURLToPath(
+  new URL("../target/wasm32-unknown-unknown/release/pi_core.wasm", import.meta.url),
+);
 const pi = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(wasm)), {}).exports;
 const base = pi.memory.grow(1) * 65536;
 const engine = pi.pi_init(base, pi.pi_size(), 48000, 1);
 
-const probes = patch.modules.filter((m) => m.plugin === "pocket-instruments" && m.model === "Probe");
-let failed = probes.length === 0 ? 1 : 0, met = 0;
+const probes = patch.modules.filter(
+  (m) => m.plugin === "pocket-instruments" && m.model === "Probe",
+);
+let failed = probes.length === 0 ? 1 : 0,
+  met = 0;
 if (!probes.length) console.log("P6 in Rack: no probe in this patch");
 for (const m of probes) {
-  const d = m.data || {}, c = d.p3 || {};
+  const d = m.data || {},
+    c = d.p3 || {};
   const say = (s) => console.log(`P6 in Rack, probe ${m.id} (${d.fixture}): ${s}`);
   if (!d.snapshot) {
     say("FAILED: saved no snapshot");
@@ -66,13 +76,17 @@ for (const m of probes) {
   const hex = bytes.toString("hex");
   if (new RegExp(`^# ${d.fixture} \\S+ \\d+ snapshot ${hex}$`, "m").test(report)) {
     met++;
-    say(`whole, and the wasm host gave this fixture's trace from the same ${bytes.length} bytes. ${counts}`);
+    say(
+      `whole, and the wasm host gave this fixture's trace from the same ${bytes.length} bytes. ${counts}`,
+    );
   } else {
     say(`whole, but caught after the fixture's own edit, so no report ran this pattern. ${counts}`);
   }
 }
 if (!failed && !met) {
-  console.log("P6 in Rack: FAILED: no probe was saved on its fixture's opening pattern; save again");
+  console.log(
+    "P6 in Rack: FAILED: no probe was saved on its fixture's opening pattern; save again",
+  );
   failed++;
 }
 process.exit(failed ? 1 : 0);
