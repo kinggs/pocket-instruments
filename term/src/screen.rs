@@ -439,6 +439,10 @@ fn weave_tok(c: u8) -> Tok {
         4 => Tok::Ochre,
         5 => Tok::Tile,
         6 => Tok::Madder,
+        // ABI 17 (ENGINE.md §16, D156 items 7 and 9): a family's ring and the twill. With no
+        // colour both are plain blocks, as madder, ecru and thread are: the family is not told.
+        7 => Tok::Sky,
+        8 => Tok::Fern,
         _ => Tok::Display,
     }
 }

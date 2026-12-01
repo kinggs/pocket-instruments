@@ -261,7 +261,8 @@ uint32_t u32(const uint8_t *v, unsigned i) {
 
 // ENGINE.md §14's text line for a view, the edges flag written as 0 (the fixtures' table text);
 // the caller checks the flag itself. The same line as harness/fixture.hpp's view_text: for a
-// format 3 fixture with §17's three fields on its end, and for format 4 (§20) two more.
+// format 3 fixture with §17's three fields on its end, and for format 4 (§20) two more; format
+// 5 the patterns, format 6 the weave's colour.
 void viewText(const uint8_t *b, char *out, size_t cap, uint32_t format = 2) {
     unsigned flags = b[PI_VIEW_FLAGS];
     char step[4] = "-";
@@ -286,8 +287,14 @@ void viewText(const uint8_t *b, char *out, size_t cap, uint32_t format = 2) {
         for (unsigned i = 0; i < b[PI_VIEW_CHAIN_LEN] && i < 16; i++) chain[i] = "0123456789abcdef"[b[PI_VIEW_CHAIN + i / 2] >> (4 * (i & 1)) & 15];
         for (unsigned i = 0; i < b[PI_VIEW_NEXT_LEN] && i < 16; i++) next[i] = "0123456789abcdef"[b[PI_VIEW_NEXT + i / 2] >> (4 * (i & 1)) & 15];
         if (b[PI_VIEW_NEXT_LEN]) next[std::min<unsigned>(b[PI_VIEW_NEXT_LEN], 16)] = 0;
-        std::snprintf(out + n, cap - size_t(n), " pat=%u pos=%u chain=%s next=%s used=%04x", unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]),
-                      chain, next, unsigned(u16(b, PI_VIEW_USED)));
+        n += std::snprintf(out + n, cap - size_t(n), " pat=%u pos=%u chain=%s next=%s used=%04x", unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]),
+                           chain, next, unsigned(u16(b, PI_VIEW_USED)));
+    }
+    // Format 6 (ENGINE.md §16, ABI 17): the weave's colour, the u64 and the u16 as hex numbers.
+    if (format >= 6 && n > 0 && size_t(n) < cap) {
+        unsigned long long fam = 0;
+        for (unsigned i = 0; i < 8; i++) fam |= (unsigned long long)b[PI_VIEW_FAMILIES + i] << (8 * i);
+        std::snprintf(out + n, cap - size_t(n), " fam=%016llx fxw=%04x", fam, unsigned(u16(b, PI_VIEW_FX_WOVE)));
     }
 }
 
@@ -2419,7 +2426,8 @@ struct RhythmDisplay : widget::Widget {
     // place (design/DESIGN.md, "The animation"). One path a colour. Woven again only when the
     // view or the menu's choice has changed; Rack draws every frame whatever we do.
     void drawWeave(NVGcontext *vg, float x0, float y0, float areaW) {
-        const NVGcolor palette[PI_WEAVE_COLOURS] = {DISPLAY, THREAD, ECRU, WHITE, OCHRE, TILE, MADDER};
+        // ABI 17 (ENGINE.md section 16, D156 item 7): sky and fern join; still no rule here.
+        const NVGcolor palette[PI_WEAVE_COLOURS] = {DISPLAY, THREAD, ECRU, WHITE, OCHRE, TILE, MADDER, SKY, FERN};
         uint32_t flags = rm && rm->stillWeave.load() ? PI_WEAVE_REDUCED : 0;
         if (flags != woveFlags || std::memcmp(wove, face->v, PI_VIEW_SIZE) != 0) {
             if (pi_weave(face->v, PI_VIEW_SIZE, flags, cells, sizeof cells) != PI_WEAVE_CELLS) return;

@@ -90,14 +90,16 @@ const nibbles = (v, at, n) => Array.from({ length: n }, (_, i) => ((v[at + (i >>
 // `travel`: the most different drawings seen for one step of the cloth with the same sounds
 // fired (the shuttle travelling); `whites`: drawings with a white cell (rule 6's flash).
 const WEAVE_W = 78, WEAVE_H = 15, CELLS = WEAVE_W * WEAVE_H;
-const TOKENS = { "110,106,146": 1, "242,232,208": 2, "255,255,255": 3, "240,180,41": 4, "43,41,66": 5, "240,101,74": 6 };
+// ABI 17 (§16, D156 item 7): 7 sky and 8 fern join.
+const TOKENS = { "110,106,146": 1, "242,232,208": 2, "255,255,255": 3, "240,180,41": 4, "43,41,66": 5, "240,101,74": 6, "143,170,247": 7, "111,214,160": 8 };
 const mine = (await WebAssembly.instantiate(await (await fetch("pi_core.wasm")).arrayBuffer(), {})).instance.exports;
 const mineBase = mine.memory.grow(1) * 65536;
 function weaveOf(v, flags) {
   const mem = new Uint8Array(mine.memory.buffer);
   mem.set(v, mineBase);
-  if (mine.pi_weave(mineBase, 64, flags, mineBase + 64, CELLS) !== CELLS) throw new Error("pi_weave wrote nothing");
-  return mem.slice(mineBase + 64, mineBase + 64 + CELLS);
+  // The whole view, as the page weaves it (ABI 17: the colour is in bytes 70, 71 and 88 to 95).
+  if (mine.pi_weave(mineBase, v.length, flags, mineBase + 128, CELLS) !== CELLS) throw new Error("pi_weave wrote nothing");
+  return mem.slice(mineBase + 128, mineBase + 128 + CELLS);
 }
 const prefers = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let askStill = false;
