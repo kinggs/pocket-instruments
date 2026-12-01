@@ -41,7 +41,7 @@ Kenny's brief for it: dark, high contrast, easy to read with weak eyes.
 | ~~`tui/`~~ | **Deleted 2026-12-01 (D160, Kenny: "Delete it").** It was a copy of the design canvas's first eight boards as their source (`Main`, `Sound`, `Pocket`, `States`, `Keyboard`, `Helper`, `Lights`, `Panel`), from the design session of 2026-11-26, and fell behind the canvas. The canvas is the source: each board is there by its name, as [`Lights`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Lights) is. The folder is in git's history before D160's commit |
 | `panel.svg` | The static Rack panel, flat, in mm. Made by `make_panel.py` |
 | `make_panel.py` | Draws `panel.svg`, prints the widget positions, and (`--check`) holds every jack's label, plate and stitches clear of its neighbour's |
-| `make_favicon.py` | Draws the site's favicon from a 16 by 16 grid into `web/` (`favicon.svg`, `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png`); `--sheet <dir>` the three options side by side; `--check` holds the SVG, as `rsvg-convert` draws it, to the grid. See "Favicon" |
+| `make_favicon.py` | Draws the site's favicon from a 16 by 16 grid into `web/` (`favicon.svg`, `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png`) and the installed app's four icons (`icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`); `--sheet <dir>` the three options side by side; `--check` holds the SVG, as `rsvg-convert` draws it, and every PNG, as ImageMagick reads it, to the grid. See "Favicon" |
 | `rack-face-unlit-100.png` | The Rhythm module as Rack draws it, from Rack's own screenshot mode at 100% zoom (360 px wide: what a player sees without zooming). Nothing lit: no module runs in that mode. Taken in Session 18, with the two jack rows; again in Session 24, with FX SEND's and FX RETURN's stitches |
 | `rack-face-unlit-200.png` | The same at 200%, to judge the lettering and the plates |
 | `rack-face-lit-100.png`, `rack-face-lit-200.png` | The same from a scratch build whose face was filled by hand (never shipped): playing on step 5 with write on, steps 1, 5, 7, 9, 11 and 13 lit, key 10 pressed, the stitch on key 3, the bar on key 1, fx latched (D78: its face lit like play and write), and each slider's second mark at 20000 and 50000. Taken again in Session 19 with effect 3 heard (the madder `fx 3` block above `write`) and the lane on steps 6, 7, 8 and 13 (four madder ticks over the step marks). Not taken again in Session 20: they show write on, which did not change. Taken again in Session 24 for FX SEND's and FX RETURN's stitches, with the same face (the weave's bytes left at 0, so the loom is bare) |
@@ -920,9 +920,15 @@ diamond with no ground, ecru inside madder. At 16 pixels B's keys run together. 
 `python3 design/make_favicon.py --option b` (or `c`) writes the same four files; no page changes.
 
 Every page the site serves names the four files with relative links (`web/`, `../web/` or none),
-so they serve from the live site and from a pull request's preview (`pr-<n>/`). No web app
-manifest: installing the page as an app is issue 7's, and will want `apple-touch-icon.png` and
-larger sizes (192 and 512) from the same grid. Nothing in it is anyone else's: it is our own
+so they serve from the live site and from a pull request's preview (`pr-<n>/`).
+
+The installed app's icons (issue 7, D158 item 1), named by `web/rhythm.webmanifest`, are the
+same grid in whole cells: `icon-192.png` and `icon-512.png` fill the square (12 and 32 px
+cells), the corners see-through as the favicon's; `icon-maskable-192.png` and
+`icon-maskable-512.png` are opaque, the ground to every edge, with 9 and 25 px cells so the
+diamond's points sit inside the maskable safe circle (40% of the size from the middle). ⚠
+None has been seen under a real launcher's mask. `--check` decodes every PNG in `web/` and
+holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
 ## Where this departs from the prompt
