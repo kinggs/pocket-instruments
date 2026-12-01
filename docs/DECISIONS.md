@@ -4491,6 +4491,34 @@ up 2026-11-27 (issue 45): the names were free on the AUR, in Arch's repositories
 crates.io; not looked up since, and Debian never. The binary has `--version` (read in
 `term/src/main.rs` and `release.yml`; not run for this entry).
 
+### D163 — The whole of the release preparation goes into the second test build; the first test build's archive is left as it is
+**2026-12-01 · ruled (Kenny, to the coordinating session, on the question D162 item 1 and issue 214 left him; both in his words, relayed; the three items were first the coordinating session's reading of his first sentence, and he confirmed them the same day) · widens D162 item 1 and issue 214 · moves four checks from issue 53's parked list into issue 214 · changes nothing of D110 item 1, D131 or D161 items 1 and 2 · nothing built**
+
+Kenny: "I think we should just add the full release stuff to alpha 2."
+
+The coordinating session read that as the three items below and put the reading to him.
+Kenny, the same day: "That reading is right, keep publishing parked." So the three items
+are his ruling.
+
+1. **`v2.0.0-alpha.1`'s archive is left as it is:** not replaced, and with no note beyond
+   what `alpha.2`'s notes say.
+2. **`alpha.2` carries the whole of the release preparation** (issue 214): the dependency
+   licence check in the gate and in CI and the third-party licence texts in the release
+   archive (D162 item 1), and with them the checks of D162 item 2 that need no publishing:
+   release asset names that `cargo binstall` finds; the minimum Rust version chosen as the
+   lowest a CI job proves; an `include` list on any crate that may one day be published;
+   and `--version` verified by running it.
+3. **Publishing or submitting anywhere stays parked behind the gate** (issue 53):
+   crates.io, the AUR, any store. Nothing goes out before the demos and the source have
+   reached Teenage Engineering and VCV.
+
+⚠ For the build, none of it checked: a new asset name changes D150's names, `release.sh`'s
+list and the install words held once in the README, and the Rack plugin's `.vcvplugin`
+names are Rack's own form and are not part of this; whether `cargo binstall` can find a
+program that is on no registry at all, by any asset name, is not known; `--version` is
+already run on the shipped binary by `release.yml` (D154), so that check may be done. The
+build says which of these it found true, and decides none of them.
+
 ## Open
 
 | ID | Question | Needs |
