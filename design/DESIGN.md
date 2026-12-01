@@ -38,7 +38,7 @@ Kenny's brief for it: dark, high contrast, easy to read with weak eyes.
 | `loom/frames.html` | Three frames of the display |
 | `loom/tokens.html` | The colours and type, as swatches |
 | `directions/` | The three directions Kenny chose between. A and C were not taken |
-| `tui/` | The design session of 2026-11-26, eight Claude Design boards kept as their source: the terminal host (`Main`, `Sound`, `Pocket`, `States`), the keys (`Keyboard`, `Helper`), a key's lights on every host (`Lights`) and Rack's layout B at 27 HP (`Panel`). **Pictures of intent:** none was rendered and checked by the session that drew it, and none opens from this folder as the `loom/` pictures do (`tui/README.md` says what each is and why) |
+| ~~`tui/`~~ | **Deleted 2026-12-01 (D160, Kenny: "Delete it").** It was a copy of the design canvas's first eight boards as their source (`Main`, `Sound`, `Pocket`, `States`, `Keyboard`, `Helper`, `Lights`, `Panel`), from the design session of 2026-11-26, and fell behind the canvas. The canvas is the source: each board is there by its name, as [`Lights`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Lights) is. The folder is in git's history before D160's commit |
 | `panel.svg` | The static Rack panel, flat, in mm. Made by `make_panel.py` |
 | `make_panel.py` | Draws `panel.svg`, prints the widget positions, and (`--check`) holds every jack's label, plate and stitches clear of its neighbour's |
 | `make_favicon.py` | Draws the site's favicon from a 16 by 16 grid into `web/` (`favicon.svg`, `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png`); `--sheet <dir>` the three options side by side; `--check` holds the SVG, as `rsvg-convert` draws it, to the grid. See "Favicon" |
@@ -124,7 +124,7 @@ No state depends on hue. Every state differs from every other by shape or by lig
 
 ### A key's lights, from the outside in (D112 decided; D115 proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
-`tui/Lights.dc.html` draws them on a Rack or page key, with no colour, and in terminal
+The canvas's [`Lights`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Lights) board (once `tui/Lights.dc.html`, D160) draws them on a Rack or page key, with no colour, and in terminal
 cells. ⚠ Every size below is read off that board, which nobody has seen rendered.
 
 | Light | Where | Lit means | Colour |
@@ -144,6 +144,8 @@ cells. ⚠ Every size below is read off that board, which nobody has seen render
   no effect is heard the band is the face: lit with the field, dark without.
 - **No state is told by hue alone.** The twill is told by its hatching and the core by its
   dark line; the board's second row shows every state with the colour taken out.
+  **One exception, ruled 2026-12-01 (D155 item 2): the weave,** which is decoration and may
+  tell a sound's family by colour alone ("The animation", below).
 - **Every light means the same with write on or off** (D112 item 1). Write changes what a
   tap does and the display's write mark.
 - On a Rack key of 11.7 mm, by the board's proportions ⚠: frame 1.46 mm, twill 1.46 mm,
@@ -375,6 +377,29 @@ cloth only, and thin warp lines a cell cannot draw.
 The warp is five thread-coloured rows from the cloth's edge to the right. Play starts a new
 cloth, and so does a reset while playing.
 
+#### Ruled 2026-12-01: a family's colour in the diamond, and the weave is decoration (D155 items 1 and 2; not built)
+
+The board: ["C, the diamond takes the colour"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-WeaveColourC)
+on the design canvas. ⚠ Its cells are the board's own drawing; the cells to build are
+`docs/ENGINE.md` §16, "proposed 2026-12-01" (D156).
+
+- **A diamond's outer ring takes the colour of the family of the sound that fired on its
+  step,** a quarter of the diamond a step: drums madder, metal ochre, hands and noise ecru,
+  tones sky; a step with no sound, thread. The heart stays ecru and the band between is
+  dark. Rule 3's colours go: a beat's density is told by the diamond's size alone.
+- **An effect is a fern twill** across the plain cloth of the steps it was heard on.
+- **The weave is decoration: the one exception to "no state is told by hue alone".** It
+  carries no state of its own. Everything it shows is also on the keys, which keep shape
+  and place: the core and the stitch for a sound, the hatched twill for an effect. So in
+  the weave, and only there, a family is told by colour alone. With no colour (a terminal
+  under `NO_COLOR`, a grey proof) the ring and the twill are there and the family is not
+  told, and nothing stands in for it. The rule stands for every key, light, mark and
+  word; a new thing in the weave that a player must read to play is not decoration and
+  does not get the exception.
+- ⚠ Not tried by eye or ear: the grouping, which family shows when several fire (drums,
+  metal, hands and noise, tones, in that order: D156 item 4), sky on the tile ground at
+  1 mm, an ochre ring beside the ochre beater.
+
 **What it must stay clear of (R6, D20):** the original's display shows a sewing machine and
 thread spools. Nothing here is a machine, a needle or a spool: the parts are a loom's (warp,
 cloth, beater, shuttle), drawn as cells. ⚠ The shuttle is a block crossing bare warp with a
@@ -517,7 +542,7 @@ already needs. **The picture of it** is on [the design canvas](https://claude.ai
 page "Rhythm": ["Ruled: larger keys at 27 HP, today beside it"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Rack),
 with ["lit and playing"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Lit) and
 [every size](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Sizes) beside it.
-`tui/Panel.dc.html`, and the canvas board it came from, show layout B as first drawn: the
+The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once also `tui/Panel.dc.html`, D160) shows layout B as first drawn: the
 jack row and the side jacks still stand, the rest is superseded as a picture.
 
 ```
@@ -606,7 +631,7 @@ arithmetic below, measured by `--check` and put to Kenny:
 - The names in code, the tooltips and the menu were not changed (not ruled ⚠).
 
 Kenny ruled the layout (D114), then the width, 27 HP, and the labels (D119 items 1 and
-2). ~~The width is not ruled (O34) and the labels are not (O35).~~ `tui/Panel.dc.html` now
+2). ~~The width is not ruled (O34) and the labels are not (O35).~~ The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once `tui/Panel.dc.html`, D160) now
 draws 27 HP only, with the `?`; the 24 HP column below is kept as what was not chosen. ⚠ Every number here is the design session's
 arithmetic from `make_panel.py`'s own clearances. **None of it has been through
 `make_panel.py --check`,** and the board was not seen rendered.
@@ -725,11 +750,26 @@ the function keys side by side.
   cap's slot keeps its share of the cap (17, 10 and 17 px of 44; it was 10, 6 and 10 of 26),
   the second mark stays 36 by 2 px, the frame and the other lights keep their pixel sizes, and
   below 720 px tall a function key's word still drops to 16 px.
+- **Ruled 2026-12-01 (D155 items 3 and 4); the build's readings proposed (D157, D158); not
+  built.** Boards: ["the phone's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-MenuPhone)
+  (option A) and ["on its side, and a wide window"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Landscape).
+  - **One `menu` target, 48 by 48 px, in the display's top right corner,** in place of the
+    `?` and Share marks; the tempo 34 px under it. Every target a thumb must find is at
+    least 48 by 48 px. It opens eight rows of 64 px over the keys: Playing it, Keys, Beat,
+    Sounds, Settings, Share, Watch a PO-12 played, Credits. The page does not scroll; a
+    row's sheet scrolls inside itself. `?` still opens Keys at once.
+  - **On its side:** the grid on the left, as tall as the screen; the display over the
+    sliders and the function keys on the right; the menu in its corner. For the installed,
+    full-screen app and a wide desktop window. A tab on its side has not the height, and
+    asks to be installed or turned upright. The key is the size it is upright on that
+    phone (92 px at 390); a notch's inset comes out of the function keys, never the grid
+    (D158 items 5 to 7).
+  - ⚠ Arithmetic at 390 by 844, tried on no phone; the menu open on its side is not drawn.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
-One map on every host: the page, Rack and a terminal. `tui/Keyboard.dc.html` draws it on a
-keyboard and `tui/Helper.dc.html` draws the helper at phone size.
+One map on every host: the page, Rack and a terminal. The canvas's [`Keyboard`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Keyboard) board draws it on a
+keyboard and [`Helper`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Helper) (once in `tui/`, D160) draws the helper at phone size.
 
 | Keys | Do | Stands |
 |---|---|---|
@@ -788,7 +828,7 @@ section and that document differ, that document is the later reading.
 
 A terminal host is part of the showpiece (D111 item 3, ruled by D118 item 3; issue 8) and
 is not designed or built. These are its
-first drawings: `tui/Main.dc.html`, `Sound`, `Pocket` and `States`. The colours are the
+first drawings, on the canvas (once in `tui/`, D160): [`Main`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Main), [`Sound`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Sound), [`Pocket`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Pocket) and [`States`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-States). The colours are the
 tokens above, as truecolour.
 
 **The screen, 80 by 24, fits exactly:**
@@ -959,7 +999,7 @@ weave, no lettering, no Teenage Engineering shape.
 - Contrast is by arithmetic. Nobody has looked at it on a phone in daylight or in Rack at
   normal zoom.
 - ⚠ **The design session of 2026-11-26 (D112 to D117) is ~~drawn and not built~~ built on the page and in Rack (issue 101); the terminal is issue 8.** Its boards
-  (`tui/`) were not rendered and checked by the session that drew them, and are kept as
+  (once `tui/`, deleted by D160; on the canvas) were not rendered and checked by the session that drew them, and are kept as
   Claude Design source, not as pictures that open (issue 98). To build, in two issues
   (D119): issue 101 for the page and Rack (first its analysis of what the view carries,
   O32; then the lights, the Shift latch and the keys, the helper with its `?`, and layout B

@@ -11,6 +11,13 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Added
+
+- In the terminal, `:` opens a menu in the display above the keys: playing it, keys, beat,
+  sounds, settings, the beat's link, two videos of a PO-12, and back to the instruments. A
+  row's letter shows it at once; every command typed after the colon still works (D155 item
+  3; D157, proposed; #206).
+
 ### Changed
 
 - On the phone page, one `menu` key in the display's corner takes the place of the `?` and
