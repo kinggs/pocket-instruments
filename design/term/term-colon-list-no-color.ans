@@ -1,0 +1,24 @@
+ rhythm  pattern 1 1/4                                           step - 136 bpm
+  [1mthe[0m [1mmenu[0m                 a letter shows its row   enter does it   esc closes
+  p  playing it
+  k  keys
+  b  beat
+  s  sounds
+  t  settings
+  l  copy this beat's link
+  v  two videos of a PO-12
+  q  quit
+
+  ▄▄▄▄▄         ▄▄▄▄▄          t   y   ▄▄▄▄▄▄▄▄▄▄▄   [1m▄▄▄▄▄▄▄▄▄▄▄[0m   ▄▄▄▄▄▄▄▄▄▄▄
+  █[7m 1▪[0m█    2    █[7m 3▪[0m█    4     │   │    7             8             9
+  █████         ▀▀▀▀▀          │   │    sound         pattern       bpm
+                               │   │
+    q▪     w      e▪     r▪    │   │
+                              [7m A [0m [7m B [0m
+                ▄▄▄▄▄  ▄▄▄▄▄   │   │   ▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄
+    a▪     s▪   █[7m d▪[0m█  █[7m f [0m█   │   │    u         i         o         p
+                ▀▀▀▀▀  ▀▀▀▀▀   │   │    function  fx        play      write
+                               │   │
+    z▪     x      c▪     v▪    │   │
+                               g   h
+ :[7m [0m
