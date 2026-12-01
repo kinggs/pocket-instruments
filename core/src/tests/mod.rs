@@ -35,7 +35,7 @@ pub const SNAP_V1: usize = 316;
 pub const SNAP5_MIN: usize = 276;
 pub const SNAP5_BLOCK: usize = 1364;
 pub const SNAP5_MAX: usize = 22_100;
-pub const VIEW: usize = 88;
+pub const VIEW: usize = 96; // ABI 17 (§16, D156): 88 since ABI 16, 64 before
 
 /// A version 5 snapshot of a beat with one pattern (pattern 1 or none written, the chain
 /// pattern 1 alone, no name or credit), in version 4's layout: what the ABI 15 core would have
