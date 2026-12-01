@@ -19,7 +19,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   a bar; inside the diamond it keeps its colour. A held effect hatches its own row. The cloth
   glides under the beater; with reduced motion it steps. Two beats weave two different
   cloths. The terminal and Rack show the same cloth, stepped, until their own turns (D166;
-  #PR).
+  #236).
 - On its side, installed full screen or in a wide window, the page lies sideways: the grid on
   the left, the display, sliders and function keys on the right, the keys the size they are
   upright. A notch takes room from the function keys, never the grid. In a browser tab on its
