@@ -1,6 +1,7 @@
-# Pocket Instruments: `make test` and the Node harness, on every pull request and every push
-# to main. `make test` builds the core twice (a static library and a .wasm), runs the same
-# fixtures through Rust, C++ and Node, and holds the three reports to the same bytes
+# Pocket Instruments: `make verify` and the Node harness, on every pull request and every push
+# to main. `make verify` is `make test`'s steps, then the page in the browsers (`make play`).
+# `make test` builds the core twice (a static library and a .wasm), runs the same fixtures
+# through Rust, C++ and Node, and holds the three reports to the same bytes
 # (docs/PROOFS.md P1, P2, P6, P7).
 name: Test
 
@@ -55,6 +56,14 @@ jobs:
       - name: ALSA headers, for the terminal host
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
 
-      - run: make test
+      # The browsers `make play` runs the page in. The runner has Chrome (as google-chrome, which
+      # harness/tools.sh links as chromium) and Firefox. Since 2026-12-02 CI runs the whole gate,
+      # browsers included: `make verify` is to pass on every machine, not on one laptop.
+      - name: Browsers
+        run: |
+          (command -v chromium || command -v google-chrome) && (chromium --version 2>/dev/null || google-chrome --version)
+          command -v firefox && firefox --version
 
-      - run: node --test harness/
+      - run: make verify
+
+      - run: node --test harness/*.test.mjs
