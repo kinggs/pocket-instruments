@@ -15,7 +15,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-const HELP: &str = pi_term::HELP;
+use pi_term::HELP;
 
 /// The terminal, set up once for the menu and every instrument it starts.
 struct Term {
@@ -66,7 +66,7 @@ fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let args = settings::parse_args(&argv).unwrap_or_else(|e| fail(e, 2));
     if args.help {
-        println!("{HELP}");
+        println!("{}", *HELP);
         return;
     }
     if args.version {
@@ -203,7 +203,7 @@ fn main() {
                     config: path.as_deref().map(|p| (p, there)),
                     note: note.as_deref(),
                     version: env!("PI_VERSION"),
-                    help: HELP,
+                    help: &HELP,
                 };
                 let (w, h) = crossterm::terminal::size()
                     .map(|(w, h)| (w as usize, h as usize))

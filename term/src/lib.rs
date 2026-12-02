@@ -16,8 +16,12 @@ pub mod screen;
 pub mod settings;
 
 /// `--help`, and `?` on the menu: at most 22 lines of at most 78 characters, so it fits the
-/// menu's frame (a test holds it to that).
-pub const HELP: &str = "\
+/// menu's frame (a test holds it to that). The keys' lines are `host::help_keys`, drawn from
+/// the key table (D165 item 3).
+pub static HELP: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| format!("{HELP_OPTIONS}\n\n{}", host::help_keys(78)));
+
+const HELP_OPTIONS: &str = "\
 pocket-instruments: small instruments, played in a terminal.
 usage: pocket-instruments [rhythm] [options]   (no instrument: a menu)
 
@@ -34,9 +38,4 @@ usage: pocket-instruments [rhythm] [options]   (no instrument: a menu)
 
 config: ~/.config/pocket-instruments/config.toml, one key = value a line:
   keys = \"auto\"  colour = true  audio = \"default\"  reduced_motion = false
-  an option wins over the file, the file over NO_COLOR, that over COLORTERM
-
-rhythm: 1234 qwer asdf zxcv the grid; 7 8 9 sound, pattern, bpm; u i o p
-function, fx, play, write; shift+key latches; t g y h sliders; space play;
-, . tempo; < > swing; - = volume; m the sounds; ? every key; esc lets go;
-: w save, e FILE|LINK open, link, bank [N] a beat, new empty, q leave, ^q quit";
+  an option wins over the file, the file over NO_COLOR, that over COLORTERM";
