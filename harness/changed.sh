@@ -32,6 +32,7 @@ for f in $files; do
     rack/math.mk|rack/test/*) a="jacks" ;;
     rack/plugin.json) a="release" ;;                # it carries the plugin's version
     rack/*) a="" ;;                                 # Rack's own check: make -C rack selftest
+    design/term/*|design/term-*.svg) a="term" ;;     # the terminal's pictures: its tests hold them
     README.md|.github/release*) a="release" ;;
     docs/*|design/*|CHANGELOG.md|CONTRIBUTING.md|AGENTS.md|CLAUDE.md|LICENSE*|NOTICE*|.git-blame-ignore-revs|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md) a="" ;;
     *) a="all" ;;                                   # the Makefile, Cargo's files, the pins, rustfmt.toml, CI, anything new
