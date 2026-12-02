@@ -656,6 +656,14 @@ fn a_rate_change_while_some_sound_and_others_are_silent_is_the_same_bits_as_aski
 /// slowed, a sample among them, and a rate change while slowed.
 #[test]
 fn effect_1_on_and_off_with_some_sounds_slowed_is_the_same_bits_as_asking_every_voice() {
+    // And given 16 (§18, designed 2026-12-02: quiet is 1's rule, word for word): 16 in 1's
+    // place, and 16 and 1 side by side, straight from one to the other.
+    for lane in [[1u32; 6], [16; 6], [16, 1, 16, 16, 1, 16]] {
+        slowed_on_and_off(lane);
+    }
+}
+
+fn slowed_on_and_off(lane: [u32; 6]) {
     let a = buzz(20_000, 31);
     let step = 6_000u64; // 120 bpm at 48 kHz
     let mut edits = vec![
@@ -673,8 +681,8 @@ fn effect_1_on_and_off_with_some_sounds_slowed_is_the_same_bits_as_asking_every_
     for s in [1u8, 3, 9, 11] {
         edits.extend([cmd(CMD_STEP, 14, s, 1), cmd(CMD_STEP, 5, s, 1)]);
     }
-    for s in [2u8, 3, 4, 9, 10, 13] {
-        edits.push(cmd(CMD_FX, s, 0, 1));
+    for (s, e) in [2u8, 3, 4, 9, 10, 13].into_iter().zip(lane) {
+        edits.push(cmd(CMD_FX, s, 0, e));
     }
     let mut c: Vec<(u64, Cmd)> = edits.into_iter().map(|x| (0, x)).collect();
     c.push((0, cmd(CMD_PLAY, 0, 0, 1)));
@@ -710,12 +718,12 @@ fn effect_1_on_and_off_with_some_sounds_slowed_is_the_same_bits_as_asking_every_
         );
         assert!(
             quiet > 1_000,
-            "{channels} channels: quiet on only {quiet} frames"
+            "lane {lane:?}, {channels} channels: quiet on only {quiet} frames"
         );
         // Both of `sound_slow`'s ways: some sounds slowed, and all sixteen.
         assert!(
             some > 3 * step && all > 3 * step,
-            "{channels} channels: some slowed on {some} frames, all on {all}"
+            "lane {lane:?}, {channels} channels: some slowed on {some} frames, all on {all}"
         );
     }
 }

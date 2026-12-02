@@ -635,12 +635,24 @@ fn drive(seed: u64, tour: &Tour, counts: &mut Counts) {
                     }
                 }
             }
+            // §17, designed 2026-12-02 (D172): heard 15 and the sound in the effects, the A and
+            // B the hit uses, after any input, moved by the wave at the playhead's step (the
+            // view's 25): the section's table by s mod 5, held to the slider's range. Whatever
+            // the routes say: 15 cannot go outside.
+            if heard == 15 && sounds >> t & 1 == 1 {
+                let k = v[25] as usize % 5;
+                let by = [[0i32, 20], [16, 4], [8, -12], [-8, -12], [-16, 4]][k];
+                for ab in 0..2 {
+                    hit[t][ab] = (hit[t][ab] as i32 + 1024 * by[ab]).clamp(0, 65_535) as u16;
+                }
+            }
         }
 
         // What the core sounds: §18's table, and in a loop layout §19's (ABI 11).
         let named = |mask: u16| heard != 0 && heard <= 16 && mask >> (heard - 1) & 1 == 1;
-        let own =
-            |e: u8| matches!(e, 1 | 2 | 3 | 5 | 6 | 7 | 8) || (matches!(e, 4 | 14) && m.has_line());
+        let own = |e: u8| {
+            matches!(e, 1 | 2 | 3 | 5 | 6 | 7 | 8 | 16) || (matches!(e, 4 | 14) && m.has_line())
+        };
         let effect = if looped && named(routes[1]) {
             if named(routes[4]) { 0x80 | heard } else { 0 }
         } else if own(heard) {

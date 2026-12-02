@@ -23,12 +23,14 @@ Where formatting and linting run:
 |---|---|---|---|---|
 | `make verify-and-fix` | Yes (`fmt`) | No: `fmt` has just run | The areas the change touches | No |
 | `make verify` | No | Yes (`fmt-check`) | Every package and every `.js`, `.mjs` and `.css` file | Yes |
-| CI (`make test`, `.github/workflows/test.yml`) | No | Yes | Every package and every `.js`, `.mjs` and `.css` file | No |
+| CI (`make verify`, `.github/workflows/test.yml`) | No | Yes | Every package and every `.js`, `.mjs` and `.css` file | Yes |
 
 Why: five build sessions on 2026-12-01 ran the full gate, browsers included, after nearly
 every edit, and that was most of their command time ([issue 211](https://github.com/kinggs/pocket-instruments/issues/211)).
-CI runs no browser (Kenny, issue 211), so the banner of your own `make verify` is the only
-proof the page was run. rustfmt and Clippy are in both gates so that nobody argues about
+Until 2026-12-02 CI ran no browser (issue 211) and `make verify` passed on one laptop only;
+Kenny then asked that it run everywhere, so CI runs the whole of it and `harness/tools.sh`
+finds the browsers and formatters where a machine keeps them. Your own banner is still what a
+pull request pastes. rustfmt and Clippy are in both gates so that nobody argues about
 layout and Rust's own linter reads every change ([issue 219](https://github.com/kinggs/pocket-instruments/issues/219)); Biome and
 clang-format do the same for the JavaScript, CSS and C++ ([issue 221](https://github.com/kinggs/pocket-instruments/issues/221)).
 "Commands that work", below, has what each step runs and how long it takes.

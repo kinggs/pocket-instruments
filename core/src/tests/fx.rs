@@ -1150,10 +1150,12 @@ fn effects_the_core_does_not_sound_yet_change_nothing_but_the_lane_and_heard() {
     // the same sound. (Session 16 held 1 to 8 here too, "until §18 is built"; Session 17
     // built it, and `the_seven_sound_effects_change_the_mix_and_nothing_else` holds them.)
     // Session 28 took 13 out (D93: it shuffles; `fx-shuffle` and the shuffle tests hold it).
+    // D172 (ABI 19) took 15 and 16 out: 15 moves each hit's sliders (`fx-wave` and the wave's
+    // tests below hold it), 16 slows the sounds (`tests/bus.rs`).
     let beat: Vec<Cmd> = (0..16)
         .flat_map(|t| [on(t, t), on(t, (t + 5) % 16)])
         .collect();
-    for effect in [4u32, 14, 15, 16] {
+    for effect in [4u32, 14] {
         let mut lane: Vec<Cmd> = beat.clone();
         lane.extend((0..16).map(|s| fx(s, effect)));
         let mut cmds: Vec<(u64, Cmd)> = lane.iter().map(|c| (0, *c)).collect();
@@ -1193,7 +1195,8 @@ fn the_seven_sound_effects_change_the_mix_and_nothing_else() {
     plain.push((0, play()));
     let mut b = Host::new(SR, 1);
     let (y, ty) = render(&mut b, 17 * STEP as usize, 128, 17, &plain);
-    for effect in [1u32, 2, 3, 5, 6, 7, 8] {
+    // And 16 (D172, ABI 19), which slows the voices as 1 does.
+    for effect in [1u32, 2, 3, 5, 6, 7, 8, 16] {
         let mut cmds: Vec<(u64, Cmd)> = beat
             .iter()
             .chain(&(0..16).map(|s| fx(s, effect)).collect::<Vec<_>>())
@@ -1215,8 +1218,8 @@ fn the_seven_sound_effects_change_the_mix_and_nothing_else() {
         // carry them slowed; every other sound effect leaves them as they are.
         assert_eq!(
             tracks_same,
-            effect != 1,
-            "effect {effect}: the sixteen tracks untouched but by 1"
+            effect != 1 && effect != 16,
+            "effect {effect}: the sixteen tracks untouched but by 1 and 16"
         );
         assert!(
             mix_differs > x.len() / 17 / 2,
@@ -1442,4 +1445,244 @@ fn a_sound_outside_the_effects_stays_swung_through_a_run() {
         2 * STEP - 2,
     );
     assert_eq!(trigs(&ev), [(96, 0, 1), (120, 1, 1), (144, 0, 1)]);
+}
+
+// ---- §17, designed 2026-12-02 (ABI 19; D172): effect 15, a wave on the sliders of each hit.
+// Written from the section before the code, and run first on the core without it. The fixture
+// `fx-wave` holds the same as a player meets it; these hold each rule alone.
+
+/// The section's table: the A and B a hit uses under 15 at the playhead's step `s`, from
+/// `ab`, the values it would use dry. By `s` mod 5, A by 0, +16 384, +8 192, −8 192, −16 384 and
+/// B by +20 480, +4 096, −12 288, −12 288, +4 096, each in i32 and held to 0 to 65 535.
+fn waved(ab: [u16; 2], s: usize) -> [u16; 2] {
+    let a = [0i32, 16_384, 8_192, -8_192, -16_384][s % 5];
+    let b = [20_480i32, 4_096, -12_288, -12_288, 4_096][s % 5];
+    [
+        (ab[0] as i32 + a).clamp(0, 65_535) as u16,
+        (ab[1] as i32 + b).clamp(0, 65_535) as u16,
+    ]
+}
+
+/// The data for a sample: any data, so long as both engines have it. Leaked: it must outlive
+/// the engines (§12).
+fn ramp_sample() -> &'static [i16] {
+    let data: Vec<i16> = (0..20_000i32)
+        .map(|i| ((i * 53 % 300 - 150) * (20_000 - i) / 160) as i16)
+        .collect();
+    Box::leak(data.into_boxed_slice())
+}
+
+/// Track `t` on steps 0 to 9, played a bar: under 15 (`wave`), with steps 5 to 9 keeping values
+/// at the ends of the range; or dry, every step keeping what the section says 15 makes of it.
+/// The seventeen channels, the events, and what the engine hit `t` with after each step.
+fn bar_of(t: u8, sample: Option<&'static [i16]>, wave: bool) -> (Vec<f32>, Vec<u64>) {
+    let own = [20_000u16, 47_000];
+    let kept: [(u8, [u16; 2]); 5] = [
+        (5, [60_000, 1_000]),
+        (6, [30_000, 3_000]),
+        (7, [5_000, 64_000]),
+        (8, [65_535, 0]),
+        (9, [0, 65_535]),
+    ];
+    let mut h = Host::new(SR, 1);
+    let mut c: Vec<(u64, Cmd)> = vec![
+        (0, cmd(CMD_SOUND, t, 0, own[0] as u32)),
+        (0, cmd(CMD_SOUND, t, 1, own[1] as u32)),
+    ];
+    if let Some(d) = sample {
+        assert_eq!(
+            unsafe { pi_set_sample(h.e, t as u32, d.as_ptr(), d.len() as u32) },
+            1
+        );
+        c.push((0, cmd(CMD_VOICE, t, 0, 1)));
+    }
+    let keep = |s: u8, ab: [u16; 2]| cmd(CMD_KEEP, t, s, (ab[0] as u32) << 16 | ab[1] as u32);
+    for s in 0..10u8 {
+        c.push((0, on(t, s)));
+        let dry = kept.iter().find(|k| k.0 == s).map(|k| k.1).unwrap_or(own);
+        if wave {
+            if s >= 5 {
+                c.push((0, keep(s, dry)));
+            }
+        } else {
+            c.push((0, keep(s, waved(dry, s as usize))));
+        }
+    }
+    if wave {
+        c.extend((0..16).map(|s| (0, fx(s, 15))));
+    }
+    c.push((0, play()));
+    render(&mut h, 16 * STEP as usize, 128, 17, &c)
+}
+
+#[test]
+fn a_hit_under_15_is_the_same_bytes_as_the_same_hit_dry_with_its_sliders_set_to_the_moved_values() {
+    // §17, designed 2026-12-02: the five values of the wave and the clamp at both ends, on a
+    // code voice (the tone, the bass drum) and a sample. Every channel, every frame of a bar.
+    let data = ramp_sample();
+    for (t, sample) in [(14u8, None), (0, None), (6, Some(data))] {
+        let (x, tx) = bar_of(t, sample, true);
+        let (y, ty) = bar_of(t, sample, false);
+        assert_eq!(tx, ty, "track {t}: the same firings");
+        assert!(
+            x.iter().zip(&y).all(|(p, q)| p.to_bits() == q.to_bits()),
+            "track {t}, sample {}: the same bytes",
+            sample.is_some()
+        );
+        // And not the dry hit with its own values: the wave moved it.
+        let mut plain = Host::new(SR, 1);
+        let mut c: Vec<(u64, Cmd)> = (0..10u8).map(|s| (0, on(t, s))).collect();
+        c.extend([
+            (0, cmd(CMD_SOUND, t, 0, 20_000)),
+            (0, cmd(CMD_SOUND, t, 1, 47_000)),
+        ]);
+        if let Some(d) = sample {
+            assert_eq!(
+                unsafe { pi_set_sample(plain.e, t as u32, d.as_ptr(), d.len() as u32) },
+                1
+            );
+            c.push((0, cmd(CMD_VOICE, t, 0, 1)));
+        }
+        c.push((0, play()));
+        let z = render(&mut plain, 16 * STEP as usize, 128, 17, &c).0;
+        assert!(
+            x.iter().zip(&z).any(|(p, q)| p.to_bits() != q.to_bits()),
+            "track {t}: moved"
+        );
+    }
+}
+
+#[test]
+fn a_tap_under_15_is_moved_by_the_playhead_s_step_and_stopped_it_is_its_own() {
+    // §17, designed 2026-12-02: a tap on a sound in the effects while 15 is heard is moved by
+    // the playhead's step; stopped, nothing is heard, so a tap is its own. `FIRE` is a tap (§20).
+    let mut edits: Vec<Cmd> = (0..16).map(|s| fx(s, 15)).collect();
+    edits.push(cmd(CMD_SOUND, 9, 0, 40_000));
+    let mut h = Host::new(SR, 1);
+    h.block(1, &edits);
+    h.block(1, &[cmd(CMD_FIRE, 9, 0, 0)]);
+    assert_eq!(heard(&h), 0, "stopped");
+    assert_eq!(
+        unsafe { (*h.e).hit[9] },
+        [40_000, 32_768],
+        "stopped: its own"
+    );
+    // Playing from frame 0, step 0 on that frame (the table clock's tick 0).
+    let mut h = playing(&edits);
+    for s in 0..16usize {
+        // A tap a frame after each step's boundary (the playhead on step s), with no step on.
+        let now = h.now;
+        let next = s as u64 * STEP + 1;
+        if next > now {
+            h.block((next - now) as u32, &[]);
+        }
+        h.block(1, &[cmd(CMD_FIRE, 9, 0, 0)]);
+        assert_eq!(h.view()[25], s as u8, "the playhead");
+        assert_eq!(
+            unsafe { (*h.e).hit[9] },
+            waved([40_000, 32_768], s),
+            "a tap on step {s}"
+        );
+    }
+}
+
+#[test]
+fn a_sound_out_of_the_effects_under_15_is_hit_as_before() {
+    // §17, designed 2026-12-02: only the sounds in `fx_sounds` are moved.
+    let mut h = playing(&[
+        fx(0, 15),
+        fx(1, 15),
+        fxsound(3, 0),
+        on(3, 1),
+        on(4, 1),
+        cmd(CMD_SOUND, 3, 0, 1_000),
+    ]);
+    h.block(STEP as u32 + 1, &[]);
+    let e = unsafe { &*h.e };
+    assert_eq!(e.hit[3], [1_000, 32_768], "out: its own");
+    assert_eq!(
+        e.hit[4],
+        waved([32_768, 32_768], 1),
+        "in: moved, from its own"
+    );
+}
+
+#[test]
+fn fifteen_writes_nothing_and_a_step_written_while_it_is_heard_keeps_the_hand_s_values() {
+    // §17, designed 2026-12-02: the sound's own sliders, what a step keeps and the snapshot are
+    // as they were. 15 on every step of the lane in write mode, and a grid key writing step 3
+    // of sound 1 under it: the step keeps the hand's values, not the moved ones. Beside an
+    // engine with 2 in the lane in its place, everything saved is the same bytes once both
+    // lanes are emptied.
+    let run = |effect: u32| {
+        let mut h = Host::new(SR, 1);
+        let mut c: Vec<(u64, Cmd)> = vec![
+            (0, cmd(CMD_PARAM, 0, 0, 12_345)),
+            (0, cmd(CMD_PARAM, 1, 0, 54_321)),
+            (0, on(0, 0)),
+            (0, on(0, 1)),
+            (0, cmd(CMD_KEEP, 0, 1, 7 << 16 | 8)),
+            (0, down(WRITE)),
+            (0, up(WRITE)),
+        ];
+        c.extend((0..16).map(|s| (0, fx(s, effect))));
+        c.extend([(0, play()), (after(2), down(3)), (after(2), up(3))]);
+        c.extend((0..16).map(|s| (5 * STEP - 1, fx(s, 0))));
+        h.run(5 * STEP, 128, &c);
+        h
+    };
+    let (w, d) = (run(15), run(2));
+    let (ew, ed) = unsafe { (&*w.e, &*d.e) };
+    assert_eq!(ew.voices.params, ed.voices.params, "the sounds' own");
+    assert_eq!(ew.voices.params[0], [12_345, 54_321]);
+    assert_eq!(
+        ew.bank.pats[0].kept[0][3],
+        [12_345, 54_321],
+        "the step written under 15 keeps the hand's"
+    );
+    assert_eq!(ew.bank.pats[0].kept[0][1], [7, 8], "what a step kept");
+    assert_eq!(w.snap(), d.snap(), "the snapshot");
+    // And the hits were moved: step 3's, the last, from what it keeps (s mod 5 = 3).
+    assert_eq!(ew.hit[0], waved([12_345, 54_321], 3), "step 3's hit, last");
+    assert_eq!(ed.hit[0], [12_345, 54_321], "and dry, not");
+}
+
+#[test]
+fn fifteen_with_no_audio_buffer_moves_the_same_hits_and_the_view_says_the_same() {
+    // §17, designed 2026-12-02: "with no audio buffer the rule runs the same, so the view says
+    // the same either way" (§20). The minimum beat-ish, 15 on every step, a tap and a punch.
+    let mut edits: Vec<Cmd> = (0..16u8).filter(|s| s % 3 != 2).map(|s| on(s, s)).collect();
+    edits.extend((0..16).map(|s| fx(s, 15)));
+    edits.push(cmd(CMD_SOUND, 4, 0, 60_000));
+    let mut c: Vec<(u64, Cmd)> = edits.iter().map(|x| (0, *x)).collect();
+    c.push((0, play()));
+    c.extend([(after(5) + 10, cmd(CMD_FIRE, 2, 0, 0))]);
+    let (mut a, mut b) = (Host::new(SR, 1), Host::new(SR, 1));
+    let mut hits_a = Vec::new();
+    let mut hits_b = Vec::new();
+    for s in 0..16u64 {
+        let these: Vec<(u64, Cmd)> = c
+            .iter()
+            .filter(|x| x.0 >= s * STEP && x.0 < (s + 1) * STEP)
+            .copied()
+            .collect();
+        a.run(STEP, 128, &these);
+        render_from(&mut b, STEP, &these);
+        hits_a.push((unsafe { (*a.e).hit }, a.view()[55..64].to_vec()));
+        hits_b.push((unsafe { (*b.e).hit }, b.view()[55..64].to_vec()));
+    }
+    assert_eq!(hits_a, hits_b);
+    assert_eq!(
+        unsafe { (*a.e).hit[4] },
+        waved([60_000, 32_768], 4),
+        "step 4 under 15"
+    );
+}
+
+/// `Host::run` with an audio buffer of one channel: from `h.now`, commands at absolute frames.
+fn render_from(h: &mut Host, frames: u64, cmds: &[(u64, Cmd)]) {
+    let start = h.now;
+    let shifted: Vec<(u64, Cmd)> = cmds.iter().map(|(f, x)| (f - start, *x)).collect();
+    render(h, frames as usize, 128, 1, &shifted);
+    h.now += frames;
 }
