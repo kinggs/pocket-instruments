@@ -1,4 +1,4 @@
-/* Pocket Instruments: the engine's C ABI, version 17 (1 plus sound: D44; 3 adds samples: D50;
+/* Pocket Instruments: the engine's C ABI, version 19 (1 plus sound: D44; 3 adds samples: D50;
  * 4 adds keys and the view: D51; 5 adds snapshot version 2 and PI_AUDIO_BOTH: D55, D57;
  * 6 adds the lane, the fx key, the four repeats and snapshot version 3: D66, D67;
  * 7 adds the bus and seven sound effects on the mix, with no new call or command: D67;
@@ -27,7 +27,11 @@
  * 18 makes the weave the record of what was heard: sixteen rows, a row a voice, one cell a
  * step, the view at 360 bytes with 65 steps of cloth (PI_VIEW_CLOTH) and the next step's set
  * tracks (PI_VIEW_SHED); 52 to 54, 70, 71 and 88 to 95 retired; pi_weave_glide and
- * pi_weave_rgb; 32 colours and three marks a cell: D167, ENGINE.md section 16).
+ * pi_weave_rgb; 32 colours and three marks a cell: D167, ENGINE.md section 16;
+ * 19 gives effects 15 and 16 their sound, with no new call, command, view byte or snapshot
+ * byte: 15 moves the sliders each hit in the effects uses by a wave read at the playhead's step,
+ * 16 slows the sounds in the effects as effect 1 does, with the speed wobbling: D172,
+ * ENGINE.md sections 17 and 18).
  *
  * The contract both hosts link. ENGINE.md beside the crate is the specification; this file is
  * the same thing in C. Where they disagree, ENGINE.md is right.
@@ -51,7 +55,7 @@
 extern "C" {
 #endif
 
-#define PI_ABI_VERSION 18u
+#define PI_ABI_VERSION 19u
 
 #define PI_TICKS_PER_STEP 96u /* a step is a sixteenth note */
 #define PI_TRACKS 16u         /* one per grid key: key n plays track n (D30) */

@@ -8,7 +8,7 @@ use crate::snapshot;
 use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::weave;
 
-pub const ABI_VERSION: u32 = 18;
+pub const ABI_VERSION: u32 = 19;
 
 pub const CMD_CLOCK: u8 = 1;
 pub const CMD_RESET: u8 = 2;

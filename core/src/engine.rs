@@ -1,7 +1,7 @@
 //! §3. One engine: commands in, the clock advanced a frame at a time, events out.
 
 use crate::abi::*;
-use crate::bus::{Bus, OUTSIDE, is_sound_effect};
+use crate::bus::{Bus, OUTSIDE, WOBBLE, is_sound_effect};
 use crate::clock::Clock;
 use crate::keys::Keys;
 use crate::seq::{Bank, FX_MAX, PATTERNS, Rng, STEPS, SWING_MAX, Seq, TRACKS};
@@ -218,8 +218,13 @@ impl Engine {
                     } else {
                         0
                     };
-                    // Effect 1 slows the sounds in the effects while the core sounds it (D98 item 2).
-                    let slowed = if effect == 1 { self.fx_sounds } else { 0 };
+                    // Effect 1 slows the sounds in the effects while the core sounds it (D98 item 2),
+                    // and 16 as 1 does (D172).
+                    let slowed = if effect == 1 || effect == WOBBLE {
+                        self.fx_sounds
+                    } else {
+                        0
+                    };
                     if slowed != self.bus.slowed {
                         self.voices.slow(slowed, &mut self.bus, self.sample_rate);
                     }
