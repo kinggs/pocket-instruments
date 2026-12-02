@@ -45,7 +45,7 @@ impl Shared {
             head: AtomicUsize::new(0),
             tail: AtomicUsize::new(0),
             seq: AtomicU32::new(0),
-            view: Default::default(),
+            view: std::array::from_fn(|_| AtomicU32::new(0)),
             generation: AtomicU32::new(0),
             dropped: AtomicU32::new(0),
             xruns: AtomicU32::new(0),

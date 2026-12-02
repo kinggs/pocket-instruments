@@ -4624,6 +4624,48 @@ Not chosen: asking the terminal by DECRQSS (passes ssh, but a timed reply at eve
 terminfo's `RGB` (a reader for one bit, and foot's entry lacks it, R143); a list of `TERM`
 names; `TERM=dumb` yielding to `--color`.
 
+### D167 — The weave becomes the record of the music: one cell a step, a row a voice, a diamond a bar; it replaces today's weave outright
+**2026-12-01 · ruled (Kenny, on the prototype page of pull request 224, round three, and by interview with the coordinating session; relayed) · supersedes D53's drawing, D84's seven rules as built and D156 items 3 to 6 · keeps D155 item 2 (the weave is decoration) and D156 items 2 and 4 (the four families and their order) · ENGINE.md §16, "ruled 2026-12-01" · ABI 18 · built in the core and the page; the terminal and Rack follow, one after another**
+
+Kenny: "our music is *woven* into a tapestry / weave as we play it." The cloth is the record
+of what was heard: every sound that fires leaves its mark in its own row, on its own step,
+in its family's colour, and an effect textures its own row while it is held.
+
+**The look, as Kenny set it on the prototype page** (`design/proto/weave.html` on pull
+request 224):
+
+1. One cell a step; a diamond a bar (sixteen steps); sixteen rows, a row a voice, voice 1 at
+   the bottom; the even diamond (15 wide, 16 tall, its two middle rows both its middle).
+2. A note is born in full colour at the beater and fades to a grey mark over a bar.
+3. The lens is on: a note inside the diamond keeps a tone there and does not fade.
+4. The diamond's ring keeps the colour of what fired on each of its steps.
+5. The beater is one cell wide, and it packs: a small nudge as a column joins.
+6. The cloth glides left under the beater at its resting place; with reduced motion it steps.
+7. The shuttle does not ride beside the beater (that switch was off), and its weft takes the
+   notes' colour.
+8. Sixteen dim warp threads ahead of the beater; the next step's set voices brighten (the shed).
+9. Effect *n* textures row *n* as a fern hatch in the cell, on the steps it was heard.
+10. Over and under on; visible threads off; no beat stripe; no bending of the diamond; no streak.
+
+**Rulings:**
+
+1. **Notes show on time at the beater, the moment they sound.** The shuttle is a gesture and
+   lays no notes: "notes laid as it passes" is rejected because it shows a note late.
+2. **The new weave replaces today's outright:** no style number, no chooser.
+3. **Order:** the engine and the web page first, in one pull request; then the terminal; then
+   Rack. One after another, never stacked branches.
+4. **The terminal gets the stepped twin:** the cloth steps a column at a time, notes fade to
+   grey, the ring keeps its colour, an effect is a fern character on its row, and no nudge.
+
+**For the build (the session's readings, ⚠ for Kenny's eye; ENGINE.md §16 has the whole):**
+the view carries 65 steps of history (what fired, the effect heard, the bar's density) and
+the tracks set on the next step, and grows to 360 bytes; the core reports the glide and
+the nudge beside the cells, and the colour of every cell, so no host holds a drawing rule or
+a mixed colour; the beater rests at column 64; the diamond's size is how many of the
+pattern's steps have a sound set as the bar begins; under reduced motion the shed shows for
+the whole step. Where the prototype is silent the build chose the simplest thing and its
+pull request lists each choice. Kenny's eye may overrule any of them.
+
 ### D168 — The volume starts at 12, not 16; a beat that carries its volume keeps it; the Amen says `volume 12`
 **2026-12-01 · ruled (Kenny, to the coordinating session) · built in the same pull request (issue 232) · item 6 is the build session's reading ⚠; item 3 ruled by Kenny 2026-12-02 · changes `docs/ENGINE.md` §13 and §15 and `docs/BEAT.md`'s table**
 
