@@ -60,6 +60,13 @@ jobs:
       # 2026-12-02 CI runs the whole gate, browsers included: `make verify` is to pass on every
       # machine, not on one laptop. Each is started once here, so a browser that will not start
       # fails in seconds with what it said, not after the tests with a timeout.
+      # Ubuntu 24.04's AppArmor refuses a user namespace to a program with no profile of its own,
+      # and the runner's Chromium then stops with "No usable sandbox!" (this job's second run,
+      # 2026-12-02). Chromium's own advice for a machine made for one job is to lift that rule;
+      # the sandbox stays on.
+      - name: Let Chromium make its sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Browsers
         run: |
           chromium --version && firefox --version
