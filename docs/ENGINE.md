@@ -1564,6 +1564,149 @@ buffer. `pi_weave` reads at most 96 bytes of the `len` it is given.
 - Pictures: `design/rack-weave-colour-*.png`, `design/phone-weave-colour-*.png`,
   `design/term/term-weave-colour-*.ans`.
 
+### §16, ruled 2026-12-01: the cloth is the record of what was heard (ABI 18; D167)
+
+Kenny's look and rulings are D167. This replaces the two readings above outright for every
+cell: the diamond a beat, rules 3, 4 and 6, the five warp threads and the twill are gone,
+and no flag or style brings them back. What stays: one call, a pure function of a view, no
+engine, no state, no floats; the host paints and decides nothing; rule 7 (stopped, nothing
+moves).
+
+```
+cells = pi_weave(view, len, flags, out, cap)    /* PI_WEAVE_CELLS (78 × 16 = 1 248), or + 16 */
+glide = pi_weave_glide(view, len, flags)        /* where the moving part is between cells   */
+rgb   = pi_weave_rgb(cell)                      /* 0xRRGGBB for a cell's value              */
+```
+
+**The view (§14, changed; `PI_VIEW_SIZE` 360).** Bytes 0 to 51, 55 to 69 and 72 to 87 keep
+their meaning. Bytes 52 to 54, 70, 71 and 88 to 95 are retired and written zero
+(`PI_VIEW_WOVE`, `PI_VIEW_ON_STEP`, `PI_VIEW_FX_WOVE` and `PI_VIEW_FAMILIES` are gone).
+
+| Offset | Size | Field |
+|---|---|---|
+| 96 | 2 | `PI_VIEW_SHED`, a u16: bit *t*, track *t* is set on the step the playhead plays next (the next pattern's first step where it wraps, by §21's chain and next chain). 0 unless flag 3 |
+| 98 | 2 | zero, so the cloth starts on a multiple of four |
+| 100 | 260 | `PI_VIEW_CLOTH`: `PI_VIEW_CLOTH_STEPS` (65) entries of 4 bytes. Entry *a* is the step woven *a* steps ago, entry 0 the playhead's step so far: a u16, the tracks fired on it (taps and an effect's repeats included); a u8, the effect heard on it (the last one heard, 1 to 16, or 0); a u8, its bar's density (below) |
+
+- **A bar** is sixteen woven steps, counted from the first step since play or a reset: the
+  step woven *i*-th (from 0) is in bar *i* / 16. Its **density** is how many of the active
+  pattern's steps (0 to its length − 1) have any sound set, taken as the bar's first step
+  arrives and copied to each step of the bar as it arrives. Set, not fired: steady while
+  the bar is woven.
+- Entries past `woven` are zero. Play and a reset while playing clear the cloth, as they
+  zero byte 48; stopped, it is held as it was, entry 0 included. Only a step that has
+  arrived since play takes a firing or an effect: a tap while stopped is not the cloth's.
+- 65 entries are the 64 columns of cloth and the one leaving at the left while it glides.
+  The engine keeps them (260 bytes), moved back a step as a step arrives: once a step and on
+  a firing, never a frame.
+
+**`pi_weave`** takes a `len` of at least `PI_WEAVE_VIEW_MIN` (360) and reads bytes 0 to
+359; shorter, null, or a `cap` under `PI_WEAVE_CELLS`: 0, and nothing written. With a
+`cap` of at least `PI_WEAVE_CELLS_GLIDE` (1 264) it also writes the leaving column (below)
+after the grid, and returns 1 264. Only bit 0 of `flags` is read: `PI_WEAVE_REDUCED`.
+
+**The grid.** 78 by 16 cells, row by row from the top left. Track *t*'s row is 15 − *t*:
+voice 1 (the kick) is the bottom row. `woven` is byte 48; *moving* is flag 0 and flag 3
+and `woven` ≠ 0, as rule 7 had it; `phase` is the tick modulo 96.
+
+- **The edge** E = min(`woven`, 64). Columns 0 to E − 1 are cloth: column *x* is the step
+  woven *a* = E − 1 − *x* steps ago, entry *a*, and its number since play is
+  *i* = `woven` − 1 − *a*.
+- **The beater** is column E (when E < 78), one cell. Moving, a row whose track fired on
+  entry 0 is that family's full colour; every other row of it is `BEATLINE`. Ruling 1: a
+  note is on the beater from the frame it fires.
+- **The warp** is every column right of the beater, *k* = *x* − E − 1 from 0: `WARP` on
+  every row (sixteen threads, a voice a thread). **The shed:** moving, in the second half of
+  a step (`phase` ≥ 48; under reduced motion the whole step), the rows of the tracks in
+  `PI_VIEW_SHED` are `SHED` for *k* < 4.
+- **The shuttle** is columns *k* = 5 and 6, four rows tall, `ECRU`. It crosses once a beat
+  (four steps): down (row 0 towards 15) on the cloth's even beats, (`woven` − 1) / 4 even,
+  and up on its odd ones. Travel is 12 rows: `gone` = min(12, (((`woven` − 1) mod 4) × 96 +
+  `phase`) × 13 / 384), or 12 under reduced motion (it jumps to the far side as the beat
+  begins); its top row is `gone` going down and 12 − `gone` going up. Stopped, its top row
+  is 0. **The weft**, moving: in column *k* = 5, the rows it has passed (above it going down,
+  below it going up) are `ECRU`, or the family's full colour where that row's track fired on
+  a step of this beat so far (entries 0 to (`woven` − 1) mod 4).
+
+**A cell of cloth** (*x*, *y*), entry *a*, track *t* = 15 − *y*:
+
+- *bx* = *i* mod 16; the bar's reach *r* = [0, 2, 4, 6, 7][⌈density / 4⌉]; the distance
+  *d* = |*bx* − 7| + (*y* < 8 ? 7 − *y* : *y* − 8). It is *outside* if *r* = 0 or *d* > *r*;
+  else in the *ring* if *d* > *r* − 2; else in the *heart* if *d* ≤ 2; else in the *band*.
+- **A note** (track *t* fired on the entry), its family *f* (§16's table): inside the
+  diamond, ring `FULL`, band `DARK`, heart `LIGHT` of *f* (the lens); outside, by its age
+  *a*: under 6 `FULL`, under 11 `FADE1`, under 16 `FADE2`, then `GREY` of *f* (three steps
+  over a bar, then a grey mark that stays).
+- **No note:** ring, the colour of the first family fired on the step in the order drums,
+  metal, hands and noise, tones (D156 item 4), `THREAD` if none; heart `ECRU`; band
+  `DISPLAY`; outside, `ECRU` where *r* = 0 and *d* = 0 (the centre stitch), else `TILE`.
+  **The hatch:** where the entry's effect is *n* ≥ 1 and *y* = 16 − *n* (voice *n*'s row),
+  the cell also carries `PI_WEAVE_HATCH`. A note on that row is drawn as a note.
+- **Over and under:** every cloth cell carries `PI_WEAVE_OVER` where *i* + *y* is odd and
+  `PI_WEAVE_UNDER` where it is even, so the checker moves with the cloth.
+
+**The leaving column** (cells 1 248 to 1 263, rows top to bottom): with `woven` > 64, the
+step woven 64 steps ago, by the same rule as a cloth cell at *x* = −1; otherwise zero.
+
+**`pi_weave_glide`** returns 0 unless moving and not reduced (and 0 for a view `pi_weave`
+refuses). Otherwise bits 0 to 7 are the lag L = 96 − `phase`, 1 to 96, in 96ths of a cell:
+how far the moving part is drawn behind the grid. Bit 8, `PI_WEAVE_GLIDE_CLOTH`: set when
+`woven` > 64, and then the cloth (columns 0 to 63, with the leaving column at −1) is drawn L
+/ 96 of a cell to the right, cut off at the beater, which stays at column 64; clear, the
+beater and every column right of it is drawn L / 96 of a cell to the left, over the newest
+column, and the warp runs on to the edge. Either way the newest column grows from nothing
+under the beater while its step plays. Bit 9, `PI_WEAVE_GLIDE_NUDGE`: `phase` × 5 < 96,
+the first fifth of a step, and the beater is drawn a further third of a cell to the left
+(it packs). A host rounds to its own pixels.
+
+**A cell's value** is a byte: bits 0 to 4 its colour (`PI_WEAVE_COLOURS` 32), bit 5
+`PI_WEAVE_OVER`, bit 6 `PI_WEAVE_UNDER`, bit 7 `PI_WEAVE_HATCH` (a fern diagonal over the
+cell, bottom left to top right, a sixth of the cell thick: the host's to draw, as the
+square is). `pi_weave_rgb(cell)` is the colour of bits 0 to 6 as 0xRRGGBB, so the mixes are
+held once. A host paints nothing for a value of 0. The colours, each channel mixed as
+(*p* × (1000 − *m*) + *q* × *m* + 500) / 1000 for a mix of *m* thousandths from *p* to *q*:
+
+| Value | Name | Colour |
+|---|---|---|
+| 0 to 8 | `DISPLAY`, `THREAD`, `ECRU`, `WHITE`, `OCHRE`, `TILE`, `MADDER`, `SKY`, `FERN` | the tokens, as before |
+| 9 to 12 | `DARK` of drums, metal, hands and noise, tones | their full colour (madder, ochre, ecru, sky), 700 to display |
+| 13 to 16 | `LIGHT` | the full colour, 650 to white |
+| 17 to 20 | `FADE1` | the full colour, 400 to its grey |
+| 21 to 24 | `FADE2` | the full colour, 750 to its grey |
+| 25 to 28 | `GREY` | tile, 720, 420, 570 and 300 to ecru: the drums lightest |
+| 29 | `BEATLINE` | ochre, 600 to display |
+| 30 | `WARP` | display, 320 to thread |
+| 31 | `SHED` | thread, 700 to ecru |
+| bit 5 | over | the colour, 100 to white |
+| bit 6 | under | the colour, 140 to display |
+
+⚠ Every number is the prototype's (`design/proto/weave.html`, round three) or a first value
+for Kenny's eye. With no colour (the terminal's `NO_COLOR`) the shape is told and the family
+is not.
+
+**As text, fixture format 7:** format 5's line with ` shed=<four hex digits> cloth=<entries>`
+on its end: the cloth's entries 0 to min(`woven`, 65) − 1, newest first, each
+`<fired, four hex digits>.<effect>.<density>`, joined by commas; `-` while `woven` is 0.
+Format 6 is retired with its fields; formats 1 to 5 are unchanged.
+
+**What must not move, and what it costs.** No trace: the sound path, the clock and the
+events are untouched (`sha256sum` of `target/render-*.f32` before and after; `make fuzz
+OLD=` with the view's weave bytes masked holds every other byte). The view's bytes 0 to 51,
+55 to 69 and 72 to 87 of every fixture. The cells move, for every view, by D167:
+`fixtures/weave-views.txt` is made again at the new length, as a set of inputs, and no
+picture is held. The build measures a frame of `pi_process` before and after (`make pairs`)
+and the size of the view and the engine.
+
+**What settles it.** Tests of the rules (`core/src/tests/weave.rs`): the rows are voices,
+voice 1 at the bottom; a note is on the beater on the frame it fires; the fade by age and
+the lens; the ring's colour and the centre stitch; the reach from the bar's density; the
+hatch on voice *n*'s row and a note over it; over and under move with the cloth; the shed;
+the shuttle's crossing and its weft; the glide's lag, its two modes and the nudge; reduced
+motion steps; stopped, nothing moves; the history cleared by play and a reset and held when
+stopped; the function reads what this section says and no more. **The tell-apart test:**
+two different beats weave different cloths, and the same beat played twice the same cloth.
+One fixture in format 7, its views worked by hand first (`fixtures/designed/`).
+
 ## 17. Effects: the lane, the keys and the repeats (ABI 6; designed in Session 15; D66, D67; built in Session 16)
 
 The fx key comes alive. What the PO-12 does is in `REFERENCES.md` R48 to R54; what we take

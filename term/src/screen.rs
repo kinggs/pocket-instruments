@@ -651,7 +651,24 @@ pub struct Scene<'a> {
     pub message: Option<&'a str>,
 }
 
+/// ABI 18 (§16, D167): a cell's colour, its marks (over, under, the hatch) left out, as the
+/// nearest token. A terminal steps: it takes the stepped grid and no glide. A note's tones
+/// inside the diamond and its two fade tones are its family's colour, and its grey is thread,
+/// so a note fades in one step, colour then grey (D167 ruling 4). ⚠ The stand-in until the
+/// terminal's own twin is built; the hatch is not shown.
 fn weave_tok(c: u8) -> Tok {
+    const FAMILY: [Tok; 4] = [Tok::Madder, Tok::Ochre, Tok::Ecru, Tok::Sky];
+    match c & 31 {
+        9..=24 => FAMILY[((c & 31) - 9) as usize % 4],
+        25..=28 => Tok::Thread,
+        29 => Tok::Ochre,  // the beater's line
+        30 => Tok::Tile,   // the warp
+        31 => Tok::Thread, // the shed
+        c => weave_base(c),
+    }
+}
+
+fn weave_base(c: u8) -> Tok {
     match c {
         1 => Tok::Thread,
         2 => Tok::Ecru,
@@ -799,7 +816,7 @@ fn status(g: &mut Grid, s: &Scene, pocket: bool) {
     }
 }
 
-/// The weave in half blocks (78 by 15 cells in 8 rows), at (1, 1).
+/// The weave in half blocks (78 by 16 cells in 8 rows since ABI 18), at (1, 1).
 fn weave(g: &mut Grid, s: &Scene) {
     for r in 0..8 {
         for c in 0..PI_WEAVE_W {

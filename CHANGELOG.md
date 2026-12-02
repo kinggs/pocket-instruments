@@ -13,6 +13,13 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- On the page the display's weave is now the record of the music: one column a step, a row
+  for each of the sixteen sounds (the kick at the bottom), a diamond a bar. A sound lights its
+  row at the beater the moment it plays, in its family's colour, and fades to a grey mark over
+  a bar; inside the diamond it keeps its colour. A held effect hatches its own row. The cloth
+  glides under the beater; with reduced motion it steps. Two beats weave two different
+  cloths. The terminal and Rack show the same cloth, stepped, until their own turns (D167;
+  #236).
 - The README's picture of the terminal is current, and stays so: it and every kept terminal
   picture are drawn by a test from the screen the program draws (D165 item 4; #238).
 - In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:

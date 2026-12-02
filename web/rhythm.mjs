@@ -725,52 +725,66 @@ sounds.forEach((row, t) => {
 $("allCode").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 0])));
 $("allSample").addEventListener("click", () => send(...NAMES.map((_, t) => [CMD.voice, t, 0, 1])));
 
-// --- The weave (ENGINE.md §16): the core's cells for a view, painted and nothing more. ---
+// --- The weave (ENGINE.md §16, ruled 2026-12-01; D167): the core's cells for a view, painted
+// and nothing more. ---
 // pi_weave is a pure function of a view, so the page calls it in its own instance of the same
-// .wasm the worklet runs; no engine is made here. Which cells are lit, and why, is the core's
-// (core/src/weave.rs): this holds a palette and a square.
+// .wasm the worklet runs; no engine is made here. Which cells are lit, their colours, where the
+// moving part is between cells (pi_weave_glide) and the column leaving at the left are all the
+// core's (core/src/weave.rs): this holds a square, a hatch and the pixels.
 const WEAVE_W = 78,
-  WEAVE_H = 15,
-  CELLS = WEAVE_W * WEAVE_H;
-// pi_engine.h's PI_WEAVE_*: design/DESIGN.md's tokens by number. 0, the display, is not painted.
-// ABI 17 (ENGINE.md §16, D156 item 7): 7 sky and 8 fern, a family's ring and the twill.
-const PALETTE = [
-  null,
-  "--thread",
-  "--ecru",
-  "--white",
-  "--ochre",
-  "--tile",
-  "--madder",
-  "--sky",
-  "--fern",
-].map((name) => name && getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+  WEAVE_H = 16,
+  CELLS = WEAVE_W * WEAVE_H,
+  CELLS_GLIDE = CELLS + WEAVE_H, // pi_engine.h's PI_WEAVE_CELLS_GLIDE: the leaving column after the grid
+  VIEW_LEN = 360; // PI_WEAVE_VIEW_MIN
+// A cell's marks (PI_WEAVE_OVER, _UNDER, _HATCH), and the glide's (PI_WEAVE_GLIDE_*).
+const OVER_UNDER = 0x60,
+  HATCH = 0x80,
+  GLIDE_CLOTH = 0x100,
+  GLIDE_NUDGE = 0x200;
 let loom = null;
 async function weaver(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm, {});
   const pi = instance.exports,
     base = pi.memory.grow(1) * 65536; // the host's own page (§8)
-  // The whole view, at its own length: since ABI 17 the weave reads its colour from bytes 70,
-  // 71 and 88 to 95 (§16). The cells after the longest view.
-  return (view, flags) => {
-    const mem = new Uint8Array(pi.memory.buffer);
-    mem.set(view, base);
-    if (pi.pi_weave(base, view.length, flags, base + 128, CELLS) !== CELLS)
-      throw new Error("pi_weave wrote nothing");
-    return mem.subarray(base + 128, base + 128 + CELLS);
+  // Every value's colour, once: bits 0 to 6 by pi_weave_rgb, so no mix is held here.
+  const colours = Array.from(
+    { length: 128 },
+    (_, c) => `#${pi.pi_weave_rgb(c).toString(16).padStart(6, "0")}`,
+  );
+  const fern = colours[8]; // PI_WEAVE_FERN: the hatch
+  // The cells after the view.
+  return {
+    colours,
+    fern,
+    weave(view, flags) {
+      const mem = new Uint8Array(pi.memory.buffer);
+      mem.set(view.subarray(0, VIEW_LEN), base);
+      if (pi.pi_weave(base, VIEW_LEN, flags, base + 512, CELLS_GLIDE) !== CELLS_GLIDE)
+        throw new Error("pi_weave wrote nothing");
+      return {
+        cells: mem.subarray(base + 512, base + 512 + CELLS_GLIDE),
+        glide: pi.pi_weave_glide(base, VIEW_LEN, flags),
+      };
+    },
   };
 }
-// design/DESIGN.md: with reduced motion asked for, the core is told (the shuttle jumps and
-// nothing flashes). Read each time, and a change redraws.
+// design/DESIGN.md: with reduced motion asked for, the core is told (the cloth steps, the
+// shuttle jumps). Read each time, and a change redraws.
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 still.addEventListener("change", () => schedule());
 const cloth = $("cloth"),
   pen = cloth.getContext("2d");
-const painted = new Uint8Array(CELLS).fill(255); // the cells on the canvas now
-let clothW = 0;
-// The canvas is as wide as its place, in the screen's own pixels, and 15 cells of that tall.
+const painted = new Uint8Array(CELLS_GLIDE).fill(255); // the cells on the canvas now
+let paintedGlide = -1,
+  clothW = 0;
+// The canvas is as wide as its place, in the screen's own pixels, and 16 cells of that tall;
+// narrower where the place is not 16 cells tall at that width (ABI 18's sixteenth row), so it
+// never spills out of the display.
 function fit() {
-  const w = Math.round($("weave").clientWidth * devicePixelRatio);
+  const box = $("weave"),
+    w = Math.round(
+      Math.min(box.clientWidth, (box.clientHeight * WEAVE_W) / WEAVE_H) * devicePixelRatio,
+    );
   if (!w || w === clothW) return false;
   clothW = w;
   cloth.width = w;
@@ -780,36 +794,63 @@ function fit() {
   return true;
 }
 // A cell is a flat square five sixths of its place, so the whole display reads as woven
-// (design/DESIGN.md, "The animation": flat colour on a 1 mm weave grid).
-function paint(cells) {
+// (design/DESIGN.md, "The animation": flat colour on a 1 mm weave grid); a hatched one has a
+// fern diagonal over it, bottom left to top right, a sixth of it thick. `dx` moves the cell
+// that many pixels; `clip` is the pixel it may not reach, or Infinity.
+function cell(c, x, y, cw, gap, dx, clip) {
+  const x0 = Math.round(x * cw + dx),
+    y0 = Math.round(y * cw),
+    x1 = Math.min(Math.round((x + 1) * cw + dx) - gap, clip),
+    size = Math.round((y + 1) * cw) - y0 - gap;
+  if (x1 <= x0 || !(c & 0x7f)) return;
+  pen.fillStyle = loom.colours[c & 0x7f];
+  pen.fillRect(x0, y0, x1 - x0, size);
+  if (!(c & HATCH)) return;
+  pen.fillStyle = loom.fern;
+  const thick = Math.max(1, Math.round(size / 6));
+  for (let k = 0; k < size && x0 + k < x1; k++)
+    pen.fillRect(x0 + k, y0 + size - 1 - k, 1, Math.min(thick, k + 1));
+}
+// The glide (§16): the lag, in 96ths of a cell, that the moving part is drawn behind the grid.
+// With GLIDE_CLOTH the cloth (and the column leaving it, at -1) is drawn that far right, cut
+// off at the beater; without, the beater and all right of it that far left, the warp running
+// on to the edge. GLIDE_NUDGE: the beater a further third of a cell left (it packs). The
+// beater is the first column with no over or under: the cloth's columns all have one.
+function paint(cells, glide) {
   const cw = cloth.width / WEAVE_W,
-    gap = cw >= 4 ? Math.max(1, Math.round(cw / 6)) : 0;
+    gap = cw >= 4 ? Math.max(1, Math.round(cw / 6)) : 0,
+    lag = ((glide & 255) / 96) * cw,
+    moveCloth = !!(glide & GLIDE_CLOTH),
+    nudge = glide & GLIDE_NUDGE ? Math.max(1, Math.round(cw / 3)) : 0;
+  let edge = 0;
+  while (edge < WEAVE_W && cells[edge] & OVER_UNDER) edge++;
+  const clothDx = moveCloth ? lag : 0,
+    headDx = moveCloth ? 0 : -lag,
+    beater = Math.round(edge * cw + headDx);
   pen.clearRect(0, 0, cloth.width, cloth.height);
-  for (let c = 1; c < PALETTE.length; c++) {
-    pen.fillStyle = PALETTE[c];
-    for (let i = 0; i < CELLS; i++) {
-      if (cells[i] !== c) continue;
-      const x = Math.round((i % WEAVE_W) * cw),
-        y = Math.round(Math.floor(i / WEAVE_W) * cw);
-      pen.fillRect(
-        x,
-        y,
-        Math.round(((i % WEAVE_W) + 1) * cw) - x - gap,
-        Math.round((Math.floor(i / WEAVE_W) + 1) * cw) - y - gap,
-      );
-    }
+  for (let y = 0; y < WEAVE_H; y++) {
+    if (moveCloth) cell(cells[CELLS + y], -1, y, cw, gap, clothDx, beater);
+    for (let x = 0; x < edge; x++) cell(cells[y * WEAVE_W + x], x, y, cw, gap, clothDx, beater);
+    for (let x = edge + 1; x < WEAVE_W; x++)
+      cell(cells[y * WEAVE_W + x], x, y, cw, gap, headDx, Infinity);
+    // The warp runs on where the head has moved left of the edge.
+    if (lag && !moveCloth)
+      cell(cells[y * WEAVE_W + WEAVE_W - 1], WEAVE_W, y, cw, gap, headDx, Infinity);
+    if (edge < WEAVE_W) cell(cells[y * WEAVE_W + edge], edge, y, cw, gap, headDx - nudge, Infinity);
   }
   painted.set(cells);
+  paintedGlide = glide;
   rhythm.paints++;
 }
-// Painted only when the cells change (or the canvas was resized, which clears it).
+// Painted only when the cells or the glide change (or the canvas was resized, which clears it).
 function weave(v) {
   if (!loom) return;
   $("hint").hidden = true;
   cloth.hidden = false;
   const resized = fit();
-  const cells = loom(v, rhythm.reduced() ? 1 : 0);
-  if (resized || cells.some((c, i) => c !== painted[i])) paint(cells);
+  const { cells, glide } = loom.weave(v, rhythm.reduced() ? 1 : 0);
+  if (resized || glide !== paintedGlide || cells.some((c, i) => c !== painted[i]))
+    paint(cells, glide);
 }
 
 // --- Settings (D157 item 3): reduced motion as the system asks, on or off, kept in this

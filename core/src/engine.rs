@@ -124,6 +124,9 @@ impl Engine {
                 if c.frame.min(last) > f {
                     break;
                 }
+                // §16, ABI 18: the cloth's newest entry takes what has fired on its step before
+                // a command can stop or reset the run, so no block size loses a firing.
+                self.seq.fired(out.on_step);
                 self.apply(c, &mut out);
                 out.active = self.bank.active; // §21: stopped, a choice lands at once
                 next += 1;
@@ -154,7 +157,7 @@ impl Engine {
             // the ramp at 0) costs a comparison in `advance` and one in the mix.
             if stale || out.ticks != 0 {
                 let heard = self.heard();
-                // §16, ABI 17: the weave's twill marks a step any effect was heard on, read
+                // §16, ABI 18: the cloth keeps the effect heard on each step (effect n hatches row n), read
                 // where what is heard can change, so no frame between misses one; with no
                 // audio buffer as well, as the view says the same either way.
                 self.seq.hear(heard);
@@ -221,6 +224,8 @@ impl Engine {
 
         self.fires = out.fires;
         self.on_step = out.on_step;
+        // §16, ABI 18: the cloth's newest entry takes the tracks fired on its step so far.
+        self.seq.fired(self.on_step);
         self.dropped = self.dropped.saturating_add(out.dropped);
         self.frames_run = self.frames_run.wrapping_add(frames as u64);
         out.len()

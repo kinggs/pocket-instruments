@@ -1,40 +1,53 @@
-//! §16 (D53; drawn in Session 14 as a first attempt, D84). The display's animation: a cloth
-//! being woven, as a grid of 1 mm cells. A pure function of a view block: no engine, no
-//! state, no floats. Both hosts paint these cells and neither holds a drawing rule, so a
-//! change to the look is a change here, once.
+//! §16, ruled 2026-12-01 (ABI 18; D167): the display's animation is the record of what was
+//! heard. One cell a step, a row a voice (voice 1 at the bottom), a diamond a bar. A pure
+//! function of a view block: no engine, no state, no floats. Every host paints these cells and
+//! none holds a drawing rule or a mixed colour: the cells, the glide and the colours are here,
+//! once.
 //!
-//! The loom, left to right: the cloth (it grows to the right), the beater at its edge, then
-//! the bare warp, which the shuttle crosses. `design/DESIGN.md`, "The animation", has the
-//! seven rules; each is marked below where it is drawn. Every number in "THE DRAWING" is a
-//! first value, for Kenny's eye.
-//!
-//! Since ABI 17 (§16, proposed 2026-12-01; D155 items 1 and 2, D156) a diamond's ring takes
-//! the colour of the family that fired on its step, and a step where an effect was heard is
-//! a fern twill. The weave is decoration: everything it shows is also on the keys.
+//! The loom, left to right: the cloth (64 columns, the newest at the right), the beater at its
+//! edge, then the warp, which the shuttle crosses. `docs/ENGINE.md` §16, "ruled 2026-12-01", is
+//! the rule for every cell; each part is marked below. Every number is the prototype's
+//! (`design/proto/weave.html`, round three, on pull request 224) or a first value for Kenny's
+//! eye. The weave is decoration: everything it shows is also on the keys (D155 item 2).
 
 use crate::clock::TICKS_PER_STEP;
 use crate::keys::{FLAG_PLAYING, FLAG_STEP};
 
-/// §21 (ABI 16): the view grew to 88 bytes; the weave reads only bytes 0 to 63, and takes any
-/// view of at least these (`PI_WEAVE_VIEW_MIN`), so no weave moves.
-pub const VIEW_MIN: usize = 64;
-/// §16 (ABI 17): a view this long also carries the families that fired (bytes 88 to 95) and
-/// where an effect was heard (70, 71). Shorter, the weave reads both as zero: thread rings,
-/// no twill.
-pub const VIEW_FULL: usize = 96;
+/// The view's length `pi_weave` needs (`PI_WEAVE_VIEW_MIN`, `PI_VIEW_SIZE`): it reads all of it.
+pub const VIEW_MIN: usize = 360;
+/// `PI_VIEW_SHED`: the tracks set on the step the playhead plays next.
+pub const SHED_AT: usize = 96;
+/// `PI_VIEW_CLOTH`: `CLOTH_STEPS` entries of 4 bytes, entry `a` the step woven `a` steps ago:
+/// a u16 of the tracks fired, a u8 the effect heard, a u8 the bar's density.
+pub const CLOTH_AT: usize = 100;
+pub const CLOTH_STEPS: usize = 65;
+pub const ENTRY: usize = 4;
+const _: () = assert!(CLOTH_AT + CLOTH_STEPS * ENTRY == VIEW_MIN);
 
-/// The weave's area on the display in whole mm (`design/loom/frames.html`: 468 by 92 px at
-/// 6 px a mm).
+/// The weave's area on the display in whole mm: 78 columns, and since ABI 18 sixteen rows, a
+/// row a voice.
 pub const W: usize = 78;
-pub const H: usize = 15;
+pub const H: usize = 16;
 pub const CELLS: usize = W * H;
+/// With room for it, the column leaving the cloth at the left while it glides, after the grid.
+pub const CELLS_GLIDE: usize = CELLS + H;
 
-/// `flags` bit 0: reduced motion. The shuttle jumps; nothing flashes.
+/// `flags` bit 0: reduced motion. The cloth steps, the shuttle jumps, nothing nudges.
 pub const REDUCED: u32 = 1;
 
-// The palette: `design/DESIGN.md`'s tokens by number. 0 to 4 are §16's; 5 and 6 were added
-// with the drawing (D84), because the designed picture's cloth is tile and madder; 7 and 8
-// with the colour (D156 item 7): a family's and the twill's.
+/// A cell's value: bits 0 to 4 its colour, then three marks. Over and under are on every
+/// cell of cloth, by turns, so the checker moves with the cloth; the hatch is effect `n` on
+/// voice `n`'s row.
+pub const OVER: u8 = 0x20;
+pub const UNDER: u8 = 0x40;
+pub const HATCH: u8 = 0x80;
+
+/// `pi_weave_glide`: bits 0 to 7 the lag in 96ths of a cell; then which part moves, and the nudge.
+pub const GLIDE_CLOTH: u32 = 1 << 8;
+pub const GLIDE_NUDGE: u32 = 1 << 9;
+
+// ---- THE PALETTE (§16's table): the tokens, and the tones mixed from them ----
+
 pub const DISPLAY: u8 = 0;
 pub const THREAD: u8 = 1;
 pub const ECRU: u8 = 2;
@@ -44,12 +57,83 @@ pub const TILE: u8 = 5;
 pub const MADDER: u8 = 6;
 pub const SKY: u8 = 7;
 pub const FERN: u8 = 8;
-/// How many palette numbers there are (`PI_WEAVE_COLOURS`).
-pub const COLOURS: u8 = 9;
-const _: () = assert!(
-    FERN + 1 == COLOURS,
-    "a new palette number moves PI_WEAVE_COLOURS"
-);
+/// The hatch is the host's to draw, in fern.
+const _: () = assert!(TOKENS[FERN as usize] == 0x6fd6a0);
+/// Four of each, by family: drums, metal, hands and noise, tones.
+pub const DARK: u8 = 9;
+pub const LIGHT: u8 = 13;
+pub const FADE1: u8 = 17;
+pub const FADE2: u8 = 21;
+pub const GREY: u8 = 25;
+pub const BEATLINE: u8 = 29;
+pub const WARP: u8 = 30;
+pub const SHED: u8 = 31;
+/// How many colours there are (`PI_WEAVE_COLOURS`): bits 0 to 4 of a cell.
+pub const COLOURS: u8 = 32;
+const _: () = assert!(SHED + 1 == COLOURS && COLOURS as usize <= OVER as usize);
+
+/// `design/DESIGN.md`'s tokens, 0 to 8, as 0xRRGGBB.
+const TOKENS: [u32; 9] = [
+    0x0b0a12, 0x6e6a92, 0xf2e8d0, 0xffffff, 0xf0b429, 0x2b2942, 0xf0654a, 0x8faaf7, 0x6fd6a0,
+];
+const fn tok(n: u8) -> u32 {
+    TOKENS[n as usize]
+}
+
+/// `p` mixed `m` thousandths of the way to `q`, each channel rounded half up: the prototype's
+/// `mix`, in integers.
+const fn mix(p: u32, q: u32, m: u32) -> u32 {
+    let mut out = 0;
+    let mut shift = 0;
+    while shift < 24 {
+        let (a, b) = ((p >> shift) & 255, (q >> shift) & 255);
+        out |= ((a * (1000 - m) + b * m + 500) / 1000) << shift;
+        shift += 8;
+    }
+    out
+}
+
+/// A family's full colour (D156 item 2's table, by family bit).
+const FULL: [u8; 4] = [MADDER, OCHRE, ECRU, SKY];
+/// The faded grey by family, tile towards ecru: the drums lightest.
+const GREY_TO_ECRU: [u32; 4] = [720, 420, 570, 300];
+
+const PALETTE: [u32; COLOURS as usize] = {
+    let mut p = [0u32; COLOURS as usize];
+    let mut n = 0;
+    while n < 9 {
+        p[n] = TOKENS[n];
+        n += 1;
+    }
+    let mut f = 0;
+    while f < 4 {
+        let full = tok(FULL[f]);
+        let grey = mix(tok(TILE), tok(ECRU), GREY_TO_ECRU[f]);
+        p[DARK as usize + f] = mix(full, tok(DISPLAY), 700);
+        p[LIGHT as usize + f] = mix(full, tok(WHITE), 650);
+        p[FADE1 as usize + f] = mix(full, grey, 400);
+        p[FADE2 as usize + f] = mix(full, grey, 750);
+        p[GREY as usize + f] = grey;
+        f += 1;
+    }
+    p[BEATLINE as usize] = mix(tok(OCHRE), tok(DISPLAY), 600);
+    p[WARP as usize] = mix(tok(DISPLAY), tok(THREAD), 320);
+    p[SHED as usize] = mix(tok(THREAD), tok(ECRU), 700);
+    p
+};
+
+/// A cell's colour as 0xRRGGBB (`pi_weave_rgb`): bits 0 to 4, then under (140 thousandths to
+/// the display) or over (100 to white). The hatch, bit 7, is the host's to draw over it.
+pub fn rgb(cell: u8) -> u32 {
+    let c = PALETTE[(cell & (COLOURS - 1)) as usize];
+    if cell & UNDER != 0 {
+        mix(c, tok(DISPLAY), 140)
+    } else if cell & OVER != 0 {
+        mix(c, tok(WHITE), 100)
+    } else {
+        c
+    }
+}
 
 // ---- THE FAMILIES (D155 item 1, D156 item 2): the drawing's, read by nothing on the sound path ----
 
@@ -79,188 +163,224 @@ pub const FAMILY: [u8; 16] = [
     TONES, // 16 bass
 ];
 
-/// The families of a set of tracks (bit `t`, track `t`), as bits: what the view's bytes 88 to
-/// 95 hold a nibble a step. Run once a step arrives and once a view is taken, not a frame.
-pub fn families(tracks: u16) -> u8 {
-    let mut f = 0;
-    for (t, fam) in FAMILY.iter().enumerate() {
-        if tracks >> t & 1 == 1 {
-            f |= 1 << fam;
+/// A track's full colour.
+fn note(t: usize) -> u8 {
+    FULL[FAMILY[t & 15] as usize]
+}
+
+/// D156 item 4: the ring's colour for a step, the first of its families in the order drums,
+/// metal, hands and noise, tones; thread where nothing fired.
+fn ring(fired: u16) -> u8 {
+    let mut fams = 0u8;
+    for (t, f) in FAMILY.iter().enumerate() {
+        if fired >> t & 1 == 1 {
+            fams |= 1 << f;
         }
     }
-    f
-}
-
-/// D156 item 4: one colour a ring's quarter, the first of its step's families in the order
-/// drums, metal, hands and noise, tones; thread for a step where nothing fired. A different
-/// rule later is a change here alone, since the view carries every family that fired.
-const BY_FAMILY: [u8; 4] = [MADDER, OCHRE, ECRU, SKY];
-fn ring(fams: u64) -> u8 {
-    match fams & 15 {
+    match fams {
         0 => THREAD,
-        n => BY_FAMILY[n.trailing_zeros() as usize & 3],
+        n => FULL[n.trailing_zeros() as usize & 3],
     }
 }
 
-// ---- THE DRAWING: first values (D84) ----
+// ---- THE DRAWING ----
 
-/// Rule 1: a diamond is a beat, four steps, a quarter of it a step. 16 cells: a diamond 15
-/// wide and one cell of plain cloth before the next.
-const BEAT: usize = 16;
-const QUARTER: usize = BEAT / 4;
-/// The diamond's middle cell inside its beat, and the cloth's middle row.
-const MID_X: i32 = 7;
-const MID_Y: i32 = (H / 2) as i32;
-/// Rule 2: the cloth shows this many beats, the one being woven last; then it scrolls.
-const BEATS: usize = 4;
-/// Rule 3: the diamond's reach from its middle cell, by how many of the beat's four steps
-/// had a sound set: none, the centre stitch alone; all four, the whole height.
+/// The beater's resting place: four bars of cloth.
+const REST: usize = 64;
+/// A diamond's reach from its middle by its bar's density in quarters, rounded up: none, the
+/// centre stitch alone; a full bar, the whole height.
 const REACH: [i32; 5] = [0, 2, 4, 6, 7];
-/// §16, 2026-12-01 (D156 item 5): the diamond from the middle out: the heart, ecru, to here;
-/// the display's dark between; and the ring, the outer `RING_W` cells of its reach, each
-/// column in its step's colour. Until then three bands by density: ecru to 2, ochre to 4,
-/// madder beyond (D84), which D155 item 1 took away.
+/// The diamond from the middle out: the heart to here, the band, then the ring, the outer
+/// `RING_W` of its reach.
 const HEART: i32 = 2;
 const RING_W: i32 = 2;
-/// D156 item 6: the twill, on every fourth diagonal of a heard step's plain cloth.
-const TWILL: usize = 4;
-/// Rule 4: the beater is 1 cell on a silent step and a cell more for each sound, to 4.
-const BEATER_MAX: usize = 4;
-/// The warp: a thread on every third row (five of them, the middle row one), from the
-/// cloth's edge to the right. Every other row was tried first and read as a wall of stripes.
-const WARP_EVERY: usize = 3;
-const WARP_FROM: usize = 1;
-/// Rule 5: the shuttle, 3 by 4 cells, its middle column this far right of the cloth's edge
-/// (clear of the widest beater), trailing a thread one cell wide.
-const SHUTTLE_AT: usize = 7;
+/// A note's fade by its age in steps: full under 6, two tones under 11 and 16, then grey.
+const FADE_AT: [usize; 3] = [6, 11, 16];
+/// The shed: the next step's set threads brighten this many cells ahead of the beater, from
+/// this tick of a step.
+const SHED_W: usize = 4;
+const SHED_FROM: u32 = TICKS_PER_STEP / 2;
+/// The shuttle: its two columns counted from the beater, four rows tall, crossing once a
+/// beat (four steps).
+const SHUTTLE_K: usize = 5;
 const SHUTTLE_H: usize = 4;
-/// Rule 6: with two sounds or more on the step, this many of the newest rows go white, for
-/// this many ticks from the tick the step's sounds fire on (a quarter of a step: D84).
-const FLASH_ROWS: usize = 3;
-const FLASH_TICKS: u32 = TICKS_PER_STEP / 4;
-const FLASH_FROM: u8 = 2;
+const TRAVEL: u32 = (H - SHUTTLE_H) as u32;
+const BEAT_STEPS: u32 = 4;
+/// The nudge: the first fifth of a step.
+const NUDGE_PARTS: u32 = 5;
 
-/// The cells for a view of at least `VIEW_MIN` bytes; a shorter one draws nothing (the ABI
-/// refuses it first). Bytes 70, 71 and 88 to 95 are read only from a view of `VIEW_FULL`.
+/// One step of the cloth, from its entry.
+#[derive(Clone, Copy)]
+struct Entry {
+    fired: u16,
+    fx: u8,
+    density: u8,
+}
+
+fn entry(v: &[u8; VIEW_MIN], a: usize) -> Entry {
+    let at = CLOTH_AT + ENTRY * a.min(CLOTH_STEPS - 1);
+    Entry {
+        fired: u16::from_le_bytes([v[at], v[at + 1]]),
+        fx: v[at + 2],
+        density: v[at + 3],
+    }
+}
+
+/// Rule 7: stopped (or playing with no step yet, on an outside clock) nothing reads the tick
+/// or moves.
+fn moving(v: &[u8; VIEW_MIN]) -> bool {
+    v[24] & FLAG_PLAYING != 0 && v[24] & FLAG_STEP != 0 && woven(v) != 0
+}
+fn woven(v: &[u8; VIEW_MIN]) -> u32 {
+    u32::from_le_bytes([v[48], v[49], v[50], v[51]])
+}
+fn phase(v: &[u8; VIEW_MIN]) -> u32 {
+    u32::from_le_bytes([v[0], v[1], v[2], v[3]]) % TICKS_PER_STEP
+}
+
+/// A cell of cloth: the step woven `a` steps ago, row `y`. `i` is its number since play.
+fn cloth(e: Entry, a: usize, i: u32, y: usize) -> u8 {
+    let t = 15 - y;
+    let bx = (i % 16) as i32;
+    let r = REACH[(e.density.min(16) as usize).div_ceil(4)];
+    let rows = (if y < 8 { 7 - y } else { y - 8 }) as i32;
+    let d = (bx - 7).abs() + rows;
+    let inside = r > 0 && d <= r;
+    let in_ring = inside && d > r - RING_W;
+    let in_heart = inside && !in_ring && d <= HEART;
+    let fam = FAMILY[t];
+    let hit = e.fired >> t & 1 == 1;
+    let colour = if hit {
+        if in_ring {
+            note(t)
+        } else if in_heart {
+            LIGHT + fam
+        } else if inside {
+            DARK + fam
+        } else if a < FADE_AT[0] {
+            note(t)
+        } else if a < FADE_AT[1] {
+            FADE1 + fam
+        } else if a < FADE_AT[2] {
+            FADE2 + fam
+        } else {
+            GREY + fam
+        }
+    } else if in_ring {
+        ring(e.fired)
+    } else if in_heart {
+        ECRU
+    } else if inside {
+        DISPLAY
+    } else if r == 0 && d == 0 {
+        ECRU
+    } else {
+        TILE
+    };
+    let hatch = !hit && e.fx != 0 && e.fx as usize <= 16 && y == 16 - e.fx as usize;
+    let weave = if (i as usize + y) & 1 == 1 {
+        OVER
+    } else {
+        UNDER
+    };
+    colour | weave | if hatch { HATCH } else { 0 }
+}
+
+/// The cells for a view of `VIEW_MIN` bytes, and with room the leaving column after them; a
+/// shorter view draws nothing (the ABI refuses it first).
 #[inline(never)]
-pub fn weave(view: &[u8], flags: u32, out: &mut [u8; CELLS]) {
+pub fn weave(view: &[u8], flags: u32, out: &mut [u8]) {
     let Some(v) = view.first_chunk::<VIEW_MIN>() else {
         return;
     };
-    // §16, ABI 17: which families fired on each of the last sixteen steps woven, a nibble a
-    // step, and where an effect was heard, a bit a step; the newest in nibble and bit 0.
-    let (fams, fx_wove) = match view.get(..VIEW_FULL) {
-        Some(w) => (
-            u64::from_le_bytes([w[88], w[89], w[90], w[91], w[92], w[93], w[94], w[95]]),
-            u16::from_le_bytes([w[70], w[71]]),
-        ),
-        None => (0, 0),
-    };
-    let tick = u32::from_le_bytes([v[0], v[1], v[2], v[3]]);
-    let woven = u32::from_le_bytes([v[48], v[49], v[50], v[51]]);
-    let wove = u16::from_le_bytes([v[52], v[53]]);
-    // Rule 7: stopped (or playing with no step yet, on an outside clock) nothing below may
-    // read the tick, which keeps counting, or the firings.
-    let moving = v[24] & FLAG_PLAYING != 0 && v[24] & FLAG_STEP != 0 && woven != 0;
-    let fired = if moving { v[54] } else { 0 };
+    let woven = woven(v);
+    let moving = moving(v);
     let reduced = flags & REDUCED != 0;
-    let phase = tick % TICKS_PER_STEP;
-
-    // Rules 1 and 2: where the cloth's edge is. The beat being woven is the last one shown;
-    // `before` whole beats stand to its left, three at most, so past the fourth beat the
-    // cloth has scrolled left a diamond a beat.
-    let (before, quarters) = match woven {
-        0 => (0, 0),
-        n => (
-            (((n - 1) / 4) as usize).min(BEATS - 1),
-            ((n - 1) % 4) as usize + 1,
-        ),
-    };
-    let edge = before * BEAT + quarters * QUARTER;
-    // The cloth's steps shown, oldest first: a cell's step is woven `newest - x / QUARTER`
-    // steps ago, 0 to 15.
-    let newest = before * 4 + quarters - (edge != 0) as usize;
-
-    // Rule 3: each beat's diamond reaches as far as its density says, as far as the beat is
-    // known. The steps of a beat among the last sixteen woven: the newest beat has
-    // `quarters` of them (bits 0 up), each beat before it the four bits above.
-    let mut reach = [0i32; BEATS];
-    for (slot, r) in reach.iter_mut().enumerate().take(before + 1) {
-        let (shift, count) = if slot == before {
-            (0, quarters)
-        } else {
-            (quarters + 4 * (before - slot - 1), 4)
-        };
-        let steps = (wove >> shift) & ((1 << count) - 1);
-        *r = REACH[(steps.count_ones() as usize).min(4)];
-    }
-
-    // Rule 6: the newest rows flash white as two or more sounds fire together. A swung
-    // step's sounds fire late (§5), so the flash starts with them.
-    let swung = if (tick / TICKS_PER_STEP) & 1 == 1 {
-        v[29] as u32
+    let phase = if moving { phase(v) } else { 0 };
+    let edge = (woven as usize).min(REST);
+    let now = entry(v, 0);
+    let shed = if moving && (reduced || phase >= SHED_FROM) {
+        u16::from_le_bytes([v[SHED_AT], v[SHED_AT + 1]])
     } else {
         0
     };
-    let flash =
-        moving && !reduced && fired >= FLASH_FROM && phase >= swung && phase - swung < FLASH_TICKS;
 
-    // Rule 4: the beater, at the cloth's edge.
-    let beater = (1 + fired as usize).min(BEATER_MAX);
-
-    // Rules 5 and 7: the shuttle. Stopped, it rests at the top. Moving, it crosses once a
-    // step: down on the cloth's odd steps and back on its even ones, trailing its thread
-    // from the side it left. With reduced motion it is at the far side for the whole step.
-    let travel = (H - SHUTTLE_H) as u32;
-    let (mut top, mut trail) = (0, 0..0);
+    // The shuttle crosses once a beat: down on the cloth's even beats, up on its odd ones.
+    // With reduced motion it is at the far side for the whole beat. Its weft takes the colour
+    // of what has fired on this beat so far.
+    let (mut top, mut down, mut weft) = (0usize, true, 0u16);
     if moving {
+        let into = (woven - 1) % BEAT_STEPS;
         let gone = if reduced {
-            travel
+            TRAVEL
         } else {
-            phase * (travel + 1) / TICKS_PER_STEP
+            ((into * TICKS_PER_STEP + phase) * (TRAVEL + 1) / (BEAT_STEPS * TICKS_PER_STEP))
+                .min(TRAVEL)
         };
-        let down = woven & 1 == 1;
-        top = if down { gone } else { travel - gone } as usize;
-        trail = if down { 0..top } else { top + SHUTTLE_H..H };
+        down = ((woven - 1) / BEAT_STEPS) & 1 == 0;
+        top = (if down { gone } else { TRAVEL - gone }) as usize;
+        for a in 0..=into as usize {
+            weft |= entry(v, a).fired;
+        }
     }
 
-    for (i, cell) in out.iter_mut().enumerate() {
-        let (x, y) = (i % W, i / W);
+    for (n, cell) in out.iter_mut().take(CELLS).enumerate() {
+        let (x, y) = (n % W, n / W);
+        let t = 15 - y;
         *cell = if x < edge {
-            // The cloth: plain ground, and a diamond a beat.
-            let d = ((x % BEAT) as i32 - MID_X).abs() + (y as i32 - MID_Y).abs();
-            let r = reach[(x / BEAT) & (BEATS - 1)];
-            let ago = (newest - x / QUARTER) & 15;
-            if flash && x + FLASH_ROWS >= edge {
-                WHITE
-            } else if d > r {
-                // Plain cloth: tile, or the fern twill where an effect was heard.
-                if fx_wove >> ago & 1 == 1 && (x + y) % TWILL == 0 {
-                    FERN
-                } else {
-                    TILE
-                }
-            } else if r > 0 && d > r - RING_W {
-                ring(fams >> (4 * ago))
-            } else if d <= HEART {
-                ECRU
+            let a = edge - 1 - x;
+            cloth(entry(v, a), a, woven - 1 - a as u32, y)
+        } else if x == edge {
+            // The beater: a note is on it from the frame it fires (D167 ruling 1).
+            if moving && now.fired >> t & 1 == 1 {
+                note(t)
             } else {
-                DISPLAY
+                BEATLINE
             }
-        } else if x < edge + beater {
-            OCHRE
         } else {
-            // The bare warp, and the shuttle crossing it.
-            let dx = x - edge;
-            let body =
-                dx + 1 >= SHUTTLE_AT && dx <= SHUTTLE_AT + 1 && y >= top && y < top + SHUTTLE_H;
-            if body || (dx == SHUTTLE_AT && trail.contains(&y)) {
+            let k = x - edge - 1;
+            let body = (k == SHUTTLE_K || k == SHUTTLE_K + 1) && y >= top && y < top + SHUTTLE_H;
+            let trail =
+                moving && k == SHUTTLE_K && if down { y < top } else { y >= top + SHUTTLE_H };
+            if body {
                 ECRU
-            } else if y % WARP_EVERY == WARP_FROM {
-                THREAD
+            } else if trail {
+                if weft >> t & 1 == 1 { note(t) } else { ECRU }
+            } else if k < SHED_W && shed >> t & 1 == 1 {
+                SHED
             } else {
-                DISPLAY
+                WARP
             }
         };
     }
+    // The leaving column: the step woven 64 steps ago, once the cloth has filled.
+    if let Some(left) = out.get_mut(CELLS..CELLS_GLIDE) {
+        for (y, cell) in left.iter_mut().enumerate() {
+            *cell = if woven as usize > REST {
+                cloth(entry(v, REST), REST, woven - 1 - REST as u32, y)
+            } else {
+                0
+            };
+        }
+    }
+}
+
+/// Where the moving part is drawn between cells (`pi_weave_glide`). 0 when nothing glides:
+/// stopped, reduced motion, or a view too short.
+pub fn glide(view: &[u8], flags: u32) -> u32 {
+    let Some(v) = view.first_chunk::<VIEW_MIN>() else {
+        return 0;
+    };
+    if !moving(v) || flags & REDUCED != 0 {
+        return 0;
+    }
+    let phase = phase(v);
+    let mut g = TICKS_PER_STEP - phase;
+    if woven(v) as usize > REST {
+        g |= GLIDE_CLOTH;
+    }
+    if phase * NUDGE_PARTS < TICKS_PER_STEP {
+        g |= GLIDE_NUDGE;
+    }
+    g
 }
