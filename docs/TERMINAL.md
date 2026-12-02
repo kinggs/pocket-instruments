@@ -115,8 +115,10 @@ menu, they hold for what it starts.
 - **The host lends effect 4 its line** (`pi_set_delay`) and the sixteen samples
   (`pi_set_sample`). Every voice is code at the start, as on the page; the sounds sheet
   switches each.
-- **Loudness:** the mix as the page plays it, clamped to ±1. No limiter of the host's (O14 is
-  still each host's ceiling).
+- **Loudness:** the mix bent as the page bends it, `tanh` (D48; D169 item 2, built in issue
+  241): the page's curve to the bit, so the two hosts sound alike past full scale. It bends a
+  quiet mix a little too (0.1 comes out 0.0997) and nears 1.0 without flattening. Until issue
+  241 the terminal clamped to ±1, the one host that clipped hard. No limiter of the host's.
 
 What was measured, and what was not: R81. ⚠ The five clean minutes were measured, not heard.
 Issue 56's loss is in recording through PipeWire, not in playing; it was not reproduced here
@@ -698,3 +700,20 @@ colour then thread, the beater's line was a metal note's ochre, and the hatch wa
 Kenny looked at the two step-13 pictures by `cat` in his own terminal (2026-12-02): "Looks good
 to me." ⚠ Nobody has watched the program play in a real terminal, and other terminals and
 fonts are not tried.
+
+## Built (issue 241, 2026-12-02): the page's bend in place of the clamp
+
+D169 item 2 as ruled. `pi_term::audio::bend` is `tanh` of the mix in doubles, kept as a float:
+what `Math.tanh(out[f])` into a `Float32Array` does in `web/worklet.js`. `Runner::block` plays
+`bend(mix)` on every channel where it played `clamp(mix, −1, 1)`. A NaN is still silence.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/bend.rs`, 6 tests | `bend` gives the page's bits on 50 inputs worked by Node's `Math.tanh` (0 to ±20, ±∞, −0); the worklet still bends with `Math.tanh`, so the table is still the page's; under full scale it lowers a mix by no more than x³/3 (0.2 dB at −12 dB); to four times full scale it rises and stays under 1.0, odd, and a NaN is silence; the program's `Runner::block`, in stereo, plays `bend` of the core's mix on every frame of the Amen Break at 12 and with effect 6 held at 16, which passes full scale |
+| Two planted faults | `bend` as the old clamp: it built, and four named tests failed (`the_terminal_bends_with_the_pages_curve_to_the_bit`, `a_quiet_mix_is_bent_a_little`, `past_full_scale_it_never_clips_hard`, `the_terminal_plays_tanh_of_a_mix_that_passes_full_scale`). `Runner::block` skipping `bend`: it built, and both `the_terminal_plays_tanh_…` tests failed. Restored |
+| The issue's cases through `Runner`, before and after | The Amen Break with no effect, effect 5 and effect 6 held, at volumes 16 and 12, about 8 s each at 48 kHz. Before, every frame was `clamp(mix)`; after, every frame of 2.3 million is the page's `tanh(mix)` to the bit. Numbers in pull request 243 |
+| The cost | 7.4 ns a frame for `bend`, against 0.1 ns for the clamp (one CPU, a release build, the effect 6 mix) |
+
+⚠ Nobody has heard the terminal's bend: the files to hear are `node harness/cap-compare.mjs`'s
+`as-played/amen-fx-6-v16-0-today-terminal.wav` (the clamp) and `-0-today-page.wav` (the page's
+bend, now the terminal's, the same bits).
