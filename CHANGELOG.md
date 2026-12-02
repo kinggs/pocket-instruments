@@ -13,6 +13,8 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- The README's picture of the terminal is current, and stays so: it and every kept terminal
+  picture are drawn by a test from the screen the program draws (D165 item 4; #238).
 - In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:
   normal, bold and reverse, in the terminal's own colours. `TERM=dumb`, or no `TERM`, always
   does. Over ssh, where `COLORTERM` is dropped, `--color` or `colour = true` brings Loom back.
