@@ -13,6 +13,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- Effects 15 and 16 have a sound. 15 moves each hit's sliders by a wave read at its step, so
+  a step under it lands higher or lower, longer or shorter, the same every time round; 16 plays
+  the sounds slowed, as effect 1 does, with the speed wobbling down and back twice a step. Both
+  are our own until the hardware's are measured (D172).
 - On the page the display's weave is now the record of the music: one column a step, a row
   for each of the sixteen sounds (the kick at the bottom), a diamond a bar. A sound lights its
   row at the beater the moment it plays, in its family's colour, and fades to a grey mark over
