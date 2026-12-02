@@ -1561,12 +1561,14 @@ fn a_tap_under_15_is_moved_by_the_playhead_s_step_and_stopped_it_is_its_own() {
     let mut h = Host::new(SR, 1);
     h.block(1, &edits);
     h.block(1, &[cmd(CMD_FIRE, 9, 0, 0)]);
+    assert_eq!(heard(&h), 0, "stopped");
     assert_eq!(
         unsafe { (*h.e).hit[9] },
         [40_000, 32_768],
         "stopped: its own"
     );
-    h.block(1, &[play()]);
+    // Playing from frame 0, step 0 on that frame (the table clock's tick 0).
+    let mut h = playing(&edits);
     for s in 0..16usize {
         // A tap a frame after each step's boundary (the playhead on step s), with no step on.
         let now = h.now;
@@ -1598,7 +1600,11 @@ fn a_sound_out_of_the_effects_under_15_is_hit_as_before() {
     h.block(STEP as u32 + 1, &[]);
     let e = unsafe { &*h.e };
     assert_eq!(e.hit[3], [1_000, 32_768], "out: its own");
-    assert_eq!(e.hit[4], waved([1_000, 32_768], 1), "in: moved");
+    assert_eq!(
+        e.hit[4],
+        waved([32_768, 32_768], 1),
+        "in: moved, from its own"
+    );
 }
 
 #[test]
@@ -1647,7 +1653,7 @@ fn fifteen_with_no_audio_buffer_moves_the_same_hits_and_the_view_says_the_same()
     // the same either way" (§20). The minimum beat-ish, 15 on every step, a tap and a punch.
     let mut edits: Vec<Cmd> = (0..16u8).filter(|s| s % 3 != 2).map(|s| on(s, s)).collect();
     edits.extend((0..16).map(|s| fx(s, 15)));
-    edits.push(cmd(CMD_SOUND, 5, 0, 60_000));
+    edits.push(cmd(CMD_SOUND, 4, 0, 60_000));
     let mut c: Vec<(u64, Cmd)> = edits.iter().map(|x| (0, *x)).collect();
     c.push((0, play()));
     c.extend([(after(5) + 10, cmd(CMD_FIRE, 2, 0, 0))]);
@@ -1667,9 +1673,9 @@ fn fifteen_with_no_audio_buffer_moves_the_same_hits_and_the_view_says_the_same()
     }
     assert_eq!(hits_a, hits_b);
     assert_eq!(
-        unsafe { (*a.e).hit[5] },
-        waved([60_000, 32_768], 5),
-        "step 5 under 15"
+        unsafe { (*a.e).hit[4] },
+        waved([60_000, 32_768], 4),
+        "step 4 under 15"
     );
 }
 

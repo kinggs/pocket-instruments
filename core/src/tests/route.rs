@@ -1463,7 +1463,8 @@ fn fifteen_moves_a_slider_input_last_and_leaves_the_slider_outputs_as_the_step_k
             .iter()
             .any(|e| e.kind == EV_TRIG && e.track == 9);
         if fired {
-            seen.push((f, mark(&h), (io[A_OUT + 9], io[B_OUT + 9])));
+            let hit = unsafe { (*h.e).hit[9] };
+            seen.push((f, (hit[0], hit[1]), (io[A_OUT + 9], io[B_OUT + 9])));
         }
     }
     assert_eq!(
