@@ -1,9 +1,9 @@
-//! The core's C ABI (`core/include/pi_engine.h`, version 18), as this host calls it. Only what
+//! The core's C ABI (`core/include/pi_engine.h`, version 19), as this host calls it. Only what
 //! the terminal uses. `pi_engine.h` is the contract; where this differs from it, it is right.
 //!
 //! SPDX-License-Identifier: MIT
 
-pub const PI_ABI_VERSION: u32 = 18;
+pub const PI_ABI_VERSION: u32 = 19;
 pub const PI_TRACKS: usize = 16;
 pub const PI_STEPS: usize = 16;
 /// ABI 18 (ENGINE.md §16, D167): 360 bytes, the weave's cloth from byte 96 (96 in ABI 17, 88 in

@@ -4844,6 +4844,49 @@ tells a hatch with the floor from one without it in Rack's screenshots. ⚠ Not 
 screen whose framebuffer is larger than its window (HiDPI): the pixel is worked out as
 NanoVG's convention has it (the transform's scale times `windowRatio`), not seen.
 
+### D172 — Effects 15 and 16 designed before the take: 16 is effect 1 with the speed wobbling, 15 a wave on each hit's sliders
+**2026-12-02 · ruled in part (Kenny, in the design session: build now; 16 as measured; 15 a wave on the sliders) and proposed in the rest (O50) · supersedes D98 item 9 and, for 15 and 16, D67 item 4 · `docs/ENGINE.md` §17 and §18, "designed 2026-12-02" · issue 12 · not built**
+
+Kenny asked why 15 and 16 did nothing on the Amen Break, and then for both to be built as
+soon as possible. Three rulings, asked and answered the same day:
+
+1. **Build now, without the take** issue 12 waits on. D98 item 9 said "a guess would cost a
+   build and a retune"; Kenny takes that cost. Both are designed from the takes there are
+   (R67, R76), every number ⚠, and are our own effects on those keys until a take is read,
+   as 9 and 10 are (D67 item 1). Issue 12's readings (13's map, 14's tempo) still wait.
+2. **16 as measured** (R76): effect 1's slowed sounds with the speed wobbling. Not chosen: a
+   plain vibrato at the sounds' own pitch (R67's clipped take).
+3. **15 a wave on the sliders:** a slow wave moves slider A and slider B for each hit as it
+   starts. ⚠ A guess that fits R76's three observations and the name; R76 itself says "not
+   understood". Not chosen: R67's gentle wobble inside a note; leaving 15 for the take.
+
+What the design session filled in, for Kenny's ear (O50):
+
+4. **16's wave:** a triangle one step round, straight in the speed, from 0.519 down to 0.15
+   of the speed and back (a 440 Hz tone between 228 and 66 Hz; R76 read 230 and 65),
+   following the tempo as the sweeps do, starting from the top when the key comes down.
+   Whole numbers moved once a tick, so the same on every host. R76's "about ten crossings a
+   second" at 80 bpm is 10.7 here; whether the PO-12's follows the tempo is not known.
+5. **16 is no louder than dry.** The PO-12's is 8.7 dB louder (R76). Not copied: issue 176
+   levelled the effects, and effect 1 is no louder either.
+6. **1 and 16 are one kind:** one grid, one set of lines, nothing retuned between them.
+   Effect 1's bits do not move.
+7. **15's wave is read by the step, not by a clock:** 80 ticks round (6.4 Hz at 80 bpm; R67
+   read 6.45), so five values by the playhead's step mod 5. A is moved by 0, +16 384, +8 192,
+   −8 192, −16 384 (on the tones 0, +6, +3, −3, −6 semitones; R76's lines are about 5 down
+   and 5 to 7 up); B by the same wave a quarter turn on. A step under 15 sounds the same each
+   time round, so a recorded lane replays what was heard. Not chosen: a free-running wave.
+8. **15 moves what the hit uses, last, and writes nothing:** after a slider input; the slider
+   outputs unmoved; a tap moved too; what a step keeps untouched.
+9. **15 is the hit's, as 13 is the note's:** it cannot be given to Rack by `ROUTE` 1. 16 can,
+   as 1 can.
+10. **ABI 19.** No command, view byte, call or snapshot byte changes.
+11. **In Rack, FX RETURN's default ticks** (D88 item 9: "those the core has no sound for")
+    lose 15 and 16 when they are built, as they lost what was built before ⚠ (the builder
+    reads what `rack/src/Rhythm.cpp` does today and says).
+
+`README.md` and `CHANGELOG.md` change with the build, not here.
+
 ## Open
 
 | ID | Question | Needs |
@@ -4897,3 +4940,4 @@ NanoVG's convention has it (the transform's scale times `windowRatio`), not seen
 | O47 | ~~How the terminal host tells there is no truecolour (D166; issue 231; `docs/TERMINAL.md`, "A terminal without truecolour"), most consequential first: (1) the guess is `COLORTERM` alone, `truecolor` or `24bit`, and no colour otherwise, so ssh from foot shows no colour until forced; (2) `TERM` unset, empty or `dumb` is no colour above every option and the file; (3) the guess takes the default's place after `NO_COLOR` in D125 item 6's order, and its words on the launcher and the `t` row are `COLORTERM`, `no COLORTERM; --color forces it` and `TERM=dumb`; (4) `--color` and `--colour` force truecolour beside `colour = true`, refused with `--no-color`~~ | **Answered 2026-12-01: Kenny merged pull request 233** (D166 accepted as proposed, all four). Was: Kenny. Recommended: accept as proposed. **Built 2026-12-01 (issue 231)** |
 | O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
 | O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
+| O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |

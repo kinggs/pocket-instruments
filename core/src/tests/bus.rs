@@ -78,6 +78,17 @@ const SEVEN: [u32; 7] = [1, 2, 3, 5, 6, 7, 8];
 
 // ---- The model: §18 as written, beside the core ----
 
+/// §18, designed 2026-12-02 (D172): effect 16's wave, `inc` at `swept` ticks into it, straight
+/// from the section's two lines: down from 97 245 by 1 440 a tick to 28 125 at 48, back up
+/// from there.
+pub(super) fn wobble(swept: u32) -> u64 {
+    if swept <= 48 {
+        97_245 - 1_440 * swept as u64
+    } else {
+        28_125 + 1_440 * (swept as u64 - 48)
+    }
+}
+
 /// §18 in the plainest code, from ENGINE.md's text and table: kept apart from `bus.rs` so
 /// that a slip in either shows as a difference.
 pub(super) struct Model {
@@ -91,6 +102,9 @@ pub(super) struct Model {
     pub(super) acc: u64,
     pub(super) fresh: bool,
     pub(super) mu: f32,
+    /// §18, designed 2026-12-02 (ABI 19; D172): the grid's increment, as it was added on the
+    /// frame before: 46 875 in a new engine and under 1, the wave's value under 16.
+    pub(super) inc: u64,
     s1: f32,
     s2: f32,
     cutoff: f32,
@@ -123,6 +137,7 @@ impl Model {
             acc: 0,
             fresh: false,
             mu: 0.0,
+            inc: 46_875,
             s1: 0.0,
             s2: 0.0,
             cutoff: 0.0,
@@ -214,11 +229,15 @@ impl Model {
             if effect != 0 && effect != self.heard {
                 // Cleared from idle; the filter kept from one filter effect to the next; and
                 // (the ⚠ reading) the hold cleared whenever effect 1 starts from another.
-                let same =
-                    self.on != 0 && (self.on == effect || (filter(self.on) && filter(effect)));
+                // §18, designed 2026-12-02 (D172 item 6): 1 and 16 are one kind, one grid.
+                let slow = |e: u8| e == 1 || e == 16;
+                let same = self.on != 0
+                    && (self.on == effect
+                        || (filter(self.on) && filter(effect))
+                        || (slow(self.on) && slow(effect)));
                 if !same {
                     // §18, designed 2026-11-25: the grid starts at 0 from idle or another kind.
-                    if effect == 1 {
+                    if slow(effect) {
                         self.acc = 0;
                     }
                     if filter(effect) {
@@ -268,6 +287,12 @@ impl Model {
                         self.cutoff *= back;
                     }
                 }
+            } else if self.on == 16 {
+                // §18, designed 2026-12-02: the wave moved once a tick, as a sweep is, after the
+                // frame's ticks and before the grid. `swept = (swept + 1) mod 96` on each tick.
+                for _ in 0..ticks {
+                    self.swept = (self.swept + 1) % 96;
+                }
             }
             self.heard = effect;
             let step = 500.0 / rate as f32;
@@ -287,11 +312,20 @@ impl Model {
             // §18, designed 2026-11-25: once a frame while the bus runs effect 1, through its
             // ramp out too. `fresh = acc < 46 875`; `mu = acc × inv`, `inv = 1 / (4 × rate)`
             // as an f32; `acc = (acc + 46 875) mod (4 × rate)`, in 64 bits.
-            if self.on == 1 {
+            //
+            // §18, designed 2026-12-02 (D172): the grid for both 1 and 16. `fresh = acc < inc`,
+            // `inc` as it was added on the frame before; `mu` as under 1; `inc` 46 875 under 1,
+            // the wave's value now under 16; `acc = (acc + inc) mod (4 × rate)`.
+            if self.on == 1 || self.on == 16 {
                 let inv = 1.0f32 / (4 * rate as u64) as f32;
-                self.fresh = self.acc < 46_875;
+                self.fresh = self.acc < self.inc;
                 self.mu = self.acc as f32 * inv;
-                self.acc = (self.acc + 46_875) % (4 * rate as u64);
+                self.inc = if self.on == 16 {
+                    wobble(self.swept)
+                } else {
+                    46_875
+                };
+                self.acc = (self.acc + self.inc) % (4 * rate as u64);
             }
         }
     }
@@ -337,8 +371,9 @@ impl Model {
                     b
                 }
             }
-            // §18, designed 2026-11-25: effect 1 is in the voices; its wet is the bus itself.
-            1 => b,
+            // §18, designed 2026-11-25: effect 1 is in the voices; its wet is the bus itself. And
+            // 16 (designed 2026-12-02), which is 1's mechanism.
+            1 | 16 => b,
             // Three times the bus, held to ±0.88 (±1 as designed; Session 26's comparison).
             2 => {
                 let x = 3.0 * b;
@@ -518,7 +553,12 @@ impl Voicing {
     /// that became slowed asked once, `from = to =` that value; and if any became slowed, the
     /// grid starts again, so this frame is fresh with `mu` 0.
     pub(super) fn reconcile(&mut self, effect: u8, sounds: u16, rate: u32, m: &mut Model) {
-        let now = if effect == 1 { sounds } else { 0 };
+        // §18, designed 2026-12-02: `slowed` is `fx_sounds` while the effect is 1 or 16.
+        let now = if effect == 1 || effect == 16 {
+            sounds
+        } else {
+            0
+        };
         for t in 0..16 {
             if (now ^ self.slowed) >> t & 1 == 1 {
                 self.tune(t, if now >> t & 1 == 1 { SLOW } else { rate });
@@ -671,7 +711,10 @@ fn hold_to_model_with(
         };
         e_before = tick;
         let heard = v[55];
-        let effect = if SEVEN.contains(&(heard as u32)) || ((heard == 4 || heard == 14) && line) {
+        let effect = if SEVEN.contains(&(heard as u32))
+            || heard == 16
+            || ((heard == 4 || heard == 14) && line)
+        {
             heard
         } else {
             0
@@ -708,6 +751,17 @@ fn hold_to_model_with(
             m.on,
             "rate {rate}, frame {f}: the effect running"
         );
+        // §18, designed 2026-12-02: while 1 or 16 runs, the grid is the model's, frame by frame.
+        if m.on == 1 || m.on == 16 {
+            assert_eq!(
+                (bus(&h).fresh, bus(&h).mu.to_bits()),
+                (m.fresh, m.mu.to_bits()),
+                "rate {rate}, frame {f}: the grid under {} (mu {} against the model's {})",
+                m.on,
+                bus(&h).mu,
+                m.mu
+            );
+        }
         kept.push(out);
     }
     running
@@ -1463,8 +1517,10 @@ fn the_repeats_and_the_effects_not_built_leave_the_mix_the_plain_sum() {
     // the sum of the sixteen channels in track order, bit for bit. Session 28 (ABI 13) kept 13
     // and 14 here, though §17 said both would go: 13 is the sequencer's, as 9 to 12 are (it
     // moves which voices sound, never the mix's sum), and 14 with no line lent is the plain
-    // sum, as 4 is (§18's own table: "keeps 14 with no line, as it keeps 4").
-    for effect in [4u32, 9, 10, 11, 12, 13, 14, 15, 16] {
+    // sum, as 4 is (§18's own table: "keeps 14 with no line, as it keeps 4"). D172 (ABI 19)
+    // took 16 out: it slows the sounds, as 1 does. 15 stays: it moves what a hit is hit with
+    // (§17, designed 2026-12-02), never the mix's sum, and the bus stays idle under it.
+    for effect in [4u32, 9, 10, 11, 12, 13, 14, 15] {
         let mut edits = beat();
         edits.extend((0..16).map(|s| fx(s, effect)));
         let mut h = Host::at_16(SR, 1);
@@ -2416,7 +2472,20 @@ fn on_the_line(
     frames: usize,
     hits: &[usize],
 ) -> (Vec<f32>, Vec<usize>, Vec<f32>) {
-    let (mut acc, mut k, mut hit) = (0u64, 0usize, false);
+    on_the_line_with(bs, rate, frames, hits, |_| 46_875)
+}
+
+/// The same line with the grid's increment `inc(f)` added on frame `f` (§18, designed
+/// 2026-12-02: 46 875 under 1, the wave's value under 16), and `fresh = acc < inc` with `inc`
+/// as it was added on the frame before.
+fn on_the_line_with(
+    bs: &[f32],
+    rate: impl Fn(usize) -> u32,
+    frames: usize,
+    hits: &[usize],
+    inc: impl Fn(usize) -> u64,
+) -> (Vec<f32>, Vec<usize>, Vec<f32>) {
+    let (mut acc, mut k, mut hit, mut before) = (0u64, 0usize, false, 46_875u64);
     let (mut from, mut to) = (0f32, 0f32);
     let (mut out, mut fresh, mut mus) = (Vec::new(), Vec::new(), Vec::new());
     for f in 0..frames {
@@ -2428,9 +2497,10 @@ fn on_the_line(
         if f > 0 && rate(f) != rate(f - 1) {
             acc %= four;
         }
-        let is_fresh = acc < 46_875;
+        let is_fresh = acc < before;
         let mu = acc as f32 * (1.0f32 / four as f32);
-        acc = (acc + 46_875) % four;
+        before = inc(f);
+        acc = (acc + before) % four;
         if hits.contains(&f) {
             (hit, k) = (true, 0); // one voice a sound: it starts again
         }
@@ -2640,17 +2710,17 @@ fn a_rate_change_while_slowed_leaves_the_slowed_voices_tuning() {
 }
 
 #[test]
-fn a_sound_outside_fx_sounds_is_the_same_bytes_with_and_without_effect_1() {
+fn a_sound_outside_fx_sounds_is_the_same_bytes_with_and_without_effect_1_or_16() {
     // D66 item 4: no effect reaches a sound switched out, so it is never slowed. The tone out
     // of the effects, alone and over the beat in the bus: its track channel the same bytes,
-    // and alone the mix too.
-    for with_beat in [false, true] {
+    // and alone the mix too. And under 16 (§18, designed 2026-12-02: 1's rules, word for word).
+    for (effect, with_beat) in [(1u32, false), (1, true), (16, false), (16, true)] {
         let mut edits = vec![fxsound(TONE, 0), on(TONE, 0), on(TONE, 9)];
         if with_beat {
             edits.extend(beat());
         }
         let mut lane = edits.clone();
-        lane.extend((0..16).map(|s| fx(s, 1)));
+        lane.extend((0..16).map(|s| fx(s, effect)));
         let (mut a, mut b) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
         let x = render(&mut a, 3 * STEP as usize, 128, 17, &at_zero(&lane)).0;
         let y = render(&mut b, 3 * STEP as usize, 128, 17, &at_zero(&edits)).0;
@@ -2658,18 +2728,21 @@ fn a_sound_outside_fx_sounds_is_the_same_bytes_with_and_without_effect_1() {
             assert_eq!(
                 x[f * 17 + TONE as usize].to_bits(),
                 y[f * 17 + TONE as usize].to_bits(),
-                "beat {with_beat}, frame {f}: the tone"
+                "effect {effect}, beat {with_beat}, frame {f}: the tone"
             );
             if !with_beat {
                 assert_eq!(
                     x[f * 17 + 16].to_bits(),
                     y[f * 17 + 16].to_bits(),
-                    "frame {f}: the mix"
+                    "effect {effect}, frame {f}: the mix"
                 );
             }
         }
         if with_beat {
-            assert!(!same_bits(&x, &y), "and the beat was slowed");
+            assert!(
+                !same_bits(&x, &y),
+                "effect {effect}: and the beat was slowed"
+            );
         }
     }
 }
@@ -2930,5 +3003,309 @@ fn a_sample_sounding_when_1_comes_on_and_when_it_goes_off_is_the_model_s_frame_b
             s[ms(600)..].iter().any(|x| *x != 0.0),
             "rate {rate}: and after"
         );
+    }
+}
+
+// ---- §18, designed 2026-12-02 (ABI 19; D172): effect 16, the slowed sounds with the speed
+// wobbling. Written from the section before the code, and run first on the core without it.
+
+#[test]
+fn sixteen_s_inc_on_each_tick_of_two_steps_is_the_list_worked_by_hand() {
+    // Worked by hand from the section: from the top, 97 245, down 1 440 a tick to 28 125 at
+    // tick 48 (97 245 − 48 × 1 440 = 97 245 − 69 120), up 1 440 a tick to 95 805 at 95 (28 125 +
+    // 47 × 1 440 = 28 125 + 67 680), and the top again at 96: one step round.
+    let by_hand: [(u32, u64); 16] = [
+        (0, 97_245),
+        (1, 95_805),
+        (2, 94_365),
+        (10, 82_845),
+        (24, 62_685),
+        (47, 29_565),
+        (48, 28_125),
+        (49, 29_565),
+        (72, 62_685),
+        (95, 95_805),
+        (96, 97_245),
+        (97, 95_805),
+        (120, 62_685),
+        (144, 28_125),
+        (168, 62_685),
+        (191, 95_805),
+    ];
+    // The model alone, heard 16 on its frame 0 with that frame's tick not counted (as a
+    // sweep's), then a tick a frame: `inc` after tick k is the wave's value at k.
+    let mut m = Model::new();
+    m.advance(16, 1, 48_000);
+    let mut incs = vec![m.inc];
+    for _ in 1..192 {
+        m.advance(16, 1, 48_000);
+        incs.push(m.inc);
+    }
+    for (k, want) in by_hand {
+        assert_eq!(incs[k as usize], want, "tick {k}");
+    }
+    for k in 1..192 {
+        let step = incs[k].abs_diff(incs[k - 1]);
+        assert_eq!(step, 1_440, "tick {k}: a tick moves it 1 440");
+    }
+    assert_eq!(*incs.iter().max().unwrap(), 97_245);
+    assert_eq!(*incs.iter().min().unwrap(), 28_125);
+    // And from the top when heard again: 16, then 1, then 16 a frame later.
+    m.advance(1, 0, 48_000);
+    assert_eq!(m.inc, 46_875, "under 1, 46 875");
+    m.advance(16, 1, 48_000);
+    assert_eq!(
+        m.inc, 97_245,
+        "16 again: from its top, the frame's tick not counted"
+    );
+}
+
+/// The minimum beat, the tone on steps 2 and 9, with 16 on steps 0 to 2 (heard from idle as play
+/// starts, the tone hit under it and the kick, the hats ringing through), 1 on step 3 (straight
+/// across: one kind), 16 again on 4 and 5 (from its top, `acc` kept), 2 on step 6 (another kind),
+/// 16 on 7 (from another kind: the grid from 0), nothing on 8 (ramps out), 16 on 9 and punched
+/// 1 inside it, and 16 from 12 to the end of the bar, 13 and 14 punched to nothing and back.
+fn wobble_tour(step: u64) -> Vec<(u64, Cmd)> {
+    let mut edits = beat();
+    edits.extend([on(TONE, 2), on(TONE, 9)]);
+    for (s, e) in [
+        (0, 16),
+        (1, 16),
+        (2, 16),
+        (3, 1),
+        (4, 16),
+        (5, 16),
+        (6, 2),
+        (7, 16),
+        (9, 16),
+        (12, 16),
+        (13, 16),
+        (14, 16),
+        (15, 16),
+    ] {
+        edits.push(fx(s, e));
+    }
+    let mut c = at_zero(&edits);
+    for (at, k) in [
+        (9 * step + 1000, down(FX)),
+        (9 * step + 1000, down(0)),
+        (9 * step + 3000, up(0)),
+        (9 * step + 3000, up(FX)),
+        (13 * step + 500, down(FX)),
+        (13 * step + 500, down(3)), // 4: no line lent, so nothing the core sounds
+        (13 * step + 40, cmd(CMD_FIRE, TONE, 0, 0)),
+        (14 * step + 2, up(3)),
+        (14 * step + 2, up(FX)),
+    ] {
+        c.push((at, k));
+    }
+    c.sort_by_key(|x| x.0);
+    c
+}
+
+#[test]
+fn sixteen_s_grid_and_the_slowed_voices_are_the_model_s_through_1_to_16_and_back_at_three_rates() {
+    // §18, designed 2026-12-02, held frame by frame: the wave once a tick from its top, the grid
+    // with the moving `inc` (`fresh` and `mu` against the model's), the slowed voices on its
+    // line, 1 to 16 and back with nothing retuned or asked and `acc` kept, 16 from another kind
+    // and from idle, the ramp out, the mix. 120 bpm: a step is rate / 8 frames.
+    for rate in [44_100u32, 48_000, 96_000] {
+        let step = rate as u64 / 8;
+        let running = hold_to_model(rate, &wobble_tour(step), 16 * step + 2000, false);
+        assert!(
+            running > 10 * step as usize,
+            "rate {rate}: an effect ran on {running} frames"
+        );
+    }
+}
+
+/// The tone (or any track `t`), hit on each frame of `hits`, with 16 on every step from frame
+/// 0, a frame at a time: its track channel, and the view's tick after each frame.
+fn wobbled_run(
+    rate: u32,
+    t: u8,
+    sample: Option<&'static [i16]>,
+    hits: &[usize],
+    frames: usize,
+) -> (Vec<f32>, Vec<u32>) {
+    let h = Host::at_16(rate, 1);
+    let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 16))).collect();
+    c.push((0, cmd(CMD_SOUND, t, 1, 65_535)));
+    if let Some(d) = sample {
+        assert_eq!(
+            unsafe { pi_set_sample(h.e, t as u32, d.as_ptr(), d.len() as u32) },
+            1
+        );
+        c.push((0, cmd(CMD_VOICE, t, 0, 1)));
+    }
+    c.push((0, play()));
+    for &f in hits {
+        c.push((f as u64, cmd(CMD_FIRE, t, 0, 0)));
+    }
+    c.sort_by_key(|x| x.0);
+    let (mut out, mut ticks) = (Vec::new(), Vec::new());
+    let mut next = 0;
+    for f in 0..frames as u64 {
+        let mut these = Vec::new();
+        while next < c.len() && c[next].0 == f {
+            these.push(c[next].1);
+            next += 1;
+        }
+        let mut fr = [0f32; 16];
+        let mut ev = [Event::default(); CAP];
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                these.as_ptr(),
+                these.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                fr.as_mut_ptr(),
+                16,
+            )
+        };
+        out.push(fr[t as usize]);
+        let v = h.view();
+        ticks.push(u32::from_le_bytes([v[0], v[1], v[2], v[3]]));
+    }
+    (out, ticks)
+}
+
+#[test]
+fn a_voice_slowed_by_16_gives_an_engine_s_values_at_46_875_hz_in_order_on_the_moving_grid() {
+    // 1's rule test run under 16: a code voice (the tone, the bass drum) and a sample, three
+    // host rates, hit at frame 0 and again off the grid. The track channel is the line through
+    // the dry engine's values, in order, none skipped or given twice, on the grid whose `inc`
+    // is the wave's value at the ticks since 16 was heard (frame 0, tick 0).
+    let data = buzz();
+    for rate in [44_100u32, 48_000, 96_000] {
+        for (t, sample) in [(TONE, None), (0, None), (6, Some(data))] {
+            let frames = rate as usize / 2;
+            let hits = [0usize, frames / 3 + 7];
+            let bs = dry_at_46_875(t, sample, frames * 97_245 / (4 * rate as usize) + 64);
+            let (got, ticks) = wobbled_run(rate, t, sample, &hits, frames);
+            let (want, fresh, _) =
+                on_the_line_with(&bs, |_| rate, frames, &hits, |f| wobble(ticks[f] % 96));
+            assert!(ticks[frames - 1] > 300, "rate {rate}: three steps of ticks");
+            for f in 0..frames {
+                assert_eq!(
+                    got[f].to_bits(),
+                    want[f].to_bits(),
+                    "rate {rate}, track {t}, sample {}: frame {f}, {} against the line's {}",
+                    sample.is_some(),
+                    got[f],
+                    want[f]
+                );
+            }
+            assert!(got.iter().any(|x| *x != 0.0), "rate {rate}: it sounded");
+            // The speed between 0.15 and 0.519 of the dry: as many fresh frames as the sum of
+            // the `inc`s says, and far fewer than under 1 at the bottom of the wave.
+            assert!(
+                fresh.len() > frames * 28_125 / (4 * rate as usize)
+                    && fresh.len() < frames * 97_245 / (4 * rate as usize) + 2,
+                "rate {rate}: {} fresh frames",
+                fresh.len()
+            );
+        }
+    }
+}
+
+#[test]
+fn a_rate_change_while_slowed_by_16_leaves_the_slowed_voices_tuning() {
+    // As 1's: the tone hit under 16 at 48 kHz, the host's rate doubled mid-sound, then halved
+    // again. The grid wraps to each new rate (the ruling of 2026-11-25), the wave goes on by
+    // the ticks, the tone stays tuned for 46 875 Hz.
+    let bs = dry_at_46_875(TONE, None, 40_000);
+    let (n1, n2, end) = (10_007usize, 40_000usize, 60_000usize);
+    let rate = |f: usize| {
+        if (n1..n2).contains(&f) {
+            96_000
+        } else {
+            48_000
+        }
+    };
+    let h = Host::at_16(48_000, 1);
+    let mut c: Vec<Cmd> = (0..16).map(|s| fx(s, 16)).collect();
+    c.extend([
+        cmd(CMD_SOUND, TONE, 1, 65_535),
+        play(),
+        cmd(CMD_FIRE, TONE, 0, 0),
+    ]);
+    let (mut got, mut ticks) = (Vec::new(), Vec::new());
+    for f in 0..end {
+        if f == n1 {
+            unsafe { pi_set_sample_rate(h.e, 96_000) };
+        }
+        if f == n2 {
+            unsafe { pi_set_sample_rate(h.e, 48_000) };
+        }
+        let these: &[Cmd] = if f == 0 { &c } else { &[] };
+        let mut fr = [0f32; 16];
+        let mut ev = [Event::default(); CAP];
+        unsafe {
+            pi_process(
+                h.e,
+                1,
+                these.as_ptr(),
+                these.len() as u32,
+                ev.as_mut_ptr(),
+                CAP as u32,
+                fr.as_mut_ptr(),
+                16,
+            )
+        };
+        got.push(fr[TONE as usize]);
+        let v = h.view();
+        ticks.push(u32::from_le_bytes([v[0], v[1], v[2], v[3]]));
+    }
+    let (want, ..) = on_the_line_with(&bs, rate, end, &[0], |f| wobble(ticks[f] % 96));
+    for f in 0..end {
+        assert_eq!(
+            got[f].to_bits(),
+            want[f].to_bits(),
+            "frame {f} ({} Hz)",
+            rate(f)
+        );
+    }
+    assert!(got[n2..].iter().any(|x| *x != 0.0), "still sounding");
+}
+
+#[test]
+fn sixteen_given_to_rack_slows_nothing_as_1_given_to_it_does_not() {
+    // §18, designed 2026-12-02: `ROUTE` 1 naming 16 makes it the host's, so nothing is slowed,
+    // as for 1. In the loop layout with nothing returned, the sixteen track channels are the
+    // dry engine's.
+    for effect in [1u32, 16] {
+        let mut edits = beat();
+        edits.extend((0..16).map(|s| fx(s, effect)));
+        let run = |named: bool| {
+            let mut h = Host::at_16(SR, 1);
+            let mut c = at_zero(&edits);
+            if named {
+                c.insert(0, (0, cmd(CMD_ROUTE, 1, 0, 1 << (effect - 1))));
+            }
+            let out = render(&mut h, 2 * STEP as usize, 128, 18, &c).0;
+            (out, bus(&h).slowed)
+        };
+        let (dry, _) = {
+            let mut h = Host::at_16(SR, 1);
+            let out = render(&mut h, 2 * STEP as usize, 128, 18, &at_zero(&beat())).0;
+            (out, 0)
+        };
+        let (named, slowed) = run(true);
+        assert_eq!(slowed, 0, "effect {effect} given to Rack slows nothing");
+        for f in 0..2 * STEP as usize {
+            assert!(
+                (0..16).all(|t| named[f * 18 + t].to_bits() == dry[f * 18 + t].to_bits()),
+                "effect {effect}, frame {f}: the track channels as dry"
+            );
+        }
+        let (own, slowed) = run(false);
+        assert_eq!(
+            slowed, 0xffff,
+            "effect {effect}: ours slows the sounds in the effects"
+        );
+        assert!(!same_bits(&own, &dry), "effect {effect}: and is heard");
     }
 }

@@ -103,7 +103,7 @@ const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
 test("the module imports nothing and its memory grows by a page for the host", { skip }, () => {
   const m = load();
   assert.deepEqual(m.imports, [], "no imports: no glue to write");
-  assert.equal(m.pi.pi_abi_version(), 18); // ABI 18: the view at 360, the weave the record (§16, D167). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
+  assert.equal(m.pi.pi_abi_version(), 19); // ABI 19: effects 15 and 16 sound (§17, §18, D172). 18: the view at 360, the weave the record (§16, D167). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
   assert.equal(m.pi.memory.buffer.byteLength, m.base + HOST);
   // Memory the module was not given is refused, not written.
   assert.equal(m.pi.pi_init(0, m.pi.pi_size(), 48000, 1), 0, "null");

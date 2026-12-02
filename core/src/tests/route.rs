@@ -478,15 +478,21 @@ fn an_effect_route_1_names_is_the_host_s_beside_the_dry_the_bus_stays_idle_in_pl
 }
 
 #[test]
-fn a_returned_sound_is_the_same_under_1_as_dry_and_channel_17_out_is_the_bus() {
+fn a_returned_sound_is_the_same_under_1_or_16_as_dry_and_channel_17_out_is_the_bus() {
     // §18, designed 2026-11-25 (ABI 14; D98 item 6): a sound returned on RETURN is in the bus
     // as it came, not slowed, not held; its own voice still slows on its track channel. The
     // bass drum, returned as a moving input, the only sound: with effect 1 on every step the
     // mix is the same bytes as with none, channel 17 out is the input (the bus), and the drum's
-    // own voice on track 0 is slowed.
+    // own voice on track 0 is slowed. And under 16 (§18, designed 2026-12-02: 1's rules).
+    for effect in [1u32, 16] {
+        returned_under(effect);
+    }
+}
+
+fn returned_under(effect: u32) {
     let kick: Vec<Cmd> = [0u8, 4, 8, 12].iter().map(|&s| on(0, s)).collect();
     let mut lane = kick.clone();
-    lane.extend((0..16).map(|s| fx(s, 1)));
+    lane.extend((0..16).map(|s| fx(s, effect)));
     let (x, y) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     let (cx, cy) = (at_zero(&lane), at_zero(&kick));
     let mut differs = 0;
@@ -503,17 +509,21 @@ fn a_returned_sound_is_the_same_under_1_as_dry_and_channel_17_out_is_the_bus() {
         }
         frame(&x, &ca, &mut a);
         frame(&y, &cb, &mut b);
-        assert_eq!(a[MIX].to_bits(), b[MIX].to_bits(), "frame {f}: the mix");
+        assert_eq!(
+            a[MIX].to_bits(),
+            b[MIX].to_bits(),
+            "effect {effect}, frame {f}: the mix"
+        );
         assert_eq!(
             a[SEND].to_bits(),
             input.to_bits(),
-            "frame {f}: channel 17 out is the bus"
+            "effect {effect}, frame {f}: channel 17 out is the bus"
         );
         differs += (a[0] != b[0]) as u32;
     }
     assert!(
         differs > STEP as u32,
-        "the drum's own voice was slowed on {differs} frames"
+        "effect {effect}: the drum's own voice was slowed on {differs} frames"
     );
 }
 
@@ -754,7 +764,7 @@ fn hold_loop_to_model(rate: u32, cmds: &[(u64, Cmd)], frames: u64) -> (usize, us
         let named = |mask: u32| heard != 0 && mask >> (heard - 1) & 1 == 1;
         let effect = if named(routes[1]) {
             if named(routes[4]) { 0x80 | heard } else { 0 }
-        } else if [1, 2, 3, 4, 5, 6, 7, 8, 14].contains(&heard) {
+        } else if [1, 2, 3, 4, 5, 6, 7, 8, 14, 16].contains(&heard) {
             heard
         } else {
             0
@@ -1418,4 +1428,102 @@ fn a_route_past_4_aliases_onto_no_mask() {
         assert_eq!(bits(&a), bits(&b), "frame {f}");
         before = a;
     }
+}
+
+#[test]
+fn fifteen_moves_a_slider_input_last_and_leaves_the_slider_outputs_as_the_step_keeps() {
+    // §17, designed 2026-12-02 (D172 item 8): under 15 the A and B a hit uses are moved after a
+    // slider input has taken a slider's place, and the outputs say what the step keeps, unmoved,
+    // so out and back in cannot latch. Sound 10 (track 9), A from the input at 0.25 (16 384),
+    // B its step's kept 50 000, on steps 1 (s mod 5 = 1: A +16 384, B +4 096) and 3 (mod 5 = 3:
+    // −8 192, −12 288), 15 on every step of the lane. A tap on step 2 (mod 5 = 2: +8 192,
+    // −12 288) takes the input too, and the sound's own B, 32 768.
+    let h = Host::at_16(SR, 1);
+    let mut first = vec![
+        route(2, 1 << 9),
+        sound(9, 0, 1000),
+        on(9, 1),
+        on(9, 3),
+        cmd(CMD_KEEP, 9, 1, 111 << 16 | 50_000),
+        cmd(CMD_KEEP, 9, 3, 222 << 16 | 50_000),
+    ];
+    first.extend((0..16).map(|s| fx(s, 15)));
+    first.push(play());
+    let mut seen = Vec::new();
+    for f in 0..4 * STEP {
+        let mut io = [0f32; SLIDERS];
+        io[A_OUT + 9] = 0.25; // the input: 16 383.75, to the nearest, 16 384
+        io[B_OUT + 9] = 1.0; // not routed: never read
+        let cmds: Vec<Cmd> = match f {
+            0 => first.clone(),
+            f if f == 2 * STEP + 1 => vec![fire(9)],
+            _ => Vec::new(),
+        };
+        let fired = frame(&h, &cmds, &mut io)
+            .iter()
+            .any(|e| e.kind == EV_TRIG && e.track == 9);
+        if fired {
+            let hit = unsafe { (*h.e).hit[9] };
+            seen.push((f, (hit[0], hit[1]), (io[A_OUT + 9], io[B_OUT + 9])));
+        }
+    }
+    assert_eq!(
+        seen,
+        vec![
+            (
+                STEP,
+                (16_384 + 16_384, 50_000 + 4_096),
+                (unit(111), unit(50_000))
+            ),
+            (
+                2 * STEP + 1,
+                (16_384 + 8_192, 32_768 - 12_288),
+                (unit(1000), unit(32_768))
+            ),
+            (
+                3 * STEP,
+                (16_384 - 8_192, 50_000 - 12_288),
+                (unit(222), unit(50_000))
+            ),
+        ],
+        "the hits under 15: the input moved, the outputs as the step keeps (or the sound's own)"
+    );
+    let e = unsafe { &*h.e };
+    assert_eq!(
+        e.voices.params[9],
+        [1000, 32_768],
+        "the sound's own: not written"
+    );
+    assert_eq!(
+        (e.bank.pats[0].kept[9][1], e.bank.pats[0].kept[9][3]),
+        ([111, 50_000], [222, 50_000]),
+        "what the steps keep: not written"
+    );
+}
+
+#[test]
+fn route_1_naming_15_changes_nothing_in_the_core() {
+    // §17, designed 2026-12-02 (D172 item 9): 15 is the hit's, as 13 is the note's; it cannot
+    // go outside. The minimum beat with 15 on every step, in the loop layout, with and without
+    // `ROUTE` 1 naming it: the same bytes on every channel, and the same hits.
+    let mut edits = beat();
+    edits.extend((0..16).map(|s| fx(s, 15)));
+    let cmds = at_zero(&edits);
+    let (x, y) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
+    for f in 0..2 * STEP {
+        let (mut a, mut b) = ([0f32; LOOP], [0f32; LOOP]);
+        let mut ca = at(&cmds, f);
+        if f == 0 {
+            ca.insert(0, route(1, 1 << 14));
+        }
+        frame(&x, &ca, &mut a);
+        frame(&y, &at(&cmds, f), &mut b);
+        assert_eq!(bits(&a), bits(&b), "frame {f}");
+        assert_eq!(
+            unsafe { ((*x.e).hit, (*x.e).bus.probe().0) },
+            unsafe { ((*y.e).hit, (*y.e).bus.probe().0) },
+            "frame {f}: the hits, and the bus idle"
+        );
+    }
+    assert_eq!(unsafe { (*x.e).bus.probe().0 }, 0, "the bus never ran");
 }
