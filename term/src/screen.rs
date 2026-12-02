@@ -24,6 +24,10 @@ pub enum Tok {
     Fern,
     Lilac,
     Thread,
+    /// A cell of the weave: its value from `pi_weave`, bits 0 to 6 (colour, over, under; the
+    /// hatch is drawn as a character). Its colour is the core's, `pi_weave_rgb`: Loom's tokens
+    /// mixed once in the core, so the terminal holds no mix (D167).
+    Weave(u8),
 }
 
 impl Tok {
@@ -41,6 +45,10 @@ impl Tok {
             Tok::Fern => (0x6f, 0xd6, 0xa0),
             Tok::Lilac => (0xc9, 0xc2, 0xdd),
             Tok::Thread => (0x6e, 0x6a, 0x92),
+            Tok::Weave(v) => {
+                let c = weave_rgb_cached(v);
+                ((c >> 16) as u8, (c >> 8) as u8, c as u8)
+            }
         }
     }
 
@@ -49,14 +57,39 @@ impl Tok {
         match self {
             Tok::Ground | Tok::Tile | Tok::Display | Tok::Table => Level::None,
             Tok::White | Tok::Ochre => Level::Bold,
+            Tok::Weave(v) => weave_level(v),
             _ => Level::Normal,
         }
+    }
+}
+
+/// `pi_weave_rgb` for each of the 128 values, asked of the core once.
+fn weave_rgb_cached(v: u8) -> u32 {
+    static TABLE: std::sync::OnceLock<[u32; 128]> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| std::array::from_fn(|i| weave_rgb(i as u8)))[(v & 127) as usize]
+}
+
+/// A weave cell's level with no colour (docs/TERMINAL.md, "The weave with no colour"): what
+/// stands out is normal, what is faint is faint, the ground is nothing. By its colour (§16's
+/// table), over and under left out. ⚠ The session's reading, for Kenny's eye.
+fn weave_level(v: u8) -> Level {
+    match v & 31 {
+        // The band, the cloth outside the diamond, the warp: the ground.
+        0 | 5 | 30 => Level::None,
+        // The ring with nothing fired, a note in the heart (the lens), a note's second fade
+        // and its grey mark, the beater's line, the shed.
+        1 | 13..=16 | 21..=29 | 31 => Level::Faint,
+        // A note in full, dark or its first fade; a ring that fired; the heart and the centre
+        // stitch (ecru); the shuttle and its weft.
+        _ => Level::Normal,
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
     None,
+    /// The weave's alone: half a half block, drawn as a quadrant.
+    Faint,
     Normal,
     Bold,
 }
@@ -107,7 +140,8 @@ impl Cell {
     /// The cell with no colour: the character drawn and its attributes (D115 item 5).
     pub fn mono(&self) -> (char, Attr) {
         let halves = |a: Tok, b: Tok, both: char, first: char, second: char| {
-            let (la, lb) = (a.level(), b.level());
+            let lit = |l: Level| if l == Level::Faint { Level::Normal } else { l };
+            let (la, lb) = (lit(a.level()), lit(b.level()));
             let bold = la.max(lb) == Level::Bold;
             match (la == Level::None, lb == Level::None) {
                 (true, true) => (' ', Attr::default()),
@@ -135,11 +169,32 @@ impl Cell {
             }
         };
         match *self {
+            Cell::Half { top, bottom }
+                if top.level() == Level::Faint || bottom.level() == Level::Faint =>
+            {
+                // The weave: a faint half is one quadrant of it, the top's at the left and the
+                // bottom's at the right, so two faint halves are a checker.
+                let ch = match (top.level(), bottom.level()) {
+                    (Level::Faint, Level::None) => '▘',
+                    (Level::None, Level::Faint) => '▗',
+                    (Level::Faint, Level::Faint) => '▚',
+                    (_, Level::Faint) => '▜',
+                    _ => '▙',
+                };
+                let bold = top.level().max(bottom.level()) == Level::Bold;
+                (
+                    ch,
+                    Attr {
+                        bold,
+                        ..Attr::default()
+                    },
+                )
+            }
             Cell::Half { top, bottom } => halves(top, bottom, '█', '▀', '▄'),
             Cell::Side { left, right } => halves(left, right, '█', '▌', '▐'),
             Cell::Text { ch, fg, bg, under } => {
                 let u = under.is_some_and(|u| u.level() != Level::None);
-                if bg.level() != Level::None {
+                if bg.level() > Level::Faint {
                     (
                         ch,
                         Attr {
@@ -651,36 +706,14 @@ pub struct Scene<'a> {
     pub message: Option<&'a str>,
 }
 
-/// ABI 18 (§16, D167): a cell's colour, its marks (over, under, the hatch) left out, as the
-/// nearest token. A terminal steps: it takes the stepped grid and no glide. A note's tones
-/// inside the diamond and its two fade tones are its family's colour, and its grey is thread,
-/// so a note fades in one step, colour then grey (D167 ruling 4). ⚠ The stand-in until the
-/// terminal's own twin is built; the hatch is not shown.
+/// ABI 18 (§16, D167): a cell's colour is the core's, its value's bits 0 to 6 (colour, over and
+/// under), so a note fades as on the page: full, two fades, then its family's grey. A value of
+/// 0 is painted as the display, as §16 says a host paints nothing there. The terminal steps
+/// (D167 ruling 4): it takes the stepped grid, and no glide and no nudge.
 fn weave_tok(c: u8) -> Tok {
-    const FAMILY: [Tok; 4] = [Tok::Madder, Tok::Ochre, Tok::Ecru, Tok::Sky];
-    match c & 31 {
-        9..=24 => FAMILY[((c & 31) - 9) as usize % 4],
-        25..=28 => Tok::Thread,
-        29 => Tok::Ochre,  // the beater's line
-        30 => Tok::Tile,   // the warp
-        31 => Tok::Thread, // the shed
-        c => weave_base(c),
-    }
-}
-
-fn weave_base(c: u8) -> Tok {
-    match c {
-        1 => Tok::Thread,
-        2 => Tok::Ecru,
-        3 => Tok::White,
-        4 => Tok::Ochre,
-        5 => Tok::Tile,
-        6 => Tok::Madder,
-        // ABI 17 (ENGINE.md §16, D156 items 7 and 9): a family's ring and the twill. With no
-        // colour both are plain blocks, as madder, ecru and thread are: the family is not told.
-        7 => Tok::Sky,
-        8 => Tok::Fern,
-        _ => Tok::Display,
+    match c & 0x7f {
+        0 => Tok::Display,
+        v => Tok::Weave(v),
     }
 }
 
@@ -817,16 +850,32 @@ fn status(g: &mut Grid, s: &Scene, pocket: bool) {
 }
 
 /// The weave in half blocks (78 by 16 cells in 8 rows since ABI 18), at (1, 1).
+///
+/// The hatch (`PI_WEAVE_HATCH`, effect n on voice n's row; never on a note) is a fern `╱`, the
+/// terminal's twill (D167 ruling 4). It takes the whole character, so it shares it with the
+/// row above or below: its ground is the louder of the two cells by their level with no
+/// colour, the hatched cell's own on a tie, so a note beside the hatch keeps its colour. ⚠ The
+/// session's reading, for Kenny's eye.
 fn weave(g: &mut Grid, s: &Scene) {
-    for r in 0..8 {
+    for r in 0..PI_WEAVE_H / 2 {
         for c in 0..PI_WEAVE_W {
-            let top = weave_tok(s.weave[(2 * r) * PI_WEAVE_W + c]);
-            let bottom = if 2 * r + 1 < PI_WEAVE_H {
-                weave_tok(s.weave[(2 * r + 1) * PI_WEAVE_W + c])
+            let t = s.weave[(2 * r) * PI_WEAVE_W + c];
+            let b = s.weave[(2 * r + 1) * PI_WEAVE_W + c];
+            let cell = if (t | b) & PI_WEAVE_HATCH != 0 {
+                let (hatched, other) = if t & PI_WEAVE_HATCH != 0 {
+                    (t, b)
+                } else {
+                    (b, t)
+                };
+                let (h, o) = (weave_tok(hatched), weave_tok(other));
+                Cell::text('╱', Tok::Fern, if o.level() > h.level() { o } else { h })
             } else {
-                Tok::Display
+                Cell::Half {
+                    top: weave_tok(t),
+                    bottom: weave_tok(b),
+                }
             };
-            g.put(1 + c, 1 + r, Cell::Half { top, bottom });
+            g.put(1 + c, 1 + r, cell);
         }
     }
 }
