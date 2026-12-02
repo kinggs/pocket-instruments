@@ -56,13 +56,28 @@ jobs:
       - name: ALSA headers, for the terminal host
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
 
-      # The browsers `make play` runs the page in. The runner has Chrome (as google-chrome, which
-      # harness/tools.sh links as chromium) and Firefox. Since 2026-12-02 CI runs the whole gate,
-      # browsers included: `make verify` is to pass on every machine, not on one laptop.
+      # The browsers `make play` runs the page in: the runner has Chromium and Firefox. Since
+      # 2026-12-02 CI runs the whole gate, browsers included: `make verify` is to pass on every
+      # machine, not on one laptop. Each is started once here, so a browser that will not start
+      # fails in seconds with what it said, not after the tests with a timeout.
       - name: Browsers
         run: |
-          (command -v chromium || command -v google-chrome) && (chromium --version 2>/dev/null || google-chrome --version)
-          command -v firefox && firefox --version
+          chromium --version && firefox --version
+          timeout 60 chromium --headless=new --disable-gpu --dump-dom about:blank | head -c 200 || {
+            echo "chromium did not start; with --no-sandbox:"
+            timeout 60 chromium --headless=new --disable-gpu --no-sandbox --dump-dom about:blank | head -c 200 || true
+            exit 1
+          }
+          timeout 60 firefox --headless --screenshot "$RUNNER_TEMP/blank.png" about:blank
+
+      # The page plays through the Web Audio API, and Firefox runs no audio graph on a machine
+      # with no sound device (its engine never started in the first run here, 2026-12-02): a
+      # sound server with its null sink stands in for one. Nothing is heard and nothing is muted.
+      - name: A sound device that goes nowhere, for the browsers
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info | sed -n '/Default Sink/p'
 
       - run: make verify
 

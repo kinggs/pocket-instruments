@@ -107,7 +107,13 @@ const wsUrl = await new Promise((res, rej) => {
     const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
     if (m) res(m[1]);
   });
-  setTimeout(() => rej(new Error("chromium did not start")), 15000);
+  // What Chromium said, so a machine where it will not start says why (the first CI run with
+  // browsers, 2026-12-02, said only that it did not).
+  setTimeout(
+    () =>
+      rej(new Error(`chromium did not start; it said:\n${err.trim().slice(-2000) || "(nothing)"}`)),
+    15000,
+  );
 });
 const port = new URL(wsUrl).port;
 const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(
