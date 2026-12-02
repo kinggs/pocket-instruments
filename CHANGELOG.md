@@ -20,6 +20,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   glides under the beater; with reduced motion it steps. Two beats weave two different
   cloths. The terminal and Rack show the same cloth, stepped, until their own turns (D167;
   #236).
+- In the terminal the weave is the same record, stepped: each cell in the page's colours, a
+  note fading to its grey mark, and a held effect a fern `╱` on its row. With no colour the
+  cloth still reads: a faint cell is a quarter block (D167, D170).
 - The README's picture of the terminal is current, and stays so: it and every kept terminal
   picture are drawn by a test from the screen the program draws (D165 item 4; #238).
 - In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:
