@@ -4797,6 +4797,37 @@ clamp removed; `make bench` before and after (a scratch loop gave 0.2 to 1.0 ns 
 ⚠ The stages were computed from each host's formula, not recorded from the page, the terminal
 or Rack. Which host Kenny heard clipping on is not recorded.
 
+### D170 — The terminal's weave: the hatch is a fern `╱` on the louder of its two cells, and with no colour a faint cell is a quadrant
+**2026-12-02 · proposed (O49), by the session that built the terminal's stepped twin; **ruled the same day: Kenny, both items as proposed** (relayed by the coordinating session) · builds D167 ruling 4 · within D164 items 1 and 2 and D165 item 7 · `docs/TERMINAL.md`, "The weave's stepped twin" · built in the same pull request (242)**
+
+**Ruled 2026-12-02.** Kenny looked at pull request 242's two pictures of step 13, colour and no
+colour, by `cat` in his own terminal: "Looks good to me." Read as accepting items 1 and 2 as
+proposed. ⚠ He saw the kept pictures, not the program playing. What follows is the proposal as
+it was written; where it says "proposed", read "ruled".
+
+D167 ruling 4 gives the terminal the stepped twin and "an effect is a fern character on its
+row". Two things it does not say, each the simplest that keeps a note visible:
+
+1. **The hatch's character and what it shares.** A terminal character holds two rows of the
+   cloth (a half block), and holds two colours. A hatched cell is never a note (§16: "a note
+   on that row is drawn as a note"), but the row it shares a character with may hold one. So
+   the hatch is the terminal's twill, a fern `╱`, over the whole character, on the colour of
+   whichever of its two cells stands out more by item 2's levels (the hatched cell's own on a
+   tie). A kick under effect 2's hatch keeps its madder; the hatch shows as two rows tall.
+2. **The weave with no colour** (`NO_COLOR`, `--no-color`, `TERM=dumb`, no truecolour). Bold
+   does not show on a block, so the cloth is told by characters alone, in three levels by a
+   cell's colour (§16's table): **ground** (the band, the tile outside the diamond, the warp:
+   nothing); **faint** (an unfired ring, a note in the heart, a note's second fade and its grey
+   mark, the beater's line, the shed: one quadrant of its half, the top half's at the left and
+   the bottom's at the right, so two faint halves are `▚`); **standing out** (a note in full,
+   dark or its first fade, a ring that fired, the heart, the centre stitch, the shuttle: the
+   half block). The family is not told, as §16 already says. A hatch is `╱`, reversed where
+   its ground stands out.
+
+What it is not: no glide, no nudge and no leaving column (ruling 4); the colours are
+`pi_weave_rgb`'s, so the terminal holds no mix and no token choice for the beat line, the warp
+and the shed (pull request 236's draft asked for one; the core's colours settle it).
+
 ## Open
 
 | ID | Question | Needs |
@@ -4849,3 +4880,4 @@ or Rack. Which host Kenny heard clipping on is not recorded.
 | O46 | ~~What D164 proposes for the terminal host against Scarlett TUI (issue 217; `docs/TERMINAL-HOMEWORK.md`), most consequential first: (1) keep truecolour and Loom, with no 16-colour theme, and `--no-color` as the mode that follows the terminal's theme; (2) keep our own cell drawing, no Ratatui; (3) one table for the one-key shortcuts and the colon's commands, the hold, tap and latch rules staying code; (4) the kept pictures drawn from the grid in a test, the gate failing on a stale one; (5) no `--json` from the terminal program; (6) offer Scarlett TUI a panic hook now and the held-key work as a recipe. And item 1's reading: should a terminal without truecolour, or `TERM=dumb`, get the no-colour screen?~~ | **Answered 2026-12-01: D165** (all six as recommended; yes to the no-colour screen for a terminal without truecolour or `TERM=dumb`). Was: Kenny. Recommended: accept as proposed. Then the two build issues and the Scarlett TUI issue drafted in the pull request are opened; nothing is built before he rules |
 | O47 | ~~How the terminal host tells there is no truecolour (D166; issue 231; `docs/TERMINAL.md`, "A terminal without truecolour"), most consequential first: (1) the guess is `COLORTERM` alone, `truecolor` or `24bit`, and no colour otherwise, so ssh from foot shows no colour until forced; (2) `TERM` unset, empty or `dumb` is no colour above every option and the file; (3) the guess takes the default's place after `NO_COLOR` in D125 item 6's order, and its words on the launcher and the `t` row are `COLORTERM`, `no COLORTERM; --color forces it` and `TERM=dumb`; (4) `--color` and `--colour` force truecolour beside `colour = true`, refused with `--no-color`~~ | **Answered 2026-12-01: Kenny merged pull request 233** (D166 accepted as proposed, all four). Was: Kenny. Recommended: accept as proposed. **Built 2026-12-01 (issue 231)** |
 | O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
+| O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
