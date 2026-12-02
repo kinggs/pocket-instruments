@@ -1036,7 +1036,7 @@ fn the_pattern_footer_says_how_to_choose_chain_and_copy_in_each_mode() {
 // ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
 
 use pi_term::host::{MenuInfo, menu_info};
-use pi_term::settings::{Args, Config, resolve};
+use pi_term::settings::{Args, Config, Env, resolve};
 
 fn rows_of(g: &Grid) -> Vec<String> {
     g.plain().lines().map(str::to_string).collect()
@@ -1045,7 +1045,7 @@ fn rows_of(g: &Grid) -> Vec<String> {
 /// A host with the line open on `typed`, and what main.rs gives the list.
 fn colon(typed: &str, from_menu: bool) -> Host {
     let mut h = host();
-    let s = resolve(&Args::default(), &Config::default(), false);
+    let s = resolve(&Args::default(), &Config::default(), &Env::truecolour());
     h.menu = menu_info(
         &s,
         Mode::Hold,
@@ -1219,7 +1219,10 @@ fn t_names_each_setting_s_source_as_the_launcher_does() {
     let s = resolve(
         &pi_term::settings::parse_args(&["--reduced-motion".to_string()]).unwrap(),
         &file,
-        true,
+        &Env {
+            no_color: true,
+            ..Env::truecolour()
+        },
     );
     let mut h = host();
     h.menu = menu_info(
@@ -1351,4 +1354,36 @@ fn with_no_colour_the_list_is_normal_bold_and_reverse_only() {
     let d = draw(&blank(), 0, &colon("", true));
     assert!(d.main.at(2, 1).mono().1.bold, "the heading is bold");
     assert!(d.main.at(2, 23).mono().1.reverse, "the cursor is reversed");
+}
+
+#[test]
+fn the_t_row_says_why_colour_is_off_at_both_sizes() {
+    // D166 item 5: the same words as the launcher, whole at 80 by 24 and at 48 by 10.
+    let e = Env {
+        no_color: false,
+        term: Some("xterm-256color".into()),
+        colorterm: None,
+    };
+    let s = resolve(&Args::default(), &Config::default(), &e);
+    let mut h = host();
+    h.menu = menu_info(
+        &s,
+        Mode::Hold,
+        "this terminal reports key-up",
+        None,
+        true,
+        vec![],
+    );
+    h.overlay = Overlay::Command("t".into());
+    let d = draw(&blank(), 0, &h);
+    for (size, text) in [("main", d.main.plain()), ("pocket", d.pocket.plain())] {
+        let line = text
+            .lines()
+            .find(|l| l.trim_start().starts_with("colour"))
+            .unwrap_or_else(|| panic!("{size}: no colour row\n{text}"));
+        assert!(
+            line.contains("off  no COLORTERM; --color forces it"),
+            "{size}: {line}"
+        );
+    }
 }
