@@ -105,6 +105,10 @@ pub const PI_WEAVE_W: usize = 78;
 pub const PI_WEAVE_H: usize = 16;
 pub const PI_WEAVE_CELLS: usize = PI_WEAVE_W * PI_WEAVE_H;
 pub const PI_WEAVE_REDUCED: u32 = 1;
+/// A cell's marks (§16, ABI 18): bits 0 to 4 are its colour, then over, under and the hatch.
+pub const PI_WEAVE_OVER: u8 = 0x20;
+pub const PI_WEAVE_UNDER: u8 = 0x40;
+pub const PI_WEAVE_HATCH: u8 = 0x80;
 
 /// An input, timestamped inside the block. 12 bytes, as `pi_cmd`.
 #[repr(C)]
@@ -166,6 +170,7 @@ unsafe extern "C" {
     ) -> u32;
     pub fn pi_view(engine: *const RawEngine, buf: *mut u8, cap: u32) -> u32;
     pub fn pi_weave(view: *const u8, len: u32, flags: u32, out: *mut u8, cap: u32) -> u32;
+    pub fn pi_weave_rgb(cell: u32) -> u32;
     pub fn pi_set_sample(engine: *mut RawEngine, track: u32, data: *const i16, frames: u32) -> u32;
     pub fn pi_delay_frames(sample_rate: u32) -> u32;
     pub fn pi_set_delay(engine: *mut RawEngine, line: *mut f32, frames: u32) -> u32;
@@ -310,6 +315,12 @@ pub fn weave(view: &[u8; PI_VIEW_SIZE], reduced: bool) -> [u8; PI_WEAVE_CELLS] {
     };
     assert_eq!(n as usize, PI_WEAVE_CELLS);
     out
+}
+
+/// A cell's colour as the core holds it (§16): 0xRRGGBB for bits 0 to 6 of its value, over
+/// and under mixed in. The terminal holds no mix of its own (D167).
+pub fn weave_rgb(cell: u8) -> u32 {
+    unsafe { pi_weave_rgb(cell as u32) }
 }
 
 pub fn u16_at(v: &[u8], i: usize) -> u16 {

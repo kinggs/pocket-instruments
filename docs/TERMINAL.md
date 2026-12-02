@@ -233,7 +233,7 @@ the key switches whether it goes through the effects. `esc` or `m` closes it.
 
 Drawn from the view only, by `ENGINE.md` §14's host table ("§14 and §17, designed
 2026-11-26"), and from what the host itself holds: its latches and the hand's slider
-positions. The weave is `pi_weave`'s cells, unchanged. Nothing is read from a second idea of
+positions. The weave is `pi_weave`'s cells, unchanged, in `pi_weave_rgb`'s colours (D167). Nothing is read from a second idea of
 the lights.
 
 - **80 by 24 or more:** the main screen, `design/DESIGN.md`'s "Loom in a terminal", drawn
@@ -358,7 +358,8 @@ hatching and the core its dark neighbours, so no light is told by hue alone (D11
 - **The status line:** `rhythm`, `pattern 1`; then a block for each held or latched function
   key in its colour, `fx n` in fern while an effect is heard (D81's block), the write mark
   in ochre, the step and the tempo (the edges' tempo, byte 30, while the clock is external).
-- **The weave** in half blocks, 78 by 15 cells in 8 rows; the lane's ticks in fern; the
+- **The weave** in half blocks, 78 by 16 cells in 8 rows, stepped (below, "Built: the
+  weave's stepped twin"); the lane's ticks in fern; the
   sixteen step marks, beats taller, the playing step tallest and ochre.
 - **While a function key is held or latched the display lists what each key now means**
   (D117 item 2): sound, the sixteen sounds with the chosen one marked; bpm, the volume on
@@ -669,6 +670,36 @@ is refused: `--color and --no-color: one or the other`.
 | tmux 3.8 inside foot | The launcher said `colour  on  COLORTERM` and was drawn in truecolour. foot itself says `xterm-256color` and `truecolor`, the case the tests hold to colour; ⚠ this build was not looked at in a foot window without tmux |
 
 ⚠ Not tried: ssh, the Linux console, or a real terminal with no truecolour.
+
+## Built (2026-12-02): the weave's stepped twin (D167 ruling 4, D170 ruled)
+
+The terminal paints `pi_weave`'s 78 by 16 cells, two rows a character, and steps: it asks for
+the stepped grid alone, so it has no glide, no nudge and no leaving column. Before this, a
+cell was the nearest of Loom's tokens (pull request 236's stand-in): a note was its family's
+colour then thread, the beater's line was a metal note's ochre, and the hatch was not drawn.
+
+- **Colour:** each cell is `Tok::Weave(value)`, whose colour is `pi_weave_rgb`'s, asked of the
+  core once for all 128 values. So a note fades as on the page (full, two fades, its family's
+  grey), the ring keeps its colour, over and under make the checker, and the beat line, the
+  warp and the shed are the core's mixes: the terminal holds none, and chooses no token for
+  them.
+- **The hatch** (`PI_WEAVE_HATCH`) is a fern `╱`, the keys' twill, over the whole character.
+  Its ground is whichever of its two cells stands out more with no colour, the hatched cell's
+  own on a tie, so a note in the row it shares keeps its colour (D170 item 1).
+- **With no colour** a cell is ground, faint or standing out by its colour; a faint half is
+  one quadrant (`▘` above, `▗` below, `▚` both), a standing half the half block; the hatch is
+  `╱`, reversed on a ground that stands out (D170 item 2). The family is not told.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/screens.rs`, 3 new tests | A cell's two colours are `pi_weave_rgb`'s, over and under included, and the beat line and warp are no longer ochre and tile; the hatch on a kick note, on the tile and below its pair; eleven pairs of cells to their no-colour character |
+| The real binary in a headless tmux (80 by 24, `rhythm --audio none`, config and data in a scratch folder, the Amen playing) | In colour, `38;2` on every line of the screen; with `--no-color` none, and the cloth read back as characters: the diamond, the grey marks as quadrants, the beater's line `▚`, the shed `▚` and `▘` in the warp's first four columns, the shuttle `█` |
+| A planted fault | The hatch never drawn in `screen.rs`: it built, and `weave_the_hatch_is_a_fern_slash_on_the_louder_of_its_two_cells` failed. Restored |
+| `make term-pictures` | Seven kept pictures changed, every one with the weave on it: `term-weave-colour-step03`, `-step07`, `-step13`, `-step13-no-color`, `term-write-on`, `term-pattern-chain` and the README's `term-playing.svg`. Read back as images: the bar's three hatches on steps 6 to 8, the first bar's notes grey behind the second's diamond |
+
+Kenny looked at the two step-13 pictures by `cat` in his own terminal (2026-12-02): "Looks good
+to me." ⚠ Nobody has watched the program play in a real terminal, and other terminals and
+fonts are not tried.
 
 ## Built (issue 241, 2026-12-02): the page's bend in place of the clamp
 
