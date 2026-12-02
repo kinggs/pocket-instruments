@@ -23,6 +23,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - In the terminal the weave is the same record, stepped: each cell in the page's colours, a
   note fading to its grey mark, and a held effect a fern `╱` on its row. With no colour the
   cloth still reads: a faint cell is a quarter block (D167, D170).
+- In Rack the weave is the page's record too: the cloth glides under the beater, the beater
+  packs as each column is woven, and a held effect hatches its row in fern. With the menu's
+  "Display: reduced motion" the cloth steps (D167).
 - The README's picture of the terminal is current, and stays so: it and every kept terminal
   picture are drawn by a test from the screen the program draws (D165 item 4; #238).
 - In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:

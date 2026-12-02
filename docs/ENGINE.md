@@ -1470,7 +1470,8 @@ Both hosts paint a cell as a flat square five sixths of its place and paint noth
 NanoVG, weaving again only when the view changes, with the menu's "Display: reduced motion"
 as bit 0 (item 15). `make play` reads every drawing's cells back off the page by colour and
 holds them to `pi_weave` for the view they came from. The Rack drawing has no checker; it
-was seen in screenshot mode (`design/rack-weave-*.png`).
+was seen in screenshot mode (`design/rack-weave-*.png`). (Since D167's Rack build,
+2026-12-02: `rack/weave-shot.sh` reads its screenshot back; below.)
 
 ### §16, proposed 2026-12-01: a family's colour in the diamond, a twill where an effect was heard (ABI 17; D155 items 1 and 2, D156, accepted in D160; issue 175; built 2026-12-01, pull request 209)
 
@@ -1706,6 +1707,18 @@ motion steps; stopped, nothing moves; the history cleared by play and a reset an
 stopped; the function reads what this section says and no more. **The tell-apart test:**
 two different beats weave different cloths, and the same beat played twice the same cloth.
 One fixture in format 7, its views worked by hand first (`fixtures/designed/`).
+
+**Built in Rack (2026-12-02, D167 ruling 3).** `rack/src/Rhythm.cpp`
+(`RhythmDisplay::drawWeave`) asks `pi_weave` for `PI_WEAVE_CELLS_GLIDE` cells and
+`pi_weave_glide` for the same view and flags, only when the view or the menu's "Display:
+reduced motion" (bit 0) changes, and paints every frame in NanoVG: the cloth part (the leaving
+column at −1 and the columns left of the beater) moved by the lag when `GLIDE_CLOTH` is set
+and scissored at the beater; the head part (the beater, the warp, and the last warp column
+again at 78) moved left by the lag otherwise, the beater a further third of a cell with
+`GLIDE_NUDGE`. Colours only from `pi_weave_rgb`. NanoVG does not round to pixels; it smooths.
+`rack/weave-shot.sh` (not in CI: it needs a desktop) takes Rack's screenshot at four moments
+and `rack/weave-shot.mjs` holds every painted cell to `pi_weave_rgb` at the place
+`pi_weave_glide` gives, and every hatched cell to fern.
 
 ## 17. Effects: the lane, the keys and the repeats (ABI 6; designed in Session 15; D66, D67; built in Session 16)
 
