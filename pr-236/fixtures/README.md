@@ -679,7 +679,7 @@ nothing used steps the preset only after fewer than `R / 2` frames. Stopped at 1
 | 15, 18 (375 ms) | 16 537 | 18 000 | 36 000 | | a press | 140 → 80, none above |
 
 The views free of bpm are `keys-bpm-family`'s own lines at that tempo (the same step edits and
-write on at 0). Held, as there at `at` 4: the fields show the volume (`ffff`), A the swing
+write on at 0). Held, as there at `at` 4: the fields show the volume (`ffff`; `0fff` since D168, at `pi_init`'s 12), A the swing
 (0) and B the tempo, `(bpm − 60) × 65535 / 180` rounded down: 21845 at 120, 29126 at 140.
 Nothing fires, so `expect` is empty. `keys-bpm-family` does not move: each of its clean
 presses goes down and up in one frame.
@@ -849,7 +849,7 @@ typed below (as in Session 10). `beat/expected/amen-break.txt` (the command's gr
 read for it.
 
 - **The file, read:** tempo 136 (`mbpm` 136 000, so `F` is true to the beat's tempo), no swing,
-  volume 16 and sliders 32 768 by default, seed 1 and no probability (no draw is taken), no lane.
+  volume 16 (`volume 12` since D168) and sliders 32 768 by default, seed 1 and no probability (no draw is taken), no lane.
   `sound 1 sample` and `sound 2 sample`: `sampled=0003`; no `dry`: `fxsounds=ffff`. Chain
   `1 2 3 4`: `chain=0123`; four patterns written: `used=000f`.
 - **The steps, counted from 0** (a row's character *n* is step *n*):
@@ -1050,6 +1050,62 @@ their sections taken out, `target/report-rust.txt` is the report from before the
 for byte (28 340 lines); all 420 `target/render-*.f32` are the same bytes. No existing trace,
 view or render moved.
 
+## The volume starts at 12: views worked again, renders rendered again (D168, 2026-12-01; issue 232)
+
+`pi_init` gives volume 12 in place of 16. No trace moved: the volume fires nothing (§13). The
+views were moved by one rule from §13 and §14: in a fixture that starts from `pi_init`, every
+view before a volume key reads `vol=12` for `vol=16`, and where bpm is held the field, keys 1
+to the volume, reads `0fff` for `ffff`. A view after a volume key is the key's
+(`keys-bpm-family`'s five at 8 do not move). ⚠ Not worked before the core ran: the changed core
+ran first, and its first failure (`fx-repeat-holds`, `vol=12`) is what the rule was written
+against. A script applied the rule to the files, not the core's output, and every fixture then
+passed in Rust, C++ and Node.
+
+| Fixture | Views moved | Of them, bpm held |
+|---|---|---|
+| `fx-repeat-holds` | 3 | 0 |
+| `fx-repeat-punch` | 4 | 0 |
+| `fx-repeat-swing` | 2 | 0 |
+| `fx-shuffle` | 4 | 0 |
+| `keeps-what-it-was-written-with` | 5 | 0 |
+| `keys-bpm-family` | 7 | 3 |
+| `keys-bpm-hold` | 9 | 4 |
+| `keys-tap-and-choose` | 9 | 0 |
+| `keys-write-a-beat` | 9 | 0 |
+| `patterns-chain` | 4 | 0 |
+| `patterns-change-playing` | 7 | 0 |
+| `patterns-choose-and-play` | 7 | 0 |
+| `patterns-copy-and-clear` | 7 | 0 |
+| `weave-families` | 4 | 0 |
+
+**`beat-amen-break`:** its four views read `vol=12`, because `beats/amen-break.beat` now says
+`volume 12` (D168 item 3); a beat that carries no `volume` opens at 16, so `beat-four-and-a-fill`
+(`volume 12` already) and the old snapshots do not move. **`beat-links.txt`:** the `amen` case's
+link made again from the new file by the recipe at its top (Node 26.14's `zlib.deflateSync`),
+and its data put in the `bare`, `elsewhere`, `newer-form`, `sampler` and `wrapped` cases in
+place of the old; the old link kept as a comment. Their results do not move: the snapshot is
+still 5 732 bytes.
+
+**The old snapshots** (`snapshots-v1.txt` to `-v4.txt`) are not edited. Each was saved at 16 and
+loads at 16; `core/src/tests/fixtures.rs` now says so, and then sets `pi_init`'s 12 before it
+reads the fixture's views. Today's save of the same fixture differs from the old one at byte
+378, the volume, and nowhere else up to byte 404.
+
+**In `target/report-rust.txt`** (32 727 lines, the same count): every line that moved is a view
+by the rule above, or a snapshot's hex that differs at byte 21 (16 to 12) and in its CRC and
+nowhere else (265 lines). `target/beat-*.txt`: 52 lines, each fixture's text 10 bytes longer
+(`volume 12` and its line end) and so its fuzzed edits elsewhere. The weave report did not move.
+
+**Renders:** against the 420 `target/render-*.f32` kept from before the change, 408 are new
+bytes and 12 the same: `both`'s twelve 16-channel renders, the direct outputs before the volume
+(D57). The proof that nothing else moved: every scenario rendered again with bpm and key 16
+pressed at frame 0, by this core, against the core before the change: 66 files the same bytes,
+and 144 the same from frame 1 on. On frame 0 those are exactly 0.5625 of the old, because a
+scenario's keys land a frame after their step (`harness/fixture.hpp`), so frame 0 is still at
+12. In the rule tests, the ones written for a mix at × 1 start at 16 (`Host::at_16`) with
+their expected values unchanged; `volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it`
+also holds `pi_init`'s mix to volume 12 by its key, bit for bit, and to 0.5625 of volume 16.
+
 ## Format 7, and `weave-cloth` (2026-12-01: the weave as the record, `ENGINE.md` §16, D167; ABI 18)
 
 Format 5, and:
@@ -1064,6 +1120,9 @@ Format 5, and:
 `weave-cloth`: the same scenario, commands and trace, byte for byte; only `format`, `name`,
 `about` and the four views' tails moved. Formats 1 to 5 are unchanged, and every line of
 `target/report-rust.txt` but that fixture's label and view tails is the same as before.
+D168 (pull request 240, merged first) moved `weave-families`' four views from `vol=16` to
+`vol=12` by its rule (the section below); `weave-cloth` takes the same `vol=12`, by the same
+rule, and nothing else in it moved: the volume touches no byte the weave reads.
 
 ### `weave-cloth`, worked by hand
 

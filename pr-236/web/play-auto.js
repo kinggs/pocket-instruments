@@ -806,11 +806,12 @@ async function phaseKeys() {
   await press("Comma", { shiftKey: true, key: "<" });
   v = await settle((x) => x[29] === 0, "swing down");
   K.swingDown = take();
+  // From pi_init's volume, 12 since D168 (16 until then, so 15 and 16 here).
   await press("Minus");
-  v = await settle((x) => x[27] === 15, "volume down");
+  v = await settle((x) => x[27] === 11, "volume down");
   K.volume = { down: v[27] };
   await press("Equal");
-  v = await settle((x) => x[27] === 16, "volume up");
+  v = await settle((x) => x[27] === 12, "volume up");
   K.volume.up = v[27];
   K.volume.held = u32(v, 8);
   K.volume.tempo = u32(v, 4); // using bpm for the volume does not step the tempo
