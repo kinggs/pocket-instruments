@@ -99,11 +99,13 @@ snapshot byte changed. The report and every older render file are as they were;
 `fx-shuffle` and `render-fx-14` are new. One constant then moved after ours was read beside
 the PO-12: 14's gain, 2.24 → 2.05 (§18's table).
 
-**ABI 19 (designed 2026-12-02; D172; not built):** the last two effects. Effect 15, a wave
+**ABI 19 (designed 2026-12-02; D172; built 2026-12-02):** the last two effects. Effect 15, a wave
 on the sliders of each hit (§17, "designed 2026-12-02: effect 15"), and effect 16, effect 1's
 slowed sounds with the speed wobbling (§18, "designed 2026-12-02: effect 16"). No command,
 view byte, call or snapshot byte changes. Both are ours on those keys until a take of the
-PO-12 is read (issue 12).
+PO-12 is read (issue 12). Built as designed: each section's "Built" note says how and what
+was proven. The report and every older render file are as they were; `fx-wave`,
+`render-fx-15` and `render-fx-16` are new.
 
 **Designed, not built (2026-11-27, issue 4; D133 to D135): §21, sixteen patterns,** chosen,
 chained, copied and cleared, with the hardware's gestures; the view grows to 88 bytes,
@@ -2213,7 +2215,7 @@ before the first step and across a stop); the mid-step punch test now expects st
 faults planted, all caught by name (one only after a test was added: `LEARNINGS.md`). The
 Rack self-test plays both fixtures on both clocks. The report's other runs did not move.
 
-### §17, designed 2026-12-02: effect 15, a wave on the sliders of each hit (ABI 19; D172; not built)
+### §17, designed 2026-12-02: effect 15, a wave on the sliders of each hit (ABI 19; D172; built 2026-12-02)
 
 The PO-12's "parameter lfo" (R48). What take c shows (R76): the level does not move, the
 tone's 440 Hz line is replaced by lines near 320 to 345 and 590 to 650 Hz that differ from hit
@@ -2292,6 +2294,34 @@ with a sound in the effects firing ⚠ (the builder checks, and names any that d
 | `effects_the_core_does_not_sound_yet_…` (`fx.rs`) loses 15 | the test, changed by this decision |
 | Native and `.wasm`, the same bytes | a new `harness/render-fx-15.json`; every other render file and the report the same bytes |
 | What it costs | `make pairs` against the old build: every case inside its spread |
+
+**Built (2026-12-02, ABI 19):** `WAVE` and `wave_at` in `core/src/engine.rs` (the section's
+`tri`, from its constants); `Engine::process` reads what 15 adds where it reads what is heard,
+on a frame with a command or a tick, whether or not there is an audio buffer, and hands it to
+`Engine::hits`, which moves `used` after the slider inputs, for a sound in `fx_sounds`, in
+i32 held to 0 to 65 535. `is_sound_effect` stays false for 15. Proven:
+`fixtures/designed/fx-wave.json` worked by hand and committed before any code, then moved up
+unchanged (a pure rename): it passed at its first run in Rust, C++ and Node, both sources,
+three rates, three block sizes, from a snapshot and a kept snapshot (30 runs a harness); every
+older report line the same bytes. Rule tests written first and run failing on the old core
+(`core/src/tests/fx.rs`: a hit under 15 against the same hit dry with its steps keeping the
+moved values, every channel of a bar, on the tone, the bass drum and a sample, the five values
+and both clamps; a tap stopped and on each of the sixteen steps; a sound out of the effects;
+nothing written, a step written under 15 keeping the hand's, the snapshot the same bytes; no
+audio buffer the same hits and view. `core/src/tests/route.rs`: a slider input moved last, the
+outputs as the step keeps; `ROUTE` 1 naming 15 the same bytes. The tour's model in
+`core/src/tests/tour.rs` gained the rule from this section's table). `effects_the_core_does_not_sound_yet_…` lost 15.
+`harness/render-fx-15.json`, native and `.wasm` the same bytes (12 files).
+Five faults planted, each built and caught by a named test (B without its quarter turn, no
+clamp, every sound moved, the wave a step on, only with an audio buffer). Cost: `make pairs`
+(below, in 16's note), "fx 15" 16.0 ns a frame beside "beat" 16.1. `pi_size` did not grow.
+What it did not say, built on and marked:
+
+- ⚠ **`ROUTE` 1 and 4 both naming 15:** the engine makes it an insert, as it does any heard
+  effect both name (9 to 13 too, §19, ABI 11): the bus leaves the mix while 15 is held, and the
+  hits are still moved. Unchanged by this build; the section speaks of `ROUTE` 1 alone.
+- ⚠ **Its name in Rack's menu and the terminal: "parameter lfo"**, R48's role, as every other
+  effect is named by its role. Ours, for Kenny.
 
 ## 18. The bus and the first sound effects (ABI 7; designed in Session 15; D67; built in Session 17)
 
@@ -3153,7 +3183,7 @@ silence for every `w` the ramp takes.
   10⁻⁸ of B's formula in doubles; on the bar's 1 354 frames of exact dry silence it gives
   exact zero (the old core 0.1087, half a step).
 
-### §18, designed 2026-12-02: effect 16, the slowed sounds with the speed wobbling (ABI 19; D172; not built)
+### §18, designed 2026-12-02: effect 16, the slowed sounds with the speed wobbling (ABI 19; D172; built 2026-12-02)
 
 The PO-12's "vibrato" (R48). What take c shows (R76): the tone lasts about three steps and
 reads between about 65 and 230 Hz, crossing that range about ten times a second; sound 8
@@ -3243,6 +3273,60 @@ under the 4 096 the tests hold it to.
 | Native and `.wasm`, the same bytes | a new `harness/render-fx-16.json`; every other render file and the report the same bytes |
 | What it costs | `make pairs` against the old build, and `make bench`'s new case |
 | Ours beside the hardware | take c's pattern through `harness/ours-take.cpp`, read by `hardware-fx.py --pass c --effects 16` beside R76, if the take's files are on the machine; else left for the maintainer, and said so |
+
+**Built (2026-12-02, ABI 19):** `WOBBLE`, `WOBBLE_TOP`, `WOBBLE_STEP`, `WOBBLE_HALF` and
+`wobble` in `core/src/bus.rs`; `inc`, the bus's last field, `SLOW_RATE` in a new engine;
+`family` puts 16 with 1; `is_sound_effect` is true for 16; `Bus::frame` moves `swept` by the
+frame's ticks while 16 runs (`(swept + ticks) mod 96`, the section's tick by tick in one step)
+and runs the grid for 1 and 16 with `fresh = acc < inc` before `inc` takes this frame's value;
+16's `wet` is the bus. `Engine::process` slows `fx_sounds` while the effect the core sounds is
+1 or 16. `core/src/voice.rs` is unchanged. `PI_ABI_VERSION` 19. `pi_size` 24 768, unchanged:
+the four bytes went into the bus's padding. The `.wasm` 59 122 → 59 493 bytes.
+
+**Proven:** the models written from this section before the code and run failing on the old
+core (20 tests failed there): §18's `Model` in `core/src/tests/bus.rs` gained `inc`, the
+wave and 1 and 16 as one kind, `Voicing` slows under 16, and its driver checks `fresh` and `mu`
+against the bus's on every frame 1 or 16 runs; the tour's model (`tests/tour.rs`) and the
+loop's (`tests/route.rs`) sound 16. New rule tests: `inc` on each tick of two steps against a
+list by hand, and from its top when heard again; the grid and the slowed voices bit for bit
+against the model through 16 from idle, straight to 1 and back, from another kind, a ramp out
+and a punch inside it, at 44.1, 48 and 96 kHz; a voice slowed by 16 (the tone, the bass drum,
+a sample) against an engine at 46 875 Hz played dry, on the moving grid, three rates; a rate
+change up and back under 16; 16 given to Rack slows nothing. 1's tests given 16: a sound
+outside `fx_sounds` (`bus.rs`), a returned sound (`route.rs`), quiet's tour with 16 in 1's
+place and beside it (`quiet.rs`). All passed at the first run of the build. The two tests
+D172 changes lost 16. `harness/render-fx-16.json` (16 punched, then 1 straight after it, the
+lane replaying both), native and `.wasm` the same bytes (12 files); `render-fx-1` and every
+other render file and the report the same bytes. `make fuzz` against the old library: 283 of
+400 seeds differ, every one of them a seed that holds 15 or 16; with 15 and 16 kept out of
+the lanes and the punches (a scratch copy of `harness/fuzz.cpp` that empties `FX` 15 and 16
+and drops keys 15 and 16, not committed), 4 000 seeds the same; the guarded library gives the
+new build's line on all 400. Seven faults planted, each built and caught by a named test
+(`fresh` against this frame's `inc`; 16 not of 1's kind; the wave not moved; from its bottom;
+one tick too far at the turn; nothing slowed under 16; 1's grid a step of 46 876).
+
+**Cost** (`make pairs` against the old build, CPU 2 of four, ten rounds, medians and ranges;
+this machine's noise is wide, a second copy of the old bench beside it read beat 22.0 and
+20.9, fx 1/0 19.5 and 29.9): every case's median inside the old build's range. idle 4.1 (old
+4.3, 3.7 to 8.2); beat 16.1 (22.0, 15.9 to 31.2); all 52.8 (54.9); fx 1 22.6 (22.2, 21.7 to
+36.6); fx 1/0 20.1 (19.5, 19.4 to 36.7); fx 2 to 8 and 14 each 0.4 to 1.4 over the old median,
+their least reading about 1 ns over; loop, loop fx, sliders, rack, rack lp, repeat within
+0.6. **fx 16 25.6 (25.4 to 41.9)**, fx 15 16.0.
+
+- ⚠ **"fx 16" reads 3 ns over "fx 1", not near or under it.** Its speed is 0.519 to 0.15 of the
+  dry, 0.335 on average, against 1's 0.25, so its voices are asked a third more often: what the
+  section's own numbers give. Left as designed.
+- ⚠ **The bus grew by four bytes and `pi_size` did not** (padding). The section's "under the
+  4 096 the tests hold it to" is a stale number: since ABI 16 `pi_size` is about 24 KiB and the
+  tests hold it to 32 KiB.
+- ⚠ **Its name in Rack's menu and the terminal: "vibrato"**, R48's role. Ours, for Kenny.
+- **Ours beside the hardware: not run.** Take c's files are not on the build's machine; left
+  for the maintainer (`harness/ours-take.cpp`, `hardware-fx.py --pass c --effects 16`).
+- Rack: `rack/src/Rhythm.cpp` names 15 and 16 in its menu and nothing else changed. D172 item
+  11's default ticks: since ABI 11 (D88 item 1) every effect is Ours until the menu says
+  otherwise, and a patch from before ABI 11 maps its defaults to Ours (`FxSettings::fromOld`),
+  so no default marked 15 or 16 as Rack's and none had to lose them. Not built or run here:
+  no Rack SDK on the build's machine.
 
 ## 19. Sound in: the returns and the effects loop (ABI 9; designed in Session 15; D68; built in Session 18)
 

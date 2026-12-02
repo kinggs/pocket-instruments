@@ -2022,3 +2022,20 @@ above; these are what only the chain showed.
   socket would end every tmux session the player has open; `tmux -L <name>` keeps the trial
   apart. And tmux 3.8 puts `COLORTERM=truecolor` in every pane whatever started it, so a test
   of a missing `COLORTERM` cannot run inside tmux unless the variable is unset for the program.
+
+## 2026-12-02 — building effects 15 and 16 (D172)
+
+- **The fuzz cannot be told to leave an effect out, and its `--stats` undercount what is
+  heard.** They count what is heard at the end of each call, so a punch of 16 that starts and
+  ends inside one call is missed: three seeds differed between the old and new library while
+  their stats said 15 and 16 were never heard (each held a key 15 or 16 punch mid-call). To
+  show that nothing but 15 and 16 moved, a scratch copy of `harness/fuzz.cpp` emptied `FX` 15
+  and 16 and dropped keys 15 and 16 just before `pi_process`, the same for both libraries:
+  4 000 seeds the same. Built against the old library, the fuzz needs the old header too
+  (`ABI mismatch` otherwise); `make fuzz` takes one header for both.
+- **A rule test's scene can be wrong where its rule is right.** Three of the tests written
+  first for 15 failed on the build for their setup: a tap sent before the table clock's first
+  tick after play (`heard` is 0 until the sequencer has started), a track the test never put
+  on the step it read, and the view's mark (the chosen sound's) read for a sound not chosen.
+  Running the tests first on the old core cannot tell these from the rule's failures: both
+  fail there. Read each failure on the build before believing it.

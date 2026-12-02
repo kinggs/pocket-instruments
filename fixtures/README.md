@@ -1197,3 +1197,12 @@ Numbers are the trace's: track and step from 0.
 Not in this fixture, and held by rule tests instead (§17's table): a slider input (only the
 50-channel loop layout reads one), the slider outputs unmoved, a step written while 15 is held
 keeping the hand's values, a code voice and a sample under 15 against the same hit dry.
+
+## `harness/render-fx-15.json` and `render-fx-16.json` (new, 2026-12-02: ABI 19, D172)
+
+Each in `render-fx-1`'s shape over the minimum beat, with the tone (track 14) added on steps
+2, 6, 10 and 13 so the pitch each moves is heard on a tone too. 15 or 16 punched from a frame
+after step 1 to a frame after step 9, the steps that arrive written into the lane, which plays
+them again in the second bar. `render-fx-16`'s lane also holds 1 on step 10, so the grid goes
+straight from 16 to 1 (one kind) twice. Their 24 files are new, native and `.wasm` the same
+bytes; all 420 earlier render files are the same bytes.
