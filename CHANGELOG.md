@@ -35,6 +35,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- The instrument starts quieter: volume 12 in place of 16, about 5 dB down, because a busy
+  beat was running into the output's ceiling and clipping. The Amen Break a new player opens on
+  says volume 12 too. A beat saved with its own volume, in a patch, the page, a file or a link,
+  still plays at that volume, so one saved at the old 16 is as loud as it was (D168; issue 232, #240).
 - In the terminal, the `?` helper gives `:` its own line and names every command it lists
   (`w e link bank new q`), where it named three. A command that is not one is answered with
   the same six, in the same order as `--help` (D165 item 3; #234).

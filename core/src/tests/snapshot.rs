@@ -86,10 +86,10 @@ fn version_2_holds_the_sliders_the_switches_the_volume_and_the_chosen_sound() {
     assert_eq!((s[378], s[379]), (5, 7), "volume 5, key 8 chosen");
     assert_eq!(s[380..384], [0, 0, 0, 0], "the hat cut, then zero");
     assert_eq!(s[1460..1464], crc32(&s[..1460]).to_le_bytes());
-    // And at pi_init: the middles, all code, volume 16, key 1.
+    // And at pi_init: the middles, all code, volume 12 (D168; 16 until then), key 1.
     let s = Host::new(SR, 1).save();
     assert!(s[312..376].chunks(2).all(|v| v == [0x00, 0x80]));
-    assert_eq!(s[376..384], [0, 0, 16, 0, 0, 0, 0, 0]);
+    assert_eq!(s[376..384], [0, 0, 12, 0, 0, 0, 0, 0]);
 }
 
 #[test]

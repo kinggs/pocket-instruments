@@ -96,7 +96,7 @@ numbered 1 to 16, as a player counts.
 | `credit <text>` | who made it, and what it is from: at most 128 bytes | none |
 | `tempo <bpm>` | 30 to 300, up to three decimals (`97.5`) | 120 |
 | `swing <ticks>` | 0 to 48, of a step's 96 | 0 |
-| `volume <n>` | 1 to 16 | 16 |
+| `volume <n>` | 1 to 16 | 16 (not `pi_init`'s 12 since D168: a beat saved at 16 left the line out, so it still opens at 16; a beat at `pi_init`'s volume is written `volume 12`) |
 | `seed <n>` | the random generator's seed, 1 to 4294967295 | 1 |
 | `chosen <key>` | the chosen sound | 1 |
 | `sliders <A> <B>` | every sound's own A and B, 0 to 65535 | 32768 32768 |

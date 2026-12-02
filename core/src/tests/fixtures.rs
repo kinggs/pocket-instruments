@@ -543,6 +543,7 @@ fn old_snapshots_still_load(file: &str, version: u8, size: usize) {
                         "{label}: version 4 in, version 5 out, version 4's bytes"
                     );
                     let plan = schedule(fx, rate, source, true);
+                    at_init_volume(&mut h, &label);
                     let (events, _) = play(&mut h, &plan, 128, &label);
                     assert_eq!(trace(&events), want, "{label}");
                     continue;
@@ -554,7 +555,7 @@ fn old_snapshots_still_load(file: &str, version: u8, size: usize) {
                 assert_eq!(
                     s[376..384],
                     [0, 0, 16, 0, 0, 0, 0, 0],
-                    "{label}: all code, volume 16, key 1"
+                    "{label}: all code, volume 16 (a version 1 load keeps 16, D168), key 1"
                 );
                 if version < 3 {
                     assert_eq!(
@@ -569,7 +570,10 @@ fn old_snapshots_still_load(file: &str, version: u8, size: usize) {
                 // byte 404 the same bytes. The fixture's step-0 edits are `STEP`s, which keep
                 // nothing (§20); the old load keeps, for every step that is on, its sound's own
                 // A and B (D75 item 6), and nothing for the rest.
-                let today = as_v4(&snapshot_of(fx, rate));
+                let mut today = as_v4(&snapshot_of(fx, rate));
+                // Except the volume: saved at 16, kept at 16; pi_init gives 12 since D168.
+                assert_eq!((s[378], today[378]), (16, 12), "{label}: the volume");
+                today[378] = 16;
                 assert_eq!(s[..404], today[..404], "{label}");
                 assert!(
                     today[404..SNAP - 4].iter().all(|b| *b == 0),
@@ -592,11 +596,24 @@ fn old_snapshots_still_load(file: &str, version: u8, size: usize) {
                     "{label}: each step that is on keeps its sound's own"
                 );
                 let plan = schedule(fx, rate, source, true);
+                at_init_volume(&mut h, &label);
                 let (events, _) = play(&mut h, &plan, 128, &label);
                 assert_eq!(trace(&events), want, "{label}");
             }
         }
     }
+}
+
+/// An old snapshot was saved at volume 16 and loads at 16 (D168); the fixture's views are
+/// pi_init's, at 12 since D168. So the volume is set to pi_init's before the views are read.
+/// The volume moves no event (§13), so the trace is the snapshot's own.
+fn at_init_volume(h: &mut Host, label: &str) {
+    assert_eq!(
+        h.view()[27],
+        16,
+        "{label}: saved at volume 16, loaded at 16"
+    );
+    unsafe { (*h.e).keys.volume = crate::keys::VOLUME_START };
 }
 
 #[test]

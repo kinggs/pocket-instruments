@@ -23,9 +23,10 @@ mod compiled {
 }
 
 /// The empty beat, the one `pi_init` builds (§21: every pattern clear, the chain pattern 1 alone),
-/// as text: every line at its default (`docs/BEAT.md`, "The form"). Read by `pib_read` like any
-/// beat; `term/tests/bank.rs` holds it to the core's own `pi_init` save, byte for byte.
-pub const EMPTY: &[u8] = b"pocket-instruments beat 1\n";
+/// as text: every line at its default (`docs/BEAT.md`, "The form") but the volume, which the
+/// file leaves at 16 and `pi_init` gives as 12 (D168). Read by `pib_read` like any beat;
+/// `term/tests/bank.rs` holds it to the core's own `pi_init` save, byte for byte.
+pub const EMPTY: &[u8] = b"pocket-instruments beat 1\nvolume 12\n";
 
 /// A bank: its list (`bank.txt`) and its files by name.
 #[derive(Clone, Copy)]

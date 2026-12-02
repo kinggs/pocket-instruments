@@ -23,6 +23,9 @@ pub const KEY_PLAY: usize = 21;
 pub const KEY_WRITE: usize = 22;
 
 pub const VOLUME_MAX: u8 = 16;
+/// The volume `pi_init` gives (D168): 12, × 0.5625, about −5 dB, since a busy beat at 16 was
+/// driven into each host's soft clip. 16 until then.
+pub const VOLUME_START: u8 = 12;
 /// §21 (ABI 16; D133 item 5): 88 bytes, 64 until then. Bytes 0 to 63 keep their meaning.
 pub const VIEW_SIZE: usize = 96;
 
@@ -73,7 +76,7 @@ impl Keys {
             held: 0,
             write: false,
             sel: 0,
-            volume: VOLUME_MAX,
+            volume: VOLUME_START,
             bpm_used: false,
             bpm_at: 0,
             punched: [0; 16],
