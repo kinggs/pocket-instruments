@@ -170,6 +170,380 @@ pub fn shift_latching(k: u8) -> bool {
     latching(k) || k == PI_KEY_WRITE
 }
 
+/// How a shortcut's key is read: its character with Shift either way, up, or down; esc; or
+/// with Ctrl. The terminal sends `<` as Shift and `,`, `?` as Shift and `/`, `:` as Shift and
+/// `;` (`input.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hit {
+    Any(char),
+    Plain(char),
+    Shifted(char),
+    Esc,
+    Ctrl(char),
+}
+
+impl Hit {
+    fn reads(self, e: &KeyEvent) -> bool {
+        match (self, e.key) {
+            (Hit::Esc, Key::Esc) => !e.ctrl,
+            (Hit::Ctrl(c), Key::Char(k)) => e.ctrl && c == k,
+            (Hit::Any(c), Key::Char(k)) => !e.ctrl && c == k,
+            (Hit::Plain(c), Key::Char(k)) => !e.ctrl && !e.shift && c == k,
+            (Hit::Shifted(c), Key::Char(k)) => !e.ctrl && e.shift && c == k,
+            _ => false,
+        }
+    }
+}
+
+/// What a shortcut does. A slider, the tempo, the swing and the volume repeat while the key is
+/// held, as on the page and in Rack; the rest act once, on the press.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Does {
+    /// Slider A (0) or B (1), up (true) or down.
+    Slider(usize, bool),
+    Play,
+    Tempo(i32),
+    Swing(i32),
+    Volume(i32),
+    Sheet,
+    Helper,
+    /// The command line; its words are `COMMANDS`.
+    Line,
+    LetGo,
+    QuitAll,
+}
+
+impl Does {
+    fn repeats(self) -> bool {
+        matches!(
+            self,
+            Does::Slider(..) | Does::Tempo(_) | Does::Swing(_) | Does::Volume(_)
+        )
+    }
+}
+
+/// One row of the map's shortcuts: its keys and what each does, and the words each list shows.
+pub struct Shortcut {
+    pub hits: &'static [(Hit, Does)],
+    /// The keys as `docs/TERMINAL.md`, "The map", writes them (a test holds the two the same).
+    pub map: &'static str,
+    /// `--help`'s keys and words; None leaves it off. The command line's words are `COMMANDS`'.
+    pub help: Option<(&'static str, &'static str)>,
+    /// The helper's line (shortcuts with one number share a line), keys and words; None leaves
+    /// it off. The command line's words are `COMMANDS`'.
+    pub helper: Option<(u8, &'static str, &'static str)>,
+}
+
+/// The one-key shortcuts (D119 item 3, D122 item 2), in the map's order (D165 item 3). The grid
+/// and function keys are `KEYMAP`; the hold, tap and latch rules are `key`, `tap` and `press`,
+/// which no table can say. Every word is a stand-in for Kenny ⚠.
+pub const SHORTCUTS: &[Shortcut] = &[
+    Shortcut {
+        hits: &[
+            (Hit::Any('t'), Does::Slider(0, true)),
+            (Hit::Any('g'), Does::Slider(0, false)),
+            (Hit::Any('y'), Does::Slider(1, true)),
+            (Hit::Any('h'), Does::Slider(1, false)),
+        ],
+        map: "`t` `g`, `y` `h`",
+        help: Some(("t g y h", "sliders")),
+        helper: Some((1, "t g / y h", "slider A / B up, down")),
+    },
+    Shortcut {
+        hits: &[(Hit::Any(' '), Does::Play)],
+        map: "`space`",
+        help: Some(("space", "play")),
+        helper: Some((2, "space", "play")),
+    },
+    Shortcut {
+        hits: &[
+            (Hit::Plain(','), Does::Tempo(-TEMPO_STEP)),
+            (Hit::Plain('.'), Does::Tempo(TEMPO_STEP)),
+        ],
+        map: "`,` `.`",
+        help: Some((", .", "tempo")),
+        helper: Some((2, ", .", "tempo")),
+    },
+    Shortcut {
+        hits: &[
+            (Hit::Shifted(','), Does::Swing(-1)),
+            (Hit::Shifted('.'), Does::Swing(1)),
+        ],
+        map: "`<` `>`",
+        help: Some(("< >", "swing")),
+        helper: Some((2, "< >", "swing")),
+    },
+    Shortcut {
+        hits: &[
+            (Hit::Any('-'), Does::Volume(-1)),
+            (Hit::Any('='), Does::Volume(1)),
+        ],
+        map: "`-` `=`",
+        help: Some(("- =", "volume")),
+        helper: Some((3, "- =", "volume")),
+    },
+    Shortcut {
+        hits: &[(Hit::Any('m'), Does::Sheet)],
+        map: "`m`",
+        help: Some(("m", "the sounds")),
+        helper: Some((3, "m", "the sounds sheet")),
+    },
+    Shortcut {
+        hits: &[(Hit::Shifted('/'), Does::Helper)],
+        map: "`?`",
+        help: Some(("?", "every key")),
+        helper: None, // the helper is what it opens
+    },
+    Shortcut {
+        hits: &[(Hit::Esc, Does::LetGo)],
+        map: "`esc`",
+        help: Some(("esc", "lets go")),
+        helper: Some((4, "esc", "let every latch go")),
+    },
+    Shortcut {
+        hits: &[(Hit::Shifted(';'), Does::Line)],
+        map: "`:`",
+        help: Some((":", "")),
+        helper: Some((5, ":", "a command line:")),
+    },
+    Shortcut {
+        hits: &[
+            (Hit::Ctrl('q'), Does::QuitAll),
+            (Hit::Ctrl('c'), Does::QuitAll),
+        ],
+        map: "`Ctrl+Q`",
+        help: Some(("^q", "quit")),
+        helper: Some((4, "^q", "quit")),
+    },
+];
+
+/// What a colon command does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Run {
+    Save,
+    SaveQuit,
+    /// A file, or a link's beat (`link::is_link`).
+    Open,
+    Bank,
+    New,
+    Link,
+    Quit,
+    /// The colon's list keeps the row of the command's letter (`p`, `t`, `v`).
+    Row,
+    Helper,
+    Sheet,
+}
+
+/// One colon command: its words, and what it does.
+pub struct Command {
+    /// Its spellings; the first is the one the lists show.
+    pub words: &'static [&'static str],
+    /// Only with nothing after it: a row's letter, which typed on is not this command (D157
+    /// items 7 to 9).
+    pub alone: bool,
+    pub run: Run,
+    /// `--help`'s words after its first word, its argument first. Some puts it on `--help`,
+    /// the helper and the refusal; None leaves it off all three (a second way to say one).
+    pub help: Option<&'static str>,
+}
+
+/// The command line's words (D116 item 2, D141, D142, D145 item 3, D157 items 8 and 9; all
+/// proposed ⚠), in `--help`'s order (D165 item 3). A command added here is on `--help`, the
+/// helper and the refusal. Every word is a stand-in for Kenny ⚠.
+pub const COMMANDS: &[Command] = &[
+    Command {
+        words: &["w", "save"],
+        alone: false,
+        run: Run::Save,
+        help: Some("save"),
+    },
+    Command {
+        words: &["wq", "x"],
+        alone: false,
+        run: Run::SaveQuit,
+        help: None,
+    },
+    Command {
+        words: &["e", "open"],
+        alone: false,
+        run: Run::Open,
+        help: Some("FILE|LINK open"),
+    },
+    Command {
+        words: &["link"],
+        alone: false,
+        run: Run::Link,
+        help: Some(""),
+    },
+    Command {
+        words: &["bank", "b"],
+        alone: false,
+        run: Run::Bank,
+        help: Some("[N] a beat"),
+    },
+    Command {
+        words: &["new"],
+        alone: false,
+        run: Run::New,
+        help: Some("empty"),
+    },
+    Command {
+        words: &["q", "quit"],
+        alone: false,
+        run: Run::Quit,
+        help: Some("leave"),
+    },
+    Command {
+        words: &["p"],
+        alone: true,
+        run: Run::Row,
+        help: None,
+    },
+    Command {
+        words: &["t"],
+        alone: true,
+        run: Run::Row,
+        help: None,
+    },
+    Command {
+        words: &["v"],
+        alone: true,
+        run: Run::Row,
+        help: None,
+    },
+    Command {
+        words: &["k"],
+        alone: true,
+        run: Run::Helper,
+        help: None,
+    },
+    Command {
+        words: &["s"],
+        alone: true,
+        run: Run::Sheet,
+        help: None,
+    },
+    Command {
+        words: &["l"],
+        alone: true,
+        run: Run::Link,
+        help: None,
+    },
+];
+
+/// The shortcut a key is, and what it does.
+pub fn shortcut_of(e: &KeyEvent) -> Option<Does> {
+    SHORTCUTS
+        .iter()
+        .flat_map(|s| s.hits)
+        .find(|(h, _)| h.reads(e))
+        .map(|&(_, d)| d)
+}
+
+/// The command a line's first word is, given whether anything follows it.
+pub fn command_of(word: &str, arg: bool) -> Option<&'static Command> {
+    COMMANDS
+        .iter()
+        .find(|c| c.words.contains(&word) && !(c.alone && arg))
+}
+
+/// The commands the lists show, by their first word, in order.
+pub fn listed_commands() -> impl Iterator<Item = &'static Command> {
+    COMMANDS.iter().filter(|c| c.help.is_some())
+}
+
+/// The refusal of a word that is not a command.
+pub fn refusal(word: &str) -> String {
+    let list: Vec<&str> = listed_commands().map(|c| c.words[0]).collect();
+    format!("not a command: {word} ({})", list.join(", "))
+}
+
+/// The helper's "one key each" lines: keys and words, the shortcuts that share a line joined.
+pub fn helper_lines() -> Vec<(String, String)> {
+    let mut rows: Vec<u8> = SHORTCUTS
+        .iter()
+        .filter_map(|s| s.helper.map(|h| h.0))
+        .collect();
+    rows.sort();
+    rows.dedup();
+    rows.into_iter()
+        .map(|r| {
+            let on: Vec<&Shortcut> = SHORTCUTS
+                .iter()
+                .filter(|s| s.helper.is_some_and(|h| h.0 == r))
+                .collect();
+            let keys: Vec<&str> = on.iter().filter_map(|s| s.helper.map(|h| h.1)).collect();
+            let words: Vec<String> = on
+                .iter()
+                .map(|s| {
+                    let (_, _, w) = s.helper.unwrap_or_default();
+                    if s.hits.iter().any(|&(_, d)| d == Does::Line) {
+                        let list: Vec<&str> = listed_commands().map(|c| c.words[0]).collect();
+                        format!("{w} {}", list.join(" "))
+                    } else {
+                        w.to_string()
+                    }
+                })
+                .collect();
+            (keys.join("  "), words.join("; "))
+        })
+        .collect()
+}
+
+/// `--help`'s words for the keys: what never changes (the grid, the function keys, the latch),
+/// then each shortcut, and at the colon each command. Each shortcut and each command is one
+/// piece that never breaks across lines; the lines are at most `width` characters.
+pub fn help_keys(width: usize) -> String {
+    let mut units: Vec<String> = "rhythm: 1234 qwer asdf zxcv the grid; 7 8 9 sound, pattern, \
+        bpm; u i o p function, fx, play, write; shift+key latches;"
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    let mut pieces: Vec<(String, bool)> = Vec::new(); // the piece, and whether after the colon
+    let mut colon = false;
+    for s in SHORTCUTS {
+        let Some((k, w)) = s.help else { continue };
+        if s.hits.iter().any(|&(_, d)| d == Does::Line) {
+            colon = true;
+            for (i, c) in listed_commands().enumerate() {
+                let lead = if i == 0 {
+                    format!("{k} ")
+                } else {
+                    String::new()
+                };
+                let more = c.help.filter(|h| !h.is_empty());
+                let piece = match more {
+                    Some(h) => format!("{lead}{} {h}", c.words[0]),
+                    None => format!("{lead}{}", c.words[0]),
+                };
+                pieces.push((piece, true));
+            }
+        } else {
+            pieces.push((format!("{k} {w}"), colon));
+        }
+    }
+    let n = pieces.len();
+    for (i, (p, after)) in pieces.into_iter().enumerate() {
+        let end = match (i + 1 == n, after) {
+            (true, _) => "",
+            (false, true) => ",",
+            (false, false) => ";",
+        };
+        units.push(format!("{p}{end}"));
+    }
+    let mut lines: Vec<String> = Vec::new();
+    for u in units {
+        match lines.last_mut() {
+            Some(l) if l.chars().count() + 1 + u.chars().count() <= width => {
+                l.push(' ');
+                l.push_str(&u);
+            }
+            _ => lines.push(u),
+        }
+    }
+    lines.join("\n")
+}
+
 /// One press of a shortcut: D122 item 2's defaults, tuned in use by D126. A slider moves a
 /// 64th of its travel; a held key repeats at the terminal's rate for a long move.
 pub const SLIDER_STEP: i32 = 1024;
@@ -451,7 +825,7 @@ impl Host {
     /// One key event from the terminal.
     pub fn key(&mut self, e: KeyEvent) {
         if e.ctrl {
-            if e.kind != Kind::Release && matches!(e.key, Key::Char('q') | Key::Char('c')) {
+            if e.kind != Kind::Release && shortcut_of(&e) == Some(Does::QuitAll) {
                 self.actions.push(Action::QuitAll);
             }
             return;
@@ -550,48 +924,45 @@ impl Host {
         self.release(k, KBD);
     }
 
-    /// The one-key shortcuts (D119 item 3, D122 item 2). True if the key was one.
+    /// The one-key shortcuts (D119 item 3, D122 item 2), as `SHORTCUTS` says. True if the key
+    /// was one.
     fn shortcut(&mut self, e: KeyEvent) -> bool {
-        let Key::Char(c) = e.key else {
-            if e.key == Key::Esc {
-                if e.kind == Kind::Press {
-                    self.let_go();
-                }
-                return true;
-            }
+        let Some(d) = shortcut_of(&e) else {
             return false;
         };
-        let again = e.kind != Kind::Release; // a held key repeats, as on the page and in Rack
-        let press = e.kind == Kind::Press;
-        match (c, e.shift) {
-            ('t', _) => again.then(|| self.slider_key(0, true)),
-            ('g', _) => again.then(|| self.slider_key(0, false)),
-            ('y', _) => again.then(|| self.slider_key(1, true)),
-            ('h', _) => again.then(|| self.slider_key(1, false)),
-            (' ', _) => press.then(|| {
+        // A held key repeats, as on the page and in Rack; the rest act on the press.
+        let acts = if d.repeats() {
+            e.kind != Kind::Release
+        } else {
+            e.kind == Kind::Press
+        };
+        if !acts {
+            return true;
+        }
+        match d {
+            Does::Slider(which, up) => self.slider_key(which, up),
+            Does::Play => {
                 self.press(PI_KEY_PLAY, KBD);
                 self.release(PI_KEY_PLAY, KBD);
-            }),
-            (',', false) => again.then(|| self.tempo(-TEMPO_STEP)),
-            ('.', false) => again.then(|| self.tempo(TEMPO_STEP)),
-            (',', true) => again.then(|| self.swing(-1)),
-            ('.', true) => again.then(|| self.swing(1)),
-            ('-', _) => again.then(|| self.volume(-1)),
-            ('=', _) => again.then(|| self.volume(1)),
-            ('m', _) => press.then(|| {
+            }
+            Does::Tempo(t) => self.tempo(t),
+            Does::Swing(s) => self.swing(s),
+            Does::Volume(v) => self.volume(v),
+            Does::Sheet => {
                 self.release_all(KBD);
                 self.overlay = Overlay::Sheet;
-            }),
-            ('/', true) => press.then(|| {
+            }
+            Does::Helper => {
                 self.release_all(KBD);
                 self.overlay = Overlay::Helper;
-            }),
-            (';', true) => press.then(|| {
+            }
+            Does::Line => {
                 self.release_all(KBD);
                 self.overlay = Overlay::Command(String::new());
-            }),
-            _ => return false,
-        };
+            }
+            Does::LetGo => self.let_go(),
+            Does::QuitAll => self.actions.push(Action::QuitAll),
+        }
         true
     }
 
@@ -635,7 +1006,8 @@ impl Host {
     /// 164 (D141, D142, proposed ⚠) `bank`, `bank <n>`, `new`; and since issue 7 (D145 item 3)
     /// `link` and `open <link>`. Since issue 204 (D157 items 8 and 9, proposed ⚠) a row's
     /// letter alone is a command too: `p`, `t`, `v` keep their row, `k` the helper, `s` the
-    /// sounds sheet, `b` and `l` are `bank` and `link`, `q` was already one.
+    /// sounds sheet, `b` and `l` are `bank` and `link`, `q` was already one. The words are
+    /// `COMMANDS` (D165 item 3).
     fn command_key(&mut self, e: KeyEvent, mut text: String) {
         if e.kind == Kind::Release {
             return;
@@ -649,20 +1021,24 @@ impl Host {
                     .split_once(' ')
                     .map(|(a, b)| (a, Some(b.trim().to_string())))
                     .unwrap_or((t, None));
-                match cmd {
-                    "q" | "quit" => self.actions.push(Action::Quit),
-                    "w" | "save" => self.actions.push(Action::Save(arg)),
-                    "p" | "t" | "v" if arg.is_none() => {
-                        self.overlay = Overlay::Row(cmd.chars().next().unwrap_or('p'))
-                    }
-                    "k" if arg.is_none() => self.overlay = Overlay::Helper,
-                    "s" if arg.is_none() => self.overlay = Overlay::Sheet,
-                    "l" if arg.is_none() => self.actions.push(Action::Link),
-                    "wq" | "x" => {
+                if cmd.is_empty() {
+                    return;
+                }
+                let Some(c) = command_of(cmd, arg.is_some()) else {
+                    return self.actions.push(Action::Say(refusal(cmd)));
+                };
+                match c.run {
+                    Run::Quit => self.actions.push(Action::Quit),
+                    Run::Save => self.actions.push(Action::Save(arg)),
+                    Run::Row => self.overlay = Overlay::Row(cmd.chars().next().unwrap_or('p')),
+                    Run::Helper => self.overlay = Overlay::Helper,
+                    Run::Sheet => self.overlay = Overlay::Sheet,
+                    Run::Link => self.actions.push(Action::Link),
+                    Run::SaveQuit => {
                         self.actions.push(Action::Save(arg));
                         self.actions.push(Action::Quit);
                     }
-                    "e" | "open" => match arg {
+                    Run::Open => match arg {
                         Some(l) if crate::link::is_link(&l) => {
                             self.actions.push(Action::OpenLink(l))
                         }
@@ -671,19 +1047,14 @@ impl Host {
                             .actions
                             .push(Action::Say("open what? :e <file>".into())),
                     },
-                    "bank" | "b" => match arg.as_deref().map(str::parse::<usize>) {
+                    Run::Bank => match arg.as_deref().map(str::parse::<usize>) {
                         None => self.actions.push(Action::Bank(None)),
                         Some(Ok(n)) => self.actions.push(Action::Bank(Some(n))),
                         Some(Err(_)) => self.actions.push(Action::Say(
                             "which beat? :bank lists them, :bank <n> loads one".into(),
                         )),
                     },
-                    "new" => self.actions.push(Action::New),
-                    "link" => self.actions.push(Action::Link),
-                    "" => {}
-                    other => self.actions.push(Action::Say(format!(
-                        "not a command: {other} (w, e, q, bank, new, link, open)"
-                    ))),
+                    Run::New => self.actions.push(Action::New),
                 }
             }
             Key::Backspace => {

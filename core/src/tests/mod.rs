@@ -128,6 +128,14 @@ impl Host {
         }
     }
 
+    /// `new`, then the volume at 16, × 1 (D168): for a rule about the mix that was written
+    /// when `pi_init` gave 16. Its expected values are as they were.
+    pub fn at_16(sample_rate: u32, seed: u32) -> Host {
+        let h = Host::new(sample_rate, seed);
+        unsafe { (*h.e).keys.volume = crate::keys::VOLUME_MAX };
+        h
+    }
+
     /// One block. Events come back with absolute frames.
     pub fn block(&mut self, frames: u32, cmds: &[Cmd]) -> Vec<Event> {
         let mut ev = [Event::default(); CAP];

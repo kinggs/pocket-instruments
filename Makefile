@@ -17,7 +17,7 @@ CXX    ?= c++
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
+.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
   verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install
@@ -534,3 +534,10 @@ test-term: build
 term-test: test-term test-core
 	cmp $(REPORT)-rust.txt $(REPORT)-term.txt
 	@echo "The terminal host: the fixtures through its own key path, $$(grep -c '^#' $(REPORT)-term.txt) runs, the same report ($$(sha256sum < $(REPORT)-term.txt | cut -c1-16)); every key in hold and tap; every light on both screens."
+
+# The terminal's kept pictures (D165 item 4, issue 229): design/term/*.ans and the README's
+# design/term-*.svg, each a scene played from fixed inputs and painted from the grid by
+# term/tests/pictures.rs. test-term fails on a stale one and names it; this writes them all.
+# Run it after a change the terminal shows, and commit design/.
+term-pictures: build
+	PI_WRITE_PICTURES=1 $(TERM_CARGO) test --release --locked --manifest-path term/Cargo.toml -q --test pictures -- --nocapture

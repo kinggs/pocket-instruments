@@ -1161,7 +1161,8 @@ fn slider(
 fn helper(g: &mut Grid, y0: usize, h: usize) {
     let w = g.w;
     g.fill(0, y0, w, h, Tok::Display);
-    let lines: &[(&str, &str)] = &[
+    let each = crate::host::helper_lines();
+    let rules: &[(&str, &str)] = &[
         ("the keys", ""),
         ("1234 qwer asdf zxcv", "the grid, keys 1 to 16"),
         ("7 8 9", "sound, pattern, bpm"),
@@ -1187,11 +1188,12 @@ fn helper(g: &mut Grid, y0: usize, h: usize) {
         ),
         ("8 p and a key", "copies the pattern there; u 8 clears it"),
         ("one key each", ""),
-        ("t g / y h", "slider A / B up, down"),
-        ("space  , .  < >", "play; tempo; swing"),
-        ("- =  m", "volume; the sounds sheet"),
-        ("esc  :  ^q", "let every latch go; a command (w e q); quit"),
     ];
+    // The rules are words; the one-key shortcuts are the key table's (D165 item 3).
+    let lines = rules
+        .iter()
+        .map(|&(a, b)| (a, b))
+        .chain(each.iter().map(|(a, b)| (a.as_str(), b.as_str())));
     for (y, (a, b)) in (y0..).zip(lines) {
         if y >= y0 + h {
             break;

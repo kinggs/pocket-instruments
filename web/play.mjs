@@ -452,9 +452,9 @@ function judge(phases) {
       sent(KY.tempoUp, ["4 0 0 121000"]) && sent(KY.tempoDown, ["4 0 0 120000"]),
     "> and <: SWING one up and down":
       sent(KY.swingUp, ["18 0 0 1"]) && sent(KY.swingDown, ["18 0 0 0"]),
-    "- and =: the volume one down and up, the tempo kept":
-      KY.volume?.down === 15 &&
-      KY.volume?.up === 16 &&
+    "- and =: the volume one down and up from pi_init's 12 (D168), the tempo kept":
+      KY.volume?.down === 11 &&
+      KY.volume?.up === 12 &&
       KY.volume?.held === 0 &&
       KY.volume?.tempo === 120000,
     "t g y h: PARAM 4096 from the hand":

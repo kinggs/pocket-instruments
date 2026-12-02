@@ -453,7 +453,8 @@ struct Other {
     // Enter a fixture's opening pattern over whatever is there, as a player would have to:
     // every step and probability, then swing, length and tempo. Since snapshot version 2
     // (§15) also what the churn left in the sliders, the switches, the volume and the chosen
-    // sound: every key let go, volume 16 and key 1 by their keys, then each track's sliders
+    // sound: every key let go, volume 12 (pi_init's since D168; 16 until then) and key 1 by
+    // their keys, then each track's sliders
     // at their middles and back on code. (Until Session 11 the pattern alone was enough.)
     // Since version 3 (§17) also the whole lane and every sound's fx switch. Since version 4
     // (§20) what every step keeps: each step goes off first, which forgets, then on as the
@@ -487,8 +488,8 @@ struct Other {
             return settle().snap;
         }
         for (uint8_t k = 0; k <= PI_KEY_WRITE; k++) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
-        for (uint8_t k : {PI_KEY_BPM, 15u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
-        for (uint8_t k : {15u, PI_KEY_BPM}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
+        for (uint8_t k : {PI_KEY_BPM, 11u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
+        for (uint8_t k : {11u, PI_KEY_BPM}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
         for (uint8_t k : {PI_KEY_SOUND, 0u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
         for (uint8_t k : {0u, PI_KEY_SOUND}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
         for (uint8_t t = 0; t < 16; t++) {

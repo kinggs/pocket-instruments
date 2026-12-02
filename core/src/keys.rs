@@ -23,6 +23,9 @@ pub const KEY_PLAY: usize = 21;
 pub const KEY_WRITE: usize = 22;
 
 pub const VOLUME_MAX: u8 = 16;
+/// The volume `pi_init` gives (D168): 12, × 0.5625, about −5 dB, since a busy beat at 16 was
+/// driven into each host's soft clip. 16 until then.
+pub const VOLUME_START: u8 = 12;
 /// §16, ABI 18 (D167): 360 bytes, the cloth's 65 steps from byte 100 (96 in ABI 17, 88 in
 /// ABI 16, 64 until then). `pi_weave` reads all of it.
 pub const VIEW_SIZE: usize = 360;
@@ -75,7 +78,7 @@ impl Keys {
             held: 0,
             write: false,
             sel: 0,
-            volume: VOLUME_MAX,
+            volume: VOLUME_START,
             bpm_used: false,
             bpm_at: 0,
             punched: [0; 16],

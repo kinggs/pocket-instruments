@@ -1004,7 +1004,7 @@ finger did and draws what it is told. Edits (16 to 22) still work beside keys an
 the view like any other change.
 
 State, all in the engine: `held` (one bit a key, 0 to 22), `write` (off at `pi_init`), the
-chosen sound (track 0 at `pi_init`), `volume` (1 to 16; 16 at `pi_init`), and whether
+chosen sound (track 0 at `pi_init`), `volume` (1 to 16; ~~16~~ 12 at `pi_init` since D168), and whether
 anything has used the bpm key since it went down.
 
 Total behaviour: a key number past 22 is ignored; `KEY_DOWN` on a key already held and
@@ -1059,7 +1059,11 @@ A slider is read when its voice is next hit and never moves one that is sounding
 ruled in D56).
 
 **Volume.** The mix is multiplied by `(volume / 16)²` after the sum. At 16 that is × 1, so
-every render made before ABI 4 is the same bytes. The sixteen track channels are not
+every render made before ABI 4 is the same bytes. **Since D168 (2026-12-01) `pi_init` sets
+12,** × 0.5625 (−5.0 dB), because a busy beat at 16 was driven into each host's ceiling. A
+render at volume 16 is the same bytes as before; a render from `pi_init` is 0.5625 of it. A
+snapshot, a beat file or a link that carries a volume keeps it, so a beat saved at 16 plays at
+16. No ABI change: no command, layout or field moves, only the value `pi_init` gives. The sixteen track channels are not
 scaled: they are the direct outputs, before the master, as on a drum machine (D57).
 
 **Generation.** A key or slider moves `pi_generation` when it changes something a snapshot
@@ -1367,7 +1371,8 @@ effect 13 a key's fern follows its own sound (D120 item 5), as both hosts draw i
 - **The core writes version 2 only.** `PI_SNAPSHOT_SIZE` is 388; `PI_SNAPSHOT_SIZE_V1` 316.
 - **It loads both.** §8's checks in §8's order, with the size and the CRC's place taken
   from the version. A version 1 load sets what it does not hold to `pi_init`'s values:
-  sliders at their middles, every key on code, volume 16, key 1 chosen. Values no core
+  sliders at their middles, every key on code, volume 16, key 1 chosen. (Since D168 the
+  volume is 16, not `pi_init`'s 12: a version 1 snapshot played at 16 when it was saved.) Values no core
   writes are clamped (a volume of 0 is 1); a hat cut that is not 0 loads as 0.
 - **Generation** now also moves on `SOUND`, `VOICE`, a volume or chosen-sound change, each
   only when the value changes.

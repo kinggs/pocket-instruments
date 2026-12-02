@@ -20,6 +20,12 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   glides under the beater; with reduced motion it steps. Two beats weave two different
   cloths. The terminal and Rack show the same cloth, stepped, until their own turns (D167;
   #236).
+- The README's picture of the terminal is current, and stays so: it and every kept terminal
+  picture are drawn by a test from the screen the program draws (D165 item 4; #238).
+- In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:
+  normal, bold and reverse, in the terminal's own colours. `TERM=dumb`, or no `TERM`, always
+  does. Over ssh, where `COLORTERM` is dropped, `--color` or `colour = true` brings Loom back.
+  The launcher and the colon's settings row say which it was (D165 item 7; D166; #239).
 - On its side, installed full screen or in a wide window, the page lies sideways: the grid on
   the left, the display, sliders and function keys on the right, the keys the size they are
   upright. A notch takes room from the function keys, never the grid. In a browser tab on its
@@ -36,6 +42,13 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- The instrument starts quieter: volume 12 in place of 16, about 5 dB down, because a busy
+  beat was running into the output's ceiling and clipping. The Amen Break a new player opens on
+  says volume 12 too. A beat saved with its own volume, in a patch, the page, a file or a link,
+  still plays at that volume, so one saved at the old 16 is as loud as it was (D168; issue 232, #240).
+- In the terminal, the `?` helper gives `:` its own line and names every command it lists
+  (`w e link bank new q`), where it named three. A command that is not one is answered with
+  the same six, in the same order as `--help` (D165 item 3; #234).
 - On the phone page, one `menu` key in the display's corner takes the place of the `?` and
   Share marks, and the page no longer scrolls. It opens eight rows: Playing it, Keys, Beat,
   Sounds, Settings, Share, Watch a PO-12 played and Credits. Settings has reduced motion (as

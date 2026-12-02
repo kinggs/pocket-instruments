@@ -71,7 +71,7 @@ pocket-instruments [options]            the intro and the menu
 pocket-instruments rhythm [options]     straight into Rhythm
 ```
 
-The options are today's (`--keys`, `--pocket`, `--no-color`, `--audio`, `--beat`,
+The options are today's (`--keys`, `--pocket`, `--no-color`, `--color` (D166), `--audio`, `--beat`,
 `--reduced-motion`, `--help`, `--version`), before or after the instrument's name; given to the
 menu, they hold for what it starts.
 
@@ -87,7 +87,7 @@ menu, they hold for what it starts.
   | top | `pocket instruments` and the version, as the status line is drawn |
   | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." |
   | the menu | `1  rhythm  a sixteen-step drum machine`, the chosen line a lit field |
-  | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default; for colour, `TERM` and `COLORTERM` are proposed, D166) |
+  | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default; for colour also `TERM=dumb`, `no TERM`, `COLORTERM` and `no COLORTERM; --color forces it`, D166) |
   | bottom | `1 or enter play   ? options   q quit`, and the config file's path |
 
   The keys act on press. `?` shows the `--help` text in the same frame; esc or `?` returns.
@@ -188,8 +188,13 @@ The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the ste
 | `m` | the sounds sheet |
 | `?` | the keys helper |
 | `esc` | lets every latch go; closes a sheet |
-| `:` | a command line: `w` saves the beat, `e <file>` opens one, `q` quits ⚠ |
+| `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
+
+The rows from `t` `g` down are `SHORTCUTS` in `term/src/host.rs`, and the words after `:` are its
+`COMMANDS`; the helper, `--help` and a refused command's list are drawn from them, and
+`term/tests/keytable.rs` holds this table to them both ways (D165 item 3). The rows above are
+`KEYMAP` and the latch, which no table can say.
 
 ⚠ `:` and Ctrl+Q are D116 item 2's, not ruled (D119 item 3 does not name them). This design
 proposes them as written; `:`'s "export" (D116) is left out until someone asks for it.
@@ -235,13 +240,15 @@ the lights.
 - **Smaller:** one line asking for 48 by 10. The sound goes on.
 - **Colour:** truecolour, Loom's tokens. With `NO_COLOR` set to anything but the empty string (R141) or `--no-color`:
   normal, bold and reverse only (D115 item 5). A terminal without truecolour, or with
-  `TERM=dumb`, gets the no-colour screen too (D165 item 7); how the host tells is proposed
-  below (D166), not ruled and not built.
+  `TERM=dumb`, gets the no-colour screen too (D165 item 7); how the host tells is below
+  (D166, ruled and built).
 
-### A terminal without truecolour: how the host tells (D166, proposed)
+### A terminal without truecolour: how the host tells (D166)
 
-⚠ A proposal for Kenny to rule (O47). Today the host reads `NO_COLOR` and nothing else: it
-sends truecolour under `TERM=dumb`, `linux` and `vt100` alike (tried, R143).
+Ruled by Kenny on 2026-12-01 (pull request 233, all four as proposed) and built by issue 231
+(below, "Built (issue 231)"). Before it, the host read `NO_COLOR` and nothing else: it sent
+truecolour under `TERM=dumb`, `linux` and `vt100` alike (tried, R143). The proposal stands as
+written.
 
 **What each case says, tried on Kenny's machine on 2026-12-01 (R143):**
 
@@ -299,6 +306,11 @@ and a word from the player overrides it.
 
    `--help`'s line: `--color  truecolour where the terminal does not say it has it`, and the
    order line: `an option wins over the file, the file over NO_COLOR, NO_COLOR over COLORTERM`.
+   (Built otherwise, 2026-12-01: `--help` was already at its limit of 22 lines and the order
+   line came to 79 characters against 78, so the build says
+   `--no-color, --color   no colour, or truecolour forced (TERM=dumb: none)` on the one line
+   and `an option wins over the file, the file over NO_COLOR, that over COLORTERM`. The words
+   are a stand-in for Kenny ⚠.)
 
 Not chosen: asking the terminal (a truecolour colour set, then DECRQSS, R142), which would
 pass through ssh but costs a reply with a timeout at every start, against a reader that
@@ -428,7 +440,7 @@ What was checked, and how:
 | Planted faults, each built and caught by a named test | Shift dropped from the protocol (9 tests); two keys swapped in the map (9); no twill (2); fx let up between keys in a tap switch (1); a release read as a press (the fixtures: 150 of 360 runs) |
 | Hold, end to end in foot | Keys sent with Hyprland's `send_key_state` to a hidden foot window (R78's method): a plain `7` let go before a key is no hold; Shift+`7` latches and lets go after the next key; `7` held over `s` chooses sound 10. The beat file read back held exactly those steps |
 | Tap, end to end in tmux | `i`, then taps on `q`, `w`, `w`, `a`, then esc: effects 5, 6, none, 9, none in the status line |
-| Both screens, both colourings | drawn in a headless tmux and read back (`capture-pane -e`): main, sound held, the helper, the sheet, the pocket size, and both with `NO_COLOR`. Kept in `design/term/*.ans`, for Kenny's eye: `cat design/term/term-write-on.ans` in a truecolour terminal shows the screen as drawn |
+| Both screens, both colourings | drawn in a headless tmux and read back (`capture-pane -e`): main, sound held, the helper, the sheet, the pocket size, and both with `NO_COLOR`. Kept in `design/term/*.ans`, for Kenny's eye: `cat design/term/term-write-on.ans` in a truecolour terminal shows the screen as drawn. **Since issue 229 (D165 item 4):** no longer by hand. `term/tests/pictures.rs` plays each scene from fixed inputs on the real engine and writes the bytes `Painter::paint` sends; `make term-pictures` refreshes them, and both gates fail on a stale one, naming it |
 | Easy to package later | `cargo build --release --locked` in `term/` with no `PI_CORE_LIB` builds the core itself and links it: one binary of 1 142 232 bytes, needing only `libasound.so.2` and libc at run time (`ldd`) |
 | The beat | saved at quit and a second after a change, read at the next start; a version 4 snapshot, 1464 bytes |
 
@@ -637,4 +649,21 @@ and the five lines of Playing it are stand-ins ⚠ for Kenny.
 | Existing tests | `m_question_colon_esc_and_ctrl_q`, `colon_bank_bank_n_and_new`, the nine in `link.rs` and `term/tests/launcher.rs` pass unedited |
 | `make test` | Passes; `target/report-rust.txt` and every `target/render-*.f32` the same bytes as before the change |
 | The real binary in a headless tmux (tmux has no kitty protocol, so tap; `--audio none`) | 80 by 24, started as `rhythm`: `:` showed the list with `q  quit` and the keys lit; `v`, `t`, `b` each showed their row; `:bank 2` showed the list and enter loaded Floor, the footer said `Floor; the last beat kept: :e rhythm.previous.beat`, and that file was the Amen's bank file byte for byte; `b 2` did the same; `:p` and enter kept the row until esc; `:q` and enter exited 0. Started from the launcher: the list said `q  back to the instruments`, `:q` went back to the launcher, `q` there exited 0. 48 by 10: the list on rows 2 to 9 and `:` on row 10; every letter's row; `:bank 2` loaded Floor; `:q` exited 0. With `NO_COLOR` at both sizes no truecolour was sent and the words were whole |
-| Pictures | `design/term/term-colon-list.ans`, `-list-no-color`, `-row-b`, `-row-q`, `-row-t`, `-row-v`, `-pocket`, `-pocket-row-t`, `-pocket-no-color` (`cat` one in foot); `design/term-colon-list.png` and `-pocket.png`, drawn from the captures in headless Chromium ⚠ (not a terminal's own picture). Not put on the design canvas as a *Built* board: Kenny's canvas is left to him |
+| Pictures | `design/term/term-colon-list.ans`, `-list-no-color`, `-row-b`, `-row-q`, `-row-t`, `-row-v`, `-pocket`, `-pocket-row-t`, `-pocket-no-color` (`cat` one in foot); `design/term-colon-list.png` and `-pocket.png`, drawn from the captures in headless Chromium ⚠ (not a terminal's own picture). **Since issue 229:** `design/term-colon-list.svg` and `-pocket.svg` in their place, painted cell by cell from the same grids by `term/tests/pictures.rs`; the PNGs are gone. Not put on the design canvas as a *Built* board: Kenny's canvas is left to him |
+
+## Built (issue 231, 2026-12-01): a terminal without truecolour
+
+D166 as ruled. `settings::Env` reads `NO_COLOR`, `TERM` and `COLORTERM` once at start, beside
+where `NO_COLOR` was read; `settings::resolve` decides colour in D166's order and names its
+source. `--color` and `--colour` set the option; with `--no-color` on the same line the start
+is refused: `--color and --no-color: one or the other`.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/launcher.rs`, 5 new tests | `--color`, `--colour`, both spellings off, and the refusal both ways round; eleven cases of the environment with nothing set (foot's, tmux's, `24bit`, ssh's `xterm-256color` without `COLORTERM`, `linux`, `vt100`, `TrueColor` and an empty `COLORTERM` refused as words, `TERM=dumb`, empty and unset); twelve cases of options and file against the environment, `TERM=dumb` and no `TERM` over `--color` and `colour = true`; each source's word; the launcher's colour row for four of them at 80 by 24 |
+| `term/tests/screens.rs`, 1 new test | The `t` row says `off  no COLORTERM; --color forces it` whole at 80 by 24 and at 48 by 10 |
+| A planted fault | `TERM=dumb` ignored in `settings.rs`: it built, and three named tests failed (`colorterm_guesses_colour_and_term_dumb_is_never_colour`, `the_options_and_the_file_beat_the_guess_but_not_term_dumb`, `the_intro_page_says_why_colour_is_off_and_how_to_force_it`). Restored |
+| The real binary in a headless tmux (`--audio none`, data and config in a scratch folder) | `38;2` sequences on the first screen: none for `TERM=dumb` (with `COLORTERM=truecolor` too), `TERM=dumb` with `--color`, `linux`, `vt100` and `xterm-256color` without `COLORTERM`; 273 for `COLORTERM=truecolor`, `24bit`, and `--color` without `COLORTERM`. The launcher said `colour  off  no COLORTERM; --color forces it`. `--color --no-color` exited with the refusal |
+| tmux 3.8 inside foot | The launcher said `colour  on  COLORTERM` and was drawn in truecolour. foot itself says `xterm-256color` and `truecolor`, the case the tests hold to colour; ⚠ this build was not looked at in a foot window without tmux |
+
+⚠ Not tried: ssh, the Linux console, or a real terminal with no truecolour.
