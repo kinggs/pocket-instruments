@@ -2913,9 +2913,10 @@ struct RhythmPort : app::PortWidget {
 // marks; since Session 19 (D81) the effect heard and the lane, from the same bytes the page
 // draws them from; and since Session 14 the weave: the core's cells for the view (pi_weave,
 // ENGINE.md §16; a first attempt, D84), painted and nothing more. Which cells are lit is the
-// core's (core/src/weave.rs); this holds a palette and a square, as the page does. pi_weave
-// takes no engine, so this thread may call it (§8). In a self-test the weave's area says how
-// the test is going instead.
+// core's (core/src/weave.rs); since D167 (ABI 18) so are the colours (pi_weave_rgb) and the
+// glide (pi_weave_glide): this holds a square and a hatch, as the page does, and no palette.
+// rack/weave-shot.sh holds a screenshot of it to the core. pi_weave takes no engine, so this
+// thread may call it (§8). In a self-test the weave's area says how the test is going instead.
 struct RhythmDisplay : widget::Widget {
     Rhythm* rm = nullptr;
     const Face* face = nullptr;
@@ -2935,37 +2936,130 @@ struct RhythmDisplay : widget::Widget {
     }
     uint8_t wove[PI_VIEW_SIZE] = {};  // the view the cells below were woven from
     uint32_t woveFlags = ~0u;
-    uint8_t cells[PI_WEAVE_CELLS] = {};
+    uint8_t cells[PI_WEAVE_CELLS_GLIDE] = {};  // the grid, then the column leaving at the left
+    uint32_t glide = 0;                        // pi_weave_glide for the same view and flags
+    // The painted cells in two parts, each ordered by colour so a colour is one path: the
+    // cloth (left of the beater, and the leaving column at x -1), drawn `clothDx` right and cut
+    // off at the beater; the head (the beater at x `edge`, the warp right of it, and the last
+    // warp column again at x 78, which runs on as the head moves left), drawn `headDx`.
+    struct Cell {
+        int8_t x;
+        uint8_t y, c;
+    };
+    Cell cloth[PI_WEAVE_CELLS_GLIDE], head[PI_WEAVE_CELLS_GLIDE];
+    uint32_t nCloth = 0, nHead = 0;
+    int edge =
+        0;  // the beater's column: the first with no over or under (the cloth's all have one)
+    // Every value's colour, once from the core (pi_weave_rgb): Rack holds no weave palette.
+    NVGcolor colour[0x80];
+    bool coloured = false;
 
-    // The cells, 1 mm each from the area's top left, each a flat square five sixths of its
-    // place (design/DESIGN.md, "The animation"). One path a colour. Woven again only when the
-    // view or the menu's choice has changed; Rack draws every frame whatever we do.
-    void drawWeave(NVGcontext* vg, float x0, float y0, float areaW) {
-        // ABI 18 (ENGINE.md section 16, D167): each value's colour is the core's (pi_weave_rgb),
-        // over and under included. ⚠ The stand-in until Rack's own build of the weave: the
-        // cloth steps (no glide, no nudge) and the hatch is not drawn.
-        uint32_t flags = rm && rm->stillWeave.load() ? PI_WEAVE_REDUCED : 0;
-        if (flags != woveFlags || std::memcmp(wove, face->v, PI_VIEW_SIZE) != 0) {
-            if (pi_weave(face->v, PI_VIEW_SIZE, flags, cells, sizeof cells) != PI_WEAVE_CELLS)
-                return;
-            std::memcpy(wove, face->v, PI_VIEW_SIZE);
-            woveFlags = flags;
+    // Each part ordered by colour, a counting sort over the 127 values a cell can paint.
+    void sortCells() {
+        edge = 0;
+        while (edge < int(PI_WEAVE_W) && (cells[edge] & (PI_WEAVE_OVER | PI_WEAVE_UNDER))) edge++;
+        // Every painted place, row by row: x -1 the leaving column, 0 to 77 the grid, 78 the
+        // last warp column again.
+        static const int PLACES = PI_WEAVE_H * (PI_WEAVE_W + 2);
+        Cell all[PLACES];
+        int n = 0;
+        for (int y = 0; y < int(PI_WEAVE_H); y++)
+            for (int x = -1; x <= int(PI_WEAVE_W); x++) {
+                uint8_t c = x < 0                 ? cells[PI_WEAVE_CELLS + y]
+                            : x < int(PI_WEAVE_W) ? cells[y * PI_WEAVE_W + x]
+                                                  : cells[y * PI_WEAVE_W + PI_WEAVE_W - 1];
+                if (c & 0x7f) all[n++] = Cell{int8_t(x), uint8_t(y), c};
+            }
+        uint32_t count[2][0x81] = {};
+        for (int i = 0; i < n; i++) count[all[i].x < edge ? 0 : 1][(all[i].c & 0x7f) + 1]++;
+        for (int p = 0; p < 2; p++)
+            for (int c = 1; c <= 0x80; c++) count[p][c] += count[p][c - 1];
+        nCloth = count[0][0x80];
+        nHead = count[1][0x80];
+        for (int i = 0; i < n; i++) {
+            int p = all[i].x < edge ? 0 : 1;
+            (p ? head : cloth)[count[p][all[i].c & 0x7f]++] = all[i];
         }
-        float cell = areaW / PI_WEAVE_W, side = cell * 5.f / 6.f;
-        for (uint32_t c = 1; c < 0x80; c++) {
-            bool any = false;
+    }
+
+    // One part: its cells, one path a colour, then every hatch in it as one fern path; all
+    // inside the scissor the caller set.
+    void drawCells(NVGcontext* vg, const Cell* list, uint32_t n, float x0, float y0, float cell,
+                   float dx, float beaterDx) {
+        float side = cell * 5.f / 6.f, thick = side / 6.f;
+        auto at = [&](const Cell& k) { return x0 + k.x * cell + (k.x == edge ? beaterDx : dx); };
+        for (uint32_t i = 0; i < n;) {
+            uint8_t c = list[i].c & 0x7f;
             nvgBeginPath(vg);
-            for (uint32_t i = 0; i < PI_WEAVE_CELLS; i++)
-                if ((cells[i] & 0x7f) == c) {
-                    nvgRect(vg, x0 + (i % PI_WEAVE_W) * cell, y0 + (i / PI_WEAVE_W) * cell, side,
-                            side);
-                    any = true;
-                }
-            if (!any) continue;
-            uint32_t rgb = pi_weave_rgb(c);
-            nvgFillColor(vg, nvgRGB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255));
+            for (; i < n && (list[i].c & 0x7f) == c; i++)
+                nvgRect(vg, at(list[i]), y0 + list[i].y * cell, side, side);
+            nvgFillColor(vg, colour[c]);
             nvgFill(vg);
         }
+        // PI_WEAVE_HATCH: a fern diagonal, bottom left to top right, a sixth of the cell thick,
+        // on and below the line (as the page draws it).
+        bool any = false;
+        nvgBeginPath(vg);
+        for (uint32_t i = 0; i < n; i++) {
+            if (!(list[i].c & PI_WEAVE_HATCH)) continue;
+            float x = at(list[i]), y = y0 + list[i].y * cell;
+            nvgMoveTo(vg, x, y + side);
+            nvgLineTo(vg, x + side, y);
+            nvgLineTo(vg, x + side, y + thick);
+            nvgLineTo(vg, x + thick, y + side);
+            nvgClosePath(vg);
+            any = true;
+        }
+        if (!any) return;
+        nvgFillColor(vg, colour[PI_WEAVE_FERN]);
+        nvgFill(vg);
+    }
+
+    // The cells, 1 mm each from the area's top left, each a flat square five sixths of its
+    // place (design/DESIGN.md, "The animation"), in flat colour: no gradient, glow or shadow.
+    // Woven again only when the view or the menu's choice has changed (views come at least 60
+    // times a second while playing, §14); Rack draws every frame whatever we do.
+    void drawWeave(NVGcontext* vg, float x0, float y0, float areaW) {
+        // ABI 18 (ENGINE.md section 16, D167): each value's colour is the core's (pi_weave_rgb),
+        // over and under included; where the moving part is between cells is the core's too
+        // (pi_weave_glide). Reduced motion is the menu's "Display: reduced motion": the cloth
+        // steps, the shuttle jumps.
+        if (!coloured) {
+            for (uint32_t c = 0; c < 0x80; c++) {
+                uint32_t rgb = pi_weave_rgb(c);
+                colour[c] = nvgRGB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255);
+            }
+            coloured = true;
+        }
+        uint32_t flags = rm && rm->stillWeave.load() ? PI_WEAVE_REDUCED : 0;
+#ifdef PI_FACE_SHOT
+        if (std::getenv("PI_SHOT_REDUCED")) flags = PI_WEAVE_REDUCED;
+#endif
+        if (flags != woveFlags || std::memcmp(wove, face->v, PI_VIEW_SIZE) != 0) {
+            if (pi_weave(face->v, PI_VIEW_SIZE, flags, cells, sizeof cells) != PI_WEAVE_CELLS_GLIDE)
+                return;
+            glide = pi_weave_glide(face->v, PI_VIEW_SIZE, flags);
+            std::memcpy(wove, face->v, PI_VIEW_SIZE);
+            woveFlags = flags;
+            sortCells();
+        }
+        // The glide (§16): the lag, in 96ths of a cell, that the moving part is drawn behind the
+        // grid. With GLIDE_CLOTH the cloth (and the leaving column) is drawn that far right, cut
+        // off at the beater; without, the beater and all right of it that far left, the warp
+        // running on to the edge. GLIDE_NUDGE: the beater a further third of a cell left.
+        float cell = areaW / PI_WEAVE_W, lag = (glide & PI_WEAVE_GLIDE_LAG) / 96.f * cell;
+        bool moveCloth = glide & PI_WEAVE_GLIDE_CLOTH;
+        float nudge = glide & PI_WEAVE_GLIDE_NUDGE ? cell / 3.f : 0.f;
+        float clothDx = moveCloth ? lag : 0.f, headDx = moveCloth ? 0.f : -lag;
+        float beater = x0 + edge * cell + headDx, h = PI_WEAVE_H * cell;
+        nvgSave(vg);
+        nvgIntersectScissor(vg, x0, y0, beater - x0, h);
+        drawCells(vg, cloth, nCloth, x0, y0, cell, clothDx, clothDx);
+        nvgRestore(vg);
+        nvgSave(vg);
+        nvgIntersectScissor(vg, x0, y0, areaW, h);
+        drawCells(vg, head, nHead, x0, y0, cell, headDx, headDx - nudge);
+        nvgRestore(vg);
     }
 
     void draw(const DrawArgs& args) override {
