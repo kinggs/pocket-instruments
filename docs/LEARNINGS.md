@@ -2039,3 +2039,31 @@ above; these are what only the chain showed.
   on the step it read, and the view's mark (the chosen sound's) read for a sound not chosen.
   Running the tests first on the old core cannot tell these from the rule's failures: both
   fail there. Read each failure on the build before believing it.
+
+## 2026-12-02 — why `make verify` passed on one laptop only
+
+Kenny asked why the gate could not run in a cloud session or on CI. Five causes, none of them
+the work under test:
+
+- **Headless Chromium's default window is not one size.** Chrome for Testing 158 opened 780 by
+  380 inside. The page reads that as a phone on its side too small to play (D158) and draws no
+  instrument, so four phases of `web/play.mjs` failed on what was not there (the menu target's
+  focus and corner, a slider drag of two changes, Share's focus). `web/browsers.mjs` now gives
+  every Chromium a window size unless the script names one.
+- **Chromium does not start as root with its sandbox on.** A container runs as root; the page
+  never loaded and every phase "never reported". As root the scripts now pass `--no-sandbox`.
+- **`node --test beat/`** runs every test in a folder on some Node versions and looks for a
+  module called `beat` on others (22.23 here). The Makefile and CI now name the files.
+- **g++ 13 at `-O3`** reads a braced list assigned to an empty vector as a memmove to null
+  (`-Wnonnull`, a false alarm) in `rack/test/jacks.cpp`; warnings are errors there. The lists are
+  now moved in.
+- **A tool under another name.** The gates say `chromium`, `clang-format`, `biome`; a runner has
+  `google-chrome`, and `mise install` puts the pinned formatters where only a shell that has
+  activated mise finds them. `harness/tools.sh` links what it finds into `target/tools`, first
+  on the Makefile's PATH.
+
+And one that showed only with four scripts at once: removing a profile folder a just-killed
+browser is still writing into fails with ENOTEMPTY; the removals now retry.
+
+⚠ Not fixed here: a cloud session has no Firefox and cannot fetch one (the network refuses
+Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.

@@ -67,7 +67,7 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -767,7 +767,7 @@ ws.close();
 chrome.kill();
 server.close();
 await new Promise((r) => setTimeout(r, 300));
-rmSync(profile, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, ...RETRY });
 for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +

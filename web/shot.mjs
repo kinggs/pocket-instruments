@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -302,4 +302,4 @@ ws.close();
 chrome.kill();
 server.close();
 await new Promise((r) => setTimeout(r, 300));
-rmSync(profile, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, ...RETRY });

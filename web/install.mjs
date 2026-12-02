@@ -28,7 +28,7 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, existsSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -426,7 +426,7 @@ ws.close();
 chrome.kill();
 server.close();
 await new Promise((r) => chrome.once("exit", r));
-rmSync(profile, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, ...RETRY });
 console.log(
   `install: worker ${sw.scope} ${sw.state}; manifest ${man.url}, ${m.icons.length} icons, ${inst?.installabilityErrors?.length ?? "unknown"} installability errors; ` +
     `offline: played ${p2?.ticks - p1?.ticks} ticks a second, "${beat3}", the link's beat opened; typeface ${font.status}; ` +

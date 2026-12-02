@@ -154,7 +154,7 @@
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
-import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -870,7 +870,7 @@ async function runIn(name, at) {
   finished = null;
   child.kill();
   await new Promise((r) => setTimeout(r, 500));
-  rmSync(profile, { recursive: true, force: true });
+  rmSync(profile, { recursive: true, force: true, ...RETRY });
   return ok;
 }
 
