@@ -30,6 +30,10 @@
 //   fx 1/0  "beat" with effect 1 on every other step of the lane, none between (ABI 14: section
 //           18, designed 2026-11-25: what is slowed changes on every step, each change up to
 //           sixteen retunes on one frame). Built on any ABI from 7, so an older library reads it
+//   fx 15   "beat" with effect 15 on every step (ABI 19: section 17, designed 2026-12-02: each
+//           hit's sliders moved by a wave read at the step)
+//   fx 16   "beat" with effect 16 on every step (ABI 19: section 18, designed 2026-12-02: the
+//           sounds slowed as under 1, the speed wobbling)
 //
 // Numbers move between machines and between runs by a few percent: compare runs made on the
 // same machine, one after the other. LEARNINGS.md keeps the ones a session measured.
@@ -178,6 +182,19 @@ int main() {
     for (uint8_t s = 0; s < PI_STEPS; s++)
         feedback[feedback.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, 14);
     report("fx 14", feedback, PI_AUDIO_MIX, true);
+#endif
+#if PI_ABI_VERSION >= 19
+    // D172 (ENGINE.md §17 and §18, designed 2026-12-02): 15 moves each hit's sliders, 16 slows
+    // the sounds with the speed wobbling (1's mechanism; "fx 16" should read near "fx 1").
+    for (uint32_t effect : {15u, 16u}) {
+        std::vector<pi_cmd> lane = beat;
+        lane.insert(lane.end() - 2, 16, cmd(PI_CMD_FX));
+        for (uint8_t s = 0; s < PI_STEPS; s++)
+            lane[lane.size() - 18 + s] = cmd(PI_CMD_FX, s, 0, effect);
+        char name[8];
+        std::snprintf(name, sizeof name, "fx %u", effect);
+        report(name, lane);
+    }
 #endif
     return 0;
 }
