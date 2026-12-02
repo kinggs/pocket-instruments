@@ -2590,7 +2590,7 @@ struct Face {
         };
         uint32_t mbpm = 120000;
         for (int i = 0; i < 4; i++) v[PI_VIEW_TEMPO + i] = uint8_t(mbpm >> 8 * i);
-        v[PI_VIEW_VOLUME] = 16;
+        v[PI_VIEW_VOLUME] = 12;  // pi_init's (D168)
         v[PI_VIEW_LENGTH] = 16;
         put16(PI_VIEW_A, 32768);
         put16(PI_VIEW_B, 32768);

@@ -66,7 +66,7 @@ pub(super) fn at_zero(edits: &[Cmd]) -> Vec<(u64, Cmd)> {
 
 /// `frames` of the mix alone.
 fn mix(edits: &[Cmd], rate: u32, frames: usize) -> Vec<f32> {
-    let mut h = Host::new(rate, 1);
+    let mut h = Host::at_16(rate, 1);
     render(&mut h, frames, 128, 1, &at_zero(edits)).0
 }
 
@@ -629,7 +629,7 @@ fn hold_to_model_with(
     kept: &mut Vec<[f32; 17]>,
     setup: impl Fn(&Host),
 ) -> usize {
-    let h = Host::new(rate, 1);
+    let h = Host::at_16(rate, 1);
     setup(&h);
     let _keep = if line { lend(&h, rate) } else { Vec::new() };
     let mut m = if line {
@@ -903,7 +903,7 @@ fn idle_is_the_plain_mix_and_after_an_effect_ramps_out_it_is_again() {
             // asked fewer times is elsewhere in its noise), so the beat after it is not the
             // beat that never had it. What holds is the rule itself: from 2 ms after, the bus
             // is idle and the mix is the plain sum of the sixteen track channels.
-            let mut h = Host::new(SR, 1);
+            let mut h = Host::at_16(SR, 1);
             let both = render(&mut h, 4 * STEP as usize, 128, 17, &at_zero(&with)).0;
             for f in back..4 * STEP as usize {
                 let fr = &both[f * 17..f * 17 + 17];
@@ -938,7 +938,7 @@ fn idle_is_the_plain_mix_and_after_an_effect_ramps_out_it_is_again() {
 fn the_ramp_is_two_milliseconds_in_and_out() {
     for rate in [44_100u32, 48_000, 96_000] {
         let step = rate as u64 / 8;
-        let mut h = Host::new(rate, 1);
+        let mut h = Host::at_16(rate, 1);
         let mut edits = beat();
         edits.push(fx(1, 3));
         render(&mut h, step as usize, 128, 1, &at_zero(&edits));
@@ -1004,7 +1004,7 @@ fn a_sound_switched_out_of_the_effects_is_the_same_in_the_mix_with_and_without_o
             mix(&all, SR, 2 * STEP as usize),
             mix(&rest, SR, 2 * STEP as usize),
         );
-        let mut h = Host::new(SR, 1);
+        let mut h = Host::at_16(SR, 1);
         let drum = render(&mut h, 2 * STEP as usize, 128, 1, &at_zero(&kick)).0;
         for f in 0..with.len() {
             assert!(
@@ -1019,8 +1019,8 @@ fn a_sound_switched_out_of_the_effects_is_the_same_in_the_mix_with_and_without_o
 fn the_sixteen_track_channels_are_never_touched() {
     let mut edits = beat();
     edits.extend((0..16).map(|s| fx(s, 2)));
-    let mut a = Host::new(SR, 1);
-    let mut b = Host::new(SR, 1);
+    let mut a = Host::at_16(SR, 1);
+    let mut b = Host::at_16(SR, 1);
     let x = render(&mut a, 2 * STEP as usize, 128, 16, &at_zero(&edits)).0;
     let y = render(&mut b, 2 * STEP as usize, 128, 16, &at_zero(&beat())).0;
     assert!(same_bits(&x, &y));
@@ -1039,7 +1039,7 @@ fn every_effect_on_silence_is_exact_silence_3_too() {
     // comparison; 1/8 as designed) times the ramp, `w × (0.5 / 4.6)` bit for bit.
     for effect in [1u32, 2, 3, 4, 5, 6, 7, 8] {
         let lane: Vec<Cmd> = (0..16).map(|s| fx(s, effect)).collect();
-        let mut h = Host::new(SR, 1);
+        let mut h = Host::at_16(SR, 1);
         let _line = lend(&h, SR);
         let out = render(&mut h, 2 * STEP as usize, 128, 1, &at_zero(&lane)).0;
         if effect == 4 {
@@ -1066,7 +1066,7 @@ fn effect_3_on_silence_is_silence_through_the_ramp_in_and_out() {
     // on steps 0 to 3 of a silent lane, none after: seventeen steps, so the ramp rises from
     // frame 0, is full, falls at step 4 and rises again at the next bar's step 0.
     let lane: Vec<Cmd> = (0..4).map(|s| fx(s, 3)).collect();
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let mut ws = Vec::new();
     let mut out = render(&mut h, 1, 1, 1, &at_zero(&lane)).0;
     ws.push(bus(&h).probe().1);
@@ -1091,7 +1091,7 @@ fn effect_3_on_silence_is_silence_through_the_ramp_in_and_out() {
 /// frames: the mix of the last, the ramp long full. The bus is `x` exactly and the rest 0,
 /// so the mix is `x + (wet − x)` at the volume's gain of 1.
 fn steady(effect: u32, x: f32) -> f32 {
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let mut cmds: Vec<Cmd> = vec![cmd(CMD_ROUTE, 0, 0, 1)];
     cmds.extend((0..16).map(|s| fx(s, effect)));
     cmds.push(play());
@@ -1272,7 +1272,7 @@ fn the_filter_s_r_goes_with_the_effect_a_third_for_5_a_sixth_for_7_and_1_over_4_
     // `h = 1 / (1 + r g + g²)`, made again when the effect changes: 5, 7, 6, 8 straight on,
     // a step each. Kept from one filter effect to the next, the states carry across (as the
     // test below holds); only `r` follows the effect.
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let mut edits = beat();
     edits.extend([fx(1, 5), fx(2, 7), fx(3, 6), fx(4, 8)]);
     render(&mut h, STEP as usize + 100, 128, 1, &at_zero(&edits));
@@ -1313,7 +1313,7 @@ fn the_lowpass_takes_the_hats_away_and_the_hipass_the_drum() {
 /// The cutoff after `steps` steps of `effect` on every step, playing from frame 0, on the
 /// table clock or on edges.
 fn cutoff_after(effect: u32, ticks: u64, edges: bool) -> f32 {
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, effect))).collect();
     if edges {
         c.insert(0, (0, cmd(CMD_SOURCE, 0, 0, 1)));
@@ -1433,7 +1433,7 @@ fn a_sweep_starts_again_with_each_run() {
     // Effect 6 on steps 1 and 3, not 2: at step 3 it is back at its start; on steps 1 and 2
     // held over both, it is not.
     let at = |lane: &[(u8, u32)], frames: u64| {
-        let mut h = Host::new(SR, 1);
+        let mut h = Host::at_16(SR, 1);
         let edits: Vec<Cmd> = lane.iter().map(|(s, e)| fx(*s, *e)).collect();
         render(&mut h, frames as usize, 128, 1, &at_zero(&edits));
         bus(&h).probe().2
@@ -1441,14 +1441,14 @@ fn a_sweep_starts_again_with_each_run() {
     assert_eq!(at(&[(1, 6), (3, 6)], 3 * STEP + 1), 2700.0);
     assert!(at(&[(1, 6), (2, 6), (3, 6)], 3 * STEP + 1) < 2000.0);
     // A punch of 6 over a lane of 6 is still 6 heard: no new run.
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let mut c = at_zero(&[fx(1, 6), fx(2, 6), fx(3, 6)]);
     c.extend([(2 * STEP + 1, down(FX)), (2 * STEP + 1, down(5))]);
     render(&mut h, 3 * STEP as usize + 1, 128, 1, &c);
     assert!(bus(&h).probe().2 < 2000.0);
     // Heard 6, then none, then 6 again a millisecond later, while the first is still ramping
     // out: heard became 6 again, so the sweep starts again, though the bus never went idle.
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let mut c = at_zero(&[fx(1, 6)]);
     c.extend([(2 * STEP + 48, down(FX)), (2 * STEP + 48, down(5))]);
     render(&mut h, 2 * STEP as usize + 49, 128, 1, &c);
@@ -1467,7 +1467,7 @@ fn the_repeats_and_the_effects_not_built_leave_the_mix_the_plain_sum() {
     for effect in [4u32, 9, 10, 11, 12, 13, 14, 15, 16] {
         let mut edits = beat();
         edits.extend((0..16).map(|s| fx(s, effect)));
-        let mut h = Host::new(SR, 1);
+        let mut h = Host::at_16(SR, 1);
         let out = render(&mut h, 2 * STEP as usize, 128, 17, &at_zero(&edits)).0;
         for f in out.chunks(17) {
             let mut sum = f[0];
@@ -1486,7 +1486,7 @@ fn the_filter_is_cleared_from_idle_and_kept_from_one_filter_effect_to_the_next()
     // The same bus into both: one engine ran 5 on step 1, the other nothing (so 7 starts from
     // idle there). At 7's first frame their filters must differ: 5's state was kept.
     let first_of_7 = |lane: &[Cmd]| {
-        let mut h = Host::new(SR, 1);
+        let mut h = Host::at_16(SR, 1);
         let mut edits = beat();
         edits.extend(lane.iter().copied());
         render(&mut h, 2 * STEP as usize + 1, 128, 1, &at_zero(&edits));
@@ -1517,7 +1517,7 @@ fn the_filter_is_cleared_from_idle_and_kept_from_one_filter_effect_to_the_next()
 
 #[test]
 fn one_effect_straight_to_another_starts_at_once_with_the_ramp_as_it_is() {
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let mut edits = beat();
     edits.extend([fx(1, 2), fx(2, 3)]);
     render(&mut h, 2 * STEP as usize, 128, 1, &at_zero(&edits));
@@ -1534,8 +1534,8 @@ fn sound_changes_no_event_no_snapshot_and_no_generation() {
         let mut edits = beat();
         edits.extend((0..16).map(|s| fx(s, effect)));
         let cmds = at_zero(&edits);
-        let mut a = Host::new(SR, 1);
-        let mut b = Host::new(SR, 1);
+        let mut a = Host::at_16(SR, 1);
+        let mut b = Host::at_16(SR, 1);
         let ea = a.run(2 * STEP, 128, &cmds);
         let (_, tb) = render(&mut b, 2 * STEP as usize, 128, 1, &cmds);
         assert_eq!(
@@ -1568,7 +1568,7 @@ fn looped_with(
     line: bool,
     extra: usize,
 ) -> (Vec<f32>, Vec<f32>, Host) {
-    let h = Host::new(rate, 1);
+    let h = Host::at_16(rate, 1);
     let mut l = vec![7.0f32; pi_delay_frames(rate) as usize + extra];
     for g in l.iter_mut().rev().take(extra) {
         *g = -12_345.0;
@@ -1630,7 +1630,7 @@ fn pi_delay_frames_is_the_nearest_frame_to_174_76_ms() {
 
 #[test]
 fn pi_set_delay_refuses_null_misaligned_and_short_and_then_holds_no_line() {
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let need = pi_delay_frames(SR);
     let mut room = vec![0f32; need as usize + 2];
     let ok = |p: *mut f32, n: u32| unsafe { pi_set_delay(h.e, p, n) };
@@ -1699,7 +1699,7 @@ fn with_a_line_4_is_the_bus_for_pi_delay_frames_then_the_bus_and_0_15_of_it_that
 
 #[test]
 fn the_line_is_forgotten_on_a_rate_change_and_on_pi_init_and_kept_over_a_load_and_the_same_rate() {
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     assert!(!bus(&h).lent(), "pi_init starts with none");
     let _line = lend(&h, SR);
     unsafe { pi_set_sample_rate(h.e, SR) };
@@ -1749,7 +1749,7 @@ fn the_echo_is_cleared_from_idle_and_from_another_kind_and_kept_when_heard_again
         );
     }
     // Heard again 1 ms after it ends, while still ramping out: the line goes on, full.
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let _line = lend(&h, SR);
     let mut c = at_zero(&[fx(1, 4), fx(2, 4)]);
     c.extend([(3 * STEP + 48, down(FX)), (3 * STEP + 48, down(3))]);
@@ -1770,7 +1770,7 @@ fn no_echo_outlives_the_ramp_and_a_line_lent_changes_nothing_without_effect_4() 
     let plain = mix(&beat(), SR, 6 * STEP as usize);
     let mut edits = beat();
     edits.extend([fx(1, 4), fx(2, 4), fx(3, 4)]);
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let _line = lend(&h, SR);
     let with = render(&mut h, 6 * STEP as usize, 128, 1, &at_zero(&edits)).0;
     let back = 4 * STEP as usize + 97;
@@ -1786,7 +1786,7 @@ fn no_echo_outlives_the_ramp_and_a_line_lent_changes_nothing_without_effect_4() 
         "echoed in step 3"
     );
     assert!(same_bits(&with[..STEP as usize], &plain[..STEP as usize]));
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let _line = lend(&h, SR);
     assert!(
         same_bits(
@@ -1859,7 +1859,7 @@ fn comb(rate: u32) -> usize {
 /// guard) if `line`, in the 18-channel loop: `xs[f]` returned as sound 1 on frame `f`, and
 /// `cmds` at their frames. The mix of each frame, the line and the engine.
 fn looped_at(rate: u32, cmds: &[(u64, Cmd)], xs: &[f32], line: bool) -> (Vec<f32>, Vec<f32>, Host) {
-    let h = Host::new(rate, 1);
+    let h = Host::at_16(rate, 1);
     let mut l = vec![7.0f32; pi_delay_frames(rate) as usize];
     if line {
         assert_eq!(
@@ -1921,7 +1921,7 @@ fn under_28_hz_14_loops_in_one_frame_and_writes_nothing_past_a_line_of_one() {
     assert_eq!(d, 1);
     const GUARD: f32 = 7.25;
     let mut room = vec![GUARD; 8 + d + 8];
-    let h = Host::new(rate, 1);
+    let h = Host::at_16(rate, 1);
     assert_eq!(
         unsafe { pi_set_delay(h.e, room[8..].as_mut_ptr(), d as u32) },
         1
@@ -2008,7 +2008,7 @@ fn what_goes_round_is_never_past_a_quarter_whatever_is_played() {
         .collect();
     assert_eq!(edits.len(), 63);
     let frames = 64 * STEP as usize;
-    let mut a = Host::new(SR, 1);
+    let mut a = Host::at_16(SR, 1);
     let _line = lend(&a, SR);
     let mut lane = edits.clone();
     lane.extend((0..16).map(|s| fx(s, 14)));
@@ -2095,7 +2095,7 @@ fn it_builds_a_click_comes_round_comb_frames_apart_and_grows_until_the_clip() {
 /// The kick alone on step 1 of each bar, 14 on every step, a line lent: (the 17 channels of
 /// each frame, the engine), rendered up to `frames`, then on to `more` in a second render.
 fn sparse_kick(frames: usize) -> (Vec<f32>, Host, Vec<f32>) {
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let line = lend(&h, SR);
     let mut lane = vec![on(0, 0)];
     lane.extend((0..16).map(|s| fx(s, 14)));
@@ -2380,7 +2380,7 @@ fn under_200_hz_the_mix_with_14_is_the_dry_mix_to_within_a_decibel() {
     let frames = 32 * STEP as usize;
     let mut lane = kick.clone();
     lane.extend((0..16).map(|s| fx(s, 14)));
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let _line = lend(&h, SR);
     let wet = render(&mut h, frames, 128, 1, &at_zero(&lane)).0;
     let dry = mix(&kick, SR, frames);
@@ -2458,7 +2458,7 @@ fn buzz() -> &'static [i16] {
 /// Track `t` alone, hit on each frame of `hits`, in an engine at 46 875 Hz played dry: its
 /// track channel, `n` frames. With `sample`, the track plays a sample.
 fn dry_at_46_875(t: u8, sample: Option<&'static [i16]>, n: usize) -> Vec<f32> {
-    let mut b = Host::new(SLOW, 1);
+    let mut b = Host::at_16(SLOW, 1);
     let mut c = vec![
         (0, cmd(CMD_SOUND, t, 1, 65_535)),
         (0, cmd(CMD_FIRE, t, 0, 0)),
@@ -2483,7 +2483,7 @@ fn slowed_run(
     hits: &[usize],
     frames: usize,
 ) -> (Vec<f32>, Host) {
-    let mut a = Host::new(rate, 1);
+    let mut a = Host::at_16(rate, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 1))).collect();
     c.push((0, cmd(CMD_SOUND, t, 1, 65_535)));
     if let Some(d) = sample {
@@ -2617,7 +2617,7 @@ fn a_rate_change_while_slowed_leaves_the_slowed_voices_tuning() {
         }
     };
     let (want, ..) = on_the_line(&bs, rate, end, &[0]);
-    let mut a = Host::new(48_000, 1);
+    let mut a = Host::at_16(48_000, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 1))).collect();
     c.extend([
         (0, cmd(CMD_SOUND, TONE, 1, 65_535)),
@@ -2651,7 +2651,7 @@ fn a_sound_outside_fx_sounds_is_the_same_bytes_with_and_without_effect_1() {
         }
         let mut lane = edits.clone();
         lane.extend((0..16).map(|s| fx(s, 1)));
-        let (mut a, mut b) = (Host::new(SR, 1), Host::new(SR, 1));
+        let (mut a, mut b) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
         let x = render(&mut a, 3 * STEP as usize, 128, 17, &at_zero(&lane)).0;
         let y = render(&mut b, 3 * STEP as usize, 128, 17, &at_zero(&edits)).0;
         for f in 0..3 * STEP as usize {
@@ -2749,7 +2749,7 @@ fn a_sound_sounding_when_1_comes_on_falls_two_octaves_and_when_1_goes_off_comes_
 /// one frame at a time at `rates[i].1` from frame `rates[i].0`: what the bus's grid said each
 /// frame, `(fresh, mu)`.
 fn grid_across(rates: &[(usize, u32)], frames: usize) -> Vec<(bool, f32)> {
-    let mut h = Host::new(rates[0].1, 1);
+    let mut h = Host::at_16(rates[0].1, 1);
     let mut c: Vec<(u64, Cmd)> = (0..16).map(|s| (0, fx(s, 1))).collect();
     c.extend([
         (0, cmd(CMD_SOUND, TONE, 1, 65_535)),
@@ -2837,7 +2837,7 @@ fn a_rate_change_while_some_sounds_are_slowed_still_retunes_the_ones_that_are_no
         }
     };
     let run = |lane: bool| {
-        let mut a = Host::new(48_000, 1);
+        let mut a = Host::at_16(48_000, 1);
         let mut c: Vec<(u64, Cmd)> = if lane {
             (0..16).map(|s| (0, fx(s, 1))).collect()
         } else {

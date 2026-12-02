@@ -302,6 +302,7 @@ fn load_old(e: &mut Engine, b: &[u8], version: u16) {
     if version == 1 {
         e.voices.params = [[PARAM_DEFAULT; 2]; TRACKS];
         e.voices.sampled = 0;
+        // 16, not `pi_init`'s 12 (D168): a version 1 snapshot played at 16 when it was saved.
         e.keys.volume = VOLUME_MAX;
         e.keys.sel = 0;
     } else {
