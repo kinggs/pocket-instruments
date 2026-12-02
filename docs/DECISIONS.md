@@ -4625,7 +4625,7 @@ terminfo's `RGB` (a reader for one bit, and foot's entry lacks it, R143); a list
 names; `TERM=dumb` yielding to `--color`.
 
 ### D168 — The volume starts at 12, not 16; a beat that carries its volume keeps it; the Amen says `volume 12`
-**2026-12-01 · ruled (Kenny, to the coordinating session) · built in the same pull request (issue 232) · items 3 and 6 are the build session's readings ⚠ · changes `docs/ENGINE.md` §13 and §15 and `docs/BEAT.md`'s table**
+**2026-12-01 · ruled (Kenny, to the coordinating session) · built in the same pull request (issue 232) · item 6 is the build session's reading ⚠; item 3 ruled by Kenny 2026-12-02 · changes `docs/ENGINE.md` §13 and §15 and `docs/BEAT.md`'s table**
 
 Kenny, 2026-12-01: "we're running hot on our output again, and clipping. Perhaps go back to
 slightly lowering the sound." Offered 13 or 12, with the gain of each: "Lets start with 12
@@ -4650,8 +4650,9 @@ bends what passes its ceiling: the page `tanh(mix)`, the terminal a hard `clamp(
 3. **The Amen Break gains `volume 12`** (`beats/amen-break.beat`). A new player on every host
    opens on the bank's first beat (D142), and it had no `volume` line, so it opened at 16
    whatever `pi_init` gave: without this the ruling would reach no new player. The other six
-   bank beats keep their own 12 to 14. ⚠ The build session's reading: Kenny may want the Amen
-   left at 16, or the six moved.
+   bank beats keep their own 12 to 14. Proposed by the build session; **ruled by Kenny,
+   2026-12-02, through the coordinating session: "agreed"**, so every host opens a new player
+   at 12.
 4. **The hosts follow `pi_init`.** None sets a volume of its own: the page's keyboard shortcut
    read 16 before its first view arrived and reads 12 now; Rack's screenshot-mode view (never
    shipped) shows 12. The terminal takes the view's. The page's Empty and the terminal's `:new`
