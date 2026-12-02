@@ -71,7 +71,7 @@ pocket-instruments [options]            the intro and the menu
 pocket-instruments rhythm [options]     straight into Rhythm
 ```
 
-The options are today's (`--keys`, `--pocket`, `--no-color`, `--audio`, `--beat`,
+The options are today's (`--keys`, `--pocket`, `--no-color`, `--color` (D166), `--audio`, `--beat`,
 `--reduced-motion`, `--help`, `--version`), before or after the instrument's name; given to the
 menu, they hold for what it starts.
 
@@ -87,7 +87,7 @@ menu, they hold for what it starts.
   | top | `pocket instruments` and the version, as the status line is drawn |
   | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." |
   | the menu | `1  rhythm  a sixteen-step drum machine`, the chosen line a lit field |
-  | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default) |
+  | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default; for colour also `TERM=dumb`, `no TERM`, `COLORTERM` and `no COLORTERM; --color forces it`, D166) |
   | bottom | `1 or enter play   ? options   q quit`, and the config file's path |
 
   The keys act on press. `?` shows the `--help` text in the same frame; esc or `?` returns.
@@ -188,8 +188,13 @@ The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the ste
 | `m` | the sounds sheet |
 | `?` | the keys helper |
 | `esc` | lets every latch go; closes a sheet |
-| `:` | a command line: `w` saves the beat, `e <file>` opens one, `q` quits ⚠ |
+| `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
+
+The rows from `t` `g` down are `SHORTCUTS` in `term/src/host.rs`, and the words after `:` are its
+`COMMANDS`; the helper, `--help` and a refused command's list are drawn from them, and
+`term/tests/keytable.rs` holds this table to them both ways (D165 item 3). The rows above are
+`KEYMAP` and the latch, which no table can say.
 
 ⚠ `:` and Ctrl+Q are D116 item 2's, not ruled (D119 item 3 does not name them). This design
 proposes them as written; `:`'s "export" (D116) is left out until someone asks for it.
@@ -234,7 +239,84 @@ the lights.
 - **48 by 10 to 79 by 23:** the pocket size. `--pocket` forces it.
 - **Smaller:** one line asking for 48 by 10. The sound goes on.
 - **Colour:** truecolour, Loom's tokens. With `NO_COLOR` set to anything but the empty string (R141) or `--no-color`:
-  normal, bold and reverse only (D115 item 5).
+  normal, bold and reverse only (D115 item 5). A terminal without truecolour, or with
+  `TERM=dumb`, gets the no-colour screen too (D165 item 7); how the host tells is below
+  (D166, ruled and built).
+
+### A terminal without truecolour: how the host tells (D166)
+
+Ruled by Kenny on 2026-12-01 (pull request 233, all four as proposed) and built by issue 231
+(below, "Built (issue 231)"). Before it, the host read `NO_COLOR` and nothing else: it sent
+truecolour under `TERM=dumb`, `linux` and `vt100` alike (tried, R143). The proposal stands as
+written.
+
+**What each case says, tried on Kenny's machine on 2026-12-01 (R143):**
+
+| Where | `TERM` | `COLORTERM` | Truecolour drawn | Today |
+|---|---|---|---|---|
+| foot 1.28 (Omarchy's `foot.ini` sets `term`) | `xterm-256color` | `truecolor` | yes, seen | Loom |
+| tmux 3.8 inside foot, stock config or Kenny's | `tmux-256color` | `truecolor` | yes, seen: tmux found RGB in foot by itself | Loom |
+| tmux 3.8, a server started with `TERM=dumb` and no `COLORTERM` | `tmux-256color` | `truecolor` | no client was attached | — |
+| `TERM=dumb`, `linux` or `vt100` set for the program, no `COLORTERM` | as set | unset | not judged: tmux was the receiver | truecolour sent, 257 sequences on the first screen |
+| ssh to localhost | not tried: no host key is known for `localhost`, and adding one writes `known_hosts` | | | |
+| The Linux console | not tried: `/dev/tty2` is root's, and `sudo` is not used | | | |
+
+Two things follow. tmux 3.8 sets `COLORTERM=truecolor` in its panes itself, whatever its
+server was started with. And ssh carries `TERM` but not `COLORTERM`: this machine's ssh
+client has no `SendEnv` and its server no `AcceptEnv`, and termstandard says it is not
+forwarded by default (R142) ⚠ (read, not tried).
+
+**What a wrong guess costs, each way:**
+
+- **A truecolour terminal shown no colour:** it is fully playable, since no state is told
+  by hue alone (D115 item 2), and it follows the terminal's theme, readable at 6.7:1 or better
+  on all 23 Omarchy themes (D164 item 1). Loom's look is lost, and the launcher says why and
+  how to force colour. Where it happens: over ssh from foot, and in a terminal that draws
+  truecolour but does not set `COLORTERM` (R142 says which set it only for VTE, Konsole
+  and iTerm2; ⚠ Windows Terminal, kitty and the rest are not checked).
+- **A plain terminal sent truecolour:** the host sets both colours of every cell, so a
+  terminal that maps them down can collapse a legend into its key: the Linux console keeps 16
+  foregrounds and 8 backgrounds (R142), and Loom on 16 colours put a legend under 4.5:1 on 10
+  of 23 themes (D164 item 1). A terminal that does not parse the sequences shows them as
+  text. The player may not know `--no-color` exists, and the launcher that would tell them is
+  drawn in the same colours.
+
+The first costs looks; the second can cost the instrument. So the guess leans to no colour,
+and a word from the player overrides it.
+
+**The rule proposed:**
+
+1. `TERM` unset, empty or `dumb`: no colour. Nothing overrides it, not `--color` and not
+   `colour = true`: such a terminal cannot draw colour, and D165 item 7 rules it.
+2. Otherwise, D125 item 6's order with the guess in the default's place: an option on the
+   command line, then the config file, then `NO_COLOR`, then the guess.
+3. **The guess:** colour when `COLORTERM` is `truecolor` or `24bit` (R142's two values,
+   matched exactly); otherwise no colour. `TERM` is not read for colour: `xterm-256color` is
+   what foot sends and what Terminal.app sent before macOS 26 (R142), so it tells nothing.
+4. **`--color` (and `--colour`) forces truecolour,** as `colour = true` already does in the
+   file. `--color` with `--no-color` on one line is refused, as a bad option is.
+5. **Its word, on the launcher and on the colon's `t` row** (one set of words for both, D157):
+
+   | Why | The line |
+   |---|---|
+   | `TERM` | `colour off (TERM=dumb)`, or `(no TERM)` |
+   | an option, the file, `NO_COLOR` | as now: `colour on (option)`, `colour off (config)`, `colour off (NO_COLOR)` |
+   | the guess, yes | `colour on (COLORTERM)` |
+   | the guess, no | `colour off (no COLORTERM; --color forces it)` |
+
+   `--help`'s line: `--color  truecolour where the terminal does not say it has it`, and the
+   order line: `an option wins over the file, the file over NO_COLOR, NO_COLOR over COLORTERM`.
+   (Built otherwise, 2026-12-01: `--help` was already at its limit of 22 lines and the order
+   line came to 79 characters against 78, so the build says
+   `--no-color, --color   no colour, or truecolour forced (TERM=dumb: none)` on the one line
+   and `an option wins over the file, the file over NO_COLOR, that over COLORTERM`. The words
+   are a stand-in for Kenny ⚠.)
+
+Not chosen: asking the terminal (a truecolour colour set, then DECRQSS, R142), which would
+pass through ssh but costs a reply with a timeout at every start, against a reader that
+already owns the input; reading terminfo's `RGB`, which needs a terminfo reader and which
+foot's own `xterm-256color` entry lacks (R143); a list of `TERM` names known to draw
+truecolour, which ssh and tmux rename.
 
 ### What each light is in cells
 
@@ -568,3 +650,20 @@ and the five lines of Playing it are stand-ins ⚠ for Kenny.
 | `make test` | Passes; `target/report-rust.txt` and every `target/render-*.f32` the same bytes as before the change |
 | The real binary in a headless tmux (tmux has no kitty protocol, so tap; `--audio none`) | 80 by 24, started as `rhythm`: `:` showed the list with `q  quit` and the keys lit; `v`, `t`, `b` each showed their row; `:bank 2` showed the list and enter loaded Floor, the footer said `Floor; the last beat kept: :e rhythm.previous.beat`, and that file was the Amen's bank file byte for byte; `b 2` did the same; `:p` and enter kept the row until esc; `:q` and enter exited 0. Started from the launcher: the list said `q  back to the instruments`, `:q` went back to the launcher, `q` there exited 0. 48 by 10: the list on rows 2 to 9 and `:` on row 10; every letter's row; `:bank 2` loaded Floor; `:q` exited 0. With `NO_COLOR` at both sizes no truecolour was sent and the words were whole |
 | Pictures | `design/term/term-colon-list.ans`, `-list-no-color`, `-row-b`, `-row-q`, `-row-t`, `-row-v`, `-pocket`, `-pocket-row-t`, `-pocket-no-color` (`cat` one in foot); `design/term-colon-list.png` and `-pocket.png`, drawn from the captures in headless Chromium ⚠ (not a terminal's own picture). **Since issue 229:** `design/term-colon-list.svg` and `-pocket.svg` in their place, painted cell by cell from the same grids by `term/tests/pictures.rs`; the PNGs are gone. Not put on the design canvas as a *Built* board: Kenny's canvas is left to him |
+
+## Built (issue 231, 2026-12-01): a terminal without truecolour
+
+D166 as ruled. `settings::Env` reads `NO_COLOR`, `TERM` and `COLORTERM` once at start, beside
+where `NO_COLOR` was read; `settings::resolve` decides colour in D166's order and names its
+source. `--color` and `--colour` set the option; with `--no-color` on the same line the start
+is refused: `--color and --no-color: one or the other`.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/launcher.rs`, 5 new tests | `--color`, `--colour`, both spellings off, and the refusal both ways round; eleven cases of the environment with nothing set (foot's, tmux's, `24bit`, ssh's `xterm-256color` without `COLORTERM`, `linux`, `vt100`, `TrueColor` and an empty `COLORTERM` refused as words, `TERM=dumb`, empty and unset); twelve cases of options and file against the environment, `TERM=dumb` and no `TERM` over `--color` and `colour = true`; each source's word; the launcher's colour row for four of them at 80 by 24 |
+| `term/tests/screens.rs`, 1 new test | The `t` row says `off  no COLORTERM; --color forces it` whole at 80 by 24 and at 48 by 10 |
+| A planted fault | `TERM=dumb` ignored in `settings.rs`: it built, and three named tests failed (`colorterm_guesses_colour_and_term_dumb_is_never_colour`, `the_options_and_the_file_beat_the_guess_but_not_term_dumb`, `the_intro_page_says_why_colour_is_off_and_how_to_force_it`). Restored |
+| The real binary in a headless tmux (`--audio none`, data and config in a scratch folder) | `38;2` sequences on the first screen: none for `TERM=dumb` (with `COLORTERM=truecolor` too), `TERM=dumb` with `--color`, `linux`, `vt100` and `xterm-256color` without `COLORTERM`; 273 for `COLORTERM=truecolor`, `24bit`, and `--color` without `COLORTERM`. The launcher said `colour  off  no COLORTERM; --color forces it`. `--color --no-color` exited with the refusal |
+| tmux 3.8 inside foot | The launcher said `colour  on  COLORTERM` and was drawn in truecolour. foot itself says `xterm-256color` and `truecolor`, the case the tests hold to colour; ⚠ this build was not looked at in a foot window without tmux |
+
+⚠ Not tried: ssh, the Linux console, or a real terminal with no truecolour.

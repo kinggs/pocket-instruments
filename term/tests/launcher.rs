@@ -27,7 +27,7 @@ fn the_command_line_names_an_instrument_before_or_after_its_options() {
             .unwrap();
     assert_eq!(a.instrument, Some(0));
     assert_eq!(a.keys, Some(Some(Mode::Tap)));
-    assert!(a.no_colour && a.reduced && a.pocket);
+    assert!(a.colour == Some(false) && a.reduced && a.pocket);
     assert_eq!(a.audio, Some(Backend::None));
     assert_eq!(a.beat.as_deref(), Some(std::path::Path::new("x.beat")));
     assert_eq!(
@@ -145,24 +145,27 @@ fn a_missing_config_file_is_no_error() {
 fn an_option_wins_over_the_file_and_the_file_over_no_color() {
     let none = Args::default();
     let empty = Config::default();
-    let s = resolve(&none, &empty, false);
+    let s = resolve(&none, &empty, &Env::truecolour());
     assert_eq!(
         (s.keys, s.mono, s.audio, s.reduced),
         (
             (None, From::Default),
-            (false, From::Default),
+            (false, From::ColorTerm),
             (Backend::Default, From::Default),
             (false, From::Default)
         )
     );
-    assert_eq!(resolve(&none, &empty, true).mono, (true, From::NoColor));
+    assert_eq!(
+        resolve(&none, &empty, &no_color()).mono,
+        (true, From::NoColor)
+    );
     let file = Config {
         keys: Some(Some(Mode::Tap)),
         colour: Some(true),
         audio: Some(Backend::None),
         reduced: Some(true),
     };
-    let s = resolve(&none, &file, true);
+    let s = resolve(&none, &file, &no_color());
     assert_eq!(
         s.mono,
         (false, From::Config),
@@ -177,7 +180,7 @@ fn an_option_wins_over_the_file_and_the_file_over_no_color() {
         )
     );
     let opts = args("--no-color --keys hold --audio pipewire --reduced-motion").unwrap();
-    let s = resolve(&opts, &file, false);
+    let s = resolve(&opts, &file, &Env::truecolour());
     assert_eq!(
         (s.keys, s.mono, s.audio, s.reduced),
         (
@@ -191,7 +194,162 @@ fn an_option_wins_over_the_file_and_the_file_over_no_color() {
         colour: Some(false),
         ..Config::default()
     };
-    assert_eq!(resolve(&none, &off, false).mono, (true, From::Config));
+    assert_eq!(
+        resolve(&none, &off, &Env::truecolour()).mono,
+        (true, From::Config)
+    );
+}
+
+/// What a terminal's environment says (D166): `TERM` and `COLORTERM`, `NO_COLOR` unset.
+fn env(term: Option<&str>, colorterm: Option<&str>) -> Env {
+    Env {
+        no_color: false,
+        term: term.map(str::to_string),
+        colorterm: colorterm.map(str::to_string),
+    }
+}
+
+/// foot's environment with `NO_COLOR=1` (R143).
+fn no_color() -> Env {
+    Env {
+        no_color: true,
+        ..Env::truecolour()
+    }
+}
+
+#[test]
+fn color_and_no_color_are_options_and_refused_together() {
+    for on in ["--color", "--colour"] {
+        assert_eq!(args(on).unwrap().colour, Some(true), "{on}");
+        assert_eq!(args(&format!("{on} {on}")).unwrap().colour, Some(true));
+    }
+    for off in ["--no-color", "--no-colour"] {
+        assert_eq!(args(off).unwrap().colour, Some(false), "{off}");
+    }
+    assert_eq!(args("").unwrap().colour, None);
+    for both in ["--color --no-color", "--no-colour rhythm --colour"] {
+        assert_eq!(
+            args(both).unwrap_err(),
+            "--color and --no-color: one or the other",
+            "{both}"
+        );
+    }
+}
+
+#[test]
+fn colorterm_guesses_colour_and_term_dumb_is_never_colour() {
+    // Each case of the environment (D166 items 1 and 3), with nothing on the command line
+    // and nothing in the file. The first three are what foot, tmux inside foot and a tmux
+    // server started with TERM=dumb said on Kenny's machine (R143).
+    let cases = [
+        (
+            Some("xterm-256color"),
+            Some("truecolor"),
+            (false, From::ColorTerm),
+        ),
+        (
+            Some("tmux-256color"),
+            Some("truecolor"),
+            (false, From::ColorTerm),
+        ),
+        (
+            Some("xterm-256color"),
+            Some("24bit"),
+            (false, From::ColorTerm),
+        ),
+        // ssh from foot: TERM comes through, COLORTERM does not (R142).
+        (Some("xterm-256color"), None, (true, From::NoColorTerm)),
+        (Some("linux"), None, (true, From::NoColorTerm)),
+        (Some("vt100"), None, (true, From::NoColorTerm)),
+        // Exactly the two words: no other spelling, no other value.
+        (
+            Some("xterm-256color"),
+            Some("TrueColor"),
+            (true, From::NoColorTerm),
+        ),
+        (Some("xterm-256color"), Some(""), (true, From::NoColorTerm)),
+        (Some("dumb"), Some("truecolor"), (true, From::Dumb)),
+        (Some(""), Some("truecolor"), (true, From::NoTerm)),
+        (None, Some("truecolor"), (true, From::NoTerm)),
+    ];
+    let none = Args::default();
+    let empty = Config::default();
+    for (term, colorterm, want) in cases {
+        let e = env(term, colorterm);
+        assert_eq!(resolve(&none, &empty, &e).mono, want, "{e:?}");
+    }
+}
+
+#[test]
+fn the_options_and_the_file_beat_the_guess_but_not_term_dumb() {
+    // D166 item 2: an option, then the file, then NO_COLOR, then COLORTERM. Item 1: TERM
+    // unset, empty or dumb over all of them.
+    let on = args("--color").unwrap();
+    let off = args("--no-color").unwrap();
+    let none = Args::default();
+    let file_on = Config {
+        colour: Some(true),
+        ..Config::default()
+    };
+    let file_off = Config {
+        colour: Some(false),
+        ..Config::default()
+    };
+    let empty = Config::default();
+    let plain = env(Some("xterm-256color"), None);
+    let foot = Env::truecolour();
+    let both_no = Env {
+        no_color: true,
+        ..plain.clone()
+    };
+    let cases = [
+        (&on, &empty, &plain, (false, From::Option)),
+        (&on, &file_off, &no_color(), (false, From::Option)),
+        (&off, &file_on, &foot, (true, From::Option)),
+        (&none, &file_on, &plain, (false, From::Config)),
+        (&none, &file_on, &both_no, (false, From::Config)),
+        (&none, &file_off, &foot, (true, From::Config)),
+        (&none, &empty, &no_color(), (true, From::NoColor)),
+        (&none, &empty, &both_no, (true, From::NoColor)),
+        (
+            &on,
+            &file_on,
+            &env(Some("dumb"), Some("truecolor")),
+            (true, From::Dumb),
+        ),
+        (&on, &empty, &env(None, None), (true, From::NoTerm)),
+        (
+            &none,
+            &file_on,
+            &env(Some(""), Some("24bit")),
+            (true, From::NoTerm),
+        ),
+        (
+            &none,
+            &file_on,
+            &env(Some("dumb"), None),
+            (true, From::Dumb),
+        ),
+    ];
+    for (n, (a, c, e, want)) in cases.into_iter().enumerate() {
+        assert_eq!(resolve(a, c, e).mono, want, "case {n}: {a:?} {c:?} {e:?}");
+    }
+}
+
+#[test]
+fn each_colour_source_has_its_word() {
+    // D166 item 5: the launcher and the colon's t row say these.
+    for (f, w) in [
+        (From::Option, "option"),
+        (From::Config, "config"),
+        (From::NoColor, "NO_COLOR"),
+        (From::Dumb, "TERM=dumb"),
+        (From::NoTerm, "no TERM"),
+        (From::ColorTerm, "COLORTERM"),
+        (From::NoColorTerm, "no COLORTERM; --color forces it"),
+    ] {
+        assert_eq!(f.word(), w);
+    }
 }
 
 /// The menu fed real bytes, through the reader.
@@ -297,7 +455,7 @@ fn intro<'a>(s: &'a Settings, note: Option<&'a str>, config: Option<(&'a str, bo
         config,
         note,
         version: "0.1.0",
-        help: pi_term::HELP,
+        help: &pi_term::HELP,
     }
 }
 
@@ -307,7 +465,7 @@ fn the_intro_page_shows_the_menu_the_settings_and_where_each_came_from() {
         audio: Some(Backend::None),
         ..Config::default()
     };
-    let s = resolve(&args("--reduced-motion").unwrap(), &file, true);
+    let s = resolve(&args("--reduced-motion").unwrap(), &file, &no_color());
     let i = intro(
         &s,
         Some("could not open the sound device"),
@@ -371,7 +529,7 @@ fn the_intro_page_shows_the_menu_the_settings_and_where_each_came_from() {
 
 #[test]
 fn the_intro_says_when_the_config_file_is_not_there_and_shortens_a_long_path() {
-    let s = resolve(&Args::default(), &Config::default(), false);
+    let s = resolve(&Args::default(), &Config::default(), &Env::truecolour());
     let g = intro_screen(&Menu::default(), &intro(&s, None, Some(("/c.toml", false))));
     assert_eq!(row(&g, 20), "  config /c.toml not there");
     assert_eq!(row(&g, 18), "", "no note, no line");
@@ -382,7 +540,11 @@ fn the_intro_says_when_the_config_file_is_not_there_and_shortens_a_long_path() {
         r.starts_with("  config …") && r.ends_with("config.toml read") && r.chars().count() <= 80,
         "{r}"
     );
-    let asked = resolve(&args("--keys tap").unwrap(), &Config::default(), false);
+    let asked = resolve(
+        &args("--keys tap").unwrap(),
+        &Config::default(),
+        &Env::truecolour(),
+    );
     let i = Intro {
         mode: Mode::Tap,
         why: "as asked",
@@ -396,7 +558,7 @@ fn the_intro_says_when_the_config_file_is_not_there_and_shortens_a_long_path() {
 
 #[test]
 fn the_pocket_size_keeps_the_name_the_menu_and_the_keys() {
-    let s = resolve(&Args::default(), &Config::default(), false);
+    let s = resolve(&Args::default(), &Config::default(), &Env::truecolour());
     let g = intro_pocket(&Menu::default(), &intro(&s, None, None));
     assert_eq!((g.w, g.h), (48, 10));
     assert_eq!(row(&g, 0), " pocket instruments  0.1.0");
@@ -423,7 +585,7 @@ fn question_mark_shows_the_help_in_the_frame_at_both_sizes() {
     for l in &lines {
         assert!(l.chars().count() <= 78, "too wide for the frame: {l}");
     }
-    let s = resolve(&Args::default(), &Config::default(), false);
+    let s = resolve(&Args::default(), &Config::default(), &Env::truecolour());
     let m = Menu {
         chosen: 0,
         help: true,
@@ -452,4 +614,27 @@ fn question_mark_shows_the_help_in_the_frame_at_both_sizes() {
 #[test]
 fn the_menu_lists_every_instrument_and_only_rhythm_today() {
     assert_eq!(INSTRUMENTS.map(|(n, _)| n), ["rhythm"]);
+}
+
+#[test]
+fn the_intro_page_says_why_colour_is_off_and_how_to_force_it() {
+    // D166 item 5, the longest of the words: ssh from foot, TERM through and COLORTERM not.
+    let none = Args::default();
+    let empty = Config::default();
+    for (e, want) in [
+        (
+            env(Some("xterm-256color"), None),
+            "    colour  off  no COLORTERM; --color forces it",
+        ),
+        (Env::truecolour(), "    colour  on  COLORTERM"),
+        (
+            env(Some("dumb"), Some("truecolor")),
+            "    colour  off  TERM=dumb",
+        ),
+        (env(None, None), "    colour  off  no TERM"),
+    ] {
+        let s = resolve(&none, &empty, &e);
+        let g = intro_screen(&Menu::default(), &intro(&s, None, None));
+        assert_eq!(row(&g, 14), want, "{e:?}");
+    }
 }

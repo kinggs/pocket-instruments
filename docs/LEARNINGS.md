@@ -2011,3 +2011,14 @@ above; these are what only the chain showed.
 - **Reading `cssRules` of a stylesheet that failed to load throws** a `SecurityError` in
   Chromium; it does not return an empty list. A check written as `s.cssRules.length > 0`
   stopped its whole phase until the read was wrapped in `try`.
+
+## 2026-12-01 — trying the terminal host's colour on a real desktop (issue 231)
+
+- **Trying the host on a player's machine runs it against their saved beat.** Started by hand,
+  `pocket-instruments rhythm` read `~/.local/share/pocket-instruments/rhythm.beat` and said it
+  would save it "as text from now on". It was left alone only because each run ended by a
+  signal. Set `XDG_DATA_HOME` and `XDG_CONFIG_HOME` to a scratch folder before trying it.
+- **A throwaway tmux needs its own socket.** `tmux -f /dev/null … kill-server` on the default
+  socket would end every tmux session the player has open; `tmux -L <name>` keeps the trial
+  apart. And tmux 3.8 puts `COLORTERM=truecolor` in every pane whatever started it, so a test
+  of a missing `COLORTERM` cannot run inside tmux unless the variable is unset for the program.

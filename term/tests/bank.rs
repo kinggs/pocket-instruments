@@ -39,7 +39,11 @@ fn the_default_from_disk() -> Vec<u8> {
 fn start_with(argv: &[&str]) -> (Option<PathBuf>, beat::Opened) {
     let args =
         settings::parse_args(&argv.iter().map(|s| s.to_string()).collect::<Vec<_>>()).unwrap();
-    let s = settings::resolve(&args, &settings::Config::default(), false);
+    let s = settings::resolve(
+        &args,
+        &settings::Config::default(),
+        &settings::Env::truecolour(),
+    );
     let path = s.beat.clone().or_else(beat::default_path);
     let o = beat::open_or_default(path.as_deref(), &Bank::compiled());
     (path, o)

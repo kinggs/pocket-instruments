@@ -90,13 +90,15 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
+/// The settings a scene starts with. The environment is fixed, never this process's: a
+/// truecolour terminal (foot's `TERM` and `COLORTERM`, D166), with `NO_COLOR` as the scene asks.
 fn settings(args: &[&str], no_color: bool) -> Settings {
     let a: Vec<String> = args.iter().map(|s| s.to_string()).collect();
-    settings::resolve(
-        &settings::parse_args(&a).unwrap(),
-        &Config::default(),
+    let env = settings::Env {
         no_color,
-    )
+        ..settings::Env::truecolour()
+    };
+    settings::resolve(&settings::parse_args(&a).unwrap(), &Config::default(), &env)
 }
 
 /// The program's rhythm without a terminal or a sound device: the engine on this thread.
@@ -244,7 +246,7 @@ fn intro(s: &Settings, help: bool, pocket: bool) -> Grid {
         config: Some((CONFIG, false)),
         note: None,
         version: env!("CARGO_PKG_VERSION"),
-        help: pi_term::HELP,
+        help: &pi_term::HELP,
     };
     if pocket {
         menu::intro_pocket(&m, &i)
