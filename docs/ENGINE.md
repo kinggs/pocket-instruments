@@ -861,7 +861,7 @@ the `TRIG` events they already make.
 - **Level (D48).** Every voice leaves at a fixed 0.5 (−6 dB), so one alone is near 0.5 and
   the four drums together near 1.0 (1.07 at the worst measured). The mix is the plain sum
   of those, so it can still pass 1: a host scales (Rack: 5 V at 1.0), must not assume a
-  ceiling, and bends what passes its own (tanh: the browser at 1.0, Rack towards 10 V).
+  ceiling, and bends what passes its own (tanh: the browser and the terminal at 1.0, Rack towards 10 V; D169).
 - **The same bits on every host.** Voices use only `+ − × ÷` and conversions, each exactly
   rounded by IEEE 754, which WebAssembly and SSE2 both follow. There is no `sin` or `exp`
   from a maths library: the sine is a polynomial, the decay a multiply a frame, and pitch

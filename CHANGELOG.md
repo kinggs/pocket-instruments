@@ -42,6 +42,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- In the terminal, a beat driven past full scale (an effect held at a high volume) is bent
+  softly as on the page, where it was clipped flat; the two now sound the same there. Every
+  beat comes out a little quieter in the terminal: the Amen Break's loudest hit 0.8 dB down at
+  volume 12 (D169 item 2; issue 241, #243).
 - The instrument starts quieter: volume 12 in place of 16, about 5 dB down, because a busy
   beat was running into the output's ceiling and clipping. The Amen Break a new player opens on
   says volume 12 too. A beat saved with its own volume, in a patch, the page, a file or a link,

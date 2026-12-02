@@ -4728,7 +4728,7 @@ bends what passes its ceiling: the page `tanh(mix)`, the terminal a hard `clamp(
    explicit, not a pass bar moved: each such test's arithmetic is about the mix at × 1.
 
 ### D169 — The core caps nothing: D48 stands, volume 12 is enough, and the terminal takes the page's bend
-**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session that proposed it) · proposed 2026-12-01 (O48) · answers Kenny's "Or should we consider engine capping instead???" (2026-12-01) · issue 235 · keeps D48 · beside issue 232 (the volume starts at 12, ruled) · `docs/OUTPUT-CAP.md` · R34, R120 · nothing built: the terminal's bend is issue 241**
+**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session that proposed it) · proposed 2026-12-01 (O48) · answers Kenny's "Or should we consider engine capping instead???" (2026-12-01) · issue 235 · keeps D48 · beside issue 232 (the volume starts at 12, ruled) · `docs/OUTPUT-CAP.md` · R34, R120 · item 2 built 2026-12-02 (issue 241): the terminal bends with the page's `tanh`, to the bit (`docs/TERMINAL.md`, "Built (issue 241)")**
 
 **Ruled 2026-12-02.** Kenny, to the recommendation of both items 1 and 2: "Happy with your cap
 and bend recommendations." So items 1 to 3 below stand as proposed: no cap in the core, D48

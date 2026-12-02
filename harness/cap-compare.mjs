@@ -53,7 +53,8 @@ const map = (x, f) => Float64Array.from(x, f);
 
 // Today, the page (web/worklet.js): tanh at 1.0.
 const page = (x) => map(x, Math.tanh);
-// Today, the terminal (term/src/audio.rs): held to ±1, a hard clip.
+// The terminal as it was until issue 241 (term/src/audio.rs): held to ±1, a hard clip. It now
+// bends with the page's tanh (D169 item 2), so `page` above is the terminal's stage too.
 const terminal = (x) => map(x, (s) => Math.max(-1, Math.min(1, s)));
 // Today, Rack's AUDIO (rack/src/jacks.hpp): 5 V to 1.0, bent by tanh towards 10 V. In volts.
 const rackVolts = (x) => map(x, (s) => 10 * Math.tanh((5 * s) / 10));
