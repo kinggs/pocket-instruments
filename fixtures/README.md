@@ -1155,3 +1155,43 @@ nudge, the shed, its end), a tap, each stopped; before any play; an outside cloc
 yet; twelve views of random bytes. Each at flags 0 and 1. Each harness writes a line
 `# <name> <flags> glide=<hex>`, the sixteen rows and the leaving column, two hex digits a
 cell, and `make test` holds the three files to the same bytes. As before, no picture is held.
+
+## `fx-wave`, worked by hand (2026-12-02: effect 15, `ENGINE.md` §17, D172; in `designed/` until the build)
+
+In `designed/`: no harness reads it until the build that makes effect 15 moves it up,
+unchanged, and only then runs it. Format 4, from `ENGINE.md` §17, "designed 2026-12-02:
+effect 15, a wave on the sliders of each hit", and §20's table, with no engine. A throwaway
+script laid the JSON out; every tick, count and value in it was typed in from this working.
+Numbers are the trace's: track and step from 0.
+
+- **The beat.** Write off, 120 bpm, length 16, every slider at 32768. Sound 1 (track 0) on
+  steps 0 to 4, 6, 7 and 9: field `02df`, no other sound, so stitch `0000`; bar `0001`.
+  Step 6 keeps (60000, 1000), step 7 (30000, 3000), step 9 (5000, 64000). Effect 15 on all
+  sixteen steps of the lane: `fxsteps=ffff`.
+- **Stopped, at run step 0:** a tap of key 1. Nothing is heard stopped (§17), so `fx=0` and
+  the hit is the sound's own: `ea=32768 eb=32768`. Its line is `0 trig 0 0`.
+- **Play at run step 1,** so pattern step *s* is run step *s* + 1 and tick 96 (*s* + 1).
+  `fx=15` from there on: the lane's step.
+- **The five values,** steps 0 to 4, the sound's own 32768 each: *a* = 0, 16, 8, −8, −16 and
+  *b* = 20, 4, −12, −12, 4 (§17's table). A = 32768, 49152, 40960, 24576, 16384; B = 53248,
+  36864, 20480, 20480, 36864. The views at 1 to 5.
+- **The clamp, both ends.** Step 6 (*s* mod 5 = 1): A 60000 + 16384 = 76384, held to 65535;
+  B 1000 + 4096 = 5096. Step 7 (mod 5 = 2): A 30000 + 8192 = 38192; B 3000 − 12288 = −9288,
+  held to 0. Step 9 (mod 5 = 4): A 5000 − 16384 = −11384, held to 0; B 64000 + 4096 = 68096,
+  held to 65535. The views at 7, 8 and 10.
+- **A tap under 15,** key 1 at run step 13, a frame after step 12's boundary, where no step
+  of sound 1 is on: the sound's own, moved by the playhead's step 12 (mod 5 = 2): `ea=40960
+  eb=20480`. Its line is `1248 trig 0 12`.
+- **A sound out of the effects, and nothing written.** At run step 17 (pattern step 0 of the
+  second pass) `fxsound 0 0`, an edit, before that frame's tick. The lane still says 15
+  (`fx=15`, `fxsounds=fffe`), but sound 1 is hit as before: step 0 with its own 32768 and
+  32768 (moved it would have had B 53248), step 1 the same (moved, 49152 and 36864), and
+  step 6 with what it keeps, 60000 and 1000, as it was written. The hand's `a=` and `b=` stay
+  32768 throughout.
+- **The trace is the plain one:** 15 moves no firing. 23 `step` lines; sound 1 fires 16
+  times (the stopped tap, eight steps, the tap at 13, six steps of the second pass to step
+  6), so `fires` counts 1 to 16 in the views. 39 lines.
+
+Not in this fixture, and held by rule tests instead (§17's table): a slider input (only the
+50-channel loop layout reads one), the slider outputs unmoved, a step written while 15 is held
+keeping the hand's values, a code voice and a sample under 15 against the same hit dry.
