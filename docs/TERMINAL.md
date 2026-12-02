@@ -717,3 +717,6 @@ what `Math.tanh(out[f])` into a `Float32Array` does in `web/worklet.js`. `Runner
 ⚠ Nobody has heard the terminal's bend: the files to hear are `node harness/cap-compare.mjs`'s
 `as-played/amen-fx-6-v16-0-today-terminal.wav` (the clamp) and `-0-today-page.wav` (the page's
 bend, now the terminal's, the same bits).
+**Heard 2026-12-02:** Kenny listened to the before-and-after pairs and preferred the bend: "the
+after tanh clips all sound better to me" (D169). ⚠ Still not heard played by the program
+itself through a real sound card.

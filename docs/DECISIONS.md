@@ -4728,7 +4728,7 @@ bends what passes its ceiling: the page `tanh(mix)`, the terminal a hard `clamp(
    explicit, not a pass bar moved: each such test's arithmetic is about the mix at × 1.
 
 ### D169 — The core caps nothing: D48 stands, volume 12 is enough, and the terminal takes the page's bend
-**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session that proposed it) · proposed 2026-12-01 (O48) · answers Kenny's "Or should we consider engine capping instead???" (2026-12-01) · issue 235 · keeps D48 · beside issue 232 (the volume starts at 12, ruled) · `docs/OUTPUT-CAP.md` · R34, R120 · item 2 built 2026-12-02 (issue 241): the terminal bends with the page's `tanh`, to the bit (`docs/TERMINAL.md`, "Built (issue 241)")**
+**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session that proposed it) · proposed 2026-12-01 (O48) · answers Kenny's "Or should we consider engine capping instead???" (2026-12-01) · issue 235 · keeps D48 · beside issue 232 (the volume starts at 12, ruled) · `docs/OUTPUT-CAP.md` · R34, R120 · item 2 built 2026-12-02 (issue 241): the terminal bends with the page's `tanh`, to the bit (`docs/TERMINAL.md`, "Built (issue 241)") · item 2 heard 2026-12-02: Kenny listened to the before-and-after pairs (`node harness/cap-compare.mjs`) and preferred the bend: "the after tanh clips all sound better to me". ⚠ Not yet heard played by the terminal program itself through a real sound card**
 
 **Ruled 2026-12-02.** Kenny, to the recommendation of both items 1 and 2: "Happy with your cap
 and bend recommendations." So items 1 to 3 below stand as proposed: no cap in the core, D48
@@ -4827,6 +4827,22 @@ row". Two things it does not say, each the simplest that keeps a note visible:
 What it is not: no glide, no nudge and no leaving column (ruling 4); the colours are
 `pi_weave_rgb`'s, so the terminal holds no mix and no token choice for the beat line, the warp
 and the shed (pull request 236's draft asked for one; the core's colours settle it).
+
+### D171 — Rack's fern hatch is never thinner than one screen pixel
+**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session building Rack's weave) · builds D167 ruling 3 · `docs/ENGINE.md` §16, "Built in Rack" · built in pull request 244**
+
+Kenny, on pull request 244's question whether Rack's hatch should have a floor at 100% zoom:
+"1 px floor, add it to 244". §16 makes the hatch a sixth of a cell thick. In Rack a cell is
+2.6 px at 100%, so the hatch would be 0.4 px. Rack's hatch is now at least one screen pixel at
+every zoom, as the page holds its own to at least 1 px (`web/rhythm.mjs`, `cell`). Above a
+pixel it stays a sixth of the cell, and it is never thicker than the cell.
+
+As built, the pictures hardly move: NanoVG already spread the thinner band over about a pixel
+when it smoothed it, and `rack-weave-record-*.png` differ from the floorless ones in 4 pixels or
+fewer. The floor makes that a rule instead of a side effect of the renderer. ⚠ No check
+tells a hatch with the floor from one without it in Rack's screenshots. ⚠ Not tried on a
+screen whose framebuffer is larger than its window (HiDPI): the pixel is worked out as
+NanoVG's convention has it (the transform's scale times `windowRatio`), not seen.
 
 ## Open
 
