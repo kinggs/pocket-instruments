@@ -99,6 +99,12 @@ snapshot byte changed. The report and every older render file are as they were;
 `fx-shuffle` and `render-fx-14` are new. One constant then moved after ours was read beside
 the PO-12: 14's gain, 2.24 → 2.05 (§18's table).
 
+**ABI 19 (designed 2026-12-02; D172; not built):** the last two effects. Effect 15, a wave
+on the sliders of each hit (§17, "designed 2026-12-02: effect 15"), and effect 16, effect 1's
+slowed sounds with the speed wobbling (§18, "designed 2026-12-02: effect 16"). No command,
+view byte, call or snapshot byte changes. Both are ours on those keys until a take of the
+PO-12 is read (issue 12).
+
 **Designed, not built (2026-11-27, issue 4; D133 to D135): §21, sixteen patterns,** chosen,
 chained, copied and cleared, with the hardware's gestures; the view grows to 88 bytes,
 snapshot version 5 holds sixteen patterns and a chain, three edits (27 to 29), every host's
@@ -2207,6 +2213,86 @@ before the first step and across a stop); the mid-step punch test now expects st
 faults planted, all caught by name (one only after a test was added: `LEARNINGS.md`). The
 Rack self-test plays both fixtures on both clocks. The report's other runs did not move.
 
+### §17, designed 2026-12-02: effect 15, a wave on the sliders of each hit (ABI 19; D172; not built)
+
+The PO-12's "parameter lfo" (R48). What take c shows (R76): the level does not move, the
+tone's 440 Hz line is replaced by lines near 320 to 345 and 590 to 650 Hz that differ from hit
+to hit, and sound 8's tail is cut on every other note. ⚠ **Our reading, a guess, built before
+the take issue 12 asks for** (Kenny, 2026-12-02: build now): the parameters are the two
+sliders, and a slow wave moves them for each hit as it starts. It fits "different from hit to
+hit", a tail cut on some notes and the name. Ours is our own effect on this key until a take
+says what the PO-12's is.
+
+It is an effect of the hit, as 13 is of the note: nothing is stored, the bus stays idle, and no
+voice is touched after it has started (D56).
+
+**The rule.** In `Engine::hits` (§20), for each sound that fires on a frame: if the effect
+heard on that frame is 15 (`heard`, view byte 55, read after the frame's commands and ticks,
+where §18 reads it) and the sound is in the effects (`fx_sounds`), the A and B the hit uses
+are moved by a wave read at the playhead's step *s* (0 to 15, the step `heard` reads the lane
+at):
+
+```
+tri(p) = p            for 0 ≤ p ≤ 20          # a triangle 80 round, in twentieths: −20 to 20
+         40 − p       for 20 < p ≤ 60
+         p − 80       for 60 < p < 80
+a = tri((16 × s) mod 80)
+b = tri((16 × s + 20) mod 80)                 # the same wave a quarter turn on
+A used = clamp(A + 1024 × a, 0, 65 535)       # in i32, then held to the slider's range
+B used = clamp(B + 1024 × b, 0, 65 535)
+```
+
+The wave is 80 ticks round, five sixths of a step (6.4 Hz at 80 bpm; R67 read 6.45 Hz ⚠), read
+at each step's own boundary whatever the swing: so it has five values, by *s* mod 5.
+
+| *s* mod 5 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| *a* | 0 | 16 | 8 | −8 | −16 |
+| A moved by | 0 | +16 384 | +8 192 | −8 192 | −16 384 |
+| on keys 15 and 16 (2 731 a semitone) | 0 | +6 semitones | +3 | −3 | −6 |
+| *b* | 20 | 4 | −12 | −12 | 4 |
+| B moved by | +20 480 | +4 096 | −12 288 | −12 288 | +4 096 |
+
+So steps 1, 6, 11 and 16 keep their pitch and ring longer; the others land higher or lower,
+and steps 3, 4, 8, 9, 13 and 14 are cut short.
+
+**The edges.**
+
+- **By the step, not by a clock of its own.** A step under 15 sounds the same every time
+  round, so a lane replays what the hand heard, and a save holds nothing new. Not chosen: a
+  wave counted from the key coming down, which a replay could not repeat.
+- **Which A and B it moves:** the ones §20's table gives the hit (what the step keeps, or the
+  sound's own), after a slider input has taken its place (§19). So `hit` and view bytes 60
+  and 62 hold the moved values: the display says what was played.
+- **The slider outputs** (§19, `Bus::outs`) are not moved: they say what the step keeps, as
+  before, so out and back in cannot latch.
+- **Nothing is written.** The sound's own sliders, what a step keeps and the snapshot are as
+  they were. A step written while 15 is held keeps the hand's values, not the moved ones.
+- **A tap** on a sound in the effects while 15 is heard is moved too, by the playhead's step.
+  Stopped, nothing is heard (§17), so a tap is its own.
+- **A sound out of the effects** is hit as before.
+- **A key playing its sample** is moved the same way: A and B are the sample's sliders too.
+- **It cannot go outside.** 15 is not the bus's (`is_sound_effect` stays false for it), so
+  `ROUTE` 1 naming it changes nothing in the core, as for 9 to 13 (§19). FX GATES sends it
+  and FX SEND ramps its channel in, as built.
+- **With no audio buffer** the rule runs the same, so the view says the same either way (§20).
+
+**What it costs.** One comparison on a frame where something fires. Nothing on any other
+frame; `pi_size` does not grow.
+
+**What must not move.** Every trace, view and render file: none holds effect 15 in its lane
+with a sound in the effects firing ⚠ (the builder checks, and names any that does).
+
+**Proven when built by:**
+
+| Rule | Held by |
+|---|---|
+| The five values of *a* and *b*, the clamp at both ends, a step that keeps its values, a tap, a sound out of the effects, a slider input, the outputs unmoved, nothing written | `fixtures/designed/fx-wave.json`, its views (bytes 60 and 62 for the chosen sound) worked by hand from this section before any code, then moved up unchanged; all three harnesses |
+| A hit under 15 is the same bytes as the same hit dry with its sliders set to the moved values | a rule test, a code voice and a sample |
+| `effects_the_core_does_not_sound_yet_…` (`fx.rs`) loses 15 | the test, changed by this decision |
+| Native and `.wasm`, the same bytes | a new `harness/render-fx-15.json`; every other render file and the report the same bytes |
+| What it costs | `make pairs` against the old build: every case inside its spread |
+
 ## 18. The bus and the first sound effects (ABI 7; designed in Session 15; D67; built in Session 17)
 
 - **The bus** is the sum of the sounds in `fx_sounds`, in track order; **the rest** is the
@@ -3066,6 +3152,97 @@ silence for every `w` the ramp takes.
   4 kHz and −11.7 dB of error against dry (the old core +0.7, −0.5, +4.8, −8.4), within 3.2 ×
   10⁻⁸ of B's formula in doubles; on the bar's 1 354 frames of exact dry silence it gives
   exact zero (the old core 0.1087, half a step).
+
+### §18, designed 2026-12-02: effect 16, the slowed sounds with the speed wobbling (ABI 19; D172; not built)
+
+The PO-12's "vibrato" (R48). What take c shows (R76): the tone lasts about three steps and
+reads between about 65 and 230 Hz, crossing that range about ten times a second; sound 8
+swells as slowly as under effect 1; nothing above 8 kHz; values held four samples as under 1;
+8.7 dB louder. It reads as effect 1's slowed sounds with the rate wobbling. ⚠ Built before
+the take issue 12 asks for (Kenny, 2026-12-02: build now, as measured), so the wave's shape,
+its time and where it starts are ours until a take is read.
+
+**The mechanism is effect 1's** ("designed 2026-11-25", above), every rule of it, with one
+change: the grid's increment is no longer always 46 875.
+
+- **`slowed`** is `fx_sounds` while the effect the core sounds is 1 **or 16**, else 0. A
+  slowed voice is tuned for 46 875 Hz and asked only on a fresh frame, and its value on a
+  frame is the line `from + (to − from) × mu`, exactly as under 1.
+- **The grid, for both effects.** `inc` is the increment, a `u32` in the bus, 46 875 in a new
+  engine and never 0:
+
+  ```
+  fresh = acc < inc                      # inc as it was added on the frame before
+  mu    = acc as f32 × inv               # inv = 1 / (4 × rate) as f32, as built
+  inc   = 46 875 under 1; the wave's value now under 16 (below)
+  acc   = (acc + inc) mod (4 × rate)     # in 64 bits, kept as a u32
+  ```
+
+  Under 1 this is the grid as built, bit for bit (`inc` is always 46 875). `acc` is 0 when
+  the grid starts (`clear`, `restart`), so that frame is fresh with `mu` 0. The voices play
+  at `inc / 187 500` of their speed.
+- **The wave** is a triangle one step round (96 ticks), in whole numbers, moved once a tick
+  as a sweep is (after the frame's ticks, before the grid). `swept` counts its ticks, 0 on
+  the frame 16 becomes the effect heard:
+
+  ```
+  WOBBLE_TOP  = 97 245        # 0.519 of the speed: a 440 Hz tone at 228 Hz
+  WOBBLE_STEP = 1 440         # a tick
+  WOBBLE_HALF = 48            # ticks: down in half a step, back in the other half
+  swept = (swept + 1) mod 96                          on each tick
+  inc   = 97 245 − 1 440 × swept                      for swept ≤ 48     # 28 125 at 48
+          28 125 + 1 440 × (swept − 48)               for swept > 48     # 95 805 at 95
+  ```
+
+  The bottom, 28 125, is 0.15 of the speed: 440 Hz at 66 Hz. So the pitch falls 0.9 to 2.7
+  octaves under the dry sound and crosses that range twice a step: 10.7 times a second at
+  80 bpm (R76: about ten). It starts from the top, nearest the dry pitch, as the low sweep
+  does. It follows the tempo, as the sweeps do ⚠ (one tempo measured). Straight in the
+  speed, not in octaves ⚠: whole numbers, the same on every host with nothing to prove.
+- **Below a host rate of 24 312 Hz** `inc` can pass `4 × rate`; the `mod` keeps it total and
+  every frame is fresh. Not a rate any host has.
+
+**The edges,** where they differ from 1's or need saying:
+
+- **1 and 16 are one kind** (`family`): they share the grid and the lines. Straight from one
+  to the other nothing is retuned, `acc` is kept and no sound is asked: `inc` takes the new
+  effect's value from that frame, and the wave starts from its top (`swept` 0).
+- **Straight from 16 to any other effect, and out:** as from 1. `slowed` goes to 0 on that
+  frame; a sound still sounding carries on at full speed.
+- **A sound already sounding when 16 comes on** falls to 0.519 of its speed on that frame
+  (0.9 of an octave) and wobbles from there.
+- **No louder.** The PO-12's 16 is 8.7 dB over its dry sound (R76). Ours is not: a slowed
+  voice is as loud as a dry one, as under 1 (D172 item 3; issue 176 levelled the effects).
+- **No ramp, nothing done to the bus,** as under 1: its `wet` is the bus itself. The bus runs
+  16 only to keep the grid and the wave, through its ramp out too.
+- **Quiet,** what cannot slow (a returned sound, FX RETURN), FX SEND, the sixteen track
+  channels and `pi_set_sample_rate`: 1's rules, word for word.
+- **Given to Rack** (`ROUTE` 1 names 16): nothing is slowed, as for 1.
+- **With no audio buffer** nothing runs, as for 1: 16 is in no view but `heard`.
+
+**What it costs** (the builder measures). Off: nothing new. Under 1: the grid reads `inc`
+from the bus in place of a constant; "fx 1" and "fx 1/0" inside the old build's spread. Under
+16: 1's cost and one add a tick; a new bench case, "fx 16", should read near "fx 1" or under
+it where the speed is lower. The bus grows by four bytes (`inc`), `pi_size` with it, still
+under the 4 096 the tests hold it to.
+
+**What must not move.** Every trace, view and render file, `render-fx-1` among them: effect
+1's grid is the same bits.
+
+**Proven when built by:**
+
+| Rule | Held by |
+|---|---|
+| The wave: `inc` on each tick of two steps, from the frame 16 is heard, and again from its top when heard again | a rule test at 44.1, 48 and 96 kHz, the list worked by hand from this section first |
+| The grid's fresh frames and `mu` under the moving `inc` | the same test, against a model written from this section before the code |
+| A slowed voice's grid values are the values of the same voice in an engine at 46 875 Hz played dry, in order, none skipped or given twice | 1's rule test, run under 16, a code voice and a sample, three host rates |
+| Under 1 nothing moved | `render-fx-1` and 1's rule tests, the same bytes; `make fuzz` against the old library with 15 and 16 kept out of the lanes ⚠ if the fuzz can be told so, else named |
+| 1 to 16 and back: no retune, no sound asked, `acc` kept | a rule test against the model |
+| A sound outside `fx_sounds`, a returned sound, quiet, a rate change while slowed | 1's tests in `bus.rs`, `route.rs` and `quiet.rs`, given 16 |
+| `the_repeats_and_the_effects_not_built_leave_the_mix_the_plain_sum` (`bus.rs`) and `effects_the_core_does_not_sound_yet_…` (`fx.rs`) lose 16 | the tests, changed by this decision |
+| Native and `.wasm`, the same bytes | a new `harness/render-fx-16.json`; every other render file and the report the same bytes |
+| What it costs | `make pairs` against the old build, and `make bench`'s new case |
+| Ours beside the hardware | take c's pattern through `harness/ours-take.cpp`, read by `hardware-fx.py --pass c --effects 16` beside R76, if the take's files are on the machine; else left for the maintainer, and said so |
 
 ## 19. Sound in: the returns and the effects loop (ABI 9; designed in Session 15; D68; built in Session 18)
 
