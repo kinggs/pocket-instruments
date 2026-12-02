@@ -4,6 +4,11 @@
 O48). It builds nothing and changes no engine, host or fixture. The files to listen to are in
 `target/cap-compare/`, made by `node harness/cap-compare.mjs`.
 
+**Ruled 2026-12-02 (D169):** Kenny accepted the recommendation, A and its rider: "Happy with
+your cap and bend recommendations." The core caps nothing, D48 stands, and the terminal takes
+the page's bend (issue 241, its own build). What follows is the proposal as it was written
+before the ruling; where it says "proposed", read "ruled".
+
 Kenny, 2026-12-01, after ruling that the volume starts at 12 (issue 232): "Or should we
 consider engine capping instead???"
 
