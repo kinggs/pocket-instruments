@@ -19,7 +19,8 @@ pub struct Args {
     pub instrument: Option<usize>,
     pub keys: Option<Keys>,
     pub pocket: bool,
-    pub no_colour: bool,
+    /// `--color` (Some(true)) or `--no-color` (Some(false)); D166 item 4.
+    pub colour: Option<bool>,
     pub audio: Option<Backend>,
     pub beat: Option<PathBuf>,
     pub reduced: bool,
@@ -63,7 +64,13 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
                 a.keys = Some(keys_of(&v).ok_or_else(|| format!("--keys {v}: auto, hold or tap"))?);
             }
             "--pocket" => a.pocket = true,
-            "--no-color" | "--no-colour" => a.no_colour = true,
+            "--no-color" | "--no-colour" | "--color" | "--colour" => {
+                let on = !arg.starts_with("--no-");
+                if a.colour == Some(!on) {
+                    return Err("--color and --no-color: one or the other".to_string());
+                }
+                a.colour = Some(on);
+            }
             "--reduced-motion" => a.reduced = true,
             "--audio" => {
                 let v = value("--audio")?;
@@ -204,6 +211,14 @@ pub enum From {
     Option,
     Config,
     NoColor,
+    /// `TERM` is `dumb` (D166 item 1).
+    Dumb,
+    /// `TERM` is unset or empty (D166 item 1).
+    NoTerm,
+    /// `COLORTERM` says truecolour (D166 item 3).
+    ColorTerm,
+    /// `COLORTERM` does not say truecolour (D166 item 3).
+    NoColorTerm,
     Default,
 }
 
@@ -213,6 +228,10 @@ impl From {
             From::Option => "option",
             From::Config => "config",
             From::NoColor => "NO_COLOR",
+            From::Dumb => "TERM=dumb",
+            From::NoTerm => "no TERM",
+            From::ColorTerm => "COLORTERM",
+            From::NoColorTerm => "no COLORTERM; --color forces it",
             From::Default => "default",
         }
     }
@@ -229,8 +248,63 @@ pub struct Settings {
     pub beat: Option<PathBuf>,
 }
 
-/// The order of D125 item 6: the command line, then the file, then `NO_COLOR`, then the default.
-pub fn resolve(a: &Args, c: &Config, no_color_env: bool) -> Settings {
+/// What the environment says of colour, read once at start (D166).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Env {
+    /// `NO_COLOR` is set and not the empty string (R141).
+    pub no_color: bool,
+    /// `TERM`; None when unset.
+    pub term: Option<String>,
+    /// `COLORTERM`; None when unset.
+    pub colorterm: Option<String>,
+}
+
+impl Env {
+    /// This process's environment.
+    pub fn read() -> Env {
+        let var = |k: &str| std::env::var_os(k).map(|v| v.to_string_lossy().into_owned());
+        Env {
+            no_color: var("NO_COLOR").is_some_and(|v| !v.is_empty()),
+            term: var("TERM"),
+            colorterm: var("COLORTERM"),
+        }
+    }
+
+    /// A terminal that says it draws truecolour, as foot does (R143).
+    pub fn truecolour() -> Env {
+        Env {
+            no_color: false,
+            term: Some("xterm-256color".to_string()),
+            colorterm: Some("truecolor".to_string()),
+        }
+    }
+}
+
+/// Colour, by D166: `TERM` unset, empty or `dumb` first, over everything; then D125 item 6's
+/// order (the command line, the file, `NO_COLOR`), with `COLORTERM`'s guess in the default's
+/// place: `truecolor` or `24bit`, exactly, is colour (R142).
+fn mono(a: &Args, c: &Config, e: &Env) -> (bool, From) {
+    match e.term.as_deref() {
+        None | Some("") => return (true, From::NoTerm),
+        Some("dumb") => return (true, From::Dumb),
+        _ => {}
+    }
+    if let Some(colour) = a.colour {
+        (!colour, From::Option)
+    } else if let Some(colour) = c.colour {
+        (!colour, From::Config)
+    } else if e.no_color {
+        (true, From::NoColor)
+    } else if matches!(e.colorterm.as_deref(), Some("truecolor" | "24bit")) {
+        (false, From::ColorTerm)
+    } else {
+        (true, From::NoColorTerm)
+    }
+}
+
+/// The order of D125 item 6: the command line, then the file, then the environment, then the
+/// default. For colour the environment is `TERM`, `NO_COLOR` and `COLORTERM` (D166).
+pub fn resolve(a: &Args, c: &Config, env: &Env) -> Settings {
     fn pick<T>(opt: Option<T>, conf: Option<T>, default: T) -> (T, From) {
         match (opt, conf) {
             (Some(v), _) => (v, From::Option),
@@ -238,15 +312,7 @@ pub fn resolve(a: &Args, c: &Config, no_color_env: bool) -> Settings {
             (None, None) => (default, From::Default),
         }
     }
-    let mono = if a.no_colour {
-        (true, From::Option)
-    } else if let Some(colour) = c.colour {
-        (!colour, From::Config)
-    } else if no_color_env {
-        (true, From::NoColor)
-    } else {
-        (false, From::Default)
-    };
+    let mono = mono(a, c, env);
     Settings {
         keys: pick(a.keys, c.keys, None),
         mono,
