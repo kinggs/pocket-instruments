@@ -29,6 +29,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- In the terminal, the `?` helper gives `:` its own line and names every command it lists
+  (`w e link bank new q`), where it named three. A command that is not one is answered with
+  the same six, in the same order as `--help` (D165 item 3; #234).
 - On the phone page, one `menu` key in the display's corner takes the place of the `?` and
   Share marks, and the page no longer scrolls. It opens eight rows: Playing it, Keys, Beat,
   Sounds, Settings, Share, Watch a PO-12 played and Credits. Settings has reduced motion (as

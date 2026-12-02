@@ -297,7 +297,7 @@ fn intro<'a>(s: &'a Settings, note: Option<&'a str>, config: Option<(&'a str, bo
         config,
         note,
         version: "0.1.0",
-        help: pi_term::HELP,
+        help: &pi_term::HELP,
     }
 }
 
