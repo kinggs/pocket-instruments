@@ -1716,6 +1716,8 @@ column at −1 and the columns left of the beater) moved by the lag when `GLIDE_
 and scissored at the beater; the head part (the beater, the warp, and the last warp column
 again at 78) moved left by the lag otherwise, the beater a further third of a cell with
 `GLIDE_NUDGE`. Colours only from `pi_weave_rgb`. NanoVG does not round to pixels; it smooths.
+The hatch is a sixth of the cell but never thinner than one screen pixel (D171, Kenny's
+ruling), as the page's.
 `rack/weave-shot.sh` (not in CI: it needs a desktop) takes Rack's screenshot at four moments
 and `rack/weave-shot.mjs` holds every painted cell to `pi_weave_rgb` at the place
 `pi_weave_glide` gives, and every hatched cell to fern.

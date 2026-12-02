@@ -346,9 +346,9 @@ gradient, glow or shadow. Reduced motion is the module's menu item "Display: red
 (D84 item 15, kept in the patch): the cloth steps. The cloth is 69.8 by 14.3 mm, so it ends
 16.3 mm down the 24.3 mm display, 2 mm above the lane's ticks, and 3 mm left of the tempo.
 `rack/weave-shot.sh` holds a screenshot of it to the core at four moments
-(`rack-weave-record-*.png`). ⚠ Not watched moving by a person; at 100% zoom a cell is 2.6 px
-and the hatch 0.4 px thick, so it reads as a green tint more than a line (the page holds it
-to at least 1 px; NanoVG smooths it instead).
+(`rack-weave-record-*.png`). The hatch is never thinner than one screen pixel (D171, Kenny,
+2026-12-02), as on the page. At 100% a cell is 2.6 px, and each hatched cell shows a short
+green diagonal. ⚠ Not watched moving by a person.
 
 **Where it stands (2026-11-23):** the seven rules below are drawn, once, in the core
 (`core/src/weave.rs`; `ENGINE.md` §16), and the page and the Rack display paint the same

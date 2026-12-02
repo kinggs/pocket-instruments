@@ -4828,6 +4828,22 @@ What it is not: no glide, no nudge and no leaving column (ruling 4); the colours
 `pi_weave_rgb`'s, so the terminal holds no mix and no token choice for the beat line, the warp
 and the shed (pull request 236's draft asked for one; the core's colours settle it).
 
+### D171 — Rack's fern hatch is never thinner than one screen pixel
+**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session building Rack's weave) · builds D167 ruling 3 · `docs/ENGINE.md` §16, "Built in Rack" · built in pull request 244**
+
+Kenny, on pull request 244's question whether Rack's hatch should have a floor at 100% zoom:
+"1 px floor, add it to 244". §16 makes the hatch a sixth of a cell thick. In Rack a cell is
+2.6 px at 100%, so the hatch would be 0.4 px. Rack's hatch is now at least one screen pixel at
+every zoom, as the page holds its own to at least 1 px (`web/rhythm.mjs`, `cell`). Above a
+pixel it stays a sixth of the cell, and it is never thicker than the cell.
+
+As built, the pictures hardly move: NanoVG already spread the thinner band over about a pixel
+when it smoothed it, and `rack-weave-record-*.png` differ from the floorless ones in 4 pixels or
+fewer. The floor makes that a rule instead of a side effect of the renderer. ⚠ No check
+tells a hatch with the floor from one without it in Rack's screenshots. ⚠ Not tried on a
+screen whose framebuffer is larger than its window (HiDPI): the pixel is worked out as
+NanoVG's convention has it (the transform's scale times `windowRatio`), not seen.
+
 ## Open
 
 | ID | Question | Needs |

@@ -2986,7 +2986,15 @@ struct RhythmDisplay : widget::Widget {
     // inside the scissor the caller set.
     void drawCells(NVGcontext* vg, const Cell* list, uint32_t n, float x0, float y0, float cell,
                    float dx, float beaterDx) {
+        // D171 (Kenny, 2026-12-02): the hatch is never thinner than one screen pixel, as the page
+        // holds its own to 1 px. A screen pixel in our units: the current transform's scale
+        // (Rack's zoom) times the framebuffer's pixels to the window's (NanoVG's device ratio).
+        float xf[6];
+        nvgCurrentTransform(vg, xf);
+        float scale = std::sqrt(xf[0] * xf[0] + xf[1] * xf[1]) *
+                      (APP && APP->window ? APP->window->windowRatio : 1.f);
         float side = cell * 5.f / 6.f, thick = side / 6.f;
+        if (scale > 0.f) thick = std::min(side, std::max(thick, 1.f / scale));
         auto at = [&](const Cell& k) { return x0 + k.x * cell + (k.x == edge ? beaterDx : dx); };
         for (uint32_t i = 0; i < n;) {
             uint8_t c = list[i].c & 0x7f;
