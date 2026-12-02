@@ -1158,8 +1158,10 @@ cell, and `make test` holds the three files to the same bytes. As before, no pic
 
 ## `fx-wave`, worked by hand (2026-12-02: effect 15, `ENGINE.md` §17, D172; in `designed/` until the build)
 
-In `designed/`: no harness reads it until the build that makes effect 15 moves it up,
-unchanged, and only then runs it. Format 4, from `ENGINE.md` §17, "designed 2026-12-02:
+Was in `designed/`: no harness read it until the build that made effect 15 moved it up,
+unchanged (a rename with no change), and only then ran it. It passed at the first run: Rust,
+C++ and Node, both sources, three rates, three block sizes, from a snapshot and a kept
+snapshot (30 runs a harness); every older line of the report stayed the same bytes. Format 4, from `ENGINE.md` §17, "designed 2026-12-02:
 effect 15, a wave on the sliders of each hit", and §20's table, with no engine. A throwaway
 script laid the JSON out; every tick, count and value in it was typed in from this working.
 Numbers are the trace's: track and step from 0.

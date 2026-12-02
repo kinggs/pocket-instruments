@@ -10,6 +10,37 @@ use crate::voice::{LOOP, LOOP_SLIDERS};
 
 /// A seed of 0 would leave xorshift stuck on 0.
 pub const SEED_FOR_ZERO: u32 = 0x9E37_79B9;
+/// §17, designed 2026-12-02 (ABI 19; D172): effect 15, a wave on the sliders of each hit. A
+/// triangle `WAVE_ROUND` twentieths of a step round (ticks: 80, five sixths of a step), read at
+/// the playhead's step, its peak `WAVE_PEAK` twentieths; a twentieth moves a slider by
+/// `WAVE_DEPTH`. B reads the same wave `WAVE_ROUND / 4` on. ⚠ Every number a first value for
+/// Kenny's ear (O50), our own effect on this key until a take says what the PO-12's is.
+pub const WAVE: u8 = 15;
+const WAVE_ROUND: i32 = 80;
+const WAVE_PEAK: i32 = 20;
+const WAVE_PER_STEP: i32 = 16;
+const WAVE_DEPTH: i32 = 1024;
+
+/// §17, designed 2026-12-02: what 15 adds to A and to B at step `s` (0 to 15), in i32:
+/// `1024 × tri((16 s) mod 80)` and `1024 × tri((16 s + 20) mod 80)`, where `tri(p)` is `p` to
+/// 20, `40 − p` to 60, then `p − 80`. Five values, by `s` mod 5.
+fn wave_at(s: u8) -> [i32; 2] {
+    let tri = |p: i32| {
+        if p <= WAVE_PEAK {
+            p
+        } else if p <= 3 * WAVE_PEAK {
+            2 * WAVE_PEAK - p
+        } else {
+            p - WAVE_ROUND
+        }
+    };
+    let p = WAVE_PER_STEP * (s & 15) as i32 % WAVE_ROUND;
+    [
+        WAVE_DEPTH * tri(p),
+        WAVE_DEPTH * tri((p + WAVE_ROUND / 4) % WAVE_ROUND),
+    ]
+}
+
 /// §21's snapshot version 5: the name's and the credit's bytes (D134 item 4).
 pub const NAME: usize = 32;
 pub const CREDIT: usize = 128;
@@ -115,6 +146,9 @@ impl Engine {
         // it every frame, for a comparison on the frames that have neither.
         let mut effect = 0u8;
         let mut stale = true;
+        // §17, designed 2026-12-02 (D172): while 15 is heard, what it adds to each hit's A and
+        // B, by the playhead's step; read where what is heard is read, audio buffer or none.
+        let mut wave: Option<[i32; 2]> = None;
 
         for f in 0..frames {
             out.frame = f;
@@ -162,6 +196,11 @@ impl Engine {
                 // audio buffer as well, as the view says the same either way.
                 self.seq.hear(heard);
                 stale = false;
+                wave = if heard == WAVE {
+                    Some(wave_at(self.seq.step()))
+                } else {
+                    None
+                };
                 if audio.is_some() {
                     // §19 (ABI 11; D88): an effect `ROUTE` 1 names is the host's, so the core
                     // does not sound it. Named in `ROUTE` 4 too, it takes the dry's place: an
@@ -204,7 +243,7 @@ impl Engine {
                 } else {
                     None
                 };
-                self.hits(fired, out.stepped, &out.col, ins);
+                self.hits(fired, out.stepped, &out.col, ins, wave);
                 if audio.is_some() {
                     self.voices
                         .trigger(fired, &self.hit, self.sample_rate, self.bus.slowed);
@@ -240,8 +279,19 @@ impl Engine {
     /// then B) in the layout that has them. For a sound `ROUTE` names, the input takes that
     /// slider's place for this hit, whatever the step keeps. The outputs (`Bus::outs`) are
     /// given the value from before, so out and back in cannot latch.
+    ///
+    /// §17, designed 2026-12-02 (D172): `wave`, while 15 is heard, moves the A and B a sound in
+    /// the effects is hit with, last, after any input, held to the slider's range. Nothing is
+    /// written: the outputs, the sound's own and what the step keeps are as they were.
     #[inline(never)]
-    fn hits(&mut self, fired: u16, stepped: u16, col: &[u8; TRACKS], ins: Option<&[f32]>) {
+    fn hits(
+        &mut self,
+        fired: u16,
+        stepped: u16,
+        col: &[u8; TRACKS],
+        ins: Option<&[f32]>,
+        wave: Option<[i32; 2]>,
+    ) {
         for t in 0..TRACKS {
             if fired >> t & 1 == 1 {
                 // §21: the column's pattern is in its high four bits (`Out::trig`).
@@ -262,6 +312,13 @@ impl Engine {
                         {
                             *slot = slider_in(*x);
                         }
+                    }
+                }
+                if let Some(by) = wave
+                    && self.fx_sounds >> t & 1 == 1
+                {
+                    for (slot, d) in used.iter_mut().zip(by) {
+                        *slot = (*slot as i32 + d).clamp(0, u16::MAX as i32) as u16;
                     }
                 }
                 self.hit[t] = used;
