@@ -669,7 +669,7 @@ is refused: `--color and --no-color: one or the other`.
 
 ⚠ Not tried: ssh, the Linux console, or a real terminal with no truecolour.
 
-## Built (2026-12-02): the weave's stepped twin (D167 ruling 4, D170 proposed)
+## Built (2026-12-02): the weave's stepped twin (D167 ruling 4, D170 ruled)
 
 The terminal paints `pi_weave`'s 78 by 16 cells, two rows a character, and steps: it asks for
 the stepped grid alone, so it has no glide, no nudge and no leaving column. Before this, a
@@ -683,10 +683,10 @@ colour then thread, the beater's line was a metal note's ochre, and the hatch wa
   them.
 - **The hatch** (`PI_WEAVE_HATCH`) is a fern `╱`, the keys' twill, over the whole character.
   Its ground is whichever of its two cells stands out more with no colour, the hatched cell's
-  own on a tie, so a note in the row it shares keeps its colour (D170 item 1, ⚠).
+  own on a tie, so a note in the row it shares keeps its colour (D170 item 1).
 - **With no colour** a cell is ground, faint or standing out by its colour; a faint half is
   one quadrant (`▘` above, `▗` below, `▚` both), a standing half the half block; the hatch is
-  `╱`, reversed on a ground that stands out (D170 item 2, ⚠). The family is not told.
+  `╱`, reversed on a ground that stands out (D170 item 2). The family is not told.
 
 | Proof | What it showed |
 |---|---|
@@ -695,6 +695,6 @@ colour then thread, the beater's line was a metal note's ochre, and the hatch wa
 | A planted fault | The hatch never drawn in `screen.rs`: it built, and `weave_the_hatch_is_a_fern_slash_on_the_louder_of_its_two_cells` failed. Restored |
 | `make term-pictures` | Seven kept pictures changed, every one with the weave on it: `term-weave-colour-step03`, `-step07`, `-step13`, `-step13-no-color`, `term-write-on`, `term-pattern-chain` and the README's `term-playing.svg`. Read back as images: the bar's three hatches on steps 6 to 8, the first bar's notes grey behind the second's diamond |
 
-⚠ Nobody has looked at it in a real terminal: the pictures are the grid the program paints, and
-whether a quadrant reads as faint, and the fern `╱` on a sky ring, depends on the terminal's
-font.
+Kenny looked at the two step-13 pictures by `cat` in his own terminal (2026-12-02): "Looks good
+to me." ⚠ Nobody has watched the program play in a real terminal, and other terminals and
+fonts are not tried.
