@@ -11,6 +11,7 @@ alike; this file adds the map, the commands and how to work an issue.
 | Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two minutes |
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
+| The terminal changed visibly (a screen, the helper's words, the weave's cells) | `make term-pictures`, then read the pictures it wrote and commit `design/`. Both gates fail on a stale one and name it. Never edit a `design/term/*.ans` or `design/term-*.svg` by hand: `term/tests/pictures.rs` writes them (D165 item 4) |
 | `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay code out by hand |
 | Clippy found something | Fix it in the code. A lint that fights the code's deliberate style is allowed once, in the workspace's `Cargo.toml`, with its reason. A fix that could move a number the engine computes is not a lint fix: allow the lint on that item, with `reason = "..."`, and list it for the maintainer |
 | Biome's lint (`lint-js`) found something | Fix it in the code. Where the fix would change what the page does, shows or measures, leave the code, allow the rule in that file with `biome-ignore` and its reason, and list it for the maintainer |
@@ -186,6 +187,7 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make p4`, `make listen` | The desktop and listening pages in the same two browsers (`chromium` and `firefox` on the PATH). Run `make test` first |
 | `make hear` | Serves the repository on `127.0.0.1:8417`. It prints the address of the listening page (`web/listen.html`); the instrument is at `/web/rhythm.html`. Ctrl+C stops it |
 | `make term` | The terminal host, `term/target/release/pocket-instruments` (`… rhythm` goes straight in). Needs ALSA's headers (`alsa-lib`, `libasound2-dev`). `make test` runs its tests (`make term-test`) |
+| `make term-pictures` | Writes the terminal's kept pictures, `design/term/*.ans` and the README's `design/term-*.svg`: each scene played from fixed inputs on the real engine and painted from the grid (`term/tests/pictures.rs`). `cat` an `.ans` in a truecolour terminal |
 | `make -C rack install` | Builds the plugin and installs it in Rack's user folder. Needs the Rack SDK (`RACK_DIR=<path>`) and `jq` |
 | `make -C rack selftest` | Rack headless, in a throwaway user folder, at three sample rates. Needs Rack (`RACK_APP=<path>`) |
 | `make -C rack dist` | The `.vcvplugin` |
