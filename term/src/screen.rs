@@ -329,8 +329,8 @@ pub const FX_NAMES: [&str; 16] = [
     "repeat 6 a beat",
     "note shuffle",
     "feedback",
-    "15 (none yet)",
-    "16 (none yet)",
+    "parameter lfo",
+    "vibrato",
 ];
 const FN_WORDS: [&str; 7] = ["sound", "pattern", "bpm", "function", "fx", "play", "write"];
 
