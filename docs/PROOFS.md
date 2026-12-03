@@ -436,6 +436,8 @@ whether macOS lets Rack load the plugin once a browser has downloaded and quaran
 runner fetched nothing through a browser); the self-test's other two sample rates off the
 laptop; and the self-test itself on Windows and macOS until issue 59's exit is dealt with.
 
+**2026-12-03, later: rung 3 after issue 59's fix.** The self-test passed on all four runners in three runs in a row ([run 47105914854](https://github.com/kinggs/pocket-instruments/actions/runs/47105914854), attempts 1 to 3), with 5 to 17 Rhythm modules on Windows, 7 or 10 on mac-x64 and 7 in one run on mac-arm64 stopped at the frame Rack removed a cable of theirs; rung 3 now fails the job. The bar above is not changed.
+
 ### P6 — Editing while playing is safe
 
 **Claim:** a pattern can be edited from the UI, and saved or loaded, while audio runs, with no
