@@ -230,14 +230,22 @@ jobs:
         shell: msys2 {0}
         run: |
           set -o pipefail
-          sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" | tee -a "$GITHUB_STEP_SUMMARY"
+          SELFTEST_SECONDS=45 sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Load in Rack (Linux, macOS)
         if: runner.os != 'Windows'
         run: |
           set -o pipefail
-          app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
+          app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app && export SELFTEST_SECONDS=110
           sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Rack's log of a self-test that failed (selftest.sh keeps it), to read and to attach.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rack-selftest-log-${{ matrix.platform }}
+          path: rack/build/selftest-*.log
+          if-no-files-found: ignore
 
       # The reference patch, from rack/patch/showcase.json as committed. Built once, here:
       # the Makefile reads the SDK's arch.mk, so it needs the SDK even for a patch.

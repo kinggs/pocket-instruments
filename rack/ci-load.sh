@@ -128,7 +128,7 @@ say "rung 2 passed (makes the modules, the engine runs, a clean exit): $(echo "$
 # Rung 3: the self-test. An empty FUNDAMENTAL leaves Rack to unpack the one it carries.
 command -v node >/dev/null || fail 3 "no node here, which selftest.sh needs"
 out=$user/selftest.txt
-if RACK_PLATFORM=$platform RACK_APP=$app PLUGIN_PACKAGE=$package FUNDAMENTAL='' sh "$here/selftest.sh" 20 44100 >"$out" 2>&1; then
+if RACK_PLATFORM=$platform RACK_APP=$app PLUGIN_PACKAGE=$package FUNDAMENTAL='' sh "$here/selftest.sh" "${SELFTEST_SECONDS:-20}" 44100 >"$out" 2>&1; then
     say "rung 3 passed (the self-test at 44100 Hz): $(grep -c '(removed)' "$out") closing lines of modules read and held to selftest.sh's bars, which say:"
     grep '^selftest: ' "$out"
 else
