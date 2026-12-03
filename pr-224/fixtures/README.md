@@ -679,7 +679,7 @@ nothing used steps the preset only after fewer than `R / 2` frames. Stopped at 1
 | 15, 18 (375 ms) | 16 537 | 18 000 | 36 000 | | a press | 140 → 80, none above |
 
 The views free of bpm are `keys-bpm-family`'s own lines at that tempo (the same step edits and
-write on at 0). Held, as there at `at` 4: the fields show the volume (`ffff`), A the swing
+write on at 0). Held, as there at `at` 4: the fields show the volume (`ffff`; `0fff` since D168, at `pi_init`'s 12), A the swing
 (0) and B the tempo, `(bpm − 60) × 65535 / 180` rounded down: 21845 at 120, 29126 at 140.
 Nothing fires, so `expect` is empty. `keys-bpm-family` does not move: each of its clean
 presses goes down and up in one frame.
@@ -849,7 +849,7 @@ typed below (as in Session 10). `beat/expected/amen-break.txt` (the command's gr
 read for it.
 
 - **The file, read:** tempo 136 (`mbpm` 136 000, so `F` is true to the beat's tempo), no swing,
-  volume 16 and sliders 32 768 by default, seed 1 and no probability (no draw is taken), no lane.
+  volume 16 (`volume 12` since D168) and sliders 32 768 by default, seed 1 and no probability (no draw is taken), no lane.
   `sound 1 sample` and `sound 2 sample`: `sampled=0003`; no `dry`: `fxsounds=ffff`. Chain
   `1 2 3 4`: `chain=0123`; four patterns written: `used=000f`.
 - **The steps, counted from 0** (a row's character *n* is step *n*):
@@ -1049,3 +1049,160 @@ step 0. The build checks this against the report kept from before it.
 their sections taken out, `target/report-rust.txt` is the report from before the change byte
 for byte (28 340 lines); all 420 `target/render-*.f32` are the same bytes. No existing trace,
 view or render moved.
+
+## The volume starts at 12: views worked again, renders rendered again (D168, 2026-12-01; issue 232)
+
+`pi_init` gives volume 12 in place of 16. No trace moved: the volume fires nothing (§13). The
+views were moved by one rule from §13 and §14: in a fixture that starts from `pi_init`, every
+view before a volume key reads `vol=12` for `vol=16`, and where bpm is held the field, keys 1
+to the volume, reads `0fff` for `ffff`. A view after a volume key is the key's
+(`keys-bpm-family`'s five at 8 do not move). ⚠ Not worked before the core ran: the changed core
+ran first, and its first failure (`fx-repeat-holds`, `vol=12`) is what the rule was written
+against. A script applied the rule to the files, not the core's output, and every fixture then
+passed in Rust, C++ and Node.
+
+| Fixture | Views moved | Of them, bpm held |
+|---|---|---|
+| `fx-repeat-holds` | 3 | 0 |
+| `fx-repeat-punch` | 4 | 0 |
+| `fx-repeat-swing` | 2 | 0 |
+| `fx-shuffle` | 4 | 0 |
+| `keeps-what-it-was-written-with` | 5 | 0 |
+| `keys-bpm-family` | 7 | 3 |
+| `keys-bpm-hold` | 9 | 4 |
+| `keys-tap-and-choose` | 9 | 0 |
+| `keys-write-a-beat` | 9 | 0 |
+| `patterns-chain` | 4 | 0 |
+| `patterns-change-playing` | 7 | 0 |
+| `patterns-choose-and-play` | 7 | 0 |
+| `patterns-copy-and-clear` | 7 | 0 |
+| `weave-families` | 4 | 0 |
+
+**`beat-amen-break`:** its four views read `vol=12`, because `beats/amen-break.beat` now says
+`volume 12` (D168 item 3); a beat that carries no `volume` opens at 16, so `beat-four-and-a-fill`
+(`volume 12` already) and the old snapshots do not move. **`beat-links.txt`:** the `amen` case's
+link made again from the new file by the recipe at its top (Node 26.14's `zlib.deflateSync`),
+and its data put in the `bare`, `elsewhere`, `newer-form`, `sampler` and `wrapped` cases in
+place of the old; the old link kept as a comment. Their results do not move: the snapshot is
+still 5 732 bytes.
+
+**The old snapshots** (`snapshots-v1.txt` to `-v4.txt`) are not edited. Each was saved at 16 and
+loads at 16; `core/src/tests/fixtures.rs` now says so, and then sets `pi_init`'s 12 before it
+reads the fixture's views. Today's save of the same fixture differs from the old one at byte
+378, the volume, and nowhere else up to byte 404.
+
+**In `target/report-rust.txt`** (32 727 lines, the same count): every line that moved is a view
+by the rule above, or a snapshot's hex that differs at byte 21 (16 to 12) and in its CRC and
+nowhere else (265 lines). `target/beat-*.txt`: 52 lines, each fixture's text 10 bytes longer
+(`volume 12` and its line end) and so its fuzzed edits elsewhere. The weave report did not move.
+
+**Renders:** against the 420 `target/render-*.f32` kept from before the change, 408 are new
+bytes and 12 the same: `both`'s twelve 16-channel renders, the direct outputs before the volume
+(D57). The proof that nothing else moved: every scenario rendered again with bpm and key 16
+pressed at frame 0, by this core, against the core before the change: 66 files the same bytes,
+and 144 the same from frame 1 on. On frame 0 those are exactly 0.5625 of the old, because a
+scenario's keys land a frame after their step (`harness/fixture.hpp`), so frame 0 is still at
+12. In the rule tests, the ones written for a mix at × 1 start at 16 (`Host::at_16`) with
+their expected values unchanged; `volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it`
+also holds `pi_init`'s mix to volume 12 by its key, bit for bit, and to 0.5625 of volume 16.
+
+## Format 7, and `weave-cloth` (2026-12-01: the weave as the record, `ENGINE.md` §16, D167; ABI 18)
+
+Format 5, and:
+
+| Field | Meaning |
+|---|---|
+| `format` | 7 |
+| `views` | format 5's line with ` shed=<four hex digits> cloth=<entries>` on its end: the view's bytes 96 and 97 as a u16, then the cloth's entries 0 to min(woven, 65) − 1, newest first, each `<fired, four hex digits>.<effect>.<density>`, joined by commas; `-` while nothing is woven |
+
+**Format 6 is retired with its fields** (ABI 17's `fam=` and `fxw=`, bytes 70, 71 and 88 to
+95, which ABI 18 writes as zero). Its one fixture, `weave-families`, is replaced by
+`weave-cloth`: the same scenario, commands and trace, byte for byte; only `format`, `name`,
+`about` and the four views' tails moved. Formats 1 to 5 are unchanged, and every line of
+`target/report-rust.txt` but that fixture's label and view tails is the same as before.
+D168 (pull request 240, merged first) moved `weave-families`' four views from `vol=16` to
+`vol=12` by its rule (the section below); `weave-cloth` takes the same `vol=12`, by the same
+rule, and nothing else in it moved: the volume touches no byte the weave reads.
+
+### `weave-cloth`, worked by hand
+
+Worked in `designed/` before any core of it ran (its own commit), and moved up unchanged; it
+passed at its first run in Rust, both sources, three rates, three block sizes and from a
+snapshot. By pattern step: 0 the kick (`0001`), 1 the hat (`0004`), 2 the clap (`0100`), 3 the
+blip (`2000`), 4 the kick and the hat (`0005`), 5 nothing, 6 the click at probability 0 (set,
+never fired: `0000`), 7 the snare, the clap and the tone (`4102`). Effect 2 is heard on steps
+2 and 5. The bar's density is 7: every step of the eight but step 5 has a sound set, the
+click's included. A view at `at` is read where run step `at` ends.
+
+- **At 2:** three steps woven, newest first: `0100.2.7,0004.0.7,0001.0.7`. The shed is step
+  3's blip, `2000`.
+- **At 7:** the pattern once, steps 7 to 0: `4102.0.7,0000.0.7,0000.2.7,0005.0.7,2000.0.7,0100.2.7,0004.0.7,0001.0.7`.
+  The shed is the next pattern step 0's kick, `0001`.
+- **At 12:** run steps 12 to 0, run step *r* is pattern step *r* mod 8. The shed is step 5's
+  nothing, `0000`.
+- **At 18, stopped:** run step 16 (pattern step 0) was the last woven, so 17 entries; the
+  cloth is held as it was, entry 0 keeping run step 16's kick (`0001.0.7`: the second bar's
+  density, taken as run step 16 arrived, is 7 again). Stopped, the shed is `0000`.
+
+**Found in the working, and built:** a stop in the same block as a firing could leave entry 0
+without it, since the engine hands the newest entry its tracks after each block. The engine now
+hands them over before each command as well (`Engine::process`), so no block size loses one.
+
+**`weave-views.txt` made again (ABI 18).** 360-byte views, written by
+`core/src/tests/weave.rs`'s `write_the_set_of_views` (run by hand, `--ignored`): four beats
+played through the engine at eleven moments each, four places in each step (its start, the
+nudge, the shed, its end), a tap, each stopped; before any play; an outside clock with no step
+yet; twelve views of random bytes. Each at flags 0 and 1. Each harness writes a line
+`# <name> <flags> glide=<hex>`, the sixteen rows and the leaving column, two hex digits a
+cell, and `make test` holds the three files to the same bytes. As before, no picture is held.
+
+## `fx-wave`, worked by hand (2026-12-02: effect 15, `ENGINE.md` §17, D172; in `designed/` until the build)
+
+Was in `designed/`: no harness read it until the build that made effect 15 moved it up,
+unchanged (a rename with no change), and only then ran it. It passed at the first run: Rust,
+C++ and Node, both sources, three rates, three block sizes, from a snapshot and a kept
+snapshot (30 runs a harness); every older line of the report stayed the same bytes. Format 4, from `ENGINE.md` §17, "designed 2026-12-02:
+effect 15, a wave on the sliders of each hit", and §20's table, with no engine. A throwaway
+script laid the JSON out; every tick, count and value in it was typed in from this working.
+Numbers are the trace's: track and step from 0.
+
+- **The beat.** Write off, 120 bpm, length 16, every slider at 32768. Sound 1 (track 0) on
+  steps 0 to 4, 6, 7 and 9: field `02df`, no other sound, so stitch `0000`; bar `0001`.
+  Step 6 keeps (60000, 1000), step 7 (30000, 3000), step 9 (5000, 64000). Effect 15 on all
+  sixteen steps of the lane: `fxsteps=ffff`.
+- **Stopped, at run step 0:** a tap of key 1. Nothing is heard stopped (§17), so `fx=0` and
+  the hit is the sound's own: `ea=32768 eb=32768`. Its line is `0 trig 0 0`.
+- **Play at run step 1,** so pattern step *s* is run step *s* + 1 and tick 96 (*s* + 1).
+  `fx=15` from there on: the lane's step.
+- **The five values,** steps 0 to 4, the sound's own 32768 each: *a* = 0, 16, 8, −8, −16 and
+  *b* = 20, 4, −12, −12, 4 (§17's table). A = 32768, 49152, 40960, 24576, 16384; B = 53248,
+  36864, 20480, 20480, 36864. The views at 1 to 5.
+- **The clamp, both ends.** Step 6 (*s* mod 5 = 1): A 60000 + 16384 = 76384, held to 65535;
+  B 1000 + 4096 = 5096. Step 7 (mod 5 = 2): A 30000 + 8192 = 38192; B 3000 − 12288 = −9288,
+  held to 0. Step 9 (mod 5 = 4): A 5000 − 16384 = −11384, held to 0; B 64000 + 4096 = 68096,
+  held to 65535. The views at 7, 8 and 10.
+- **A tap under 15,** key 1 at run step 13, a frame after step 12's boundary, where no step
+  of sound 1 is on: the sound's own, moved by the playhead's step 12 (mod 5 = 2): `ea=40960
+  eb=20480`. Its line is `1248 trig 0 12`.
+- **A sound out of the effects, and nothing written.** At run step 17 (pattern step 0 of the
+  second pass) `fxsound 0 0`, an edit, before that frame's tick. The lane still says 15
+  (`fx=15`, `fxsounds=fffe`), but sound 1 is hit as before: step 0 with its own 32768 and
+  32768 (moved it would have had B 53248), step 1 the same (moved, 49152 and 36864), and
+  step 6 with what it keeps, 60000 and 1000, as it was written. The hand's `a=` and `b=` stay
+  32768 throughout.
+- **The trace is the plain one:** 15 moves no firing. 23 `step` lines; sound 1 fires 16
+  times (the stopped tap, eight steps, the tap at 13, six steps of the second pass to step
+  6), so `fires` counts 1 to 16 in the views. 39 lines.
+
+Not in this fixture, and held by rule tests instead (§17's table): a slider input (only the
+50-channel loop layout reads one), the slider outputs unmoved, a step written while 15 is held
+keeping the hand's values, a code voice and a sample under 15 against the same hit dry.
+
+## `harness/render-fx-15.json` and `render-fx-16.json` (new, 2026-12-02: ABI 19, D172)
+
+Each in `render-fx-1`'s shape over the minimum beat, with the tone (track 14) added on steps
+2, 6, 10 and 13 so the pitch each moves is heard on a tone too. 15 or 16 punched from a frame
+after step 1 to a frame after step 9, the steps that arrive written into the lane, which plays
+them again in the second bar. `render-fx-16`'s lane also holds 1 on step 10, so the grid goes
+straight from 16 to 1 (one kind) twice. Their 24 files are new, native and `.wasm` the same
+bytes; all 420 earlier render files are the same bytes.

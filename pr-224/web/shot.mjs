@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -243,8 +243,63 @@ await shoot("page-ask-upright.png");
 await turn(1280, 800, 1920, 1080, undefined, 1);
 await shoot("page-desktop.png");
 await shoot("page-desktop-grey.png", true);
+// 6. The weave as the record of the music (D167; ENGINE.md §16, ruled 2026-12-01): a beat of
+// our own on pattern 6, alone in the chain, effect 7 in the lane on steps 10 to 13 (so row 7
+// is hatched there), played; caught early, as the beater still moves right (20 steps), and at
+// rest, the cloth gliding under it (76 steps, half way through a step, the shed up). Each upright
+// and on its side, in colour and grey, and the display alone at four device pixels a CSS pixel.
+const weaveAt = async (steps, part) => {
+  await run(`${prelude}
+    delete performance.now; await r.ctx.resume();
+    const woven = (v) => v[48] | v[49] << 8 | v[50] << 16;
+    await until((v) => v[24] & 1 && woven(v) === ${steps} && ((v[0] | v[1] << 8 | v[2] << 16 | v[3] << 24) >>> 0) % 96 >= ${part});
+    await r.ctx.suspend();
+    const t = performance.now(); performance.now = () => t;
+    await sleep(150);`);
+};
+const display = async (name, grey = false) => {
+  await run(
+    `document.documentElement.style.filter = ${grey ? '"grayscale(1)"' : '""'}; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`,
+  );
+  const box = await run(
+    `const b = document.getElementById("cloth").getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height };`,
+  );
+  const { result } = await cdp("Page.captureScreenshot", {
+    format: "png",
+    clip: { ...box, scale: 2 },
+  });
+  writeFileSync(join(outDir, name), Buffer.from(result.data, "base64"));
+  console.log(`wrote ${join(outDir, name)}`);
+};
+await turn(390, 844, 390, 844);
+await run(`${prelude}
+  delete performance.now; await r.ctx.resume();
+  r.send([5, 0, 0, 0], [27, 0, 0, 5]);
+  await until((v) => !(v[24] & 1) && v[64] === 5);
+  const cmds = [[19, 0, 0, 16], [4, 0, 0, 120000]];
+  for (const s of [0, 4, 8, 12]) cmds.push([16, 0, s, 1]); // kick
+  for (const s of [4, 12]) cmds.push([16, 1, s, 1]); // snare
+  for (let s = 0; s < 16; s += 2) cmds.push([16, 2, s, 1]); // hat
+  for (const s of [0, 10]) cmds.push([16, 15, s, 1]); // bass
+  cmds.push([16, 8, 13, 1], [16, 13, 6, 1], [16, 13, 15, 1], [16, 6, 15, 1]); // clap, blip, cymbal
+  for (const s of [9, 10, 11, 12]) cmds.push([23, s, 0, 7]); // effect 7 in the lane
+  cmds.push([5, 0, 0, 1]);
+  r.send(...cmds);`);
+await weaveAt(20, 30);
+await shoot("page-weave-early.png");
+await shoot("page-weave-early-grey.png", true);
+await display("page-weave-early-display.png");
+await weaveAt(76, 50);
+await shoot("page-weave.png");
+await shoot("page-weave-grey.png", true);
+await display("page-weave-display.png");
+await display("page-weave-display-grey.png", true);
+await turn(844, 390, 844, 390);
+await shoot("page-weave-side.png");
+await shoot("page-weave-side-grey.png", true);
+await display("page-weave-side-display.png");
 ws.close();
 chrome.kill();
 server.close();
 await new Promise((r) => setTimeout(r, 300));
-rmSync(profile, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, ...RETRY });

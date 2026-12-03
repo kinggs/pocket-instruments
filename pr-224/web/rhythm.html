@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07060C">
 <title>Rhythm</title>
+<!-- Share tags (issue 218): what a chat or a feed shows for a shared link. The picture is the
+     README's first, by its address on the published site; nothing here fetches it. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rhythm">
+<meta property="og:description" content="A tiny rhythm machine: sixteen sounds, sixteen steps, sixteen patterns. Free and open source.">
+<meta property="og:url" content="https://kinggs.github.io/pocket-instruments/web/rhythm.html">
+<meta property="og:image" content="https://kinggs.github.io/pocket-instruments/design/page-lights-playing.png">
+<meta property="og:image:width" content="780">
+<meta property="og:image:height" content="1688">
+<meta property="og:image:alt" content="Rhythm on a phone: sixteen keys lit as the beat plays, the display weaving">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -25,7 +35,7 @@
      keeping pattern's latch, by D135). Patterns (ENGINE.md §21) are the core's: the page sends
      the keys, draws the pattern-held grid from the view and flickers the active key. The display says
      the effect heard and the lane (D81), and weaves as the pattern plays: the cells are the
-     core's (pi_weave, ENGINE.md §16; a first attempt, D84) and the page only paints them.
+     core's (pi_weave, ENGINE.md §16; the record of the music, D167) and the page only paints them.
      ?auto runs its own checks (web/play.mjs).
      SPDX-License-Identifier: MIT -->
 <link rel="preload" href="fonts/JetBrainsMono-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,7 +46,7 @@
   <div class="body" id="body">
     <div class="display" aria-live="off">
       <div class="left">
-        <div class="weave" id="weave"><span id="hint">touch a key to start</span><canvas id="cloth" hidden role="img" aria-label="A cloth being woven as the pattern plays"></canvas></div>
+        <div class="weave" id="weave"><span id="hint">touch a key to start</span><canvas id="cloth" hidden role="img" aria-label="A cloth woven as the music plays: a row for each sound, a column for each step"></canvas></div>
         <div class="patline" id="patline">pattern 1</div>
         <div class="lane" id="lane" aria-hidden="true"></div>
         <div class="marks" id="marks" aria-hidden="true"></div>
@@ -194,8 +204,8 @@
            sounds, which have their own rows, and the clock, the jacks and the self-test, which are
            Rack's alone. Reduced motion is kept in this browser beside the beat. -->
       <section class="msheet" id="sheetSettings" data-name="Settings" hidden>
-        <p><b>Reduced motion.</b> With it, the weave's shuttle jumps from step to step and nothing
-        flashes.</p>
+        <p><b>Reduced motion.</b> With it, the weave steps a column at a time, its shuttle jumps
+        from beat to beat and nothing glides.</p>
         <div class="choice" role="radiogroup" aria-label="Reduced motion">
           <button role="radio" id="motionSystem" data-motion="system" aria-checked="true">as the system asks</button>
           <button role="radio" id="motionOn" data-motion="on" aria-checked="false">on</button>
