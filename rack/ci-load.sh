@@ -114,7 +114,7 @@ cat >"$user/autosave/patch.json" <<JSON
  {"id":2,"plugin":"pocket-instruments","model":"Probe","version":"$version","params":[],"pos":[30,0],"data":{"fixture":"straight-sixteenths","track":0,"samples":0}}],
  "cables":[]}
 JSON
-run 2 8
+run 2 24
 [ -z "$(bad)" ] || fail 2 "the log has a line that a plugin failed: $(bad | head -3)"
 probe=$(grep 'Pocket Instruments probe (removed)' "$log" | words)
 rhythm=$(grep 'Pocket Instruments rhythm (removed)' "$log" | words)
@@ -135,8 +135,10 @@ else
     # selftest.sh keeps Rack's log of a failed run in rack/build.
     cp "$here/build/selftest-44100.log" "$log" 2>/dev/null || true
     say "rung 3 FAILED: $(grep -E '^selftest: (FAILED|Rack exited|no )' "$out" | head -1)"
-    echo "The end of what selftest.sh printed:"
-    tail -15 "$out" | cut -c1-600
+    echo "Each module on a fixture (its first words), and the frames the save module counted:"
+    grep -E 'rhythm \(removed\): fixture [a-z]' "$out" | cut -c1-175
+    grep -o 'save loop: [0-9]* saves not asked in [0-9]* frames' "$out" || true
+    grep -E 'rhythm play \(removed\)' "$out" | cut -c1-200
     echo "The warnings in Rack's log.txt:"
     grep -E '^\[[0-9.]+ (warn|fatal) ' "$log" 2>/dev/null | tail -15 || echo "(none)"
     exit 1
