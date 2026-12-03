@@ -17,7 +17,7 @@ engineering gate the brief asks for (its D2). Nothing visual is built before P3 
 | P2 | Same trace everywhere | passed 2026-11-19 |
 | P3 | It runs in Rack | passed 2026-11-19 |
 | P4 | It runs in a phone browser | running: both desktop browsers, Android Chrome and the ten minutes passed 2026-11-19; iOS Safari and the tap latency are left |
-| P5 | It ships to other people's machines | running: CI builds and checks all four plugins (2026-11-19, Session 6); none loaded in Rack off this laptop yet; VCV answered 2026-11-23 (R46: binaries from a verified author, not built by the Library); macOS 10.9 not met (Kenny accepts 10.12, D46) |
+| P5 | It ships to other people's machines | running: CI builds and checks all four plugins (2026-11-19, Session 6); ~~none loaded in Rack off this laptop yet~~ each loaded in a headless Rack Free on a CI runner of its own platform, its modules made and the engine run, 2026-12-03 (issue 247; ⚠ whether a runner counts toward the bar is Kenny's ruling), none yet seen or heard on a player's machine; VCV answered 2026-11-23 (R46: binaries from a verified author, not built by the Library); macOS 10.9 not met (Kenny accepts 10.12, D46) |
 | P6 | Editing while playing is safe | running: ThreadSanitizer half and the save in Rack passed 2026-11-19, with a finding (D43); the browser's saved pattern passed 2026-11-23 (Session 12); left: listening for a dropout on a phone while editing |
 | P7 | Shared sound is worth sharing | passed 2026-11-19 |
 | P8 | It feels like the real thing | open |
@@ -329,7 +329,8 @@ library offered as the Windows one failed on its format; 128-bit arithmetic fail
    (below).
 3. Each of the four artefacts loaded once in Rack on its platform. The Probe's light going
    green is the test: it is in the plugin already. ⚠ Kenny has no Windows machine or
-   Mac to do this on yet (D46).
+   Mac to do this on yet (D46). On CI's runners, headless, 2026-12-03: "Loaded in a
+   headless Rack on CI's runners", below. No light was seen there.
 4. A written answer from VCV on the Library: will its build server take a plugin with a
    Rust part, or a prebuilt static library, or neither (O2). **Asked 2026-11-19** by Kenny, by email to support@vcvrack.com, the one address VCV's support page gives for
    Library questions. ~~No reply yet. The forum's Development category is the fallback.~~
@@ -371,6 +372,66 @@ renamed as another platform failed, and so did a DLL renamed as a `.so` and the 
 ⚠ Not checked: whether macOS lets Rack load a plugin that was downloaded from GitHub. The
 dylibs are signed ad hoc, as the SDK's `dist` does, not with a developer identity. Phona's
 author signs his Mac build (R16b).
+
+**2026-12-03: loaded in a headless Rack on CI's runners (issue 247).** Each of the four
+artefacts, in the job that built it, is now loaded in Rack Free 2.6.6 on that platform's
+runner by `rack/ci-load.sh`, after `rack/check-dist.sh`. The bar above is not changed.
+⚠ Whether a headless load on a runner counts as "loaded once in Rack on its platform" is
+Kenny's ruling, not this build's.
+
+Three rungs, each in a throwaway user folder: 1, Rack unpacks the package and its log says
+`Loaded plugin pocket-instruments` at the package's version, with no line that a plugin
+failed; 2, a patch of one Rhythm and one Probe is made, the Probe matches at least one pass of
+`straight-sixteenths` on its own clock and mismatches none, and Rack exits with status 0; 3,
+`rack/selftest.sh`, made to run on any platform from a finished package. Rungs 1 and 2 fail
+the job. Rung 3 reports and does not (the issue's own clause for a flaky step).
+
+Four runs on 2026-12-03, the last
+[47086619020](https://github.com/kinggs/pocket-instruments/actions/runs/47086619020):
+
+| Platform | Runner | Rung 1, loads | Rung 2, modules made, engine runs | Rung 3, the self-test |
+|---|---|---|---|---|
+| lin-x64 | `ubuntu-latest` (Ubuntu 26.04) | passed, 4 runs of 4: `VCV Rack Free 2.6.6 Linux x64`, `Loaded plugin pocket-instruments 2.0.0` | passed, 4 of 4: `1 passes matched, 0 did not` in 8 s, `5 passes matched, 0 did not` in 24 s | passed 2 runs, **failed 2**: 28 of 28 Rhythm modules matched, 0 passes mismatched, 4 and 8 modules ended "on the table" with a pass cut short |
+| win-x64 | `windows-latest`, MSYS2 | passed, 4 of 4: `VCV Rack Free 2.6.6 Windows x64`, `Loaded plugin pocket-instruments 2.0.0` | passed, 4 of 4: `1 passes matched, 0 did not` in 8 s, `3 passes matched, 0 did not` in 24 s | **failed 4 of 4**. Given 30 s and 45 s a patch: 28 of 28 matched, 0 mismatched, 5 ended "on the table" with a pass cut short |
+| mac-x64 | `macos-latest` (Apple silicon), Rack's Intel half under Rosetta | passed, 4 of 4: `VCV Rack Free 2.6.6 macOS x64`, `Loaded plugin pocket-instruments 2.0.0` | failed at 8 s (no whole pass; the engine had run: `audio peak 2.51 V`); passed 3 of 3 at 24 s: `1 passes matched, 0 did not` | **failed 4 of 4**. Given 60 s and 110 s: 28 of 28 matched, 0 mismatched, 12 and 6 ended "on the table" with a pass cut short |
+| mac-arm64 | `macos-latest` | passed, 4 of 4: `VCV Rack Free 2.6.6 macOS ARM64`, `Loaded plugin pocket-instruments 2.0.0` | as mac-x64: failed at 8 s, passed 3 of 3 at 24 s | **failed 4 of 4**. Given 60 s and 110 s: 28 of 28 matched, 0 mismatched, 8 and 4 ended "on the table" with a pass cut short |
+
+What the runs showed:
+
+- **Rack Free for each platform is one unattended step** (R144): Linux's zip is unzipped;
+  Windows' NSIS installer takes `/S /D=<folder>`; macOS's one package for both CPUs opens with
+  `pkgutil --expand-full`, with no installer and no root, and its signature still verifies.
+  Each is held to a SHA-256 and cached.
+- **Every download carries Fundamental 2.6.4** for its platform (macOS's carries both), and
+  Rack unpacks it into an empty user folder by itself. Rung 3 needs nothing from the Library.
+- **mac-x64 runs under Rosetta** on the Apple silicon runner (`arch -x86_64`); Rack's log says
+  `macOS x64`. GitHub also has Intel runners (R145); none was used.
+- **A headless Rack with no audio device runs its engine on every platform, behind the
+  clock.** The self-test's save module counted frames against each patch's seconds: 99% of
+  44100 a second on Linux, 92% to 93% on Windows, 37% to 50% on macOS (startup included, so
+  each is a floor). ⚠ Why, not shown by a run: Rack's fallback thread sleeps out the rest of
+  each sixtieth of a second and does not make up what a sleep overshoots (R146).
+- **The Linux runner lacked three libraries** Rack links even headless: `libjack.so.0`,
+  `libpulse.so.0`, `libpulse-simple.so.0`. The job installs them. The plugin, built for glibc
+  2.23, loaded on Ubuntu 26.04.
+- **Rung 3 is not stable on any runner, Linux included.** Every failure was the same kind:
+  modules on an LFO's edges logged "on the table" with one pass cut short, which is what
+  `selftest.sh` and issue 59 describe (a module that lost its CLOCK cable while Rack closed).
+  No pass mismatched on any platform in any run, and with time enough every module matched
+  at least one pass. ⚠ That reading of the cause is from the counts, not from a run that
+  isolates it. The logs are kept as the runs' `rack-selftest-log-<platform>` artefacts.
+
+The check can fail: a package whose `plugin.so` was replaced with a text file failed rung 1
+on `Could not load plugin`; one cut short at 30 000 bytes failed rung 1 on `failed to
+extract` and Rack's exit status 139; the macOS runs at 8 s failed rung 2. All on the unplanted
+script first, which passed (Linux, on the laptop).
+
+**Still unproven:** what is heard and what is seen (a runner has no sound card and no
+screen; no Probe light was looked at); a real Windows machine, a real Intel Mac (Rosetta is
+not one) and a real Apple silicon Mac, with a sound card, which Kenny is trying himself;
+whether macOS lets Rack load the plugin once a browser has downloaded and quarantined it (the
+runner fetched nothing through a browser); the self-test's other two sample rates off the
+laptop; and the self-test itself on Windows and macOS until issue 59's exit is dealt with.
 
 ### P6 — Editing while playing is safe
 

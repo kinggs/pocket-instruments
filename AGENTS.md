@@ -194,6 +194,7 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make -C rack install` | Builds the plugin and installs it in Rack's user folder. Needs the Rack SDK (`RACK_DIR=<path>`) and `jq` |
 | `make -C rack selftest` | Rack headless, in a throwaway user folder, at three sample rates. Needs Rack (`RACK_APP=<path>`) |
 | `make -C rack dist` | The `.vcvplugin` |
+| `sh rack/ci-load.sh <platform> <.vcvplugin> <Rack app folder>` | What CI's four Rack jobs run after `check-dist.sh` (issue 247): the finished package loaded in a headless Rack Free, three rungs (it loads; its modules are made and the engine runs; the self-test). Status 1: it did not load or run. Status 3: only the self-test failed, which CI reports and does not gate on |
 | `node beat/beat.mjs check\|render\|pack <file.beat>` | The agent's command: needs Node only ("Playing the instrument", below) |
 
 Three things that hold on any machine:
