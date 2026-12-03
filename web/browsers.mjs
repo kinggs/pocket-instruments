@@ -23,14 +23,41 @@ import { join } from "node:path";
 const children = [];
 const profiles = [];
 
+// For rmSync on a profile: a browser just killed can still be writing into it, and the removal
+// then fails with ENOTEMPTY (seen in web/install.mjs with four scripts at once, 2026-12-02). Node
+// tries again on that error when told how often.
+export const RETRY = { maxRetries: 10, retryDelay: 100 };
+
 export function profileDir(prefix) {
   const dir = mkdtempSync(join(process.env.PI_PROFILES || tmpdir(), prefix));
   profiles.push(dir);
   return dir;
 }
 
+// What every Chromium these scripts start is given, whatever the script asks for.
+//
+// As root, no sandbox: Chromium refuses to start as root with its sandbox on, and a container or
+// a cloud session runs as root, so the page never loaded there and every check timed out. The
+// pages these scripts open are our own, served from this checkout. Any other user keeps it.
+//
+// A window size, unless the script names one: headless Chromium's own default is not one size.
+// Chrome for Testing 158 opened 780 by 380 inside, which the page reads as a phone on its side
+// too small to play (D158), so it drew no instrument and four phases of web/play.mjs failed on
+// what was not there (found 2026-12-02).
+function chromiumArgs(args) {
+  return [
+    ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
+    ...(args.some((a) => a.startsWith("--window-size")) ? [] : ["--window-size=1280,1100"]),
+    ...args,
+  ];
+}
+
 export function launch(command, args, options = {}) {
-  const child = spawn(command, args, { stdio: "ignore", ...options, detached: true });
+  const child = spawn(command, command === "chromium" ? chromiumArgs(args) : args, {
+    stdio: "ignore",
+    ...options,
+    detached: true,
+  });
   children.push(child);
   return child;
 }
@@ -50,7 +77,7 @@ function closeAll() {
   }
   for (const d of profiles)
     try {
-      rmSync(d, { recursive: true, force: true });
+      rmSync(d, { recursive: true, force: true, ...RETRY });
     } catch {}
 }
 

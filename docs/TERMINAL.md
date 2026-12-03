@@ -6,6 +6,9 @@ built the next day ("Built (issue 122)", at the end). The look is a stand-in unt
 terminal, from the same core as the page and Rack. The engine does not change: this host
 sends what a finger did and draws the 64-byte view (`ENGINE.md` §13, §14), as the others do.
 
+**Compared with Scarlett TUI (2026-12-01):** `docs/TERMINAL-HOMEWORK.md` weighs this host's
+choices against Kenny's other terminal program (issue 217; D164, ruled as proposed in D165).
+
 What this document settles, each tested on Kenny's machine (Omarchy, Hyprland 0.56, foot
 1.28, tmux 3.8, herdr 0.9.5, PipeWire 1.6.9; 2026-11-26) and recorded in `REFERENCES.md`
 R78 to R81:
@@ -68,7 +71,7 @@ pocket-instruments [options]            the intro and the menu
 pocket-instruments rhythm [options]     straight into Rhythm
 ```
 
-The options are today's (`--keys`, `--pocket`, `--no-color`, `--audio`, `--beat`,
+The options are today's (`--keys`, `--pocket`, `--no-color`, `--color` (D166), `--audio`, `--beat`,
 `--reduced-motion`, `--help`, `--version`), before or after the instrument's name; given to the
 menu, they hold for what it starts.
 
@@ -84,7 +87,7 @@ menu, they hold for what it starts.
   | top | `pocket instruments` and the version, as the status line is drawn |
   | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." |
   | the menu | `1  rhythm  a sixteen-step drum machine`, the chosen line a lit field |
-  | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default) |
+  | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default; for colour also `TERM=dumb`, `no TERM`, `COLORTERM` and `no COLORTERM; --color forces it`, D166) |
   | bottom | `1 or enter play   ? options   q quit`, and the config file's path |
 
   The keys act on press. `?` shows the `--help` text in the same frame; esc or `?` returns.
@@ -112,8 +115,10 @@ menu, they hold for what it starts.
 - **The host lends effect 4 its line** (`pi_set_delay`) and the sixteen samples
   (`pi_set_sample`). Every voice is code at the start, as on the page; the sounds sheet
   switches each.
-- **Loudness:** the mix as the page plays it, clamped to ±1. No limiter of the host's (O14 is
-  still each host's ceiling).
+- **Loudness:** the mix bent as the page bends it, `tanh` (D48; D169 item 2, built in issue
+  241): the page's curve to the bit, so the two hosts sound alike past full scale. It bends a
+  quiet mix a little too (0.1 comes out 0.0997) and nears 1.0 without flattening. Until issue
+  241 the terminal clamped to ±1, the one host that clipped hard. No limiter of the host's.
 
 What was measured, and what was not: R81. ⚠ The five clean minutes were measured, not heard.
 Issue 56's loss is in recording through PipeWire, not in playing; it was not reproduced here
@@ -185,8 +190,13 @@ The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the ste
 | `m` | the sounds sheet |
 | `?` | the keys helper |
 | `esc` | lets every latch go; closes a sheet |
-| `:` | a command line: `w` saves the beat, `e <file>` opens one, `q` quits ⚠ |
+| `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
+
+The rows from `t` `g` down are `SHORTCUTS` in `term/src/host.rs`, and the words after `:` are its
+`COMMANDS`; the helper, `--help` and a refused command's list are drawn from them, and
+`term/tests/keytable.rs` holds this table to them both ways (D165 item 3). The rows above are
+`KEYMAP` and the latch, which no table can say.
 
 ⚠ `:` and Ctrl+Q are D116 item 2's, not ruled (D119 item 3 does not name them). This design
 proposes them as written; `:`'s "export" (D116) is left out until someone asks for it.
@@ -223,15 +233,92 @@ the key switches whether it goes through the effects. `esc` or `m` closes it.
 
 Drawn from the view only, by `ENGINE.md` §14's host table ("§14 and §17, designed
 2026-11-26"), and from what the host itself holds: its latches and the hand's slider
-positions. The weave is `pi_weave`'s cells, unchanged. Nothing is read from a second idea of
+positions. The weave is `pi_weave`'s cells, unchanged, in `pi_weave_rgb`'s colours (D167). Nothing is read from a second idea of
 the lights.
 
 - **80 by 24 or more:** the main screen, `design/DESIGN.md`'s "Loom in a terminal", drawn
   at the top left.
 - **48 by 10 to 79 by 23:** the pocket size. `--pocket` forces it.
 - **Smaller:** one line asking for 48 by 10. The sound goes on.
-- **Colour:** truecolour, Loom's tokens. With `NO_COLOR` set (any value) or `--no-color`:
-  normal, bold and reverse only (D115 item 5).
+- **Colour:** truecolour, Loom's tokens. With `NO_COLOR` set to anything but the empty string (R141) or `--no-color`:
+  normal, bold and reverse only (D115 item 5). A terminal without truecolour, or with
+  `TERM=dumb`, gets the no-colour screen too (D165 item 7); how the host tells is below
+  (D166, ruled and built).
+
+### A terminal without truecolour: how the host tells (D166)
+
+Ruled by Kenny on 2026-12-01 (pull request 233, all four as proposed) and built by issue 231
+(below, "Built (issue 231)"). Before it, the host read `NO_COLOR` and nothing else: it sent
+truecolour under `TERM=dumb`, `linux` and `vt100` alike (tried, R143). The proposal stands as
+written.
+
+**What each case says, tried on Kenny's machine on 2026-12-01 (R143):**
+
+| Where | `TERM` | `COLORTERM` | Truecolour drawn | Today |
+|---|---|---|---|---|
+| foot 1.28 (Omarchy's `foot.ini` sets `term`) | `xterm-256color` | `truecolor` | yes, seen | Loom |
+| tmux 3.8 inside foot, stock config or Kenny's | `tmux-256color` | `truecolor` | yes, seen: tmux found RGB in foot by itself | Loom |
+| tmux 3.8, a server started with `TERM=dumb` and no `COLORTERM` | `tmux-256color` | `truecolor` | no client was attached | — |
+| `TERM=dumb`, `linux` or `vt100` set for the program, no `COLORTERM` | as set | unset | not judged: tmux was the receiver | truecolour sent, 257 sequences on the first screen |
+| ssh to localhost | not tried: no host key is known for `localhost`, and adding one writes `known_hosts` | | | |
+| The Linux console | not tried: `/dev/tty2` is root's, and `sudo` is not used | | | |
+
+Two things follow. tmux 3.8 sets `COLORTERM=truecolor` in its panes itself, whatever its
+server was started with. And ssh carries `TERM` but not `COLORTERM`: this machine's ssh
+client has no `SendEnv` and its server no `AcceptEnv`, and termstandard says it is not
+forwarded by default (R142) ⚠ (read, not tried).
+
+**What a wrong guess costs, each way:**
+
+- **A truecolour terminal shown no colour:** it is fully playable, since no state is told
+  by hue alone (D115 item 2), and it follows the terminal's theme, readable at 6.7:1 or better
+  on all 23 Omarchy themes (D164 item 1). Loom's look is lost, and the launcher says why and
+  how to force colour. Where it happens: over ssh from foot, and in a terminal that draws
+  truecolour but does not set `COLORTERM` (R142 says which set it only for VTE, Konsole
+  and iTerm2; ⚠ Windows Terminal, kitty and the rest are not checked).
+- **A plain terminal sent truecolour:** the host sets both colours of every cell, so a
+  terminal that maps them down can collapse a legend into its key: the Linux console keeps 16
+  foregrounds and 8 backgrounds (R142), and Loom on 16 colours put a legend under 4.5:1 on 10
+  of 23 themes (D164 item 1). A terminal that does not parse the sequences shows them as
+  text. The player may not know `--no-color` exists, and the launcher that would tell them is
+  drawn in the same colours.
+
+The first costs looks; the second can cost the instrument. So the guess leans to no colour,
+and a word from the player overrides it.
+
+**The rule proposed:**
+
+1. `TERM` unset, empty or `dumb`: no colour. Nothing overrides it, not `--color` and not
+   `colour = true`: such a terminal cannot draw colour, and D165 item 7 rules it.
+2. Otherwise, D125 item 6's order with the guess in the default's place: an option on the
+   command line, then the config file, then `NO_COLOR`, then the guess.
+3. **The guess:** colour when `COLORTERM` is `truecolor` or `24bit` (R142's two values,
+   matched exactly); otherwise no colour. `TERM` is not read for colour: `xterm-256color` is
+   what foot sends and what Terminal.app sent before macOS 26 (R142), so it tells nothing.
+4. **`--color` (and `--colour`) forces truecolour,** as `colour = true` already does in the
+   file. `--color` with `--no-color` on one line is refused, as a bad option is.
+5. **Its word, on the launcher and on the colon's `t` row** (one set of words for both, D157):
+
+   | Why | The line |
+   |---|---|
+   | `TERM` | `colour off (TERM=dumb)`, or `(no TERM)` |
+   | an option, the file, `NO_COLOR` | as now: `colour on (option)`, `colour off (config)`, `colour off (NO_COLOR)` |
+   | the guess, yes | `colour on (COLORTERM)` |
+   | the guess, no | `colour off (no COLORTERM; --color forces it)` |
+
+   `--help`'s line: `--color  truecolour where the terminal does not say it has it`, and the
+   order line: `an option wins over the file, the file over NO_COLOR, NO_COLOR over COLORTERM`.
+   (Built otherwise, 2026-12-01: `--help` was already at its limit of 22 lines and the order
+   line came to 79 characters against 78, so the build says
+   `--no-color, --color   no colour, or truecolour forced (TERM=dumb: none)` on the one line
+   and `an option wins over the file, the file over NO_COLOR, that over COLORTERM`. The words
+   are a stand-in for Kenny ⚠.)
+
+Not chosen: asking the terminal (a truecolour colour set, then DECRQSS, R142), which would
+pass through ssh but costs a reply with a timeout at every start, against a reader that
+already owns the input; reading terminfo's `RGB`, which needs a terminfo reader and which
+foot's own `xterm-256color` entry lacks (R143); a list of `TERM` names known to draw
+truecolour, which ssh and tmux rename.
 
 ### What each light is in cells
 
@@ -271,7 +358,8 @@ hatching and the core its dark neighbours, so no light is told by hue alone (D11
 - **The status line:** `rhythm`, `pattern 1`; then a block for each held or latched function
   key in its colour, `fx n` in fern while an effect is heard (D81's block), the write mark
   in ochre, the step and the tempo (the edges' tempo, byte 30, while the clock is external).
-- **The weave** in half blocks, 78 by 15 cells in 8 rows; the lane's ticks in fern; the
+- **The weave** in half blocks, 78 by 16 cells in 8 rows, stepped (below, "Built: the
+  weave's stepped twin"); the lane's ticks in fern; the
   sixteen step marks, beats taller, the playing step tallest and ochre.
 - **While a function key is held or latched the display lists what each key now means**
   (D117 item 2): sound, the sixteen sounds with the chosen one marked; bpm, the volume on
@@ -355,7 +443,7 @@ What was checked, and how:
 | Planted faults, each built and caught by a named test | Shift dropped from the protocol (9 tests); two keys swapped in the map (9); no twill (2); fx let up between keys in a tap switch (1); a release read as a press (the fixtures: 150 of 360 runs) |
 | Hold, end to end in foot | Keys sent with Hyprland's `send_key_state` to a hidden foot window (R78's method): a plain `7` let go before a key is no hold; Shift+`7` latches and lets go after the next key; `7` held over `s` chooses sound 10. The beat file read back held exactly those steps |
 | Tap, end to end in tmux | `i`, then taps on `q`, `w`, `w`, `a`, then esc: effects 5, 6, none, 9, none in the status line |
-| Both screens, both colourings | drawn in a headless tmux and read back (`capture-pane -e`): main, sound held, the helper, the sheet, the pocket size, and both with `NO_COLOR`. Kept in `design/term/*.ans`, for Kenny's eye: `cat design/term/term-write-on.ans` in a truecolour terminal shows the screen as drawn |
+| Both screens, both colourings | drawn in a headless tmux and read back (`capture-pane -e`): main, sound held, the helper, the sheet, the pocket size, and both with `NO_COLOR`. Kept in `design/term/*.ans`, for Kenny's eye: `cat design/term/term-write-on.ans` in a truecolour terminal shows the screen as drawn. **Since issue 229 (D165 item 4):** no longer by hand. `term/tests/pictures.rs` plays each scene from fixed inputs on the real engine and writes the bytes `Painter::paint` sends; `make term-pictures` refreshes them, and both gates fail on a stale one, naming it |
 | Easy to package later | `cargo build --release --locked` in `term/` with no `PI_CORE_LIB` builds the core itself and links it: one binary of 1 142 232 bytes, needing only `libasound.so.2` and libc at run time (`ldd`) |
 | The beat | saved at quit and a second after a change, read at the next start; a version 4 snapshot, 1464 bytes |
 
@@ -564,4 +652,71 @@ and the five lines of Playing it are stand-ins ⚠ for Kenny.
 | Existing tests | `m_question_colon_esc_and_ctrl_q`, `colon_bank_bank_n_and_new`, the nine in `link.rs` and `term/tests/launcher.rs` pass unedited |
 | `make test` | Passes; `target/report-rust.txt` and every `target/render-*.f32` the same bytes as before the change |
 | The real binary in a headless tmux (tmux has no kitty protocol, so tap; `--audio none`) | 80 by 24, started as `rhythm`: `:` showed the list with `q  quit` and the keys lit; `v`, `t`, `b` each showed their row; `:bank 2` showed the list and enter loaded Floor, the footer said `Floor; the last beat kept: :e rhythm.previous.beat`, and that file was the Amen's bank file byte for byte; `b 2` did the same; `:p` and enter kept the row until esc; `:q` and enter exited 0. Started from the launcher: the list said `q  back to the instruments`, `:q` went back to the launcher, `q` there exited 0. 48 by 10: the list on rows 2 to 9 and `:` on row 10; every letter's row; `:bank 2` loaded Floor; `:q` exited 0. With `NO_COLOR` at both sizes no truecolour was sent and the words were whole |
-| Pictures | `design/term/term-colon-list.ans`, `-list-no-color`, `-row-b`, `-row-q`, `-row-t`, `-row-v`, `-pocket`, `-pocket-row-t`, `-pocket-no-color` (`cat` one in foot); `design/term-colon-list.png` and `-pocket.png`, drawn from the captures in headless Chromium ⚠ (not a terminal's own picture). Not put on the design canvas as a *Built* board: Kenny's canvas is left to him |
+| Pictures | `design/term/term-colon-list.ans`, `-list-no-color`, `-row-b`, `-row-q`, `-row-t`, `-row-v`, `-pocket`, `-pocket-row-t`, `-pocket-no-color` (`cat` one in foot); `design/term-colon-list.png` and `-pocket.png`, drawn from the captures in headless Chromium ⚠ (not a terminal's own picture). **Since issue 229:** `design/term-colon-list.svg` and `-pocket.svg` in their place, painted cell by cell from the same grids by `term/tests/pictures.rs`; the PNGs are gone. Not put on the design canvas as a *Built* board: Kenny's canvas is left to him |
+
+## Built (issue 231, 2026-12-01): a terminal without truecolour
+
+D166 as ruled. `settings::Env` reads `NO_COLOR`, `TERM` and `COLORTERM` once at start, beside
+where `NO_COLOR` was read; `settings::resolve` decides colour in D166's order and names its
+source. `--color` and `--colour` set the option; with `--no-color` on the same line the start
+is refused: `--color and --no-color: one or the other`.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/launcher.rs`, 5 new tests | `--color`, `--colour`, both spellings off, and the refusal both ways round; eleven cases of the environment with nothing set (foot's, tmux's, `24bit`, ssh's `xterm-256color` without `COLORTERM`, `linux`, `vt100`, `TrueColor` and an empty `COLORTERM` refused as words, `TERM=dumb`, empty and unset); twelve cases of options and file against the environment, `TERM=dumb` and no `TERM` over `--color` and `colour = true`; each source's word; the launcher's colour row for four of them at 80 by 24 |
+| `term/tests/screens.rs`, 1 new test | The `t` row says `off  no COLORTERM; --color forces it` whole at 80 by 24 and at 48 by 10 |
+| A planted fault | `TERM=dumb` ignored in `settings.rs`: it built, and three named tests failed (`colorterm_guesses_colour_and_term_dumb_is_never_colour`, `the_options_and_the_file_beat_the_guess_but_not_term_dumb`, `the_intro_page_says_why_colour_is_off_and_how_to_force_it`). Restored |
+| The real binary in a headless tmux (`--audio none`, data and config in a scratch folder) | `38;2` sequences on the first screen: none for `TERM=dumb` (with `COLORTERM=truecolor` too), `TERM=dumb` with `--color`, `linux`, `vt100` and `xterm-256color` without `COLORTERM`; 273 for `COLORTERM=truecolor`, `24bit`, and `--color` without `COLORTERM`. The launcher said `colour  off  no COLORTERM; --color forces it`. `--color --no-color` exited with the refusal |
+| tmux 3.8 inside foot | The launcher said `colour  on  COLORTERM` and was drawn in truecolour. foot itself says `xterm-256color` and `truecolor`, the case the tests hold to colour; ⚠ this build was not looked at in a foot window without tmux |
+
+⚠ Not tried: ssh, the Linux console, or a real terminal with no truecolour.
+
+## Built (2026-12-02): the weave's stepped twin (D167 ruling 4, D170 ruled)
+
+The terminal paints `pi_weave`'s 78 by 16 cells, two rows a character, and steps: it asks for
+the stepped grid alone, so it has no glide, no nudge and no leaving column. Before this, a
+cell was the nearest of Loom's tokens (pull request 236's stand-in): a note was its family's
+colour then thread, the beater's line was a metal note's ochre, and the hatch was not drawn.
+
+- **Colour:** each cell is `Tok::Weave(value)`, whose colour is `pi_weave_rgb`'s, asked of the
+  core once for all 128 values. So a note fades as on the page (full, two fades, its family's
+  grey), the ring keeps its colour, over and under make the checker, and the beat line, the
+  warp and the shed are the core's mixes: the terminal holds none, and chooses no token for
+  them.
+- **The hatch** (`PI_WEAVE_HATCH`) is a fern `╱`, the keys' twill, over the whole character.
+  Its ground is whichever of its two cells stands out more with no colour, the hatched cell's
+  own on a tie, so a note in the row it shares keeps its colour (D170 item 1).
+- **With no colour** a cell is ground, faint or standing out by its colour; a faint half is
+  one quadrant (`▘` above, `▗` below, `▚` both), a standing half the half block; the hatch is
+  `╱`, reversed on a ground that stands out (D170 item 2). The family is not told.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/screens.rs`, 3 new tests | A cell's two colours are `pi_weave_rgb`'s, over and under included, and the beat line and warp are no longer ochre and tile; the hatch on a kick note, on the tile and below its pair; eleven pairs of cells to their no-colour character |
+| The real binary in a headless tmux (80 by 24, `rhythm --audio none`, config and data in a scratch folder, the Amen playing) | In colour, `38;2` on every line of the screen; with `--no-color` none, and the cloth read back as characters: the diamond, the grey marks as quadrants, the beater's line `▚`, the shed `▚` and `▘` in the warp's first four columns, the shuttle `█` |
+| A planted fault | The hatch never drawn in `screen.rs`: it built, and `weave_the_hatch_is_a_fern_slash_on_the_louder_of_its_two_cells` failed. Restored |
+| `make term-pictures` | Seven kept pictures changed, every one with the weave on it: `term-weave-colour-step03`, `-step07`, `-step13`, `-step13-no-color`, `term-write-on`, `term-pattern-chain` and the README's `term-playing.svg`. Read back as images: the bar's three hatches on steps 6 to 8, the first bar's notes grey behind the second's diamond |
+
+Kenny looked at the two step-13 pictures by `cat` in his own terminal (2026-12-02): "Looks good
+to me." ⚠ Nobody has watched the program play in a real terminal, and other terminals and
+fonts are not tried.
+
+## Built (issue 241, 2026-12-02): the page's bend in place of the clamp
+
+D169 item 2 as ruled. `pi_term::audio::bend` is `tanh` of the mix in doubles, kept as a float:
+what `Math.tanh(out[f])` into a `Float32Array` does in `web/worklet.js`. `Runner::block` plays
+`bend(mix)` on every channel where it played `clamp(mix, −1, 1)`. A NaN is still silence.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/bend.rs`, 6 tests | `bend` gives the page's bits on 50 inputs worked by Node's `Math.tanh` (0 to ±20, ±∞, −0); the worklet still bends with `Math.tanh`, so the table is still the page's; under full scale it lowers a mix by no more than x³/3 (0.2 dB at −12 dB); to four times full scale it rises and stays under 1.0, odd, and a NaN is silence; the program's `Runner::block`, in stereo, plays `bend` of the core's mix on every frame of the Amen Break at 12 and with effect 6 held at 16, which passes full scale |
+| Two planted faults | `bend` as the old clamp: it built, and four named tests failed (`the_terminal_bends_with_the_pages_curve_to_the_bit`, `a_quiet_mix_is_bent_a_little`, `past_full_scale_it_never_clips_hard`, `the_terminal_plays_tanh_of_a_mix_that_passes_full_scale`). `Runner::block` skipping `bend`: it built, and both `the_terminal_plays_tanh_…` tests failed. Restored |
+| The issue's cases through `Runner`, before and after | The Amen Break with no effect, effect 5 and effect 6 held, at volumes 16 and 12, about 8 s each at 48 kHz. Before, every frame was `clamp(mix)`; after, every frame of 2.3 million is the page's `tanh(mix)` to the bit. Numbers in pull request 243 |
+| The cost | 7.4 ns a frame for `bend`, against 0.1 ns for the clamp (one CPU, a release build, the effect 6 mix) |
+
+⚠ Nobody has heard the terminal's bend: the files to hear are `node harness/cap-compare.mjs`'s
+`as-played/amen-fx-6-v16-0-today-terminal.wav` (the clamp) and `-0-today-page.wav` (the page's
+bend, now the terminal's, the same bits).
+**Heard 2026-12-02:** Kenny listened to the before-and-after pairs and preferred the bend: "the
+after tanh clips all sound better to me" (D169). ⚠ Still not heard played by the program
+itself through a real sound card.

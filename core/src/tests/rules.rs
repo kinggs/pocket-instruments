@@ -31,7 +31,7 @@ fn trigs(ev: &[(u64, Event)]) -> Vec<(u64, u32, u8)> {
 
 #[test]
 fn the_records_and_the_engine_have_the_sizes_the_header_says() {
-    assert_eq!(pi_abi_version(), 17); // ABI 17: the view at 96, the weave's colour (§16, D156). 16: sixteen patterns, the chain, the view at 88, snapshot version 5 (§21, D133)
+    assert_eq!(pi_abi_version(), 19); // ABI 19: effects 15 and 16 sound (§17, §18, D172). 18: the view at 360, the weave the record (§16, D167). 17: the view at 96, the weave's colour (§16, D156). 16: sixteen patterns, the chain, the view at 88, snapshot version 5 (§21, D133)
     assert_eq!(size_of::<Cmd>(), 12);
     assert_eq!(size_of::<Event>(), 12);
     // The upper bound is the hosts' fixed room for one engine: 32 KiB before the snapshot in

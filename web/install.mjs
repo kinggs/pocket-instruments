@@ -28,7 +28,7 @@
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, existsSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,7 +107,13 @@ const wsUrl = await new Promise((res, rej) => {
     const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
     if (m) res(m[1]);
   });
-  setTimeout(() => rej(new Error("chromium did not start")), 15000);
+  // What Chromium said, so a machine where it will not start says why (the first CI run with
+  // browsers, 2026-12-02, said only that it did not).
+  setTimeout(
+    () =>
+      rej(new Error(`chromium did not start; it said:\n${err.trim().slice(-2000) || "(nothing)"}`)),
+    15000,
+  );
 });
 const port = new URL(wsUrl).port;
 const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(
@@ -426,7 +432,7 @@ ws.close();
 chrome.kill();
 server.close();
 await new Promise((r) => chrome.once("exit", r));
-rmSync(profile, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, ...RETRY });
 console.log(
   `install: worker ${sw.scope} ${sw.state}; manifest ${man.url}, ${m.icons.length} icons, ${inst?.installabilityErrors?.length ?? "unknown"} installability errors; ` +
     `offline: played ${p2?.ticks - p1?.ticks} ticks a second, "${beat3}", the link's beat opened; typeface ${font.status}; ` +

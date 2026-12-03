@@ -64,7 +64,7 @@ fn four_clicks() -> Vec<(u64, Cmd)> {
 
 #[test]
 fn silent_until_a_trigger_and_it_starts_on_the_trigger_s_frame() {
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     // The first click is swung off frame 0 by putting it on step 1 with swing.
     let cmds = vec![
         (0, cmd(CMD_STEP, CLICK, 1, 1)),
@@ -91,7 +91,7 @@ fn silent_until_a_trigger_and_it_starts_on_the_trigger_s_frame() {
 
 #[test]
 fn a_click_is_loud_then_decays_to_exactly_nothing() {
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     let (out, _) = render(&mut h, 20000, 128, 1, &four_clicks());
     let peak = out[..2000].iter().fold(0f32, |m, s| m.max(s.abs())) / LEVEL;
     assert!(
@@ -108,9 +108,9 @@ fn a_click_is_loud_then_decays_to_exactly_nothing() {
 #[test]
 fn the_block_size_does_not_change_a_sample() {
     let cmds = four_clicks();
-    let (want, _) = render(&mut Host::new(44100, 1), 30000, 1, 1, &cmds);
+    let (want, _) = render(&mut Host::at_16(44100, 1), 30000, 1, 1, &cmds);
     for block in [128, 512, 4096] {
-        let (got, _) = render(&mut Host::new(44100, 1), 30000, block, 1, &cmds);
+        let (got, _) = render(&mut Host::at_16(44100, 1), 30000, block, 1, &cmds);
         assert!(
             got.iter()
                 .zip(&want)
@@ -123,8 +123,8 @@ fn the_block_size_does_not_change_a_sample() {
 #[test]
 fn sixteen_channels_carry_the_click_on_its_own_track_and_the_mix_is_the_same() {
     let cmds = four_clicks();
-    let (mix, _) = render(&mut Host::new(48000, 1), 9000, 128, 1, &cmds);
-    let (tracks, _) = render(&mut Host::new(48000, 1), 9000, 128, 16, &cmds);
+    let (mix, _) = render(&mut Host::at_16(48000, 1), 9000, 128, 1, &cmds);
+    let (tracks, _) = render(&mut Host::at_16(48000, 1), 9000, 128, 16, &cmds);
     for f in 0..9000 {
         for t in 0..16 {
             let want = if t == CLICK as usize { mix[f] } else { 0.0 };
@@ -147,7 +147,7 @@ fn the_sliders_change_pitch_and_length() {
             (0, cmd(CMD_SOUND, CLICK, 1, b)),
         ];
         cmds.extend(four_clicks());
-        render(&mut Host::new(48000, 1), 5000, 128, 1, &cmds).0
+        render(&mut Host::at_16(48000, 1), 5000, 128, 1, &cmds).0
     };
     let (low, high) = (with(0, 65535), with(65535, 65535));
     // 500 Hz and 2 kHz over the same 53 ms: four times the cycles, give or take the ends.
@@ -164,16 +164,16 @@ fn the_sliders_change_pitch_and_length() {
     );
     // Out of range is clamped or ignored, as for every other command.
     let _ = with(1 << 30, 1 << 30);
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     h.block(1, &[cmd(CMD_SOUND, 16, 0, 1), cmd(CMD_SOUND, 0, 2, 1)]);
 }
 
 #[test]
 fn sound_changes_no_event_and_no_snapshot() {
     let cmds = four_clicks();
-    let mut quiet = Host::new(48000, 1);
+    let mut quiet = Host::at_16(48000, 1);
     let want = trace(&quiet.run(50000, 128, &cmds));
-    let mut loud = Host::new(48000, 1);
+    let mut loud = Host::at_16(48000, 1);
     let (_, trigs) = render(&mut loud, 50000, 128, 1, &cmds);
     assert_eq!(
         trigs.len(),
@@ -193,7 +193,7 @@ fn sound_changes_no_event_and_no_snapshot() {
 
 #[test]
 fn a_layout_this_core_does_not_know_is_no_sound_and_writes_nothing() {
-    let h = Host::new(48000, 1);
+    let h = Host::at_16(48000, 1);
     let mut out = [7.0f32; 64];
     let c = four_clicks().into_iter().map(|c| c.1).collect::<Vec<_>>();
     for channels in [0u32, 2, 15, 19, 32, 49, 51, u32::MAX] {
@@ -220,7 +220,7 @@ fn a_layout_this_core_does_not_know_is_no_sound_and_writes_nothing() {
 
 #[test]
 fn a_full_event_buffer_does_not_silence_a_voice() {
-    let h = Host::new(48000, 1);
+    let h = Host::at_16(48000, 1);
     let c = four_clicks().into_iter().map(|c| c.1).collect::<Vec<_>>();
     let mut out = [0f32; 256];
     unsafe {
@@ -240,7 +240,7 @@ fn a_full_event_buffer_does_not_silence_a_voice() {
 
 #[test]
 fn fire_sounds_a_track_on_its_frame_stopped_or_playing_and_changes_nothing_else() {
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     let before = h.save();
     let (out, trigs) = render(
         &mut h,
@@ -262,10 +262,10 @@ fn fire_sounds_a_track_on_its_frame_stopped_or_playing_and_changes_nothing_else(
 
     // Playing: the fired TRIG sits among the pattern's own, and those are not disturbed.
     let mut cmds = four_clicks();
-    let mut quiet = Host::new(48000, 1);
+    let mut quiet = Host::at_16(48000, 1);
     let want = trace(&quiet.run(30000, 128, &cmds));
     cmds.push((9000, cmd(CMD_FIRE, 3, 0, 0)));
-    let mut tapped = Host::new(48000, 1);
+    let mut tapped = Host::at_16(48000, 1);
     let got = trace(&tapped.run(30000, 128, &cmds));
     let extra: Vec<&str> = got
         .lines()
@@ -315,7 +315,7 @@ fn hit(track: u8, a: u32, b: u32, rate: u32, frames: usize) -> Vec<f32> {
         (0, cmd(CMD_SOUND, track, 1, b)),
         (0, cmd(CMD_FIRE, track, 0, 0)),
     ];
-    render(&mut Host::new(rate, 1), frames, 128, 1, &cmds).0
+    render(&mut Host::at_16(rate, 1), frames, 128, 1, &cmds).0
 }
 
 /// The last frame that is not exactly zero.
@@ -488,8 +488,8 @@ fn slider_a_moves_the_hats_filter() {
 #[test]
 fn the_beat_s_mix_is_the_sum_of_its_tracks_and_each_track_is_alone_in_its_channel() {
     let cmds = beat();
-    let (mix, _) = render(&mut Host::new(48000, 1), 48000, 128, 1, &cmds);
-    let (tracks, _) = render(&mut Host::new(48000, 1), 48000, 128, 16, &cmds);
+    let (mix, _) = render(&mut Host::at_16(48000, 1), 48000, 128, 1, &cmds);
+    let (tracks, _) = render(&mut Host::at_16(48000, 1), 48000, 128, 16, &cmds);
     for f in 0..48000 {
         let ch = |t: usize| tracks[f * 16 + t];
         let mut sum = ch(0);
@@ -514,7 +514,7 @@ fn the_beat_s_mix_is_the_sum_of_its_tracks_and_each_track_is_alone_in_its_channe
 fn the_core_s_level_keeps_the_whole_beat_near_full_scale() {
     // D48: the four drums together, every slider at its middle, sit near 1.0. Not a ceiling:
     // a host still softens what passes its own.
-    let (mix, _) = render(&mut Host::new(48000, 1), 96000, 128, 1, &beat());
+    let (mix, _) = render(&mut Host::at_16(48000, 1), 96000, 128, 1, &beat());
     let p = peak(&mix);
     assert!(p > 0.5 && p < 1.2, "the beat peaks at {p}");
 }
@@ -522,9 +522,9 @@ fn the_core_s_level_keeps_the_whole_beat_near_full_scale() {
 #[test]
 fn the_block_size_does_not_change_a_sample_of_the_beat() {
     let cmds = beat();
-    let (want, _) = render(&mut Host::new(44100, 1), 44100, 1, 1, &cmds);
+    let (want, _) = render(&mut Host::at_16(44100, 1), 44100, 1, 1, &cmds);
     for block in [128, 512, 4096] {
-        let (got, _) = render(&mut Host::new(44100, 1), 44100, block, 1, &cmds);
+        let (got, _) = render(&mut Host::at_16(44100, 1), 44100, block, 1, &cmds);
         assert!(
             got.iter()
                 .zip(&want)
@@ -539,7 +539,7 @@ fn a_voice_sounding_across_a_rate_change_keeps_its_length_in_seconds() {
     for t in ALL {
         let whole = last_sound(&hit(t, 32768, 65535, 48000, 96000)) as f64 / 48000.0; // to 1.6 s
         // The same hit, with the rate doubled 20 ms in.
-        let mut h = Host::new(48000, 1);
+        let mut h = Host::at_16(48000, 1);
         let fire = [
             (0, cmd(CMD_SOUND, t, 1, 65535)),
             (0, cmd(CMD_FIRE, t, 0, 0)),
@@ -611,7 +611,7 @@ fn a_voice_sounding_across_a_rate_change_keeps_its_pitch_after_its_sweep() {
         (HIGH_TOM, 380, 400, 80),
     ] {
         let whole = hit(t, 32768, 65535, 48000, 48000);
-        let mut h = Host::new(48000, 1);
+        let mut h = Host::at_16(48000, 1);
         let fire = [
             (0, cmd(CMD_SOUND, t, 0, 32768)),
             (0, cmd(CMD_SOUND, t, 1, 65535)),
@@ -639,7 +639,7 @@ fn a_slider_moved_while_a_voice_sounds_waits_for_its_next_hit() {
     // read it either.
     for t in ALL {
         let fire = [(0, cmd(CMD_SOUND, t, 1, 0)), (0, cmd(CMD_FIRE, t, 0, 0))];
-        let mut moved = Host::new(48000, 1);
+        let mut moved = Host::at_16(48000, 1);
         let (a, _) = render(&mut moved, 240, 128, 1, &fire);
         let (b, _) = render(
             &mut moved,
@@ -649,7 +649,7 @@ fn a_slider_moved_while_a_voice_sounds_waits_for_its_next_hit() {
             &[(0, cmd(CMD_SOUND, t, 1, 65535))],
         );
         unsafe { pi_set_sample_rate(moved.e, 44100) };
-        let mut still = Host::new(48000, 1);
+        let mut still = Host::at_16(48000, 1);
         let (c, _) = render(&mut still, 240, 128, 1, &fire);
         let (d, _) = render(&mut still, 24000, 128, 1, &[]);
         assert_eq!(
@@ -822,8 +822,8 @@ fn all_sixteen() -> Vec<(u64, Cmd)> {
 #[test]
 fn all_sixteen_mix_as_the_sum_of_their_channels_in_track_order() {
     let cmds = all_sixteen();
-    let (mix, _) = render(&mut Host::new(48000, 1), 48000, 128, 1, &cmds);
-    let (tracks, _) = render(&mut Host::new(48000, 1), 48000, 128, 16, &cmds);
+    let (mix, _) = render(&mut Host::at_16(48000, 1), 48000, 128, 1, &cmds);
+    let (tracks, _) = render(&mut Host::at_16(48000, 1), 48000, 128, 16, &cmds);
     for f in 0..48000 {
         let mut sum = tracks[f * 16];
         for t in 1..16 {
@@ -844,9 +844,9 @@ fn all_sixteen_mix_as_the_sum_of_their_channels_in_track_order() {
 #[test]
 fn the_block_size_does_not_change_a_sample_of_all_sixteen() {
     let cmds = all_sixteen();
-    let (want, _) = render(&mut Host::new(44100, 1), 44100, 1, 1, &cmds);
+    let (want, _) = render(&mut Host::at_16(44100, 1), 44100, 1, 1, &cmds);
     for block in [128, 512, 4096] {
-        let (got, _) = render(&mut Host::new(44100, 1), 44100, block, 1, &cmds);
+        let (got, _) = render(&mut Host::at_16(44100, 1), 44100, block, 1, &cmds);
         assert!(
             got.iter()
                 .zip(&want)
@@ -870,9 +870,9 @@ fn both_layouts_at_once_are_each_layout_s_own_bits() {
         cmds.push((24_001, k));
     }
     for block in [1, 128, 4096] {
-        let (mix, _) = render(&mut Host::new(48000, 1), 48000, block, 1, &cmds);
-        let (tracks, _) = render(&mut Host::new(48000, 1), 48000, block, 16, &cmds);
-        let (both, _) = render(&mut Host::new(48000, 1), 48000, block, 17, &cmds);
+        let (mix, _) = render(&mut Host::at_16(48000, 1), 48000, block, 1, &cmds);
+        let (tracks, _) = render(&mut Host::at_16(48000, 1), 48000, block, 16, &cmds);
+        let (both, _) = render(&mut Host::at_16(48000, 1), 48000, block, 17, &cmds);
         for f in 0..48000 {
             for t in 0..16 {
                 assert_eq!(

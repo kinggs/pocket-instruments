@@ -1,10 +1,1 @@
- rhythm                       [7m fx 5 [0m 13 120 bpm
- lowpass
- [7m [4m 1 [0;7m [0m    2▪   [7m  3  [0m    4▪  │ │  [7m [0m 7 sound
-                            │ │  [1;7m [0m 8 pattern
-  ╱[1;7mq[0m╱     w    [7m  e  [0m    r▪  │ │  [7m [0m 9 bpm
-                            [7m [0m [7m [0m  [7m [0m u function
- [7m  a  [0m    s▪   [7m  d  [0m    f▪  │ │  [7m  [0mi[7m fx        [0m
-                            │ │  [7m  o play      [0m
- [1;7m [0;7m z [1m [0m    x    [7m  c  [0m    v   │ │  [7m [0m p write
- tap keys: as asked. sound: no sound (--audio no
+[0m[2J[1;1H[0m rhythm pattern 1             [0;7m fx 5 [0m 12 120 bpm [2;1H lowpass                                        [3;1H [0;7m [0;4;7m 1 [0;7m [0m    2▪     3▪     4▪  │ │  [0;7m [0m 7 sound      [4;1H                            │ │  [0;1;7m [0m 8 pattern    [5;1H  ╱[0;1;7mq[0m╱     w      e▪     r▪  │ │  [0;7m [0m 9 bpm        [6;1H                            [0;7m [0m [0;7m [0m  [0;7m [0m u function   [7;1H [0;7m  a  [0m    s      d▪   [0;1;7m [0m f [0;1;7m [0m │ │  [0;7m  [0mi[0;7m fx        [0m [8;1H                            │ │  [0;7m  o play      [0m [9;1H [0;7m  z▪ [0m    x      c▪     v▪  │ │  [0;7m [0m p write      [10;1H ? keys  : command  esc let go  ^q quit         [0m

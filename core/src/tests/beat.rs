@@ -155,11 +155,12 @@ fn core_snapshots() -> Vec<(String, Vec<u8>)> {
 #[test]
 fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_same_bytes() {
     let all = core_snapshots();
-    // 22 fixtures without a beat file since weave-families (§16, ABI 17); 21 since D153's four
+    // 23 fixtures without a beat file since fx-wave (§17, ABI 19; D172); 22 since
+    // weave-families (§16, ABI 17; weave-cloth in its place since ABI 18); 21 since D153's four
     // swing fixtures (17 before).
     assert_eq!(
         all.len(),
-        2 * 22 + 7 + 7 + 9 + 13,
+        2 * 23 + 7 + 7 + 9 + 13,
         "two a fixture, and every old snapshot"
     );
     for (label, s) in &all {

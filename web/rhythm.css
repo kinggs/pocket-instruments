@@ -78,7 +78,7 @@ button {
 }
 
 /* The display: the weave over the step marks; the readouts. The weave is a canvas the size
-     of the core's cells (78 by 15), painted only when they change. */
+     of the core's cells (78 by 16 since ABI 18), painted only when they or the glide change. */
 .display {
   position: relative;
   height: 124px;

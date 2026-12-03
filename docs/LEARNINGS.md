@@ -2011,3 +2011,59 @@ above; these are what only the chain showed.
 - **Reading `cssRules` of a stylesheet that failed to load throws** a `SecurityError` in
   Chromium; it does not return an empty list. A check written as `s.cssRules.length > 0`
   stopped its whole phase until the read was wrapped in `try`.
+
+## 2026-12-01 — trying the terminal host's colour on a real desktop (issue 231)
+
+- **Trying the host on a player's machine runs it against their saved beat.** Started by hand,
+  `pocket-instruments rhythm` read `~/.local/share/pocket-instruments/rhythm.beat` and said it
+  would save it "as text from now on". It was left alone only because each run ended by a
+  signal. Set `XDG_DATA_HOME` and `XDG_CONFIG_HOME` to a scratch folder before trying it.
+- **A throwaway tmux needs its own socket.** `tmux -f /dev/null … kill-server` on the default
+  socket would end every tmux session the player has open; `tmux -L <name>` keeps the trial
+  apart. And tmux 3.8 puts `COLORTERM=truecolor` in every pane whatever started it, so a test
+  of a missing `COLORTERM` cannot run inside tmux unless the variable is unset for the program.
+
+## 2026-12-02 — building effects 15 and 16 (D172)
+
+- **The fuzz cannot be told to leave an effect out, and its `--stats` undercount what is
+  heard.** They count what is heard at the end of each call, so a punch of 16 that starts and
+  ends inside one call is missed: three seeds differed between the old and new library while
+  their stats said 15 and 16 were never heard (each held a key 15 or 16 punch mid-call). To
+  show that nothing but 15 and 16 moved, a scratch copy of `harness/fuzz.cpp` emptied `FX` 15
+  and 16 and dropped keys 15 and 16 just before `pi_process`, the same for both libraries:
+  4 000 seeds the same. Built against the old library, the fuzz needs the old header too
+  (`ABI mismatch` otherwise); `make fuzz` takes one header for both.
+- **A rule test's scene can be wrong where its rule is right.** Three of the tests written
+  first for 15 failed on the build for their setup: a tap sent before the table clock's first
+  tick after play (`heard` is 0 until the sequencer has started), a track the test never put
+  on the step it read, and the view's mark (the chosen sound's) read for a sound not chosen.
+  Running the tests first on the old core cannot tell these from the rule's failures: both
+  fail there. Read each failure on the build before believing it.
+
+## 2026-12-02 — why `make verify` passed on one laptop only
+
+Kenny asked why the gate could not run in a cloud session or on CI. Five causes, none of them
+the work under test:
+
+- **Headless Chromium's default window is not one size.** Chrome for Testing 158 opened 780 by
+  380 inside. The page reads that as a phone on its side too small to play (D158) and draws no
+  instrument, so four phases of `web/play.mjs` failed on what was not there (the menu target's
+  focus and corner, a slider drag of two changes, Share's focus). `web/browsers.mjs` now gives
+  every Chromium a window size unless the script names one.
+- **Chromium does not start as root with its sandbox on.** A container runs as root; the page
+  never loaded and every phase "never reported". As root the scripts now pass `--no-sandbox`.
+- **`node --test beat/`** runs every test in a folder on some Node versions and looks for a
+  module called `beat` on others (22.23 here). The Makefile and CI now name the files.
+- **g++ 13 at `-O3`** reads a braced list assigned to an empty vector as a memmove to null
+  (`-Wnonnull`, a false alarm) in `rack/test/jacks.cpp`; warnings are errors there. The lists are
+  now moved in.
+- **A tool under another name.** The gates say `chromium`, `clang-format`, `biome`; a runner has
+  `google-chrome`, and `mise install` puts the pinned formatters where only a shell that has
+  activated mise finds them. `harness/tools.sh` links what it finds into `target/tools`, first
+  on the Makefile's PATH.
+
+And one that showed only with four scripts at once: removing a profile folder a just-killed
+browser is still writing into fails with ENOTEMPTY; the removals now retry.
+
+⚠ Not fixed here: a cloud session has no Firefox and cannot fetch one (the network refuses
+Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.

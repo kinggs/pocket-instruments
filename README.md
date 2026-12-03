@@ -18,7 +18,7 @@ VCV Rack modules and in a Linux terminal, from one shared engine.
 
 <p align="center"><b>In a terminal</b></p>
 <p align="center">
-  <img src="design/term-playing.png" alt="Rhythm in a terminal: the weave across the top, the sixteen keys and two sliders below, the beat playing" width="640">
+  <img src="design/term-playing.svg" alt="Rhythm in a terminal: the weave across the top, the sixteen keys and two sliders below, the beat playing" width="640">
 </p>
 
 <p align="center"><em>On a phone; <code>Showcase.vcv</code>, the reference patch (<code>rack/patch/showcase.json</code>);
@@ -66,9 +66,10 @@ What plays today, on the page, in the Rack module and in the terminal:
 - **Sixteen patterns,** chained, copied and cleared; a beat saved and opened as a text file,
   a bank of beats of our own, and a link that carries a whole beat.
 - **Punch-in effects** (effects you hold a key to apply while the beat plays), recorded as
-  you play them. Fourteen of the sixteen are built: a
-  quarter-rate effect, distortion, bit crush, delay, four filters, four repeats, note shuffle
-  and feedback. Effects 15 and 16 are not designed yet.
+  you play them. All sixteen are built: a
+  quarter-rate effect, distortion, bit crush, delay, four filters, four repeats, note shuffle,
+  feedback, a wave on each hit's sliders (15) and the slowed sounds with the speed wobbling
+  (16). 15 and 16 are our own until the hardware's are measured.
 - **Two sliders** (pitch and length for the drums). A step keeps the slider values it was
   written with.
 - **A display that weaves.** The screen draws the beat as cloth on a loom, growing as the

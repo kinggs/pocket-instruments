@@ -143,6 +143,11 @@ static pi_cmd cmd(uint8_t type, uint8_t a = 0, uint8_t b = 0, uint32_t value = 0
 
 // A beat that sounds every kind of voice the mix can hold: four drums on the sixteenths, a tone,
 // a sample (track 6, so the sum carries one), the bass drum on every beat; and a volume.
+// A list of commands as a vector of its own, to move into another. In place of `v = {...}`:
+// g++ 13 at -O3 reads a braced list copied into an empty vector as a memmove to null (-Wnonnull,
+// a false alarm), and warnings are errors here.
+static std::vector<pi_cmd> list(std::initializer_list<pi_cmd> l) { return std::vector<pi_cmd>(l); }
+
 static std::vector<pi_cmd> beat(bool bassDrum, uint32_t volume) {
     std::vector<pi_cmd> c;
     c.push_back(cmd(PI_CMD_TEMPO, 0, 0, 132000));
@@ -155,12 +160,12 @@ static std::vector<pi_cmd> beat(bool bassDrum, uint32_t volume) {
         if (s % 5 == 1) c.push_back(cmd(PI_CMD_STEP, 6, s, 1));
     }
     c.push_back(cmd(PI_CMD_VOICE, 6, 0, 1));
-    if (volume != 16) {  // the bpm key and grid key volume - 1 set it (ENGINE.md §13)
-        c.push_back(cmd(PI_CMD_KEY_DOWN, PI_KEY_BPM));
-        c.push_back(cmd(PI_CMD_KEY_DOWN, uint8_t(volume - 1)));
-        c.push_back(cmd(PI_CMD_KEY_UP, uint8_t(volume - 1)));
-        c.push_back(cmd(PI_CMD_KEY_UP, PI_KEY_BPM));
-    }
+    // The bpm key and grid key volume - 1 set it (ENGINE.md §13), 16 as well: pi_init gives 12
+    // since D168 (16 until then, when 16 needed no key).
+    c.push_back(cmd(PI_CMD_KEY_DOWN, PI_KEY_BPM));
+    c.push_back(cmd(PI_CMD_KEY_DOWN, uint8_t(volume - 1)));
+    c.push_back(cmd(PI_CMD_KEY_UP, uint8_t(volume - 1)));
+    c.push_back(cmd(PI_CMD_KEY_UP, PI_KEY_BPM));
     c.push_back(cmd(PI_CMD_PLAY, 0, 0, 1));
     return c;
 }
@@ -313,8 +318,8 @@ static void punch() {
         std::vector<pi_cmd> c, cl, cd;
         if (!f) c = setup, cl = setupLoop, cd = setup;
         std::vector<pi_cmd> keys;
-        if (f == from) keys = {cmd(PI_CMD_KEY_DOWN, PI_KEY_FX), cmd(PI_CMD_KEY_DOWN, 1)};
-        if (f == to) keys = {cmd(PI_CMD_KEY_UP, 1), cmd(PI_CMD_KEY_UP, PI_KEY_FX)};
+        if (f == from) keys = list({cmd(PI_CMD_KEY_DOWN, PI_KEY_FX), cmd(PI_CMD_KEY_DOWN, 1)});
+        if (f == to) keys = list({cmd(PI_CMD_KEY_UP, 1), cmd(PI_CMD_KEY_UP, PI_KEY_FX)});
         c.insert(c.end(), keys.begin(), keys.end());
         cl.insert(cl.end(), keys.begin(), keys.end());
         float m, d, v[PI_AUDIO_BOTH], io[PI_AUDIO_LOOP] = {};
@@ -470,12 +475,14 @@ static void fxLoop() {
         for (uint32_t f = 0; f < 400; f++) {
             std::vector<pi_cmd> c;
             if (!f)
-                c = {cmd(PI_CMD_ROUTE, PI_ROUTE_SOUNDS, 0, 1),
-                     cmd(PI_CMD_ROUTE, PI_ROUTE_FX, 0, fx.route(k.patched)),
-                     cmd(PI_CMD_ROUTE, PI_ROUTE_FX_INSERT, 0, fx.insert(k.patched)),
-                     cmd(PI_CMD_PLAY, 0, 0, 1),
-                     cmd(PI_CMD_KEY_DOWN, PI_KEY_FX),
-                     cmd(PI_CMD_KEY_DOWN, uint8_t(k.effect - 1))};
+                c = list({cmd(PI_CMD_ROUTE, PI_ROUTE_SOUNDS, 0, 1),
+                          cmd(PI_CMD_ROUTE, PI_ROUTE_FX, 0, fx.route(k.patched)),
+                          cmd(PI_CMD_ROUTE, PI_ROUTE_FX_INSERT, 0, fx.insert(k.patched)),
+                          // Volume 16, × 1, as the cases were worked: pi_init gives 12 since D168.
+                          cmd(PI_CMD_KEY_DOWN, PI_KEY_BPM), cmd(PI_CMD_KEY_DOWN, 15),
+                          cmd(PI_CMD_KEY_UP, 15), cmd(PI_CMD_KEY_UP, PI_KEY_BPM),
+                          cmd(PI_CMD_PLAY, 0, 0, 1), cmd(PI_CMD_KEY_DOWN, PI_KEY_FX),
+                          cmd(PI_CMD_KEY_DOWN, uint8_t(k.effect - 1))});
             float io[PI_AUDIO_LOOP] = {};
             const float ret[PI_TRACKS] = {1.25f};
             pi::returnIn(io, ret, 1);

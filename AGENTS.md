@@ -11,6 +11,7 @@ alike; this file adds the map, the commands and how to work an issue.
 | Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two minutes |
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
+| The terminal changed visibly (a screen, the helper's words, the weave's cells) | `make term-pictures`, then read the pictures it wrote and commit `design/`. Both gates fail on a stale one and name it. Never edit a `design/term/*.ans` or `design/term-*.svg` by hand: `term/tests/pictures.rs` writes them (D165 item 4) |
 | `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay code out by hand |
 | Clippy found something | Fix it in the code. A lint that fights the code's deliberate style is allowed once, in the workspace's `Cargo.toml`, with its reason. A fix that could move a number the engine computes is not a lint fix: allow the lint on that item, with `reason = "..."`, and list it for the maintainer |
 | Biome's lint (`lint-js`) found something | Fix it in the code. Where the fix would change what the page does, shows or measures, leave the code, allow the rule in that file with `biome-ignore` and its reason, and list it for the maintainer |
@@ -22,12 +23,14 @@ Where formatting and linting run:
 |---|---|---|---|---|
 | `make verify-and-fix` | Yes (`fmt`) | No: `fmt` has just run | The areas the change touches | No |
 | `make verify` | No | Yes (`fmt-check`) | Every package and every `.js`, `.mjs` and `.css` file | Yes |
-| CI (`make test`, `.github/workflows/test.yml`) | No | Yes | Every package and every `.js`, `.mjs` and `.css` file | No |
+| CI (`make verify`, `.github/workflows/test.yml`) | No | Yes | Every package and every `.js`, `.mjs` and `.css` file | Yes |
 
 Why: five build sessions on 2026-12-01 ran the full gate, browsers included, after nearly
 every edit, and that was most of their command time ([issue 211](https://github.com/kinggs/pocket-instruments/issues/211)).
-CI runs no browser (Kenny, issue 211), so the banner of your own `make verify` is the only
-proof the page was run. rustfmt and Clippy are in both gates so that nobody argues about
+Until 2026-12-02 CI ran no browser (issue 211) and `make verify` passed on one laptop only;
+Kenny then asked that it run everywhere, so CI runs the whole of it and `harness/tools.sh`
+finds the browsers and formatters where a machine keeps them. Your own banner is still what a
+pull request pastes. rustfmt and Clippy are in both gates so that nobody argues about
 layout and Rust's own linter reads every change ([issue 219](https://github.com/kinggs/pocket-instruments/issues/219)); Biome and
 clang-format do the same for the JavaScript, CSS and C++ ([issue 221](https://github.com/kinggs/pocket-instruments/issues/221)).
 "Commands that work", below, has what each step runs and how long it takes.
@@ -65,6 +68,8 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with the snapshot (D134; designed, not built) | By a decision, with its own version number |
 | `docs/BANK.md` | The bank of beats, and the beat a new player opens on (D141, D142; proposed, not built) | By a decision |
 | `docs/LINK.md` | The link that carries a beat, sharing on each host, and issue 22's carriers (D143 to D146; proposed, not built) | By a decision |
+| `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
+| `docs/OUTPUT-CAP.md` | Whether the core should cap its own output, four options measured (issue 235; D169, ruled: no cap in the core). `node harness/cap-compare.mjs` writes the files to hear | A proposal, kept as written; a build is its own issue |
 | `docs/RELEASING.md`, `CHANGELOG.md` | How a release is cut (D150, D152; only the maintainer pushes a tag), and every change a player would notice | A pull request a player would notice adds its line to `CHANGELOG.md` |
 | `docs/DECISIONS.md` | Every decision and why. The Open table is at its end | Append only. A decision is superseded, not rewritten |
 | `docs/PROOFS.md` | What must be proven, the pass bar, the result | Bar before the run, result after |
@@ -185,6 +190,7 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make p4`, `make listen` | The desktop and listening pages in the same two browsers (`chromium` and `firefox` on the PATH). Run `make test` first |
 | `make hear` | Serves the repository on `127.0.0.1:8417`. It prints the address of the listening page (`web/listen.html`); the instrument is at `/web/rhythm.html`. Ctrl+C stops it |
 | `make term` | The terminal host, `term/target/release/pocket-instruments` (`… rhythm` goes straight in). Needs ALSA's headers (`alsa-lib`, `libasound2-dev`). `make test` runs its tests (`make term-test`) |
+| `make term-pictures` | Writes the terminal's kept pictures, `design/term/*.ans` and the README's `design/term-*.svg`: each scene played from fixed inputs on the real engine and painted from the grid (`term/tests/pictures.rs`). `cat` an `.ans` in a truecolour terminal |
 | `make -C rack install` | Builds the plugin and installs it in Rack's user folder. Needs the Rack SDK (`RACK_DIR=<path>`) and `jq` |
 | `make -C rack selftest` | Rack headless, in a throwaway user folder, at three sample rates. Needs Rack (`RACK_APP=<path>`) |
 | `make -C rack dist` | The `.vcvplugin` |

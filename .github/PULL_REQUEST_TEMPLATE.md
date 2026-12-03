@@ -17,7 +17,7 @@ https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html
 
 <!-- Paste the closing banner of `make verify` (from the line that starts `✅ make verify`),
      run once, when the work was done (while working, `make verify-and-fix` after every edit).
-     CI runs no browser, so this is the only browser gate. It passed if it exited 0. -->
+     CI runs it too, browsers included. It passed if it exited 0. -->
 <!-- Audio path: `make bench` before and after. -->
 <!-- Rack: the result of `make -C rack selftest`. -->
 <!-- Rack: what you loaded in VCV Rack and what you heard. -->

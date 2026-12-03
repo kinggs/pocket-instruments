@@ -1,5 +1,5 @@
 # Pocket Instruments. `make build` is P1's one command; `make test` is P2.
-# CI runs `make test` on every pull request and every push to main (.github/workflows/test.yml).
+# CI runs `make verify` on every pull request and every push to main (.github/workflows/test.yml).
 
 NATIVE := target/release/libpi_core.a
 WASM   := target/wasm32-unknown-unknown/release/pi_core.wasm
@@ -13,14 +13,18 @@ BEAT   := $(CURDIR)/target/beat
 # The weave's cells for fixtures/weave-views.txt, written by each harness and compared (§16).
 WEAVE  := $(CURDIR)/target/weave
 CXX    ?= c++
+# The tools the gates call by one name, linked from wherever this machine keeps them
+# (harness/tools.sh says which and why): `make verify` is to run on any machine that has them.
+TOOLS := $(CURDIR)/target/tools
+export PATH := $(TOOLS):$(PATH)
 # rack/test/jacks.cpp is built with the plugin's own maths flags (rack/math.mk) and Rack's CPU.
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test \
+.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
   verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
-  play-all play-chromium play-firefox play-hit play-install
+  play-all play-chromium play-firefox play-hit play-install tools
 
 # Every native library starts each function on a 64-byte line (Session 29, LEARNINGS.md).
 # Unpinned, where pi_process happened to land moved the bench by up to 3 ns a frame between
@@ -104,7 +108,7 @@ test:
 # The two speeds of gate (issue 211). `make verify-and-fix` while working: it fixes what it can (fix), then runs
 # only what the change touches (harness/changed.sh asks git), with no browser, no sound and no
 # network. `make verify` once before a pull request: everything `make test` and `make play` run,
-# nothing fixed. CI runs no browser, so the banner `make verify` ends with is the browser gate:
+# nothing fixed. CI runs it too, browsers included (since 2026-12-02; harness/tools.sh finds them):
 # a pull request pastes it. Wait for either to finish before going on.
 BASE ?= origin/main
 verify:
@@ -253,7 +257,7 @@ test-node-beat: build test-core
 
 test-beat-cmd: build
 	$(STEP) start $@
-	node --test beat/
+	node --test $(wildcard beat/*.test.mjs)
 	$(STEP) done $@
 
 test-jacks: build
@@ -399,11 +403,14 @@ check-toolchain:
 	rustup component list --installed | grep -q '^rustfmt' || rustup component add rustfmt; \
 	rustup component list --installed | grep -q '^clippy' || rustup component add clippy
 
+tools:
+	@sh harness/tools.sh $(TOOLS)
+
 # The formatters and Biome's linter at mise.toml's versions (issue 221): another version lays the
 # code out differently. A prerequisite of the steps that use them (fmt, fmt-check, lint-js), so
 # the gates refuse to run without them, and never of build or rack-lib: Rack's and the release's
 # runners only compile, and have neither tool (pull request 225's first CI run).
-check-formatters:
+check-formatters: tools
 	@for t in biome clang-format; do want="$$(sed -n "s/^$$t = \"\(.*\)\"/\1/p" mise.toml)"; \
 	  got="$$($$t --version 2>/dev/null | sed -n 's/^Version: //p; s/.*clang-format version \([0-9.]*\).*/\1/p')"; \
 	  [ "$$want" = "$$got" ] || { echo "mise.toml pins $$t $$want but $$t is $${got:-missing} (run: mise install)"; exit 1; }; done
@@ -462,12 +469,12 @@ web: build
 # P4, the desktop half: web/ in headless Chromium and Firefox, its worklet's traces held
 # against the Node report (web/desktop.mjs). Real time, about twenty seconds a browser, so
 # it is not part of `make test`. Needs `make test` first.
-p4:
+p4: tools
 	sh harness/browsers.sh node web/desktop.mjs $(REPORT)-node.txt
 
 # The listening page (web/listen.html) in the same two browsers: every key reaches its own
 # voice, slider B reaches the engine, the sixteen samples load. About ten seconds a browser.
-listen:
+listen: tools
 	sh harness/browsers.sh node web/listen.mjs
 
 # The same server, left running, to listen by ear in a desktop browser (the voices, the samples,
@@ -493,7 +500,7 @@ play:
 	@$(MAKE) --no-print-directory play-all
 	$(STEP) table
 
-play-all:
+play-all: tools
 	@command -v chromium >/dev/null || command -v firefox >/dev/null || { echo "play: no browser to run in"; exit 2; }
 	@sh harness/browsers.sh $(MAKE) --no-print-directory -j4 --output-sync=target $(PLAY_STEPS)
 
@@ -534,3 +541,10 @@ test-term: build
 term-test: test-term test-core
 	cmp $(REPORT)-rust.txt $(REPORT)-term.txt
 	@echo "The terminal host: the fixtures through its own key path, $$(grep -c '^#' $(REPORT)-term.txt) runs, the same report ($$(sha256sum < $(REPORT)-term.txt | cut -c1-16)); every key in hold and tap; every light on both screens."
+
+# The terminal's kept pictures (D165 item 4, issue 229): design/term/*.ans and the README's
+# design/term-*.svg, each a scene played from fixed inputs and painted from the grid by
+# term/tests/pictures.rs. test-term fails on a stale one and names it; this writes them all.
+# Run it after a change the terminal shows, and commit design/.
+term-pictures: build
+	PI_WRITE_PICTURES=1 $(TERM_CARGO) test --release --locked --manifest-path term/Cargo.toml -q --test pictures -- --nocapture

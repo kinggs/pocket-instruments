@@ -1,14 +1,14 @@
-//! The core's C ABI (`core/include/pi_engine.h`, version 17), as this host calls it. Only what
+//! The core's C ABI (`core/include/pi_engine.h`, version 19), as this host calls it. Only what
 //! the terminal uses. `pi_engine.h` is the contract; where this differs from it, it is right.
 //!
 //! SPDX-License-Identifier: MIT
 
-pub const PI_ABI_VERSION: u32 = 17;
+pub const PI_ABI_VERSION: u32 = 19;
 pub const PI_TRACKS: usize = 16;
 pub const PI_STEPS: usize = 16;
-/// ABI 17 (ENGINE.md §16): 96 bytes (88 in ABI 16, 64 before); the weave reads bytes 0 to 63,
-/// 70, 71 and 88 to 95, the last two fields its colour.
-pub const PI_VIEW_SIZE: usize = 96;
+/// ABI 18 (ENGINE.md §16, D167): 360 bytes, the weave's cloth from byte 96 (96 in ABI 17, 88 in
+/// ABI 16, 64 before); the weave reads all of it.
+pub const PI_VIEW_SIZE: usize = 360;
 /// ABI 16: snapshot version 5's most, sixteen patterns written. A save is as long as `pi_save`
 /// says: `PI_SNAPSHOT_SIZE_MIN` and 1 364 a pattern written.
 pub const PI_SNAPSHOT_SIZE: usize = 22100;
@@ -82,10 +82,12 @@ pub const PI_VIEW_NEXT_LEN: usize = 67;
 pub const PI_VIEW_USED: usize = 68;
 pub const PI_VIEW_CHAIN: usize = 72;
 pub const PI_VIEW_NEXT: usize = 80;
-/// ABI 17 (§16): where an effect was heard (u16) and the families that fired (u64), a bit and
-/// a nibble a step woven; read by the core's weave and by the fixtures' text, not by the host.
-pub const PI_VIEW_FX_WOVE: usize = 70;
-pub const PI_VIEW_FAMILIES: usize = 88;
+/// ABI 18 (§16, D167): steps woven, the next step's set tracks and the cloth, 65 entries of 4
+/// bytes; read by the core's weave and by the fixtures' text, not by the host.
+pub const PI_VIEW_WOVEN: usize = 48;
+pub const PI_VIEW_SHED: usize = 96;
+pub const PI_VIEW_CLOTH: usize = 100;
+pub const PI_VIEW_CLOTH_STEPS: usize = 65;
 
 pub const PI_VIEW_FLAG_PLAYING: u8 = 1;
 pub const PI_VIEW_FLAG_WRITE: u8 = 2;
@@ -100,9 +102,13 @@ pub const PI_OK: i32 = 0;
 pub const PI_ERR_CRC: i32 = -4;
 
 pub const PI_WEAVE_W: usize = 78;
-pub const PI_WEAVE_H: usize = 15;
+pub const PI_WEAVE_H: usize = 16;
 pub const PI_WEAVE_CELLS: usize = PI_WEAVE_W * PI_WEAVE_H;
 pub const PI_WEAVE_REDUCED: u32 = 1;
+/// A cell's marks (§16, ABI 18): bits 0 to 4 are its colour, then over, under and the hatch.
+pub const PI_WEAVE_OVER: u8 = 0x20;
+pub const PI_WEAVE_UNDER: u8 = 0x40;
+pub const PI_WEAVE_HATCH: u8 = 0x80;
 
 /// An input, timestamped inside the block. 12 bytes, as `pi_cmd`.
 #[repr(C)]
@@ -164,6 +170,7 @@ unsafe extern "C" {
     ) -> u32;
     pub fn pi_view(engine: *const RawEngine, buf: *mut u8, cap: u32) -> u32;
     pub fn pi_weave(view: *const u8, len: u32, flags: u32, out: *mut u8, cap: u32) -> u32;
+    pub fn pi_weave_rgb(cell: u32) -> u32;
     pub fn pi_set_sample(engine: *mut RawEngine, track: u32, data: *const i16, frames: u32) -> u32;
     pub fn pi_delay_frames(sample_rate: u32) -> u32;
     pub fn pi_set_delay(engine: *mut RawEngine, line: *mut f32, frames: u32) -> u32;
@@ -293,7 +300,8 @@ impl Drop for Engine {
     }
 }
 
-/// The weave for a view (§16): PI_WEAVE_CELLS palette numbers.
+/// The weave for a view (§16, ABI 18): PI_WEAVE_CELLS cell values, the stepped grid. The
+/// glide and the leaving column are for a host that draws between cells; this one steps.
 pub fn weave(view: &[u8; PI_VIEW_SIZE], reduced: bool) -> [u8; PI_WEAVE_CELLS] {
     let mut out = [0u8; PI_WEAVE_CELLS];
     let n = unsafe {
@@ -307,6 +315,12 @@ pub fn weave(view: &[u8; PI_VIEW_SIZE], reduced: bool) -> [u8; PI_WEAVE_CELLS] {
     };
     assert_eq!(n as usize, PI_WEAVE_CELLS);
     out
+}
+
+/// A cell's colour as the core holds it (§16): 0xRRGGBB for bits 0 to 6 of its value, over
+/// and under mixed in. The terminal holds no mix of its own (D167).
+pub fn weave_rgb(cell: u8) -> u32 {
+    unsafe { pi_weave_rgb(cell as u32) }
 }
 
 pub fn u16_at(v: &[u8], i: usize) -> u16 {

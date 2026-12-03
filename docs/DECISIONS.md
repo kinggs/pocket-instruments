@@ -4519,6 +4519,374 @@ program that is on no registry at all, by any asset name, is not known; `--versi
 already run on the shipped binary by `release.yml` (D154), so that check may be done. The
 build says which of these it found true, and decides none of them.
 
+### D164 — The terminal host against Scarlett TUI, six questions: keep truecolour, keep our own drawing, one table for the plain keys, the pictures generated and gated, no `--json`, and a panic hook offered to Scarlett TUI
+**2026-12-01 · proposed (O46); **ruled the same day: D165, all six as recommended** · the homework for issue 217, by the session that did it; every item is a recommendation for Kenny to rule and none is his · the evidence is `docs/TERMINAL-HOMEWORK.md`, the outside facts R136 to R141 · changes nothing of D115, D123, D125 or D140 · nothing built, nothing in the released alpha changed**
+
+Kenny, 2026-12-01 (issue 217): "It is a different thing, so if it has to be different, then
+so be it. But I would like for us to reconsider at least, and do proper homework."
+
+Both programs were read and run in a headless tmux. ⚠ Neither was run in a foot window by
+this session, no light theme was put on a screen, and Scarlett TUI was not made to panic.
+
+1. **Colour: keep** truecolour and Loom's tokens; no 16-colour theme. The host sends both
+   colours of every cell (none of 39,114 captured cells uses the terminal's ground), so its
+   lowest text pair, madder on ground, is 5.8:1 on every theme. Loom mapped to the 16
+   colours on Omarchy's 23 themes puts a key's legend (foreground on bright black) under
+   4.5:1 on 10, and has two dark levels where Loom needs four. `--no-color` is the mode
+   that follows the theme: the terminal's own foreground on its background, 6.7:1 or
+   better on all 23. The cost, said plainly: a dark block on a light desktop. ⚠ A reading
+   left for Kenny: the host sends truecolour without reading `COLORTERM` or `TERM`, and
+   nobody has tried a terminal without truecolour.
+2. **Drawing: keep** our own cells; no Ratatui. Of `screen.rs` and `menu.rs`'s 2,031 lines,
+   880 are the face, 871 are lists, overlays, the launcher and the footer, and 280 are the
+   cell buffer and painter. The list code is words and the two sizes' choices; a library
+   would save under 150 lines ⚠ (an estimate from reading). It would add 16 packages (140
+   to 156, measured) and its buffer holds colours, not tokens, so the 42 screen tests'
+   ground would move. Look again when a screen needs a scrolling list, focus between panes
+   or longer text entry.
+3. **Keys: change, in part.** The 23 keys are already one constant. One table more for the
+   one-key shortcuts and the colon's commands, from which the helper, `--help`'s key lines
+   and the refusal's list are drawn, and a test that holds `docs/TERMINAL.md`'s map to it.
+   The hold, tap and latch rules stay code: a table cannot say them. Today the words are in
+   seven places and the helper's `:` line names three of eleven commands.
+4. **Tests: keep. Pictures: change.** The tests already read cells, colours and levels
+   included, which is what Ratatui's own documents prefer (R137). The pictures are made by
+   hand and nothing reads them: `term-helper.ans`, `term-menu.ans` and the README's
+   `term-playing.png` are stale today. Draw each from the grid in a test and fail the gate
+   on a stale one.
+5. **A machine interface: keep** as it is; no `--json`. What lasts is the beat file, which
+   `beat/beat.mjs` reads with no terminal (D140). What a dump would add is live state with
+   no reader, since driving a running instrument is parked (issue 79, D131 items 4 and 5).
+6. **Scarlett TUI: offer** a panic hook now (it has a drop guard only; Ratatui asks for a
+   hook, R139), and the held-key work as a recipe to link to for the day it holds a key. It
+   holds none today, so the flags, the fallback table and the release on focus loss have
+   nothing to fix there. No shared crate.
+
+If ruled as proposed: two build issues here (the pictures; the table) and one issue in
+`kinggs/scarlett-tui`, each drafted in this entry's pull request and opened after the
+ruling. Items 1, 2 and 5 open nothing.
+
+### D165 — Kenny accepts D164's six recommendations for the terminal host (O46), and a terminal without truecolour gets the no-colour screen
+**2026-12-01 · ruled (Kenny, to the coordinating session, relayed to the session that did the homework) · accepts D164 items 1 to 6 as proposed · answers D164 item 1's reading · nothing built: each change is its own build issue**
+
+Kenny: "Go with all your recommendations on the terminal stuff."
+
+1. **Colour:** truecolour and Loom's tokens stay; no 16-colour theme and no theme switch
+   (D164 item 1).
+2. **Drawing:** our own cells stay; no Ratatui (D164 item 2).
+3. **Keys:** one table for the plain keys' words, the one-key shortcuts and the colon's
+   commands; the hold, tap and latch rules stay code (D164 item 3). A build issue.
+4. **Tests and pictures:** the tests stay; the kept pictures are drawn from the grid and
+   the gate fails on a stale one (D164 item 4). A build issue.
+5. **A machine interface:** no `--json` from the terminal program (D164 item 5).
+6. **Scarlett TUI:** a panic hook offered now, the held-key work as a recipe; no shared
+   crate (D164 item 6). An issue in `kinggs/scarlett-tui`.
+7. **A terminal without truecolour, or `TERM=dumb`, gets the no-colour screen.** This
+   answers the reading D164 item 1 left open. It was the coordinating session's
+   recommendation, which Kenny accepted with the rest. ⚠ How the host tells that a
+   terminal has no truecolour is not ruled: `COLORTERM` is the usual sign, tmux and ssh do
+   not always pass it on, and nobody has tried one. The build issue asks; a build decides
+   nothing.
+
+With this, `docs/TERMINAL.md`'s sentence on `NO_COLOR` is corrected to what the code does
+and the convention asks (R141): the variable counts when it is not the empty string.
+
+### D166 — How the terminal host tells there is no truecolour: `TERM=dumb` first, then the order as now, then `COLORTERM`; `--color` forces it
+**2026-12-01 · proposed (O47; issue 231's design step, by the session that tried the cases); **ruled the same day: Kenny merged pull request 233, all four recommendations as proposed (relayed by the coordinating session: "233 merged")**; built by issue 231's build pull request · answers D165 item 7's open reading · adds a step to D125 item 6's order · nothing built**
+
+D165 item 7 ruled that a terminal without truecolour, or with `TERM=dumb`, gets the
+no-colour screen, and left how the host tells. Tried on Kenny's machine (R143): foot sets
+`COLORTERM=truecolor`; tmux 3.8 sets it in every pane by itself; today's host sends
+truecolour under `TERM=dumb`. ⚠ Not tried: ssh (not set up here) and the Linux console (needs
+root). The detail, the table of cases and the words are in `docs/TERMINAL.md`, "A terminal
+without truecolour: how the host tells".
+
+1. **`TERM` unset, empty or `dumb` is no colour, above everything,** `--color` and
+   `colour = true` included.
+2. **The order:** an option, then the config file, then `NO_COLOR`, then the guess. The guess
+   takes the default's place in D125 item 6.
+3. **The guess:** colour when `COLORTERM` is exactly `truecolor` or `24bit` (R142); otherwise
+   no colour. `TERM` is not read for colour beyond item 1.
+4. **`--color` (and `--colour`) forces truecolour,** beside `colour = true`, which already
+   does; with `--no-color` on the same line it is refused.
+5. **The source's word** on the launcher and the `t` row: `TERM=dumb` (or `no TERM`),
+   `COLORTERM`, and `no COLORTERM; --color forces it`, beside today's option, config and
+   `NO_COLOR`.
+
+Why it leans to no colour: a truecolour terminal shown no colour stays playable and readable
+(D115 item 2, D164 item 1) and loses only Loom's look, with the fix on its launcher line; a
+plain terminal sent truecolour can lose its legends (the Linux console keeps 16 colours,
+R142) or show the sequences as text, and the launcher that would say `--no-color` is drawn
+the same way. The known wrong guess is ssh from foot, which drops `COLORTERM` (R142): that
+player sees no colour until `--color` or `colour = true`.
+
+Not chosen: asking the terminal by DECRQSS (passes ssh, but a timed reply at every start);
+terminfo's `RGB` (a reader for one bit, and foot's entry lacks it, R143); a list of `TERM`
+names; `TERM=dumb` yielding to `--color`.
+
+### D167 — The weave becomes the record of the music: one cell a step, a row a voice, a diamond a bar; it replaces today's weave outright
+**2026-12-01 · ruled (Kenny, on the prototype page of pull request 224, round three, and by interview with the coordinating session; relayed) · supersedes D53's drawing, D84's seven rules as built and D156 items 3 to 6 · keeps D155 item 2 (the weave is decoration) and D156 items 2 and 4 (the four families and their order) · ENGINE.md §16, "ruled 2026-12-01" · ABI 18 · built in the core and the page; the terminal and Rack follow, one after another**
+
+Kenny: "our music is *woven* into a tapestry / weave as we play it." The cloth is the record
+of what was heard: every sound that fires leaves its mark in its own row, on its own step,
+in its family's colour, and an effect textures its own row while it is held.
+
+**The look, as Kenny set it on the prototype page** (`design/proto/weave.html` on pull
+request 224):
+
+1. One cell a step; a diamond a bar (sixteen steps); sixteen rows, a row a voice, voice 1 at
+   the bottom; the even diamond (15 wide, 16 tall, its two middle rows both its middle).
+2. A note is born in full colour at the beater and fades to a grey mark over a bar.
+3. The lens is on: a note inside the diamond keeps a tone there and does not fade.
+4. The diamond's ring keeps the colour of what fired on each of its steps.
+5. The beater is one cell wide, and it packs: a small nudge as a column joins.
+6. The cloth glides left under the beater at its resting place; with reduced motion it steps.
+7. The shuttle does not ride beside the beater (that switch was off), and its weft takes the
+   notes' colour.
+8. Sixteen dim warp threads ahead of the beater; the next step's set voices brighten (the shed).
+9. Effect *n* textures row *n* as a fern hatch in the cell, on the steps it was heard.
+10. Over and under on; visible threads off; no beat stripe; no bending of the diamond; no streak.
+
+**Rulings:**
+
+1. **Notes show on time at the beater, the moment they sound.** The shuttle is a gesture and
+   lays no notes: "notes laid as it passes" is rejected because it shows a note late.
+2. **The new weave replaces today's outright:** no style number, no chooser.
+3. **Order:** the engine and the web page first, in one pull request; then the terminal; then
+   Rack. One after another, never stacked branches.
+4. **The terminal gets the stepped twin:** the cloth steps a column at a time, notes fade to
+   grey, the ring keeps its colour, an effect is a fern character on its row, and no nudge.
+
+**For the build (the session's readings, ⚠ for Kenny's eye; ENGINE.md §16 has the whole):**
+the view carries 65 steps of history (what fired, the effect heard, the bar's density) and
+the tracks set on the next step, and grows to 360 bytes; the core reports the glide and
+the nudge beside the cells, and the colour of every cell, so no host holds a drawing rule or
+a mixed colour; the beater rests at column 64; the diamond's size is how many of the
+pattern's steps have a sound set as the bar begins; under reduced motion the shed shows for
+the whole step. Where the prototype is silent the build chose the simplest thing and its
+pull request lists each choice. Kenny's eye may overrule any of them.
+
+### D168 — The volume starts at 12, not 16; a beat that carries its volume keeps it; the Amen says `volume 12`
+**2026-12-01 · ruled (Kenny, to the coordinating session) · built in the same pull request (issue 232) · item 6 is the build session's reading ⚠; item 3 ruled by Kenny 2026-12-02 · changes `docs/ENGINE.md` §13 and §15 and `docs/BEAT.md`'s table**
+
+Kenny, 2026-12-01: "we're running hot on our output again, and clipping. Perhaps go back to
+slightly lowering the sound." Offered 13 or 12, with the gain of each: "Lets start with 12
+for the default volume." ⚠ Nobody compared 16, 13 and 12 by ear before the ruling, and
+"start with" means it may move again.
+
+The mix is multiplied by `(volume / 16)²` (§13) and the core caps nothing (D48), so each host
+bends what passes its ceiling: the page `tanh(mix)`, the terminal a hard `clamp(±1)`, Rack
+`10 × tanh(v / 10)` after 5 V to 1.0.
+
+1. **`pi_init` sets the volume to 12:** × 0.5625, −5.0 dB. The key that sets it, its range
+   (1 to 16) and the view's field do not change, so `PI_ABI_VERSION` stays 17. Initialize in
+   Rack, Empty on the page and `:new` in the terminal give 12.
+2. **What carries a volume keeps it.** A snapshot holds it (byte 21; 378 in versions 2 to 4),
+   so a page's stored beat and a Rack patch play at the volume they were saved at. A beat
+   file holds it as `volume <n>`, and a link is a beat file's text. The line's default stays
+   16 (`docs/BEAT.md`): the writer leaves the line out at 16, so a beat saved at 16 still
+   opens at 16, and a beat at 12 is now written `volume 12`. A version 1 snapshot, which
+   holds no volume, loads at 16 as it played when saved, no longer at `pi_init`'s value.
+   **So an old beat saved at the old default sounds exactly as it did:** at 16, as hot. Only
+   a fresh start, the empty beat and a beat saved from it are at 12.
+3. **The Amen Break gains `volume 12`** (`beats/amen-break.beat`). A new player on every host
+   opens on the bank's first beat (D142), and it had no `volume` line, so it opened at 16
+   whatever `pi_init` gave: without this the ruling would reach no new player. The other six
+   bank beats keep their own 12 to 14. Proposed by the build session; **ruled by Kenny,
+   2026-12-02, through the coordinating session: "agreed"**, so every host opens a new player
+   at 12.
+4. **The hosts follow `pi_init`.** None sets a volume of its own: the page's keyboard shortcut
+   read 16 before its first view arrived and reads 12 now; Rack's screenshot-mode view (never
+   shipped) shows 12. The terminal takes the view's. The page's Empty and the terminal's `:new`
+   are `pi_init`'s beat written as text, which now says `volume 12` (`web/rhythm.mjs`,
+   `term/src/bank.rs`); each host's test holds it to `pi_init`'s save, byte for byte.
+5. **Measured,** with `node beat/beat.mjs render` at 48 kHz, the chain once, the mix as the
+   core gives it (before any host's ceiling) and no effect held. `boom-bap.beat` is the sparse
+   beat (one pattern, kick, snare, hat and one stick), measured at all three volumes in place
+   of its own 14. "tanh's peak" is the page's output at the loudest frame.
+
+   | Beat | Volume | Gain | Peak | Peak dBFS | RMS dBFS | tanh's peak | Frames tanh lowers by over 1 dB |
+   |---|---|---|---|---|---|---|---|
+   | `amen-break.beat` | 16 | 1.0000 | 0.992 | −0.1 | −15.0 | 0.758 | 0.23 % |
+   | `amen-break.beat` | 13 | 0.6602 | 0.655 | −3.7 | −18.5 | 0.575 | 0.00 % |
+   | `amen-break.beat` | 12 | 0.5625 | 0.558 | −5.1 | −19.9 | 0.506 | 0.00 % |
+   | `boom-bap.beat` | 16 | 1.0000 | 0.581 | −4.7 | −20.5 | 0.523 | 0.00 % |
+   | `boom-bap.beat` | 13 | 0.6602 | 0.383 | −8.3 | −24.1 | 0.366 | 0.00 % |
+   | `boom-bap.beat` | 12 | 0.5625 | 0.327 | −9.7 | −25.5 | 0.316 | 0.00 % |
+
+   No bank beat passes 1.0 at 16 with no effect held; what drives the Amen past it is an
+   effect (6 to 1.93, 8 to 1.80, 5 to 1.65 at 16; measured for issue 235, pull request 237).
+   At 12 each of those is 0.5625 of that (6: about 1.09); D169's table, rendered, gives effect 6
+   at 12 +0.7 dB (1.08), past 1.0 for 0.1 % of frames. On the page tanh bends everything: at 16
+   the Amen's loudest frame comes out 2.3 dB under the core's. D169 (ruled 2026-12-02) keeps the
+   core uncapped and takes this start at 12 as the answer to the clipping.
+6. **The fixtures:** fourteen fixtures' views that start from `pi_init` read `vol=12` (and,
+   where bpm is held at that volume, `field=0fff` for `ffff`), as `fixtures/README.md` says;
+   `beat-amen-break`'s four views and the link cases that carry the Amen were made again for
+   item 3. The rule tests that were written for a mix at × 1 start at 16 by `Host::at_16`,
+   their expected values unchanged. ⚠ The build session's reading that this is a premise made
+   explicit, not a pass bar moved: each such test's arithmetic is about the mix at × 1.
+
+### D169 — The core caps nothing: D48 stands, volume 12 is enough, and the terminal takes the page's bend
+**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session that proposed it) · proposed 2026-12-01 (O48) · answers Kenny's "Or should we consider engine capping instead???" (2026-12-01) · issue 235 · keeps D48 · beside issue 232 (the volume starts at 12, ruled) · `docs/OUTPUT-CAP.md` · R34, R120 · item 2 built 2026-12-02 (issue 241): the terminal bends with the page's `tanh`, to the bit (`docs/TERMINAL.md`, "Built (issue 241)") · item 2 heard 2026-12-02: Kenny listened to the before-and-after pairs (`node harness/cap-compare.mjs`) and preferred the bend: "the after tanh clips all sound better to me". ⚠ Not yet heard played by the terminal program itself through a real sound card**
+
+**Ruled 2026-12-02.** Kenny, to the recommendation of both items 1 and 2: "Happy with your cap
+and bend recommendations." So items 1 to 3 below stand as proposed: no cap in the core, D48
+no longer provisional, the volume starting at 12, and the terminal bending as the page does,
+which is its own build (issue 241). What follows is the proposal as it was written on
+2026-12-01; where it says "proposed", read "ruled". ⚠ Whether Kenny listened to the files
+before ruling is not recorded.
+
+Kenny heard the output clipping, ruled that the volume starts at 12, then asked whether the
+core should cap its own output instead. Four options were measured and rendered
+(`docs/OUTPUT-CAP.md`; `node harness/cap-compare.mjs` writes `target/cap-compare/`). ⚠ Nobody
+has listened yet: what follows is a recommendation from numbers.
+
+**Measured 2026-12-01** on the core's own renders (`node beat/beat.mjs render`, `main` at
+0007cc5, 48 kHz), each stage after it a prototype in doubles, not the core's bits. "Damage" is
+the RMS of what a stage added that is not the mix, against the mix; −∞ is a plain gain.
+
+| Source | Mix peak, volume 16 | Mix peak, volume 12 | Page today, 16 | Terminal today, 16 | C1, 16 | C2, 16 | D, 16 | Page, 12 |
+|---|---|---|---|---|---|---|---|---|
+| Amen Break | −0.1 dB | −5.1 dB | −30.2 dB | −∞ | −31.0 dB | −34.1 dB | −∞ | −39.4 dB |
+| Two Step (sparse) | −4.7 dB | −9.7 dB | −35.8 dB | −∞ | −36.7 dB | −66.8 dB | −∞ | −45.6 dB |
+| Amen, effect 5 held | +4.3 dB | −0.7 dB | −17.2 dB | −19.5 dB | −17.7 dB | −14.9 dB | −16.8 dB | −25.1 dB |
+| Amen, effect 6 held | +5.7 dB | +0.7 dB | −15.3 dB | −16.2 dB | −15.7 dB | −13.8 dB | −13.3 dB | −22.0 dB |
+| All sixteen at once | +10.0 dB | +5.0 dB | −12.5 dB | −12.4 dB | −12.7 dB | −10.9 dB | −9.7 dB | −18.4 dB |
+
+So: no bank beat passes full scale even at 16; an effect held does, by up to 5.7 dB; at 12 the
+hottest of them passes it by 0.7 dB for 0.1 % of frames; and where the mix does pass full
+scale, a cap in the core damages it within 3 dB of what the hosts do today. O14's "the four
+drums together peak at 2.1" predates D48's level of 0.5: today they peak at 1.18.
+
+**Proposed.**
+
+1. **The core caps nothing. D48 stands,** no longer provisional: a fixed level in the core,
+   each host softening past its own ceiling. The volume's start at 12 (issue 232) is the
+   answer to what Kenny heard.
+2. **The terminal bends as the page does:** `tanh(mix)` in place of `clamp(mix, −1, 1)`
+   (`term/src/audio.rs`). Why: D48 asked each host to bend, the terminal is the one host that
+   clips hard, and the page and the terminal share a ceiling of 1.0, so past it they should
+   sound alike (D22). A build in `term/` only; no fixture, trace or render moves.
+3. **Rack's AUDIO stays as it is,** 5 V to 1.0 and bent towards 10 V. At volume 12 it gives
+   2.8 V on the Amen Break and 5.4 V with effect 6 held, the ±5 V of R34.
+4. **Not proposed:** B, a fixed × 0.5 on the mix (a volume the player cannot turn back up; every
+   render moves); C, a soft clip in the core, as the core's own `soft_clip` (C1) or as
+   `1 − 1 / (4 |x|)` past a knee at 0.5 (C2) (a sound that must stay the same bits for good, for
+   a distortion the hosts already make; AUDIO held to 5 V in Rack); D, a limiter with a 100 ms
+   fall (it pumps: 6.9 dB off the RMS on the worst case; state that depends on the rate).
+
+**To listen, in this order** (`target/cap-compare/`; its `README.md` says what each take is):
+
+1. `tour-amen-fx-5-v16.wav`: the hot case, six takes as played: page today, terminal today, B,
+   C1, C2, D.
+2. `tour-amen-break-v16.wav`: the same on the break alone, where nothing passes full scale.
+3. `as-played/amen-fx-5-v16-0-today-page.wav`, then `as-played/amen-fx-5-v12-0-today-page.wav`:
+   today against item 1.
+4. `as-played/amen-fx-6-v16-0-today-terminal.wav`, then
+   `as-played/amen-fx-6-v16-0-today-page.wav`: item 2, the hard clip against the bend.
+5. `level-matched/amen-fx-5-v16-mix.wav`, then `-0-today-page`, `-C2-knee` and `-D-limiter`
+   beside it: character alone.
+
+**What a build would move if Kenny rules for a cap instead,** so the cost is known: `docs/ENGINE.md`
+§13 ("Volume") and the ABI number; `web/pi_core.wasm`; every `target/render-*.f32` under C1 or B,
+and under C2 each whose mix passes 0.5 ⚠ (not counted); the page's `Math.tanh` and the terminal's
+clamp removed; `make bench` before and after (a scratch loop gave 0.2 to 1.0 ns a frame on 21 ns
+⚠, outside the core).
+
+⚠ The stages were computed from each host's formula, not recorded from the page, the terminal
+or Rack. Which host Kenny heard clipping on is not recorded.
+
+### D170 — The terminal's weave: the hatch is a fern `╱` on the louder of its two cells, and with no colour a faint cell is a quadrant
+**2026-12-02 · proposed (O49), by the session that built the terminal's stepped twin; **ruled the same day: Kenny, both items as proposed** (relayed by the coordinating session) · builds D167 ruling 4 · within D164 items 1 and 2 and D165 item 7 · `docs/TERMINAL.md`, "The weave's stepped twin" · built in the same pull request (242)**
+
+**Ruled 2026-12-02.** Kenny looked at pull request 242's two pictures of step 13, colour and no
+colour, by `cat` in his own terminal: "Looks good to me." Read as accepting items 1 and 2 as
+proposed. ⚠ He saw the kept pictures, not the program playing. What follows is the proposal as
+it was written; where it says "proposed", read "ruled".
+
+D167 ruling 4 gives the terminal the stepped twin and "an effect is a fern character on its
+row". Two things it does not say, each the simplest that keeps a note visible:
+
+1. **The hatch's character and what it shares.** A terminal character holds two rows of the
+   cloth (a half block), and holds two colours. A hatched cell is never a note (§16: "a note
+   on that row is drawn as a note"), but the row it shares a character with may hold one. So
+   the hatch is the terminal's twill, a fern `╱`, over the whole character, on the colour of
+   whichever of its two cells stands out more by item 2's levels (the hatched cell's own on a
+   tie). A kick under effect 2's hatch keeps its madder; the hatch shows as two rows tall.
+2. **The weave with no colour** (`NO_COLOR`, `--no-color`, `TERM=dumb`, no truecolour). Bold
+   does not show on a block, so the cloth is told by characters alone, in three levels by a
+   cell's colour (§16's table): **ground** (the band, the tile outside the diamond, the warp:
+   nothing); **faint** (an unfired ring, a note in the heart, a note's second fade and its grey
+   mark, the beater's line, the shed: one quadrant of its half, the top half's at the left and
+   the bottom's at the right, so two faint halves are `▚`); **standing out** (a note in full,
+   dark or its first fade, a ring that fired, the heart, the centre stitch, the shuttle: the
+   half block). The family is not told, as §16 already says. A hatch is `╱`, reversed where
+   its ground stands out.
+
+What it is not: no glide, no nudge and no leaving column (ruling 4); the colours are
+`pi_weave_rgb`'s, so the terminal holds no mix and no token choice for the beat line, the warp
+and the shed (pull request 236's draft asked for one; the core's colours settle it).
+
+### D171 — Rack's fern hatch is never thinner than one screen pixel
+**2026-12-02 · ruled (Kenny, to the coordinating session, relayed to the session building Rack's weave) · builds D167 ruling 3 · `docs/ENGINE.md` §16, "Built in Rack" · built in pull request 244**
+
+Kenny, on pull request 244's question whether Rack's hatch should have a floor at 100% zoom:
+"1 px floor, add it to 244". §16 makes the hatch a sixth of a cell thick. In Rack a cell is
+2.6 px at 100%, so the hatch would be 0.4 px. Rack's hatch is now at least one screen pixel at
+every zoom, as the page holds its own to at least 1 px (`web/rhythm.mjs`, `cell`). Above a
+pixel it stays a sixth of the cell, and it is never thicker than the cell.
+
+As built, the pictures hardly move: NanoVG already spread the thinner band over about a pixel
+when it smoothed it, and `rack-weave-record-*.png` differ from the floorless ones in 4 pixels or
+fewer. The floor makes that a rule instead of a side effect of the renderer. ⚠ No check
+tells a hatch with the floor from one without it in Rack's screenshots. ⚠ Not tried on a
+screen whose framebuffer is larger than its window (HiDPI): the pixel is worked out as
+NanoVG's convention has it (the transform's scale times `windowRatio`), not seen.
+
+### D172 — Effects 15 and 16 designed before the take: 16 is effect 1 with the speed wobbling, 15 a wave on each hit's sliders
+**2026-12-02 · ruled in part (Kenny, in the design session: build now; 16 as measured; 15 a wave on the sliders) and proposed in the rest (O50) · supersedes D98 item 9 and, for 15 and 16, D67 item 4 · `docs/ENGINE.md` §17 and §18, "designed 2026-12-02" · issue 12 · not built**
+
+Kenny asked why 15 and 16 did nothing on the Amen Break, and then for both to be built as
+soon as possible. Three rulings, asked and answered the same day:
+
+1. **Build now, without the take** issue 12 waits on. D98 item 9 said "a guess would cost a
+   build and a retune"; Kenny takes that cost. Both are designed from the takes there are
+   (R67, R76), every number ⚠, and are our own effects on those keys until a take is read,
+   as 9 and 10 are (D67 item 1). Issue 12's readings (13's map, 14's tempo) still wait.
+2. **16 as measured** (R76): effect 1's slowed sounds with the speed wobbling. Not chosen: a
+   plain vibrato at the sounds' own pitch (R67's clipped take).
+3. **15 a wave on the sliders:** a slow wave moves slider A and slider B for each hit as it
+   starts. ⚠ A guess that fits R76's three observations and the name; R76 itself says "not
+   understood". Not chosen: R67's gentle wobble inside a note; leaving 15 for the take.
+
+What the design session filled in, for Kenny's ear (O50):
+
+4. **16's wave:** a triangle one step round, straight in the speed, from 0.519 down to 0.15
+   of the speed and back (a 440 Hz tone between 228 and 66 Hz; R76 read 230 and 65),
+   following the tempo as the sweeps do, starting from the top when the key comes down.
+   Whole numbers moved once a tick, so the same on every host. R76's "about ten crossings a
+   second" at 80 bpm is 10.7 here; whether the PO-12's follows the tempo is not known.
+5. **16 is no louder than dry.** The PO-12's is 8.7 dB louder (R76). Not copied: issue 176
+   levelled the effects, and effect 1 is no louder either.
+6. **1 and 16 are one kind:** one grid, one set of lines, nothing retuned between them.
+   Effect 1's bits do not move.
+7. **15's wave is read by the step, not by a clock:** 80 ticks round (6.4 Hz at 80 bpm; R67
+   read 6.45), so five values by the playhead's step mod 5. A is moved by 0, +16 384, +8 192,
+   −8 192, −16 384 (on the tones 0, +6, +3, −3, −6 semitones; R76's lines are about 5 down
+   and 5 to 7 up); B by the same wave a quarter turn on. A step under 15 sounds the same each
+   time round, so a recorded lane replays what was heard. Not chosen: a free-running wave.
+8. **15 moves what the hit uses, last, and writes nothing:** after a slider input; the slider
+   outputs unmoved; a tap moved too; what a step keeps untouched.
+9. **15 is the hit's, as 13 is the note's:** it cannot be given to Rack by `ROUTE` 1. 16 can,
+   as 1 can.
+10. **ABI 19.** No command, view byte, call or snapshot byte changes.
+11. **In Rack, FX RETURN's default ticks** (D88 item 9: "those the core has no sound for")
+    lose 15 and 16 when they are built, as they lost what was built before ⚠ (the builder
+    reads what `rack/src/Rhythm.cpp` does today and says).
+
+`README.md` and `CHANGELOG.md` change with the build, not here.
+
 ## Open
 
 | ID | Question | Needs |
@@ -4568,3 +4936,8 @@ build says which of these it found true, and decides none of them.
 | O43 | ~~How releases are made (D150): one version for the plugin and the terminal; the terminal program for Linux x64 in the release, built in the Ubuntu 16.04 image; `CHANGELOG.md` in Keep a Changelog's form and notes made from it; the install words held once; the page's version as `main`; the first pre-release after D148's five and D149's crush are built; Kenny alone pushes the tag~~ | **Answered 2026-11-30: D152** (accepted as proposed). Was: Kenny. Recommended: accept as proposed; then the build issues in its pull request |
 | O44 | The Amen's swing in the reference patch, on the external clock (found while building D151, 2026-11-30): swing applies (9 ticks of a step, 12.0 ms at the LFO's 117 bpm), and MELODY never drifts from DRUMS, but swing goes by the grid's parity (§5, D24) and on edges the play key sends `PLAY 1` alone (§13), so with no RESET wired which steps swing depends on how many clock edges a module has counted since the patch loaded. Tried in a headless Rack: of eight starts without RESET, two swung steps 2, 4 … 16 as written and six swung steps 1, 3 … 15, as each start's edge parity fell (the kick on 1, the backbeats, the ride, the pedal hat 12 ms late, the ghosts on time, and DRUMS's downbeat 12 ms behind MELODY's note on step 1). With Push's TRIG into both RESET ins, every start swung as written. Which: (a) Push's TRIG into both RESET ins (Kenny's own idea of 2026-11-30, taken out then as not needed; it is needed for swing); (b) no swing in the patch (DRUMS's snapshot with swing 0, a stated change on top of the file, like the lanes); (c) swing on MELODY too (does not fix the phase: both would swing the wrong steps together); (d) a design change, so that play on edges starts on an even grid step (an engine change, its own design pull request) | Kenny. Recommended: (a) now, as it changes no engine and no file; (d) asked as a design issue for every Rack player with a swung beat on an external clock. **(a) applied in the patch 2026-11-30** (pull request 194), on Kenny's own words of that day ("Alternatively we could send the 'trigger' input from Play to the resets?"); still open for his ruling, and (d) is the real fix for any player with an outside clock and swing, who has no such cable (issue 196). **Since D153 (2026-11-30, #198)** option (d) is built: a start begins the swing with step 1 on every clock (§5), so the patch's RESET cables are belt and braces, harmless (a reset's first step is unswung too) and no longer needed for swing. Kenny rules whether they stay, as ENGINE.md §19 says |
 | O45 | ~~What D156 to D159 propose so that D155's four rulings can be built, most consequential first: (1) the weave's colour is drawn in the core from two new view fields, the view 96 bytes and the ABI 17 (D156 items 1 and 3); (2) the terminal's colon keeps its command line and gains the list, a row's letter showing its row at once and Enter asked only for what changes something (D157 items 7 to 9); (3) the sideways layout is chosen by what fits: a key at least nine tenths of the upright one, the lower function keys down to 48 px beside a notch, a desktop window not grown (D158 items 5 to 8); (4) network first for the offline shell, the typeface served from `web/`, `web/index.html` sending on to the instrument (D158 items 2 to 4); (5) one colour a quarter, drums, metal, hands and noise, tones in that order, and the four families as the board groups them (D156 items 2 and 4); (6) on the phone Settings holds reduced motion only, and the two videos are links with one line above them (D157 items 3 and 4); (7) with no colour the weave shows the ring and not the family (D156 item 9); (8) `design/tui/` frozen, and whether it is deleted (D159)~~ | **Answered 2026-12-01: D160** (accepted as proposed, but `design/tui/` is deleted, not frozen; his eye and ear may still overrule). Was: Kenny; by eye and ear for (5), on a phone for (3). Recommended: accept as proposed. The builds (issues 175, 178, 7 and the two opened from them) follow the proposals until he rules **D157 items 1 to 6 built 2026-12-01 (issue 178, pull request 208):** the phone's menu as written, Settings with reduced motion only and the two videos as links out; `web/hit.mjs` holds every target to 48 by 48 px and the page to no scroll at 390 by 844 and 360 by 640. Its readings (⚠): the `fx` and `write` blocks sit beside the menu target, each 62 px wide, because they do not fit under it (asked in issue 207); a sheet's head has a second 48 px key back to the list; nothing is tried on a phone. **D156 built 2026-12-01 (issue 175, pull request 209):** the view at 96 bytes and ABI 17 as written, the four families one table in `core/src/weave.rs`, the core drawing the colour and each painter gaining sky and fern; measured, a frame of `pi_process` pays nothing beyond `make pairs`' spread (beat 15.5 ns before and after). Its readings (⚠): stopped, the newest quarter's ring reads thread, as §16's "nibble 0 is zero unless flag 3" says; an effect heard is sampled on each frame with a command or a tick, as the core reads the effect it sounds; nothing is seen by Kenny |
+| O46 | ~~What D164 proposes for the terminal host against Scarlett TUI (issue 217; `docs/TERMINAL-HOMEWORK.md`), most consequential first: (1) keep truecolour and Loom, with no 16-colour theme, and `--no-color` as the mode that follows the terminal's theme; (2) keep our own cell drawing, no Ratatui; (3) one table for the one-key shortcuts and the colon's commands, the hold, tap and latch rules staying code; (4) the kept pictures drawn from the grid in a test, the gate failing on a stale one; (5) no `--json` from the terminal program; (6) offer Scarlett TUI a panic hook now and the held-key work as a recipe. And item 1's reading: should a terminal without truecolour, or `TERM=dumb`, get the no-colour screen?~~ | **Answered 2026-12-01: D165** (all six as recommended; yes to the no-colour screen for a terminal without truecolour or `TERM=dumb`). Was: Kenny. Recommended: accept as proposed. Then the two build issues and the Scarlett TUI issue drafted in the pull request are opened; nothing is built before he rules |
+| O47 | ~~How the terminal host tells there is no truecolour (D166; issue 231; `docs/TERMINAL.md`, "A terminal without truecolour"), most consequential first: (1) the guess is `COLORTERM` alone, `truecolor` or `24bit`, and no colour otherwise, so ssh from foot shows no colour until forced; (2) `TERM` unset, empty or `dumb` is no colour above every option and the file; (3) the guess takes the default's place after `NO_COLOR` in D125 item 6's order, and its words on the launcher and the `t` row are `COLORTERM`, `no COLORTERM; --color forces it` and `TERM=dumb`; (4) `--color` and `--colour` force truecolour beside `colour = true`, refused with `--no-color`~~ | **Answered 2026-12-01: Kenny merged pull request 233** (D166 accepted as proposed, all four). Was: Kenny. Recommended: accept as proposed. **Built 2026-12-01 (issue 231)** |
+| O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
+| O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
+| O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |

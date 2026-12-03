@@ -159,7 +159,7 @@ what you heard. No test here can hear it for you.
 - One intent a commit. Say what changed in plain English: "Make the swing knob read in sixteenths".
 - Link the issue in the pull request: `Closes #12`.
 - Paste the closing banner of `make verify` (its last lines, from `✅ make verify`) in the pull
-  request. CI runs `make test` but no browser, so your run is the only browser gate.
+  request. CI runs `make verify` too, browsers included (since 2026-12-02).
 - A change a player would notice (what they hear, see or do) adds its line to `CHANGELOG.md`,
   under Unreleased: one sentence in a player's words, in Added, Changed, Removed or Fixed,
   ending with its decision and pull request (D150 item 4). The release notes are made from

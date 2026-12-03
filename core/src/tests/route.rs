@@ -112,7 +112,7 @@ fn jacks_beat(bass_drum: bool, vol: u8) -> Vec<(u64, Cmd)> {
 /// An engine with a sample on track 6: any data, so long as every engine in a test has it.
 /// The data is leaked: it must outlive the engine (§12), and a test's memory goes with it.
 fn with_sample() -> Host {
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let data: &'static [i16] = Vec::leak(
         (0..2000)
             .map(|i| ((i * 37) % 20_000 - 10_000) as i16)
@@ -176,7 +176,7 @@ fn unrouted_the_loop_s_mix_is_layout_17_s_through_every_effect_too() {
     // §18's tour (every effect from idle, effect to effect, a punch, a sound switched out,
     // the volume down), with nothing routed: the same bits, effects and all.
     let cmds = tour(STEP);
-    let (both, looped) = (Host::new(SR, 1), Host::new(SR, 1));
+    let (both, looped) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     for f in 0..32 * STEP {
         let c = at(&cmds, f);
         let mut a = [0f32; 17];
@@ -297,7 +297,7 @@ fn a_returned_sound_in_fx_sounds_is_in_the_bus_and_one_outside_it_is_not() {
     // switched into the effects and sound 10 is not. FX SEND carries the first alone. With
     // the crush held (twelve levels: 0.25 is exactly three of them, so the crush leaves it
     // and the ramp shows nothing), then the distortion: only the one in the bus is bent.
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let setup = [route(0, 1 << 5 | 1 << 9), fxsound(9, 0), play()];
     let mut io = [0f32; LOOP];
     // Channel 17 is FX RETURN since ABI 11, read on every frame: nothing back (the frame is
@@ -346,7 +346,7 @@ fn in_place_of_the_dry_the_bus_leaves_over_2_ms_and_comes_back_2_ms_after_and_th
     // `(0 + 0.25 + w (0 - 0.25) + 0.5) × 1` as `w` goes up 500 / rate a frame and back down,
     // and `(0.25 + 0.5) × 1` before and after. The return is in the mix throughout.
     for rate in [44_100u32, 48_000, 96_000] {
-        let h = Host::new(rate, 1);
+        let h = Host::at_16(rate, 1);
         let run = |cmds: &[Cmd]| {
             let mut io = [0f32; LOOP];
             (io[0], io[SEND]) = (0.25, 0.5);
@@ -435,7 +435,7 @@ fn an_effect_route_1_names_is_the_host_s_beside_the_dry_the_bus_stays_idle_in_pl
         (1 << 3, 1 << 3, 3, out, false),
         (0, 1 << 3, 3, 0.25, true),
     ] {
-        let h = Host::new(SR, 1);
+        let h = Host::at_16(SR, 1);
         let mut got = 0.0;
         for f in 0..300 {
             let mut io = [0f32; LOOP];
@@ -478,16 +478,22 @@ fn an_effect_route_1_names_is_the_host_s_beside_the_dry_the_bus_stays_idle_in_pl
 }
 
 #[test]
-fn a_returned_sound_is_the_same_under_1_as_dry_and_channel_17_out_is_the_bus() {
+fn a_returned_sound_is_the_same_under_1_or_16_as_dry_and_channel_17_out_is_the_bus() {
     // §18, designed 2026-11-25 (ABI 14; D98 item 6): a sound returned on RETURN is in the bus
     // as it came, not slowed, not held; its own voice still slows on its track channel. The
     // bass drum, returned as a moving input, the only sound: with effect 1 on every step the
     // mix is the same bytes as with none, channel 17 out is the input (the bus), and the drum's
-    // own voice on track 0 is slowed.
+    // own voice on track 0 is slowed. And under 16 (§18, designed 2026-12-02: 1's rules).
+    for effect in [1u32, 16] {
+        returned_under(effect);
+    }
+}
+
+fn returned_under(effect: u32) {
     let kick: Vec<Cmd> = [0u8, 4, 8, 12].iter().map(|&s| on(0, s)).collect();
     let mut lane = kick.clone();
-    lane.extend((0..16).map(|s| fx(s, 1)));
-    let (x, y) = (Host::new(SR, 1), Host::new(SR, 1));
+    lane.extend((0..16).map(|s| fx(s, effect)));
+    let (x, y) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     let (cx, cy) = (at_zero(&lane), at_zero(&kick));
     let mut differs = 0;
     for f in 0..2 * STEP {
@@ -503,17 +509,21 @@ fn a_returned_sound_is_the_same_under_1_as_dry_and_channel_17_out_is_the_bus() {
         }
         frame(&x, &ca, &mut a);
         frame(&y, &cb, &mut b);
-        assert_eq!(a[MIX].to_bits(), b[MIX].to_bits(), "frame {f}: the mix");
+        assert_eq!(
+            a[MIX].to_bits(),
+            b[MIX].to_bits(),
+            "effect {effect}, frame {f}: the mix"
+        );
         assert_eq!(
             a[SEND].to_bits(),
             input.to_bits(),
-            "frame {f}: channel 17 out is the bus"
+            "effect {effect}, frame {f}: channel 17 out is the bus"
         );
         differs += (a[0] != b[0]) as u32;
     }
     assert!(
         differs > STEP as u32,
-        "the drum's own voice was slowed on {differs} frames"
+        "effect {effect}: the drum's own voice was slowed on {differs} frames"
     );
 }
 
@@ -526,7 +536,7 @@ fn the_send_is_the_bus_before_any_effect_and_before_the_volume() {
     edits.extend((0..16).map(|s| fx(s, 5)));
     edits.extend(volume(5));
     let cmds = at_zero(&edits);
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let (mut sounding, mut differs) = (0, 0);
     for f in 0..8 * STEP {
         let mut io = [0f32; LOOP];
@@ -547,7 +557,7 @@ fn the_send_is_the_bus_before_any_effect_and_before_the_volume() {
 
 #[test]
 fn route_is_the_patch_s_not_saved_no_generation_kept_by_a_load_and_gone_with_init() {
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let before = h.save();
     let listen = |h: &Host| {
         let mut io = [0f32; LOOP];
@@ -581,7 +591,7 @@ fn route_is_the_patch_s_not_saved_no_generation_kept_by_a_load_and_gone_with_ini
     assert_eq!(listen(&h), 0.25, "an `a` past 4 is ignored");
     frame(&h, &[route(0, 0x1_0000)], &mut [0f32; LOOP]);
     assert_eq!(listen(&h), 0.0, "bits past the sixteenth are not a sound");
-    let fresh = Host::new(SR, 1);
+    let fresh = Host::at_16(SR, 1);
     assert_eq!(listen(&fresh), 0.0, "a new engine routes nothing");
 }
 
@@ -601,7 +611,7 @@ fn in_the_other_three_layouts_nothing_is_read_in_and_route_changes_nothing_heard
         routed.insert(0, (0, route(a, 0xffff)));
     }
     for channels in [1usize, 16, 17] {
-        let (plain, with) = (Host::new(SR, 1), Host::new(SR, 1));
+        let (plain, with) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
         for f in 0..5 * STEP {
             let mut a = vec![0f32; channels];
             let mut b = vec![0.9f32; channels];
@@ -622,7 +632,7 @@ fn a_loop_changes_no_event_and_no_view_whatever_comes_in() {
     cmds.insert(0, (0, route(0, 0xffff)));
     cmds.insert(0, (0, route(1, 0xffff)));
     cmds.insert(0, (0, route(INSERT, 0x00ff)));
-    let (mut silent, looped) = (Host::new(SR, 1), Host::new(SR, 1));
+    let (mut silent, looped) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     for f in 0..20 * STEP {
         let c = at(&cmds, f);
         let mut io = [0f32; LOOP];
@@ -642,7 +652,7 @@ fn a_loop_changes_no_event_and_no_view_whatever_comes_in() {
 
 #[test]
 fn eighteen_channels_are_written_and_no_more_and_fifty_are_all_written() {
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let mut buf = [7.0f32; 2 * LOOP + 8];
     (buf[SEND], buf[LOOP + SEND]) = (0.0, 0.0); // FX RETURN, read since ABI 11: nothing back
     let mut ev = [Event::default(); CAP];
@@ -711,7 +721,7 @@ fn come_back(f: u64, before: &[f32; LOOP]) -> [f32; LOOP] {
 /// ABI 12: the engine is lent a line for effect 4 and the model given one, so in the stretch
 /// where the tour un-names 4 while it is heard, ours runs, echo and all, in the loop layout.
 fn hold_loop_to_model(rate: u32, cmds: &[(u64, Cmd)], frames: u64) -> (usize, usize) {
-    let h = Host::new(rate, 1);
+    let h = Host::at_16(rate, 1);
     let _line = lend(&h, rate);
     let mut m = Model::lent(pi_delay_frames(rate));
     let mut vm = Voicing::of(&h);
@@ -754,7 +764,7 @@ fn hold_loop_to_model(rate: u32, cmds: &[(u64, Cmd)], frames: u64) -> (usize, us
         let named = |mask: u32| heard != 0 && mask >> (heard - 1) & 1 == 1;
         let effect = if named(routes[1]) {
             if named(routes[4]) { 0x80 | heard } else { 0 }
-        } else if [1, 2, 3, 4, 5, 6, 7, 8, 14].contains(&heard) {
+        } else if [1, 2, 3, 4, 5, 6, 7, 8, 14, 16].contains(&heard) {
             heard
         } else {
             0
@@ -888,7 +898,7 @@ fn the_slider_outputs_say_what_each_sound_was_last_hit_with_and_its_own_until_th
     // Sound 10 (the click) at 1000 and 2000, with step 2 keeping 111 and 222. Before any
     // hit every channel shows its sound's own; a tap shows the sound's own; the step shows
     // what it keeps; a slider moved afterwards shows only on a sound not yet hit.
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let mut io = [0f32; SLIDERS];
     // Play goes with the first frame, where the clock's first step boundary is (§5).
     frame(
@@ -943,7 +953,7 @@ fn a_slider_input_is_read_on_the_hit_and_only_for_a_sound_route_names() {
     // Inputs on every channel, A at a quarter and B at three quarters. Only sound 10's A is
     // routed: a tap of it plays A from the input and B its own, bit for bit the voice of an
     // engine whose slider was set to that value; sound 3, not routed, plays its own.
-    let (h, want) = (Host::new(SR, 1), Host::new(SR, 1));
+    let (h, want) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     let given = |io: &mut [f32; SLIDERS]| {
         io[A_OUT..B_OUT].fill(0.25);
         io[B_OUT..].fill(0.75);
@@ -1003,7 +1013,7 @@ fn a_slider_input_is_read_on_the_hit_and_only_for_a_sound_route_names() {
 fn a_slider_output_is_the_value_before_the_input_replaced_it() {
     // Out, through anything, and back in cannot hold itself: the output goes on saying the
     // instrument's own reckoning (the sound's own for a tap, what the step keeps for a step).
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     let mut io = [0f32; SLIDERS];
     io[A_OUT + 9] = 1.0;
     frame(
@@ -1110,7 +1120,7 @@ fn split_into_other_blocks_a_loop_gives_the_same_fifty_channels() {
     let frames = 12 * STEP as usize;
     let input = |f: usize, c: usize| ((f * 31 + c * 17) % 201) as f32 / 200.0 - 0.25;
     let run = |block: usize| {
-        let h = Host::new(SR, 1);
+        let h = Host::at_16(SR, 1);
         let mut out = vec![0f32; frames * SLIDERS];
         for (i, x) in out.iter_mut().enumerate() {
             *x = input(i / SLIDERS, i % SLIDERS);
@@ -1159,10 +1169,10 @@ fn split_into_other_blocks_a_loop_gives_the_same_fifty_channels() {
 fn a_load_shows_on_the_slider_outputs_of_the_sounds_not_yet_hit() {
     // A snapshot with sound 3's sliders at 111 and 222, loaded into an engine where sound 10
     // has been hit: sound 3's outputs follow the load, sound 10's stay at its last hit.
-    let mut from = Host::new(SR, 1);
+    let mut from = Host::at_16(SR, 1);
     from.block(1, &[sound(2, 0, 111), sound(2, 1, 222), sound(9, 0, 333)]);
     let snap = from.save();
-    let mut h = Host::new(SR, 1);
+    let mut h = Host::at_16(SR, 1);
     let mut io = [0f32; SLIDERS];
     frame(&h, &[sound(9, 0, 1000), fire(9)], &mut io);
     assert_eq!(h.load(&snap), 0);
@@ -1186,7 +1196,7 @@ fn a_host_that_leaves_the_loop_while_an_insert_ramps_out_hears_the_bus_at_once()
     // input and ducks nothing, so for the 2 ms the insert takes to go, the mix is a twin's
     // that never had the effect, bit for bit (§19, designed 2026-11-24; until ABI 11 the same
     // held for an outside effect that crossed over).
-    let (h, twin) = (Host::new(SR, 1), Host::new(SR, 1));
+    let (h, twin) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     let start = [cmd(CMD_STEP, 9, 0, 1), play()];
     let mut io = [0f32; LOOP];
     io[SEND] = 0.5;
@@ -1237,7 +1247,7 @@ fn the_return_exactly_0_adds_nothing_a_non_number_is_silence_and_the_volume_turn
     // Every sound returned as −0, so the dry mix is −0: with +0 on channel 17 it stays −0, the
     // bytes it was (−0 + 0 would be +0). A NaN or an infinity back is silence too. Then 0.5
     // back with nothing else, at volume 11: `(0 + 0.5) × 121 / 256`.
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     for back in [0.0f32, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
         let mut io = [-0.0f32; LOOP];
         io[SEND] = back;
@@ -1266,7 +1276,7 @@ fn the_return_exactly_0_adds_nothing_a_non_number_is_silence_and_the_volume_turn
 fn the_return_is_heard_stopped_and_playing_on_every_loop_frame_with_nothing_heard() {
     // D88 item 7 and D80 item 5 superseded: channel 17 is read on every loop frame, an effect
     // heard or not, stopped or playing. Nothing sounds; the mix is what came back, each frame.
-    let h = Host::new(SR, 1);
+    let h = Host::at_16(SR, 1);
     for f in 0..3 * STEP {
         let back = ((f % 113) as f32 - 56.0) / 113.0;
         let c = if f == STEP {
@@ -1301,7 +1311,7 @@ fn what_comes_back_is_never_on_channel_17_out_or_a_track_channel_and_route_4_alo
     let cmds = tour(STEP);
     let mut alone = cmds.clone();
     alone.insert(0, (0, route(INSERT, 0xffff)));
-    let (h, twin, insert) = (Host::new(SR, 1), Host::new(SR, 1), Host::new(SR, 1));
+    let (h, twin, insert) = (Host::at_16(SR, 1), Host::at_16(SR, 1), Host::at_16(SR, 1));
     let mut differs = 0;
     for f in 0..32 * STEP {
         let (mut a, mut b, mut c) = ([0f32; LOOP], [0f32; LOOP], [0f32; LOOP]);
@@ -1343,7 +1353,7 @@ fn a_named_repeat_still_repeats_its_trace_the_same_and_named_in_both_the_bus_lea
     beside.insert(0, (0, route(1, 1 << 10)));
     let mut inplace = beside.clone();
     inplace.insert(0, (0, route(INSERT, 1 << 10)));
-    let (plain, b, i) = (Host::new(SR, 1), Host::new(SR, 1), Host::new(SR, 1));
+    let (plain, b, i) = (Host::at_16(SR, 1), Host::at_16(SR, 1), Host::at_16(SR, 1));
     let (mut held, mut ducked, mut repeats) = (0u64, 0u64, 0u32);
     for f in 0..8 * STEP {
         let (mut x, mut y, mut z) = ([0f32; LOOP], [0f32; LOOP], [0f32; LOOP]);
@@ -1408,7 +1418,7 @@ fn a_route_past_4_aliases_onto_no_mask() {
     for a in [5u8, 6, 31, 128, 255] {
         past.insert(1, (0, route(a, 0xffff)));
     }
-    let (h, p) = (Host::new(SR, 1), Host::new(SR, 1));
+    let (h, p) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
     let mut before = [0f32; LOOP];
     for f in 0..20 * STEP {
         let mut a = come_back(f, &before);
@@ -1418,4 +1428,102 @@ fn a_route_past_4_aliases_onto_no_mask() {
         assert_eq!(bits(&a), bits(&b), "frame {f}");
         before = a;
     }
+}
+
+#[test]
+fn fifteen_moves_a_slider_input_last_and_leaves_the_slider_outputs_as_the_step_keeps() {
+    // §17, designed 2026-12-02 (D172 item 8): under 15 the A and B a hit uses are moved after a
+    // slider input has taken a slider's place, and the outputs say what the step keeps, unmoved,
+    // so out and back in cannot latch. Sound 10 (track 9), A from the input at 0.25 (16 384),
+    // B its step's kept 50 000, on steps 1 (s mod 5 = 1: A +16 384, B +4 096) and 3 (mod 5 = 3:
+    // −8 192, −12 288), 15 on every step of the lane. A tap on step 2 (mod 5 = 2: +8 192,
+    // −12 288) takes the input too, and the sound's own B, 32 768.
+    let h = Host::at_16(SR, 1);
+    let mut first = vec![
+        route(2, 1 << 9),
+        sound(9, 0, 1000),
+        on(9, 1),
+        on(9, 3),
+        cmd(CMD_KEEP, 9, 1, 111 << 16 | 50_000),
+        cmd(CMD_KEEP, 9, 3, 222 << 16 | 50_000),
+    ];
+    first.extend((0..16).map(|s| fx(s, 15)));
+    first.push(play());
+    let mut seen = Vec::new();
+    for f in 0..4 * STEP {
+        let mut io = [0f32; SLIDERS];
+        io[A_OUT + 9] = 0.25; // the input: 16 383.75, to the nearest, 16 384
+        io[B_OUT + 9] = 1.0; // not routed: never read
+        let cmds: Vec<Cmd> = match f {
+            0 => first.clone(),
+            f if f == 2 * STEP + 1 => vec![fire(9)],
+            _ => Vec::new(),
+        };
+        let fired = frame(&h, &cmds, &mut io)
+            .iter()
+            .any(|e| e.kind == EV_TRIG && e.track == 9);
+        if fired {
+            let hit = unsafe { (*h.e).hit[9] };
+            seen.push((f, (hit[0], hit[1]), (io[A_OUT + 9], io[B_OUT + 9])));
+        }
+    }
+    assert_eq!(
+        seen,
+        vec![
+            (
+                STEP,
+                (16_384 + 16_384, 50_000 + 4_096),
+                (unit(111), unit(50_000))
+            ),
+            (
+                2 * STEP + 1,
+                (16_384 + 8_192, 32_768 - 12_288),
+                (unit(1000), unit(32_768))
+            ),
+            (
+                3 * STEP,
+                (16_384 - 8_192, 50_000 - 12_288),
+                (unit(222), unit(50_000))
+            ),
+        ],
+        "the hits under 15: the input moved, the outputs as the step keeps (or the sound's own)"
+    );
+    let e = unsafe { &*h.e };
+    assert_eq!(
+        e.voices.params[9],
+        [1000, 32_768],
+        "the sound's own: not written"
+    );
+    assert_eq!(
+        (e.bank.pats[0].kept[9][1], e.bank.pats[0].kept[9][3]),
+        ([111, 50_000], [222, 50_000]),
+        "what the steps keep: not written"
+    );
+}
+
+#[test]
+fn route_1_naming_15_changes_nothing_in_the_core() {
+    // §17, designed 2026-12-02 (D172 item 9): 15 is the hit's, as 13 is the note's; it cannot
+    // go outside. The minimum beat with 15 on every step, in the loop layout, with and without
+    // `ROUTE` 1 naming it: the same bytes on every channel, and the same hits.
+    let mut edits = beat();
+    edits.extend((0..16).map(|s| fx(s, 15)));
+    let cmds = at_zero(&edits);
+    let (x, y) = (Host::at_16(SR, 1), Host::at_16(SR, 1));
+    for f in 0..2 * STEP {
+        let (mut a, mut b) = ([0f32; LOOP], [0f32; LOOP]);
+        let mut ca = at(&cmds, f);
+        if f == 0 {
+            ca.insert(0, route(1, 1 << 14));
+        }
+        frame(&x, &ca, &mut a);
+        frame(&y, &at(&cmds, f), &mut b);
+        assert_eq!(bits(&a), bits(&b), "frame {f}");
+        assert_eq!(
+            unsafe { ((*x.e).hit, (*x.e).bus.probe().0) },
+            unsafe { ((*y.e).hit, (*y.e).bus.probe().0) },
+            "frame {f}: the hits, and the bus idle"
+        );
+    }
+    assert_eq!(unsafe { (*x.e).bus.probe().0 }, 0, "the bus never ran");
 }

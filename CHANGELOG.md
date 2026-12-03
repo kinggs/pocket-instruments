@@ -13,6 +13,29 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- Effects 15 and 16 have a sound. 15 moves each hit's sliders by a wave read at its step, so
+  a step under it lands higher or lower, longer or shorter, the same every time round; 16 plays
+  the sounds slowed, as effect 1 does, with the speed wobbling down and back once a step. Both
+  are our own until the hardware's are measured (D172; #245).
+- On the page the display's weave is now the record of the music: one column a step, a row
+  for each of the sixteen sounds (the kick at the bottom), a diamond a bar. A sound lights its
+  row at the beater the moment it plays, in its family's colour, and fades to a grey mark over
+  a bar; inside the diamond it keeps its colour. A held effect hatches its own row. The cloth
+  glides under the beater; with reduced motion it steps. Two beats weave two different
+  cloths. The terminal and Rack show the same cloth, stepped, until their own turns (D167;
+  #236).
+- In the terminal the weave is the same record, stepped: each cell in the page's colours, a
+  note fading to its grey mark, and a held effect a fern `╱` on its row. With no colour the
+  cloth still reads: a faint cell is a quarter block (D167, D170).
+- In Rack the weave is the page's record too: the cloth glides under the beater, the beater
+  packs as each column is woven, and a held effect hatches its row in fern. With the menu's
+  "Display: reduced motion" the cloth steps (D167; #244).
+- The README's picture of the terminal is current, and stays so: it and every kept terminal
+  picture are drawn by a test from the screen the program draws (D165 item 4; #238).
+- In the terminal, a terminal that does not say it draws truecolour gets the no-colour screen:
+  normal, bold and reverse, in the terminal's own colours. `TERM=dumb`, or no `TERM`, always
+  does. Over ssh, where `COLORTERM` is dropped, `--color` or `colour = true` brings Loom back.
+  The launcher and the colon's settings row say which it was (D165 item 7; D166; #239).
 - On its side, installed full screen or in a wide window, the page lies sideways: the grid on
   the left, the display, sliders and function keys on the right, the keys the size they are
   upright. A notch takes room from the function keys, never the grid. In a browser tab on its
@@ -29,6 +52,17 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- In the terminal, a beat driven past full scale (an effect held at a high volume) is bent
+  softly as on the page, where it was clipped flat; the two now sound the same there. Every
+  beat comes out a little quieter in the terminal: the Amen Break's loudest hit 0.8 dB down at
+  volume 12 (D169 item 2; issue 241, #243).
+- The instrument starts quieter: volume 12 in place of 16, about 5 dB down, because a busy
+  beat was running into the output's ceiling and clipping. The Amen Break a new player opens on
+  says volume 12 too. A beat saved with its own volume, in a patch, the page, a file or a link,
+  still plays at that volume, so one saved at the old 16 is as loud as it was (D168; issue 232, #240).
+- In the terminal, the `?` helper gives `:` its own line and names every command it lists
+  (`w e link bank new q`), where it named three. A command that is not one is answered with
+  the same six, in the same order as `--help` (D165 item 3; #234).
 - On the phone page, one `menu` key in the display's corner takes the place of the `?` and
   Share marks, and the page no longer scrolls. It opens eight rows: Playing it, Keys, Beat,
   Sounds, Settings, Share, Watch a PO-12 played and Credits. Settings has reduced motion (as

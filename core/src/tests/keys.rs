@@ -129,7 +129,11 @@ fn trig_tracks(ev: &[Event]) -> Vec<u8> {
 #[test]
 fn bpm_held_a_grid_key_sets_the_volume_and_uses_bpm() {
     let mut h = fresh();
-    assert_eq!(V::of(&h).volume(), 16, "volume starts at 16");
+    assert_eq!(
+        V::of(&h).volume(),
+        12,
+        "volume starts at 12 (D168; 16 until then)"
+    );
     for n in [0u8, 7, 15, 3] {
         let ev = send(&mut h, &[down(BPM), down(n), up(n), up(BPM)]);
         assert!(ev.is_empty(), "a volume key fires nothing");
@@ -237,7 +241,7 @@ fn fx_or_function_held_a_grid_key_does_nothing() {
             );
             assert_eq!(h.generation(), generation);
             let v = V::of(&h);
-            assert_eq!((v.sel(), v.volume(), v.write()), (0, 16, write));
+            assert_eq!((v.sel(), v.volume(), v.write()), (0, 12, write)); // pi_init's (D168)
         }
     }
 }
@@ -509,7 +513,7 @@ fn sound_bpm_function_and_fx_are_only_held_on_the_press() {
         assert_eq!(v.held(), 1 << key);
         assert_eq!(
             (v.sel(), v.volume(), v.write(), v.playing()),
-            (0, 16, false, false)
+            (0, 12, false, false) // pi_init's volume (D168)
         );
         assert_eq!(
             (h.save(), h.generation()),
@@ -524,7 +528,7 @@ fn sound_bpm_function_and_fx_are_only_held_on_the_press() {
                 "nor does letting key {key} go"
             );
         } else {
-            send(&mut h, &[down(15), up(15), up(key)]); // used (volume 16 again), so its release is not a preset step
+            send(&mut h, &[down(11), up(11), up(key)]); // used (volume 12 again, pi_init's since D168; was key 16), so its release is not a preset step
         }
         assert_eq!(V::of(&h).held(), 0);
     }
@@ -986,8 +990,10 @@ fn the_generation_moves_exactly_when_a_key_changes_what_a_snapshot_holds() {
 #[test]
 fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
     // A beat on four tracks, every voice overlapping.
-    let beat = |volume_key: Option<u8>, channels: usize| {
-        let mut h = fresh();
+    // From volume 16 (`Host::at_16`), as the rule was written when pi_init gave 16; and from
+    // pi_init itself, which gives 12 since D168.
+    let from = |init: bool, volume_key: Option<u8>, channels: usize| {
+        let mut h = if init { fresh() } else { Host::at_16(SR, 1) };
         let mut cmds: Vec<(u64, Cmd)> = Vec::new();
         if let Some(k) = volume_key {
             cmds.extend([(0, down(BPM)), (0, down(k)), (0, up(k)), (0, up(BPM))]);
@@ -1008,6 +1014,7 @@ fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
         cmds.push((0, cmd(CMD_PLAY, 0, 0, 1)));
         render(&mut h, 3 * STEP as usize, 128, channels, &cmds).0
     };
+    let beat = |volume_key: Option<u8>, channels: usize| from(false, volume_key, channels);
     // The bytes volume had no say in: the sixteen direct outputs, summed in track order.
     let tracks = beat(None, 16);
     let sum: Vec<f32> = tracks
@@ -1021,7 +1028,7 @@ fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
         full.iter()
             .zip(&sum)
             .all(|(a, b)| a.to_bits() == b.to_bits()),
-        "volume 16 at pi_init: the sum, bit for bit"
+        "volume 16: the sum, bit for bit"
     );
     let sixteen = beat(Some(15), 1);
     assert!(
@@ -1030,6 +1037,22 @@ fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
             .zip(&sum)
             .all(|(a, b)| a.to_bits() == b.to_bits()),
         "volume 16 by key: the same"
+    );
+
+    let twelve = beat(Some(11), 1);
+    assert!(
+        twelve
+            .iter()
+            .zip(&sum)
+            .all(|(a, b)| a.to_bits() == (b * 0.5625).to_bits()),
+        "volume 12: (12 / 16)² of it, exactly"
+    );
+    let init = from(true, None, 1);
+    assert!(
+        init.iter()
+            .zip(&twelve)
+            .all(|(a, b)| a.to_bits() == b.to_bits()),
+        "pi_init's volume is 12 (D168): the same bits as volume 12 by key"
     );
 
     let half = beat(Some(7), 1);
@@ -1059,7 +1082,7 @@ fn volume_16_is_the_mix_untouched_and_volume_8_is_a_quarter_of_it() {
 
 #[test]
 fn the_volume_changes_on_the_frame_of_its_key() {
-    let mut h = fresh();
+    let mut h = Host::at_16(SR, 1); // from 16, so key 8 is a quarter (D168)
     let at = 2000u64;
     let cmds = [
         (0, cmd(CMD_FIRE, 15, 0, 0)),
@@ -1068,7 +1091,7 @@ fn the_volume_changes_on_the_frame_of_its_key() {
         (at, up(7)),
         (at, up(BPM)),
     ];
-    let loud = render(&mut fresh(), 6000, 128, 1, &cmds[..1]).0;
+    let loud = render(&mut Host::at_16(SR, 1), 6000, 128, 1, &cmds[..1]).0;
     let got = render(&mut h, 6000, 128, 1, &cmds).0;
     assert!(
         loud[at as usize..].iter().any(|s| s.abs() > 0.05),
@@ -1366,8 +1389,8 @@ fn bpm_held_the_fields_show_the_volume() {
         send(&mut h, &[down(BPM)]);
         assert_eq!(
             V::of(&h).grid(),
-            (0xFFFF, 0, CHOSEN, false),
-            "write {write}: volume 16 is every key"
+            (0x0FFF, 0, CHOSEN, false),
+            "write {write}: pi_init's volume 12 is keys 1 to 12 (D168; every key at 16 until then)"
         );
         for n in [0u8, 1, 8, 14, 15] {
             send(&mut h, &[down(n), up(n)]);
@@ -1402,7 +1425,7 @@ fn the_view_at_pi_init() {
     want[22..24].copy_from_slice(&32768u16.to_le_bytes());
     want[16] = 1; // D121: the bar on the chosen sound, track 0 (was 0)
     want[24] = 16; // stopped, write off, the table clock, no step yet, the grid is sounds
-    want[27] = 16; // volume
+    want[27] = 12; // volume (D168; 16 until then)
     want[28] = 16; // length
     want[58..60].copy_from_slice(&0xFFFFu16.to_le_bytes()); // §17: every sound through the effects
     want[60..62].copy_from_slice(&32768u16.to_le_bytes()); // §20: no hit yet, so its own
@@ -1411,7 +1434,7 @@ fn the_view_at_pi_init() {
     assert_eq!(h.view(), want);
     assert_eq!(
         view_text(&h.view()),
-        "view play=0 write=0 edges=0 sounds=1 step=- sel=0 vol=16 tempo=120000 len=16 swing=0 held=000000 field=0000 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
+        "view play=0 write=0 edges=0 sounds=1 step=- sel=0 vol=12 tempo=120000 len=16 swing=0 held=000000 field=0000 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
     );
 }
 
@@ -1441,8 +1464,9 @@ fn the_view_follows_edits_as_well_as_keys() {
     // edges with no edge yet, so nothing measured. (Until Session 34 held to zero always.)
     assert_eq!(v.0[30..32], [0, 0]);
     // Session 16: 55 to 59 are §17's (held in tests/fx.rs). Since Session 21, 60 to 63 are
-    // §20's: no hit yet, so the chosen sound's own, set by edit. Since Session 14, 48 to 54
-    // are the weave's (§16; held in tests/weave.rs): nothing has played, so nothing is woven.
+    // §20's: no hit yet, so the chosen sound's own, set by edit. Since Session 14, 48 to 51
+    // are the weave's (§16; held in tests/weave.rs), and since ABI 18 52 to 54 are retired:
+    // nothing has played, so nothing is woven.
     assert_eq!(v.0[48..55], [0; 7], "no cloth before any play");
     assert_eq!(
         v.0[55..60],
@@ -1462,9 +1486,9 @@ fn the_view_follows_edits_as_well_as_keys() {
         ],
         "the patterns' bytes"
     );
-    // §16 (ABI 17): 70, 71 and 88 to 95 are the weave's colour (held in tests/weave.rs):
-    // nothing has played, so no effect heard and no family fired.
-    assert_eq!(v.0[88..], [0; 8], "no family before any play");
+    // §16 (ABI 18; D167): 70, 71 and 88 to 99 retired, zero; 96 the shed and 100 on the
+    // cloth (held in tests/weave.rs): nothing has played, so nothing is woven.
+    assert_eq!(v.0[88..], [0; VIEW - 88], "no cloth before any play");
 }
 
 #[test]
@@ -1663,9 +1687,12 @@ fn pi_view_moves_nothing_and_refuses_a_buffer_that_is_too_small() {
             pi_view(core::ptr::null(), small.as_mut_ptr(), VIEW as u32),
             0
         );
-        // A bigger one is written to 96 bytes and no further.
-        let mut big = [0xAAu8; 112];
-        assert_eq!(pi_view(h.e, big.as_mut_ptr(), 112), VIEW as u32);
+        // A bigger one is written to 360 bytes and no further.
+        let mut big = [0xAAu8; VIEW + 16];
+        assert_eq!(
+            pi_view(h.e, big.as_mut_ptr(), VIEW as u32 + 16),
+            VIEW as u32
+        );
         assert_eq!(big[VIEW..], [0xAA; 16]);
         assert_eq!(big[..VIEW], h.view());
     }

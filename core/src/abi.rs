@@ -8,7 +8,7 @@ use crate::snapshot;
 use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::weave;
 
-pub const ABI_VERSION: u32 = 17;
+pub const ABI_VERSION: u32 = 19;
 
 pub const CMD_CLOCK: u8 = 1;
 pub const CMD_RESET: u8 = 2;
@@ -312,7 +312,7 @@ pub unsafe extern "C" fn pi_load(engine: *mut Engine, buf: *const u8, len: u32) 
     snapshot::load(e, bytes)
 }
 
-/// §14: everything a host draws, as one block. Returns `VIEW_SIZE` (96 since ABI 17, §16; 88 in
+/// §14: everything a host draws, as one block. Returns `VIEW_SIZE` (360 since ABI 18, §16; 96 in ABI 17, 88 in
 /// ABI 16, §21), or
 /// 0 if `cap` is too small. Moves nothing: not the generation, not a counter.
 ///
@@ -395,13 +395,13 @@ pub unsafe extern "C" fn pi_set_delay(engine: *mut Engine, line: *mut f32, frame
     1
 }
 
-/// §16: the display's weave, as cells. A pure function of a view block: no engine, so §8's
-/// one-thread rule does not reach it and any thread may call it. `view` is `len` bytes of a
-/// view (at least `WEAVE_VIEW_MIN`, 64; since ABI 17 it reads bytes 0 to 63, and 70, 71 and 88
-/// to 95 from a view of 96 or more, reading them as zero from a shorter one); `flags` bit 0 is
-/// reduced motion. Writes `WEAVE_W × WEAVE_H` palette numbers to `out`, row by row from the
-/// top left, and returns that count; 0, and nothing written, if a pointer is null, `len` is
-/// short or `cap` is too small.
+/// §16, ABI 18 (D167): the display's weave, as cells. A pure function of a view block: no
+/// engine, so §8's one-thread rule does not reach it and any thread may call it. `view` is
+/// `len` bytes of a view, at least `WEAVE_VIEW_MIN` (360), all of which it reads; `flags` bit
+/// 0 is reduced motion. Writes `WEAVE_CELLS` cell values to `out`, row by row from the top
+/// left, and with a `cap` of `WEAVE_CELLS_GLIDE` or more the column leaving the cloth after
+/// them; returns how many it wrote. 0, and nothing written, if a pointer is null, `len` is
+/// short or `cap` is under `WEAVE_CELLS`.
 ///
 /// # Safety
 /// `view` is null or points to `len` readable bytes; `out` is null or points to `cap`
@@ -422,10 +422,39 @@ pub unsafe extern "C" fn pi_weave(
         return 0;
     }
     // SAFETY: non-null and `len` readable bytes, at least VIEW_MIN, checked above; no more than
-    // VIEW_FULL of them are taken.
-    let view = unsafe { core::slice::from_raw_parts(view, (len as usize).min(weave::VIEW_FULL)) };
-    // SAFETY: non-null and at least CELLS writable bytes, checked above; u8 has no alignment.
-    let out = unsafe { &mut *out.cast::<[u8; weave::CELLS]>() };
+    // VIEW_MIN of them are taken.
+    let view = unsafe { core::slice::from_raw_parts(view, weave::VIEW_MIN) };
+    let n = (cap as usize).min(weave::CELLS_GLIDE);
+    // SAFETY: non-null and at least `n` writable bytes, checked above; u8 has no alignment.
+    let out = unsafe { core::slice::from_raw_parts_mut(out, n) };
     weave::weave(view, flags, out);
-    weave::CELLS as u32
+    if n == weave::CELLS_GLIDE {
+        n as u32
+    } else {
+        weave::CELLS as u32
+    }
+}
+
+/// §16, ABI 18: where the moving part of the weave is drawn between cells, for the same view
+/// and flags: 0 when nothing glides (stopped, reduced motion, or a view `pi_weave` refuses);
+/// else the lag in 96ths of a cell in bits 0 to 7, `WEAVE_GLIDE_CLOTH` and `WEAVE_GLIDE_NUDGE`.
+/// Pure, as `pi_weave` is.
+///
+/// # Safety
+/// `view` is null or points to `len` readable bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pi_weave_glide(view: *const u8, len: u32, flags: u32) -> u32 {
+    if view.is_null() || (len as usize) < weave::VIEW_MIN {
+        return 0;
+    }
+    // SAFETY: non-null and `len` readable bytes, at least VIEW_MIN, checked above.
+    let view = unsafe { core::slice::from_raw_parts(view, weave::VIEW_MIN) };
+    weave::glide(view, flags)
+}
+
+/// §16, ABI 18: a cell value's colour as 0xRRGGBB: bits 0 to 4 the colour, bit 5 over, bit 6
+/// under; bit 7 (the hatch) and anything above are not read. No engine.
+#[unsafe(no_mangle)]
+pub extern "C" fn pi_weave_rgb(cell: u32) -> u32 {
+    weave::rgb(cell as u8 & 0x7f)
 }

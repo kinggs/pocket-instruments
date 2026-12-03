@@ -99,6 +99,14 @@ snapshot byte changed. The report and every older render file are as they were;
 `fx-shuffle` and `render-fx-14` are new. One constant then moved after ours was read beside
 the PO-12: 14's gain, 2.24 → 2.05 (§18's table).
 
+**ABI 19 (designed 2026-12-02; D172; built 2026-12-02):** the last two effects. Effect 15, a wave
+on the sliders of each hit (§17, "designed 2026-12-02: effect 15"), and effect 16, effect 1's
+slowed sounds with the speed wobbling (§18, "designed 2026-12-02: effect 16"). No command,
+view byte, call or snapshot byte changes. Both are ours on those keys until a take of the
+PO-12 is read (issue 12). Built as designed: each section's "Built" note says how and what
+was proven. The report and every older render file are as they were; `fx-wave`,
+`render-fx-15` and `render-fx-16` are new.
+
 **Designed, not built (2026-11-27, issue 4; D133 to D135): §21, sixteen patterns,** chosen,
 chained, copied and cleared, with the hardware's gestures; the view grows to 88 bytes,
 snapshot version 5 holds sixteen patterns and a chain, three edits (27 to 29), every host's
@@ -861,7 +869,7 @@ the `TRIG` events they already make.
 - **Level (D48).** Every voice leaves at a fixed 0.5 (−6 dB), so one alone is near 0.5 and
   the four drums together near 1.0 (1.07 at the worst measured). The mix is the plain sum
   of those, so it can still pass 1: a host scales (Rack: 5 V at 1.0), must not assume a
-  ceiling, and bends what passes its own (tanh: the browser at 1.0, Rack towards 10 V).
+  ceiling, and bends what passes its own (tanh: the browser and the terminal at 1.0, Rack towards 10 V; D169).
 - **The same bits on every host.** Voices use only `+ − × ÷` and conversions, each exactly
   rounded by IEEE 754, which WebAssembly and SSE2 both follow. There is no `sin` or `exp`
   from a maths library: the sine is a polynomial, the decay a multiply a frame, and pitch
@@ -1004,7 +1012,7 @@ finger did and draws what it is told. Edits (16 to 22) still work beside keys an
 the view like any other change.
 
 State, all in the engine: `held` (one bit a key, 0 to 22), `write` (off at `pi_init`), the
-chosen sound (track 0 at `pi_init`), `volume` (1 to 16; 16 at `pi_init`), and whether
+chosen sound (track 0 at `pi_init`), `volume` (1 to 16; ~~16~~ 12 at `pi_init` since D168), and whether
 anything has used the bpm key since it went down.
 
 Total behaviour: a key number past 22 is ignored; `KEY_DOWN` on a key already held and
@@ -1059,7 +1067,11 @@ A slider is read when its voice is next hit and never moves one that is sounding
 ruled in D56).
 
 **Volume.** The mix is multiplied by `(volume / 16)²` after the sum. At 16 that is × 1, so
-every render made before ABI 4 is the same bytes. The sixteen track channels are not
+every render made before ABI 4 is the same bytes. **Since D168 (2026-12-01) `pi_init` sets
+12,** × 0.5625 (−5.0 dB), because a busy beat at 16 was driven into each host's ceiling. A
+render at volume 16 is the same bytes as before; a render from `pi_init` is 0.5625 of it. A
+snapshot, a beat file or a link that carries a volume keeps it, so a beat saved at 16 plays at
+16. No ABI change: no command, layout or field moves, only the value `pi_init` gives. The sixteen track channels are not
 scaled: they are the direct outputs, before the master, as on a drum machine (D57).
 
 **Generation.** A key or slider moves `pi_generation` when it changes something a snapshot
@@ -1367,7 +1379,8 @@ effect 13 a key's fern follows its own sound (D120 item 5), as both hosts draw i
 - **The core writes version 2 only.** `PI_SNAPSHOT_SIZE` is 388; `PI_SNAPSHOT_SIZE_V1` 316.
 - **It loads both.** §8's checks in §8's order, with the size and the CRC's place taken
   from the version. A version 1 load sets what it does not hold to `pi_init`'s values:
-  sliders at their middles, every key on code, volume 16, key 1 chosen. Values no core
+  sliders at their middles, every key on code, volume 16, key 1 chosen. (Since D168 the
+  volume is 16, not `pi_init`'s 12: a version 1 snapshot played at 16 when it was saved.) Values no core
   writes are clamped (a volume of 0 is 1); a hat cut that is not 0 loads as 0.
 - **Generation** now also moves on `SOUND`, `VOICE`, a volume or chosen-sound change, each
   only when the value changes.
@@ -1465,7 +1478,8 @@ Both hosts paint a cell as a flat square five sixths of its place and paint noth
 NanoVG, weaving again only when the view changes, with the menu's "Display: reduced motion"
 as bit 0 (item 15). `make play` reads every drawing's cells back off the page by colour and
 holds them to `pi_weave` for the view they came from. The Rack drawing has no checker; it
-was seen in screenshot mode (`design/rack-weave-*.png`).
+was seen in screenshot mode (`design/rack-weave-*.png`). (Since D167's Rack build,
+2026-12-02: `rack/weave-shot.sh` reads its screenshot back; below.)
 
 ### §16, proposed 2026-12-01: a family's colour in the diamond, a twill where an effect was heard (ABI 17; D155 items 1 and 2, D156, accepted in D160; issue 175; built 2026-12-01, pull request 209)
 
@@ -1558,6 +1572,163 @@ buffer. `pi_weave` reads at most 96 bytes of the `len` it is given.
   flag 3 is set; an edge that brings several ticks in one frame is read for what is heard once.
 - Pictures: `design/rack-weave-colour-*.png`, `design/phone-weave-colour-*.png`,
   `design/term/term-weave-colour-*.ans`.
+
+### §16, ruled 2026-12-01: the cloth is the record of what was heard (ABI 18; D167)
+
+Kenny's look and rulings are D167. This replaces the two readings above outright for every
+cell: the diamond a beat, rules 3, 4 and 6, the five warp threads and the twill are gone,
+and no flag or style brings them back. What stays: one call, a pure function of a view, no
+engine, no state, no floats; the host paints and decides nothing; rule 7 (stopped, nothing
+moves).
+
+```
+cells = pi_weave(view, len, flags, out, cap)    /* PI_WEAVE_CELLS (78 × 16 = 1 248), or + 16 */
+glide = pi_weave_glide(view, len, flags)        /* where the moving part is between cells   */
+rgb   = pi_weave_rgb(cell)                      /* 0xRRGGBB for a cell's value              */
+```
+
+**The view (§14, changed; `PI_VIEW_SIZE` 360).** Bytes 0 to 51, 55 to 69 and 72 to 87 keep
+their meaning. Bytes 52 to 54, 70, 71 and 88 to 95 are retired and written zero
+(`PI_VIEW_WOVE`, `PI_VIEW_ON_STEP`, `PI_VIEW_FX_WOVE` and `PI_VIEW_FAMILIES` are gone).
+
+| Offset | Size | Field |
+|---|---|---|
+| 96 | 2 | `PI_VIEW_SHED`, a u16: bit *t*, track *t* is set on the step the playhead plays next (the next pattern's first step where it wraps, by §21's chain and next chain). 0 unless flag 3 |
+| 98 | 2 | zero, so the cloth starts on a multiple of four |
+| 100 | 260 | `PI_VIEW_CLOTH`: `PI_VIEW_CLOTH_STEPS` (65) entries of 4 bytes. Entry *a* is the step woven *a* steps ago, entry 0 the playhead's step so far: a u16, the tracks fired on it (taps and an effect's repeats included); a u8, the effect heard on it (the last one heard, 1 to 16, or 0); a u8, its bar's density (below) |
+
+- **A bar** is sixteen woven steps, counted from the first step since play or a reset: the
+  step woven *i*-th (from 0) is in bar *i* / 16. Its **density** is how many of the active
+  pattern's steps (0 to its length − 1) have any sound set, taken as the bar's first step
+  arrives and copied to each step of the bar as it arrives. Set, not fired: steady while
+  the bar is woven.
+- Entries past `woven` are zero. Play and a reset while playing clear the cloth, as they
+  zero byte 48; stopped, it is held as it was, entry 0 included. Only a step that has
+  arrived since play takes a firing or an effect: a tap while stopped is not the cloth's.
+- 65 entries are the 64 columns of cloth and the one leaving at the left while it glides.
+  The engine keeps them (260 bytes), moved back a step as a step arrives: once a step and on
+  a firing, never a frame.
+
+**`pi_weave`** takes a `len` of at least `PI_WEAVE_VIEW_MIN` (360) and reads bytes 0 to
+359; shorter, null, or a `cap` under `PI_WEAVE_CELLS`: 0, and nothing written. With a
+`cap` of at least `PI_WEAVE_CELLS_GLIDE` (1 264) it also writes the leaving column (below)
+after the grid, and returns 1 264. Only bit 0 of `flags` is read: `PI_WEAVE_REDUCED`.
+
+**The grid.** 78 by 16 cells, row by row from the top left. Track *t*'s row is 15 − *t*:
+voice 1 (the kick) is the bottom row. `woven` is byte 48; *moving* is flag 0 and flag 3
+and `woven` ≠ 0, as rule 7 had it; `phase` is the tick modulo 96.
+
+- **The edge** E = min(`woven`, 64). Columns 0 to E − 1 are cloth: column *x* is the step
+  woven *a* = E − 1 − *x* steps ago, entry *a*, and its number since play is
+  *i* = `woven` − 1 − *a*.
+- **The beater** is column E (when E < 78), one cell. Moving, a row whose track fired on
+  entry 0 is that family's full colour; every other row of it is `BEATLINE`. Ruling 1: a
+  note is on the beater from the frame it fires.
+- **The warp** is every column right of the beater, *k* = *x* − E − 1 from 0: `WARP` on
+  every row (sixteen threads, a voice a thread). **The shed:** moving, in the second half of
+  a step (`phase` ≥ 48; under reduced motion the whole step), the rows of the tracks in
+  `PI_VIEW_SHED` are `SHED` for *k* < 4.
+- **The shuttle** is columns *k* = 5 and 6, four rows tall, `ECRU`. It crosses once a beat
+  (four steps): down (row 0 towards 15) on the cloth's even beats, (`woven` − 1) / 4 even,
+  and up on its odd ones. Travel is 12 rows: `gone` = min(12, (((`woven` − 1) mod 4) × 96 +
+  `phase`) × 13 / 384), or 12 under reduced motion (it jumps to the far side as the beat
+  begins); its top row is `gone` going down and 12 − `gone` going up. Stopped, its top row
+  is 0. **The weft**, moving: in column *k* = 5, the rows it has passed (above it going down,
+  below it going up) are `ECRU`, or the family's full colour where that row's track fired on
+  a step of this beat so far (entries 0 to (`woven` − 1) mod 4).
+
+**A cell of cloth** (*x*, *y*), entry *a*, track *t* = 15 − *y*:
+
+- *bx* = *i* mod 16; the bar's reach *r* = [0, 2, 4, 6, 7][⌈density / 4⌉]; the distance
+  *d* = |*bx* − 7| + (*y* < 8 ? 7 − *y* : *y* − 8). It is *outside* if *r* = 0 or *d* > *r*;
+  else in the *ring* if *d* > *r* − 2; else in the *heart* if *d* ≤ 2; else in the *band*.
+- **A note** (track *t* fired on the entry), its family *f* (§16's table): inside the
+  diamond, ring `FULL`, band `DARK`, heart `LIGHT` of *f* (the lens); outside, by its age
+  *a*: under 6 `FULL`, under 11 `FADE1`, under 16 `FADE2`, then `GREY` of *f* (three steps
+  over a bar, then a grey mark that stays).
+- **No note:** ring, the colour of the first family fired on the step in the order drums,
+  metal, hands and noise, tones (D156 item 4), `THREAD` if none; heart `ECRU`; band
+  `DISPLAY`; outside, `ECRU` where *r* = 0 and *d* = 0 (the centre stitch), else `TILE`.
+  **The hatch:** where the entry's effect is *n* ≥ 1 and *y* = 16 − *n* (voice *n*'s row),
+  the cell also carries `PI_WEAVE_HATCH`. A note on that row is drawn as a note.
+- **Over and under:** every cloth cell carries `PI_WEAVE_OVER` where *i* + *y* is odd and
+  `PI_WEAVE_UNDER` where it is even, so the checker moves with the cloth.
+
+**The leaving column** (cells 1 248 to 1 263, rows top to bottom): with `woven` > 64, the
+step woven 64 steps ago, by the same rule as a cloth cell at *x* = −1; otherwise zero.
+
+**`pi_weave_glide`** returns 0 unless moving and not reduced (and 0 for a view `pi_weave`
+refuses). Otherwise bits 0 to 7 are the lag L = 96 − `phase`, 1 to 96, in 96ths of a cell:
+how far the moving part is drawn behind the grid. Bit 8, `PI_WEAVE_GLIDE_CLOTH`: set when
+`woven` > 64, and then the cloth (columns 0 to 63, with the leaving column at −1) is drawn L
+/ 96 of a cell to the right, cut off at the beater, which stays at column 64; clear, the
+beater and every column right of it is drawn L / 96 of a cell to the left, over the newest
+column, and the warp runs on to the edge. Either way the newest column grows from nothing
+under the beater while its step plays. Bit 9, `PI_WEAVE_GLIDE_NUDGE`: `phase` × 5 < 96,
+the first fifth of a step, and the beater is drawn a further third of a cell to the left
+(it packs). A host rounds to its own pixels.
+
+**A cell's value** is a byte: bits 0 to 4 its colour (`PI_WEAVE_COLOURS` 32), bit 5
+`PI_WEAVE_OVER`, bit 6 `PI_WEAVE_UNDER`, bit 7 `PI_WEAVE_HATCH` (a fern diagonal over the
+cell, bottom left to top right, a sixth of the cell thick: the host's to draw, as the
+square is). `pi_weave_rgb(cell)` is the colour of bits 0 to 6 as 0xRRGGBB, so the mixes are
+held once. A host paints nothing for a value of 0. The colours, each channel mixed as
+(*p* × (1000 − *m*) + *q* × *m* + 500) / 1000 for a mix of *m* thousandths from *p* to *q*:
+
+| Value | Name | Colour |
+|---|---|---|
+| 0 to 8 | `DISPLAY`, `THREAD`, `ECRU`, `WHITE`, `OCHRE`, `TILE`, `MADDER`, `SKY`, `FERN` | the tokens, as before |
+| 9 to 12 | `DARK` of drums, metal, hands and noise, tones | their full colour (madder, ochre, ecru, sky), 700 to display |
+| 13 to 16 | `LIGHT` | the full colour, 650 to white |
+| 17 to 20 | `FADE1` | the full colour, 400 to its grey |
+| 21 to 24 | `FADE2` | the full colour, 750 to its grey |
+| 25 to 28 | `GREY` | tile, 720, 420, 570 and 300 to ecru: the drums lightest |
+| 29 | `BEATLINE` | ochre, 600 to display |
+| 30 | `WARP` | display, 320 to thread |
+| 31 | `SHED` | thread, 700 to ecru |
+| bit 5 | over | the colour, 100 to white |
+| bit 6 | under | the colour, 140 to display |
+
+⚠ Every number is the prototype's (`design/proto/weave.html`, round three) or a first value
+for Kenny's eye. With no colour (the terminal's `NO_COLOR`) the shape is told and the family
+is not.
+
+**As text, fixture format 7:** format 5's line with ` shed=<four hex digits> cloth=<entries>`
+on its end: the cloth's entries 0 to min(`woven`, 65) − 1, newest first, each
+`<fired, four hex digits>.<effect>.<density>`, joined by commas; `-` while `woven` is 0.
+Format 6 is retired with its fields; formats 1 to 5 are unchanged.
+
+**What must not move, and what it costs.** No trace: the sound path, the clock and the
+events are untouched (`sha256sum` of `target/render-*.f32` before and after; `make fuzz
+OLD=` with the view's weave bytes masked holds every other byte). The view's bytes 0 to 51,
+55 to 69 and 72 to 87 of every fixture. The cells move, for every view, by D167:
+`fixtures/weave-views.txt` is made again at the new length, as a set of inputs, and no
+picture is held. The build measures a frame of `pi_process` before and after (`make pairs`)
+and the size of the view and the engine.
+
+**What settles it.** Tests of the rules (`core/src/tests/weave.rs`): the rows are voices,
+voice 1 at the bottom; a note is on the beater on the frame it fires; the fade by age and
+the lens; the ring's colour and the centre stitch; the reach from the bar's density; the
+hatch on voice *n*'s row and a note over it; over and under move with the cloth; the shed;
+the shuttle's crossing and its weft; the glide's lag, its two modes and the nudge; reduced
+motion steps; stopped, nothing moves; the history cleared by play and a reset and held when
+stopped; the function reads what this section says and no more. **The tell-apart test:**
+two different beats weave different cloths, and the same beat played twice the same cloth.
+One fixture in format 7, its views worked by hand first (`fixtures/designed/`).
+
+**Built in Rack (2026-12-02, D167 ruling 3).** `rack/src/Rhythm.cpp`
+(`RhythmDisplay::drawWeave`) asks `pi_weave` for `PI_WEAVE_CELLS_GLIDE` cells and
+`pi_weave_glide` for the same view and flags, only when the view or the menu's "Display:
+reduced motion" (bit 0) changes, and paints every frame in NanoVG: the cloth part (the leaving
+column at −1 and the columns left of the beater) moved by the lag when `GLIDE_CLOTH` is set
+and scissored at the beater; the head part (the beater, the warp, and the last warp column
+again at 78) moved left by the lag otherwise, the beater a further third of a cell with
+`GLIDE_NUDGE`. Colours only from `pi_weave_rgb`. NanoVG does not round to pixels; it smooths.
+The hatch is a sixth of the cell but never thinner than one screen pixel (D171, Kenny's
+ruling), as the page's.
+`rack/weave-shot.sh` (not in CI: it needs a desktop) takes Rack's screenshot at four moments
+and `rack/weave-shot.mjs` holds every painted cell to `pi_weave_rgb` at the place
+`pi_weave_glide` gives, and every hatched cell to fern.
 
 ## 17. Effects: the lane, the keys and the repeats (ABI 6; designed in Session 15; D66, D67; built in Session 16)
 
@@ -2043,6 +2214,114 @@ four for the key's step (a boundary's frame, a new key inside a run, the replay,
 before the first step and across a stop); the mid-step punch test now expects step 1. Ten
 faults planted, all caught by name (one only after a test was added: `LEARNINGS.md`). The
 Rack self-test plays both fixtures on both clocks. The report's other runs did not move.
+
+### §17, designed 2026-12-02: effect 15, a wave on the sliders of each hit (ABI 19; D172; built 2026-12-02)
+
+The PO-12's "parameter lfo" (R48). What take c shows (R76): the level does not move, the
+tone's 440 Hz line is replaced by lines near 320 to 345 and 590 to 650 Hz that differ from hit
+to hit, and sound 8's tail is cut on every other note. ⚠ **Our reading, a guess, built before
+the take issue 12 asks for** (Kenny, 2026-12-02: build now): the parameters are the two
+sliders, and a slow wave moves them for each hit as it starts. It fits "different from hit to
+hit", a tail cut on some notes and the name. Ours is our own effect on this key until a take
+says what the PO-12's is.
+
+It is an effect of the hit, as 13 is of the note: nothing is stored, the bus stays idle, and no
+voice is touched after it has started (D56).
+
+**The rule.** In `Engine::hits` (§20), for each sound that fires on a frame: if the effect
+heard on that frame is 15 (`heard`, view byte 55, read after the frame's commands and ticks,
+where §18 reads it) and the sound is in the effects (`fx_sounds`), the A and B the hit uses
+are moved by a wave read at the playhead's step *s* (0 to 15, the step `heard` reads the lane
+at):
+
+```
+tri(p) = p            for 0 ≤ p ≤ 20          # a triangle 80 round, in twentieths: −20 to 20
+         40 − p       for 20 < p ≤ 60
+         p − 80       for 60 < p < 80
+a = tri((16 × s) mod 80)
+b = tri((16 × s + 20) mod 80)                 # the same wave a quarter turn on
+A used = clamp(A + 1024 × a, 0, 65 535)       # in i32, then held to the slider's range
+B used = clamp(B + 1024 × b, 0, 65 535)
+```
+
+The wave is 80 ticks round, five sixths of a step (6.4 Hz at 80 bpm; R67 read 6.45 Hz ⚠), read
+at each step's own boundary whatever the swing: so it has five values, by *s* mod 5.
+
+| *s* mod 5 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| *a* | 0 | 16 | 8 | −8 | −16 |
+| A moved by | 0 | +16 384 | +8 192 | −8 192 | −16 384 |
+| on keys 15 and 16 (2 731 a semitone) | 0 | +6 semitones | +3 | −3 | −6 |
+| *b* | 20 | 4 | −12 | −12 | 4 |
+| B moved by | +20 480 | +4 096 | −12 288 | −12 288 | +4 096 |
+
+So steps 1, 6, 11 and 16 keep their pitch and ring longer; the others land higher or lower,
+and steps 3, 4, 8, 9, 13 and 14 are cut short.
+
+**The edges.**
+
+- **By the step, not by a clock of its own.** A step under 15 sounds the same every time
+  round, so a lane replays what the hand heard, and a save holds nothing new. Not chosen: a
+  wave counted from the key coming down, which a replay could not repeat.
+- **Which A and B it moves:** the ones §20's table gives the hit (what the step keeps, or the
+  sound's own), after a slider input has taken its place (§19). So `hit` and view bytes 60
+  and 62 hold the moved values: the display says what was played.
+- **The slider outputs** (§19, `Bus::outs`) are not moved: they say what the step keeps, as
+  before, so out and back in cannot latch.
+- **Nothing is written.** The sound's own sliders, what a step keeps and the snapshot are as
+  they were. A step written while 15 is held keeps the hand's values, not the moved ones.
+- **A tap** on a sound in the effects while 15 is heard is moved too, by the playhead's step.
+  Stopped, nothing is heard (§17), so a tap is its own.
+- **A sound out of the effects** is hit as before.
+- **A key playing its sample** is moved the same way: A and B are the sample's sliders too.
+- **It cannot go outside.** 15 is not the bus's (`is_sound_effect` stays false for it), so
+  `ROUTE` 1 naming it changes nothing in the core, as for 9 to 13 (§19). FX GATES sends it
+  and FX SEND ramps its channel in, as built.
+- **With no audio buffer** the rule runs the same, so the view says the same either way (§20).
+
+**What it costs.** One comparison on a frame where something fires. Nothing on any other
+frame; `pi_size` does not grow.
+
+**What must not move.** Every trace, view and render file: none holds effect 15 in its lane
+with a sound in the effects firing ⚠ (the builder checks, and names any that does).
+
+**Proven when built by:**
+
+| Rule | Held by |
+|---|---|
+| The five values of *a* and *b*, the clamp at both ends, a step that keeps its values, a tap, a sound out of the effects, a slider input, the outputs unmoved, nothing written | `fixtures/designed/fx-wave.json`, its views (bytes 60 and 62 for the chosen sound) worked by hand from this section before any code, then moved up unchanged; all three harnesses |
+| A hit under 15 is the same bytes as the same hit dry with its sliders set to the moved values | a rule test, a code voice and a sample |
+| `effects_the_core_does_not_sound_yet_…` (`fx.rs`) loses 15 | the test, changed by this decision |
+| Native and `.wasm`, the same bytes | a new `harness/render-fx-15.json`; every other render file and the report the same bytes |
+| What it costs | `make pairs` against the old build: every case inside its spread |
+
+**Built (2026-12-02, ABI 19):** `WAVE` and `wave_at` in `core/src/engine.rs` (the section's
+`tri`, from its constants); `Engine::process` reads what 15 adds where it reads what is heard,
+on a frame with a command or a tick, whether or not there is an audio buffer, and hands it to
+`Engine::hits`, which moves `used` after the slider inputs, for a sound in `fx_sounds`, in
+i32 held to 0 to 65 535. `is_sound_effect` stays false for 15. Proven:
+`fixtures/designed/fx-wave.json` worked by hand and committed before any code, then moved up
+unchanged (a pure rename): it passed at its first run in Rust, C++ and Node, both sources,
+three rates, three block sizes, from a snapshot and a kept snapshot (30 runs a harness); every
+older report line the same bytes. Rule tests written first and run failing on the old core
+(`core/src/tests/fx.rs`: a hit under 15 against the same hit dry with its steps keeping the
+moved values, every channel of a bar, on the tone, the bass drum and a sample, the five values
+and both clamps; a tap stopped and on each of the sixteen steps; a sound out of the effects;
+nothing written, a step written under 15 keeping the hand's, the snapshot the same bytes; no
+audio buffer the same hits and view. `core/src/tests/route.rs`: a slider input moved last, the
+outputs as the step keeps; `ROUTE` 1 naming 15 the same bytes. The tour's model in
+`core/src/tests/tour.rs` gained the rule from this section's table). `effects_the_core_does_not_sound_yet_…` lost 15.
+`harness/render-fx-15.json`, native and `.wasm` the same bytes (12 files).
+Five faults planted, each built and caught by a named test (B without its quarter turn, no
+clamp, every sound moved, the wave a step on, only with an audio buffer). Cost: `make pairs`
+(below, in 16's note), "fx 15" 16.0 ns a frame beside "beat" 16.1. `pi_size` did not grow.
+What it did not say, built on and marked:
+
+- ⚠ **`ROUTE` 1 and 4 both naming 15:** the engine makes it an insert, as it does any heard
+  effect both name (9 to 13 too, §19, ABI 11): the bus leaves the mix while 15 is held, and the
+  hits are still moved. Unchanged by this build; the section speaks of `ROUTE` 1 alone.
+- ⚠ **Its name in Rack's menu and the terminal: "parameter lfo"**, R48's role, as every other
+  effect is named by its role. Ours, for Kenny.
 
 ## 18. The bus and the first sound effects (ABI 7; designed in Session 15; D67; built in Session 17)
 
@@ -2903,6 +3182,151 @@ silence for every `w` the ramp takes.
   4 kHz and −11.7 dB of error against dry (the old core +0.7, −0.5, +4.8, −8.4), within 3.2 ×
   10⁻⁸ of B's formula in doubles; on the bar's 1 354 frames of exact dry silence it gives
   exact zero (the old core 0.1087, half a step).
+
+### §18, designed 2026-12-02: effect 16, the slowed sounds with the speed wobbling (ABI 19; D172; built 2026-12-02)
+
+The PO-12's "vibrato" (R48). What take c shows (R76): the tone lasts about three steps and
+reads between about 65 and 230 Hz, crossing that range about ten times a second; sound 8
+swells as slowly as under effect 1; nothing above 8 kHz; values held four samples as under 1;
+8.7 dB louder. It reads as effect 1's slowed sounds with the rate wobbling. ⚠ Built before
+the take issue 12 asks for (Kenny, 2026-12-02: build now, as measured), so the wave's shape,
+its time and where it starts are ours until a take is read.
+
+**The mechanism is effect 1's** ("designed 2026-11-25", above), every rule of it, with one
+change: the grid's increment is no longer always 46 875.
+
+- **`slowed`** is `fx_sounds` while the effect the core sounds is 1 **or 16**, else 0. A
+  slowed voice is tuned for 46 875 Hz and asked only on a fresh frame, and its value on a
+  frame is the line `from + (to − from) × mu`, exactly as under 1.
+- **The grid, for both effects.** `inc` is the increment, a `u32` in the bus, 46 875 in a new
+  engine and never 0:
+
+  ```
+  fresh = acc < inc                      # inc as it was added on the frame before
+  mu    = acc as f32 × inv               # inv = 1 / (4 × rate) as f32, as built
+  inc   = 46 875 under 1; the wave's value now under 16 (below)
+  acc   = (acc + inc) mod (4 × rate)     # in 64 bits, kept as a u32
+  ```
+
+  Under 1 this is the grid as built, bit for bit (`inc` is always 46 875). `acc` is 0 when
+  the grid starts (`clear`, `restart`), so that frame is fresh with `mu` 0. The voices play
+  at `inc / 187 500` of their speed.
+- **The wave** is a triangle one step round (96 ticks), in whole numbers, moved once a tick
+  as a sweep is (after the frame's ticks, before the grid). `swept` counts its ticks, 0 on
+  the frame 16 becomes the effect heard:
+
+  ```
+  WOBBLE_TOP  = 97 245        # 0.519 of the speed: a 440 Hz tone at 228 Hz
+  WOBBLE_STEP = 1 440         # a tick
+  WOBBLE_HALF = 48            # ticks: down in half a step, back in the other half
+  swept = (swept + 1) mod 96                          on each tick
+  inc   = 97 245 − 1 440 × swept                      for swept ≤ 48     # 28 125 at 48
+          28 125 + 1 440 × (swept − 48)               for swept > 48     # 95 805 at 95
+  ```
+
+  The bottom, 28 125, is 0.15 of the speed: 440 Hz at 66 Hz. So the pitch falls 0.9 to 2.7
+  octaves under the dry sound and crosses that range twice a step: 10.7 times a second at
+  80 bpm (R76: about ten). It starts from the top, nearest the dry pitch, as the low sweep
+  does. It follows the tempo, as the sweeps do ⚠ (one tempo measured). Straight in the
+  speed, not in octaves ⚠: whole numbers, the same on every host with nothing to prove.
+- **Below a host rate of 24 312 Hz** `inc` can pass `4 × rate`; the `mod` keeps it total and
+  every frame is fresh. Not a rate any host has.
+
+**The edges,** where they differ from 1's or need saying:
+
+- **1 and 16 are one kind** (`family`): they share the grid and the lines. Straight from one
+  to the other nothing is retuned, `acc` is kept and no sound is asked: `inc` takes the new
+  effect's value from that frame, and the wave starts from its top (`swept` 0).
+- **Straight from 16 to any other effect, and out:** as from 1. `slowed` goes to 0 on that
+  frame; a sound still sounding carries on at full speed.
+- **A sound already sounding when 16 comes on** falls to 0.519 of its speed on that frame
+  (0.9 of an octave) and wobbles from there.
+- **No louder.** The PO-12's 16 is 8.7 dB over its dry sound (R76). Ours is not: a slowed
+  voice is as loud as a dry one, as under 1 (D172 item 3; issue 176 levelled the effects).
+- **No ramp, nothing done to the bus,** as under 1: its `wet` is the bus itself. The bus runs
+  16 only to keep the grid and the wave, through its ramp out too.
+- **Quiet,** what cannot slow (a returned sound, FX RETURN), FX SEND, the sixteen track
+  channels and `pi_set_sample_rate`: 1's rules, word for word.
+- **Given to Rack** (`ROUTE` 1 names 16): nothing is slowed, as for 1.
+- **With no audio buffer** nothing runs, as for 1: 16 is in no view but `heard`.
+
+**What it costs** (the builder measures). Off: nothing new. Under 1: the grid reads `inc`
+from the bus in place of a constant; "fx 1" and "fx 1/0" inside the old build's spread. Under
+16: 1's cost and one add a tick; a new bench case, "fx 16", should read near "fx 1" or under
+it where the speed is lower. The bus grows by four bytes (`inc`), `pi_size` with it, still
+under the 4 096 the tests hold it to.
+
+**What must not move.** Every trace, view and render file, `render-fx-1` among them: effect
+1's grid is the same bits.
+
+**Proven when built by:**
+
+| Rule | Held by |
+|---|---|
+| The wave: `inc` on each tick of two steps, from the frame 16 is heard, and again from its top when heard again | a rule test at 44.1, 48 and 96 kHz, the list worked by hand from this section first |
+| The grid's fresh frames and `mu` under the moving `inc` | the same test, against a model written from this section before the code |
+| A slowed voice's grid values are the values of the same voice in an engine at 46 875 Hz played dry, in order, none skipped or given twice | 1's rule test, run under 16, a code voice and a sample, three host rates |
+| Under 1 nothing moved | `render-fx-1` and 1's rule tests, the same bytes; `make fuzz` against the old library with 15 and 16 kept out of the lanes ⚠ if the fuzz can be told so, else named |
+| 1 to 16 and back: no retune, no sound asked, `acc` kept | a rule test against the model |
+| A sound outside `fx_sounds`, a returned sound, quiet, a rate change while slowed | 1's tests in `bus.rs`, `route.rs` and `quiet.rs`, given 16 |
+| `the_repeats_and_the_effects_not_built_leave_the_mix_the_plain_sum` (`bus.rs`) and `effects_the_core_does_not_sound_yet_…` (`fx.rs`) lose 16 | the tests, changed by this decision |
+| Native and `.wasm`, the same bytes | a new `harness/render-fx-16.json`; every other render file and the report the same bytes |
+| What it costs | `make pairs` against the old build, and `make bench`'s new case |
+| Ours beside the hardware | take c's pattern through `harness/ours-take.cpp`, read by `hardware-fx.py --pass c --effects 16` beside R76, if the take's files are on the machine; else left for the maintainer, and said so |
+
+**Built (2026-12-02, ABI 19):** `WOBBLE`, `WOBBLE_TOP`, `WOBBLE_STEP`, `WOBBLE_HALF` and
+`wobble` in `core/src/bus.rs`; `inc`, the bus's last field, `SLOW_RATE` in a new engine;
+`family` puts 16 with 1; `is_sound_effect` is true for 16; `Bus::frame` moves `swept` by the
+frame's ticks while 16 runs (`(swept + ticks) mod 96`, the section's tick by tick in one step)
+and runs the grid for 1 and 16 with `fresh = acc < inc` before `inc` takes this frame's value;
+16's `wet` is the bus. `Engine::process` slows `fx_sounds` while the effect the core sounds is
+1 or 16. `core/src/voice.rs` is unchanged. `PI_ABI_VERSION` 19. `pi_size` 24 768, unchanged:
+the four bytes went into the bus's padding. The `.wasm` 59 122 → 59 493 bytes.
+
+**Proven:** the models written from this section before the code and run failing on the old
+core (20 tests failed there): §18's `Model` in `core/src/tests/bus.rs` gained `inc`, the
+wave and 1 and 16 as one kind, `Voicing` slows under 16, and its driver checks `fresh` and `mu`
+against the bus's on every frame 1 or 16 runs; the tour's model (`tests/tour.rs`) and the
+loop's (`tests/route.rs`) sound 16. New rule tests: `inc` on each tick of two steps against a
+list by hand, and from its top when heard again; the grid and the slowed voices bit for bit
+against the model through 16 from idle, straight to 1 and back, from another kind, a ramp out
+and a punch inside it, at 44.1, 48 and 96 kHz; a voice slowed by 16 (the tone, the bass drum,
+a sample) against an engine at 46 875 Hz played dry, on the moving grid, three rates; a rate
+change up and back under 16; 16 given to Rack slows nothing. 1's tests given 16: a sound
+outside `fx_sounds` (`bus.rs`), a returned sound (`route.rs`), quiet's tour with 16 in 1's
+place and beside it (`quiet.rs`). All passed at the first run of the build. The two tests
+D172 changes lost 16. `harness/render-fx-16.json` (16 punched, then 1 straight after it, the
+lane replaying both), native and `.wasm` the same bytes (12 files); `render-fx-1` and every
+other render file and the report the same bytes. `make fuzz` against the old library: 283 of
+400 seeds differ, every one of them a seed that holds 15 or 16; with 15 and 16 kept out of
+the lanes and the punches (a scratch copy of `harness/fuzz.cpp` that empties `FX` 15 and 16
+and drops keys 15 and 16, not committed), 4 000 seeds the same; the guarded library gives the
+new build's line on all 400. Seven faults planted, each built and caught by a named test
+(`fresh` against this frame's `inc`; 16 not of 1's kind; the wave not moved; from its bottom;
+one tick too far at the turn; nothing slowed under 16; 1's grid a step of 46 876).
+
+**Cost** (`make pairs` against the old build, CPU 2 of four, ten rounds, medians and ranges;
+this machine's noise is wide, a second copy of the old bench beside it read beat 22.0 and
+20.9, fx 1/0 19.5 and 29.9): every case's median inside the old build's range. idle 4.1 (old
+4.3, 3.7 to 8.2); beat 16.1 (22.0, 15.9 to 31.2); all 52.8 (54.9); fx 1 22.6 (22.2, 21.7 to
+36.6); fx 1/0 20.1 (19.5, 19.4 to 36.7); fx 2 to 8 and 14 each 0.4 to 1.4 over the old median,
+their least reading about 1 ns over; loop, loop fx, sliders, rack, rack lp, repeat within
+0.6. **fx 16 25.6 (25.4 to 41.9)**, fx 15 16.0.
+
+- ⚠ **"fx 16" reads 3 ns over "fx 1", not near or under it.** Its speed is 0.519 to 0.15 of the
+  dry, 0.335 on average, against 1's 0.25, so its voices are asked a third more often: what the
+  section's own numbers give. Left as designed.
+- ⚠ **The bus grew by four bytes and `pi_size` did not** (padding). The section's "under the
+  4 096 the tests hold it to" is a stale number: since ABI 16 `pi_size` is about 24 KiB and the
+  tests hold it to 32 KiB.
+- ⚠ **Its name in Rack's menu and the terminal: "vibrato"**, R48's role. Ours, for Kenny.
+- **Ours beside the hardware: not run.** Take c's files are not on the build's machine; left
+  for the maintainer (`harness/ours-take.cpp`, `hardware-fx.py --pass c --effects 16`).
+- Rack: `rack/src/Rhythm.cpp` names 15 and 16 in its menu and nothing else changed. D172 item
+  11's default ticks: since ABI 11 (D88 item 1) every effect is Ours until the menu says
+  otherwise, and a patch from before ABI 11 maps its defaults to Ours (`FxSettings::fromOld`),
+  so no default marked 15 or 16 as Rack's and none had to lose them. Not built or run here:
+  no Rack SDK on the build's machine.
 
 ## 19. Sound in: the returns and the effects loop (ABI 9; designed in Session 15; D68; built in Session 18)
 

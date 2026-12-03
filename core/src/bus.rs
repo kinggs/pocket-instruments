@@ -69,6 +69,19 @@ use crate::seq::TRACKS;
 pub const SLOW_RATE: u32 = 46_875;
 /// The grid: a value every `QUARTER` of the slow rate's samples.
 pub const QUARTER: u64 = 4;
+/// Effect 16 (ABI 19; §18, designed 2026-12-02: D172, R76): effect 1's slowed sounds with the
+/// speed wobbling. The grid's increment, 46 875 under 1, is a triangle one step round under 16,
+/// moved once a tick: from `WOBBLE_TOP` (0.519 of the speed: a 440 Hz tone at 228 Hz) down
+/// `WOBBLE_STEP` a tick for `WOBBLE_HALF` ticks to 28 125 (0.15: 66 Hz), and back. Whole
+/// numbers, so the same on every host. ⚠ The shape, its time and where it starts are ours
+/// until a take is read (O50); every number a first value for Kenny's ear.
+pub const WOBBLE: u8 = 16;
+pub const WOBBLE_TOP: u32 = 97_245;
+pub const WOBBLE_STEP: u32 = 1_440;
+pub const WOBBLE_HALF: u16 = 48;
+// One step round, and the bottom where the section puts it.
+const _: () = assert!(2 * WOBBLE_HALF as u32 == TICKS_PER_STEP);
+const _: () = assert!(WOBBLE_TOP - WOBBLE_STEP * WOBBLE_HALF as u32 == 28_125);
 /// Effect 2: the gain into the clip at ±`CEILING` (2.12 times our kick's peak, as the PO-12's
 /// is its kick's: Session 26).
 pub const DRIVE: f32 = 3.0;
@@ -167,11 +180,11 @@ fn tan(f: f32) -> f32 {
 
 /// Whether an effect is one the core sounds on the bus (§18's table). 4 and 14 only while a
 /// line is lent (`lent`: `Bus::lent`, ABI 12 and 13); 9 to 13 are the sequencer's (§17), and
-/// 15 and 16 wait (D67 item 4).
+/// 15 the hit's (§17, designed 2026-12-02). 16 slows the voices, as 1 does (ABI 19, D172).
 #[inline]
 pub fn is_sound_effect(effect: u8, lent: bool) -> bool {
     match effect {
-        1 | 2 | 3 | 5 | 6 | 7 | 8 => true,
+        1 | 2 | 3 | 5 | 6 | 7 | 8 | WOBBLE => true,
         4 | FEEDBACK => lent,
         _ => false,
     }
@@ -183,14 +196,26 @@ pub fn is_sound_effect(effect: u8, lent: bool) -> bool {
 pub const OUTSIDE: u8 = 0x80;
 
 /// Effects that share state: the four filters are one filter (§18), each other its own (14
-/// too: it uses the filter's fields and 4's line, but is a kind of its own, D77); and every
-/// outside effect is one kind, with none.
+/// too: it uses the filter's fields and 4's line, but is a kind of its own, D77); 1 and 16 are
+/// one kind, one grid and one set of lines (§18, designed 2026-12-02); and every outside effect
+/// is one kind, with none.
 #[inline]
 fn family(effect: u8) -> u8 {
     match effect {
         e if e & OUTSIDE != 0 => OUTSIDE,
         5..=8 => 5,
+        WOBBLE => 1,
         e => e,
+    }
+}
+
+/// §18, designed 2026-12-02: effect 16's increment `swept` ticks into its wave.
+#[inline]
+fn wobble(swept: u16) -> u32 {
+    if swept <= WOBBLE_HALF {
+        WOBBLE_TOP - WOBBLE_STEP * swept as u32
+    } else {
+        WOBBLE_TOP - WOBBLE_STEP * (2 * WOBBLE_HALF - swept) as u32
     }
 }
 
@@ -252,6 +277,10 @@ pub struct Bus {
     pub slowed: u16,
     pub from: [f32; TRACKS],
     pub to: [f32; TRACKS],
+    /// Effect 16 (ABI 19; §18, designed 2026-12-02): the grid's increment, as it was added on
+    /// the frame before: `SLOW_RATE` under 1 and in a new engine, the wave's value under 16;
+    /// never 0. The bus's last field. While 16 runs `swept` counts its ticks, 0 to 95.
+    inc: u32,
 }
 
 /// The frame's sums over the sixteen values it emits, skipping the tracks a mask leaves out
@@ -398,6 +427,7 @@ impl Bus {
             slowed: 0,
             from: [0.0; TRACKS],
             to: [0.0; TRACKS],
+            inc: SLOW_RATE,
         }
     }
 
@@ -564,6 +594,10 @@ impl Bus {
                 }
             }
             self.tuned = false;
+        } else if self.on == WOBBLE && ticks != 0 {
+            // §18, designed 2026-12-02: 16's wave moves once a tick, as a sweep does, after the
+            // frame's ticks and before the grid: `swept = (swept + 1) mod 96` on each.
+            self.swept = ((self.swept as u32 + ticks) % (2 * WOBBLE_HALF as u32)) as u16;
         }
         self.heard = effect;
 
@@ -582,13 +616,21 @@ impl Bus {
             }
         }
 
-        if self.on == 1 {
+        if self.on == 1 || self.on == WOBBLE {
             // Effect 1's grid (§18, designed 2026-11-25), once a frame while the bus runs it,
-            // through its ramp out too. In 64 bits, kept as a u32: below 4 × rate.
-            self.fresh = self.acc < SLOW_RATE;
+            // through its ramp out too. In 64 bits, kept as a u32: below 4 × rate. Since ABI 19
+            // (designed 2026-12-02) 16's too: `fresh` against `inc` as it was added on the
+            // frame before, then `inc` 46 875 under 1 (so 1's grid is the same bits), the
+            // wave's value under 16.
+            self.fresh = self.acc < self.inc;
             self.mu = self.acc as f32 * self.inv;
+            self.inc = if self.on == WOBBLE {
+                wobble(self.swept)
+            } else {
+                SLOW_RATE
+            };
             self.acc =
-                ((self.acc as u64 + SLOW_RATE as u64) % (QUARTER * self.rate.max(1) as u64)) as u32;
+                ((self.acc as u64 + self.inc as u64) % (QUARTER * self.rate.max(1) as u64)) as u32;
         }
 
         if (family(self.on) == 5 || self.on == FEEDBACK) && !self.tuned {
@@ -617,8 +659,9 @@ impl Bus {
             // Effect 4, out of line (Session 26's bench chose this place: `ENGINE.md` §18).
             4 => self.echo(x),
             // Effect 1 is in the voices (§18, designed 2026-11-25): the bus runs it only to keep
-            // the grid, so its wet is the bus itself and the ramp adds `w × 0`.
-            1 => x,
+            // the grid, so its wet is the bus itself and the ramp adds `w × 0`. And 16 (designed
+            // 2026-12-02), 1's mechanism: the bus runs it to keep the grid and the wave.
+            1 | WOBBLE => x,
             2 => {
                 let y = DRIVE * x;
                 if y > CEILING {

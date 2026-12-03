@@ -1,6 +1,7 @@
-# Pocket Instruments: `make test` and the Node harness, on every pull request and every push
-# to main. `make test` builds the core twice (a static library and a .wasm), runs the same
-# fixtures through Rust, C++ and Node, and holds the three reports to the same bytes
+# Pocket Instruments: `make verify` and the Node harness, on every pull request and every push
+# to main. `make verify` is `make test`'s steps, then the page in the browsers (`make play`).
+# `make test` builds the core twice (a static library and a .wasm), runs the same fixtures
+# through Rust, C++ and Node, and holds the three reports to the same bytes
 # (docs/PROOFS.md P1, P2, P6, P7).
 name: Test
 
@@ -18,17 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The harness is run with `node --test`. No version is pinned in the repository yet, so
       # this takes the current LTS.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
 
       # The formatters and Biome's linter at mise.toml's versions (issue 221), for make test's
       # fmt-check and lint-js. Only these two: Rust comes from rustup, below.
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           install_args: biome clang-format
 
@@ -55,6 +56,36 @@ jobs:
       - name: ALSA headers, for the terminal host
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
 
-      - run: make test
+      # The browsers `make play` runs the page in: the runner has Chromium and Firefox. Since
+      # 2026-12-02 CI runs the whole gate, browsers included: `make verify` is to pass on every
+      # machine, not on one laptop. Each is started once here, so a browser that will not start
+      # fails in seconds with what it said, not after the tests with a timeout.
+      # Ubuntu 24.04's AppArmor refuses a user namespace to a program with no profile of its own,
+      # and the runner's Chromium then stops with "No usable sandbox!" (this job's second run,
+      # 2026-12-02). Chromium's own advice for a machine made for one job is to lift that rule;
+      # the sandbox stays on.
+      - name: Let Chromium make its sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      - run: node --test harness/
+      - name: Browsers
+        run: |
+          chromium --version && firefox --version
+          timeout 60 chromium --headless=new --disable-gpu --dump-dom about:blank | head -c 200 || {
+            echo "chromium did not start; with --no-sandbox:"
+            timeout 60 chromium --headless=new --disable-gpu --no-sandbox --dump-dom about:blank | head -c 200 || true
+            exit 1
+          }
+          timeout 60 firefox --headless --screenshot "$RUNNER_TEMP/blank.png" about:blank
+
+      # The page plays through the Web Audio API, and Firefox runs no audio graph on a machine
+      # with no sound device (its engine never started in the first run here, 2026-12-02): a
+      # sound server with its null sink stands in for one. Nothing is heard and nothing is muted.
+      - name: A sound device that goes nowhere, for the browsers
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info | sed -n '/Default Sink/p'
+
+      - run: make verify
+
+      - run: node --test harness/*.test.mjs

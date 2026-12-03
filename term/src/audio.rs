@@ -45,7 +45,7 @@ impl Shared {
             head: AtomicUsize::new(0),
             tail: AtomicUsize::new(0),
             seq: AtomicU32::new(0),
-            view: Default::default(),
+            view: std::array::from_fn(|_| AtomicU32::new(0)),
             generation: AtomicU32::new(0),
             dropped: AtomicU32::new(0),
             xruns: AtomicU32::new(0),
@@ -117,6 +117,20 @@ impl Shared {
 }
 
 /// The engine's side: one block of `frames`, written to `out` with `channels` interleaved.
+/// The terminal's last stage: the mix bent as the page bends it, `tanh`, in place of a hard
+/// clip at ±1 (D48: the core caps nothing and each host softens past its own ceiling; D169
+/// item 2). The page and the terminal share a ceiling of 1.0, so past it they sound alike
+/// (D22). A quiet mix is bent a little too: 0.1 at −20 dB comes out 0.0997.
+///
+/// The page's curve exactly: `Math.tanh(out[f])` in `web/worklet.js` is a double's `tanh` of
+/// a float, kept as a float, and so is this. Host-side, so the core's same-bytes rule does not
+/// reach it; `term/tests/bend.rs` holds the two to the same bits on a table of inputs. A NaN
+/// becomes silence.
+pub fn bend(mix: f32) -> f32 {
+    let s = f64::from(mix).tanh() as f32;
+    if s.is_nan() { 0.0 } else { s }
+}
+
 pub struct Runner {
     pub engine: Engine,
     shared: Arc<Shared>,
@@ -158,9 +172,7 @@ impl Runner {
                         PI_AUDIO_MIX,
                     );
                     for i in 0..k {
-                        // The mix as the page plays it, held to ±1 (O14: each host's ceiling).
-                        let s = self.mono[i].clamp(-1.0, 1.0);
-                        let s = if s.is_nan() { 0.0 } else { s };
+                        let s = bend(self.mono[i]);
                         for c in 0..channels {
                             o[(done + i) * channels + c] = s;
                         }

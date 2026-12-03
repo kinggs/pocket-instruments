@@ -1036,7 +1036,7 @@ fn the_pattern_footer_says_how_to_choose_chain_and_copy_in_each_mode() {
 // ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
 
 use pi_term::host::{MenuInfo, menu_info};
-use pi_term::settings::{Args, Config, resolve};
+use pi_term::settings::{Args, Config, Env, resolve};
 
 fn rows_of(g: &Grid) -> Vec<String> {
     g.plain().lines().map(str::to_string).collect()
@@ -1045,7 +1045,7 @@ fn rows_of(g: &Grid) -> Vec<String> {
 /// A host with the line open on `typed`, and what main.rs gives the list.
 fn colon(typed: &str, from_menu: bool) -> Host {
     let mut h = host();
-    let s = resolve(&Args::default(), &Config::default(), false);
+    let s = resolve(&Args::default(), &Config::default(), &Env::truecolour());
     h.menu = menu_info(
         &s,
         Mode::Hold,
@@ -1219,7 +1219,10 @@ fn t_names_each_setting_s_source_as_the_launcher_does() {
     let s = resolve(
         &pi_term::settings::parse_args(&["--reduced-motion".to_string()]).unwrap(),
         &file,
-        true,
+        &Env {
+            no_color: true,
+            ..Env::truecolour()
+        },
     );
     let mut h = host();
     h.menu = menu_info(
@@ -1351,4 +1354,185 @@ fn with_no_colour_the_list_is_normal_bold_and_reverse_only() {
     let d = draw(&blank(), 0, &colon("", true));
     assert!(d.main.at(2, 1).mono().1.bold, "the heading is bold");
     assert!(d.main.at(2, 23).mono().1.reverse, "the cursor is reversed");
+}
+
+#[test]
+fn the_t_row_says_why_colour_is_off_at_both_sizes() {
+    // D166 item 5: the same words as the launcher, whole at 80 by 24 and at 48 by 10.
+    let e = Env {
+        no_color: false,
+        term: Some("xterm-256color".into()),
+        colorterm: None,
+    };
+    let s = resolve(&Args::default(), &Config::default(), &e);
+    let mut h = host();
+    h.menu = menu_info(
+        &s,
+        Mode::Hold,
+        "this terminal reports key-up",
+        None,
+        true,
+        vec![],
+    );
+    h.overlay = Overlay::Command("t".into());
+    let d = draw(&blank(), 0, &h);
+    for (size, text) in [("main", d.main.plain()), ("pocket", d.pocket.plain())] {
+        let line = text
+            .lines()
+            .find(|l| l.trim_start().starts_with("colour"))
+            .unwrap_or_else(|| panic!("{size}: no colour row\n{text}"));
+        assert!(
+            line.contains("off  no COLORTERM; --color forces it"),
+            "{size}: {line}"
+        );
+    }
+}
+
+// ---- The weave's stepped twin (D167 ruling 4; docs/TERMINAL.md, "The weave") ----
+
+/// The main screen with the weave's cells given; the weave sits at (1, 1), two rows a line.
+fn draw_weave(cells: &[(usize, usize, u8)]) -> Grid {
+    let v = blank();
+    let mut weave = [0u8; PI_WEAVE_CELLS];
+    for &(x, y, c) in cells {
+        weave[y * PI_WEAVE_W + x] = c;
+    }
+    let h = host();
+    main_screen(&Scene {
+        view: &v,
+        weave: &weave,
+        cores: 0,
+        flicker: true,
+        host: &h,
+        message: None,
+    })
+}
+
+// §16's values, as `core/include/pi_engine.h` numbers them.
+const TILE: u8 = 5;
+const MADDER: u8 = 6;
+const ECRU: u8 = 2;
+const DARK_DRUMS: u8 = 9;
+const LIGHT_DRUMS: u8 = 13;
+const FADE1_DRUMS: u8 = 17;
+const GREY_DRUMS: u8 = 25;
+const BEATLINE: u8 = 29;
+const WARP: u8 = 30;
+const SHED: u8 = 31;
+
+#[test]
+fn weave_a_cell_is_the_cores_colour_over_and_under_included() {
+    let g = draw_weave(&[
+        (0, 0, MADDER | PI_WEAVE_OVER),
+        (0, 1, GREY_DRUMS | PI_WEAVE_UNDER),
+    ]);
+    assert_eq!(
+        g.at(1, 1),
+        Cell::Half {
+            top: Tok::Weave(MADDER | PI_WEAVE_OVER),
+            bottom: Tok::Weave(GREY_DRUMS | PI_WEAVE_UNDER)
+        }
+    );
+    for v in [
+        MADDER | PI_WEAVE_OVER,
+        GREY_DRUMS | PI_WEAVE_UNDER,
+        BEATLINE,
+        WARP,
+        SHED,
+    ] {
+        let c = weave_rgb(v);
+        assert_eq!(
+            Tok::Weave(v).rgb(),
+            ((c >> 16) as u8, (c >> 8) as u8, c as u8)
+        );
+    }
+    // The beater's line is not a metal note's ochre, nor the warp the tile (the stand-in's
+    // two confusions).
+    assert_ne!(Tok::Weave(BEATLINE).rgb(), Tok::Ochre.rgb());
+    assert_ne!(Tok::Weave(WARP).rgb(), Tok::Tile.rgb());
+    // A value of 0 is the display; the 16 rows fill 8 lines and the ninth is not the weave's.
+    assert_eq!(
+        g.at(2, 1),
+        Cell::Half {
+            top: Tok::Display,
+            bottom: Tok::Display
+        }
+    );
+    assert_eq!(g.at(1, 8), {
+        let g = draw_weave(&[]);
+        g.at(1, 8)
+    });
+}
+
+#[test]
+fn weave_the_hatch_is_a_fern_slash_on_the_louder_of_its_two_cells() {
+    // Effect 2 on the snare's row (y 14) over a kick note (y 15); then over the tile alone.
+    let hatch = TILE | PI_WEAVE_UNDER | PI_WEAVE_HATCH;
+    let g = draw_weave(&[
+        (3, 14, hatch),
+        (3, 15, MADDER | PI_WEAVE_OVER),
+        (4, 14, hatch),
+        (4, 15, TILE | PI_WEAVE_OVER),
+        (5, 1, hatch), // the hatched cell below its pair
+        (5, 0, GREY_DRUMS),
+    ]);
+    assert_eq!(
+        g.at(4, 8),
+        Cell::text('╱', Tok::Fern, Tok::Weave(MADDER | PI_WEAVE_OVER)),
+        "the kick note keeps its colour under the hatch"
+    );
+    assert_eq!(
+        g.at(5, 8),
+        Cell::text('╱', Tok::Fern, Tok::Weave(TILE | PI_WEAVE_UNDER)),
+        "a tie: the hatched cell's own colour"
+    );
+    assert_eq!(
+        g.at(6, 1),
+        Cell::text('╱', Tok::Fern, Tok::Weave(GREY_DRUMS)),
+        "a grey mark is louder than the tile"
+    );
+    // With no colour the slash is there on any ground; reversed where its ground stands out.
+    assert_eq!(
+        g.at(4, 8).mono(),
+        (
+            '╱',
+            Attr {
+                reverse: true,
+                ..Attr::default()
+            }
+        )
+    );
+    assert_eq!(g.at(5, 8).mono(), ('╱', Attr::default()));
+    assert_eq!(g.at(6, 1).mono(), ('╱', Attr::default()));
+}
+
+#[test]
+fn weave_with_no_colour_a_note_is_a_half_block_and_a_faint_cell_a_quadrant() {
+    // Column by column: top and bottom cells, and the character each pair draws.
+    let pairs = [
+        (MADDER, TILE, '▀'),           // a new note over the cloth
+        (TILE, FADE1_DRUMS, '▄'),      // its first fade still stands out
+        (DARK_DRUMS, MADDER, '█'),     // a note in the band, one on the ring
+        (GREY_DRUMS, TILE, '▘'),       // a grey mark
+        (TILE, GREY_DRUMS, '▗'),       //
+        (GREY_DRUMS, GREY_DRUMS, '▚'), // two
+        (ECRU, LIGHT_DRUMS, '▜'),      // the heart, and a note in it (the lens)
+        (BEATLINE, MADDER, '▙'),       // the beater's line, and a note on the beater
+        (WARP, WARP, ' '),             // the warp is ground
+        (SHED, WARP, '▘'),             // the shed above an unset thread
+        (0, 0, ' '),                   // nothing
+    ];
+    let cells: Vec<_> = pairs
+        .iter()
+        .enumerate()
+        .flat_map(|(x, &(t, b, _))| [(x, 4, t | PI_WEAVE_OVER), (x, 5, b | PI_WEAVE_UNDER)])
+        .collect();
+    let g = draw_weave(&cells);
+    for (x, &(t, b, ch)) in pairs.iter().enumerate() {
+        assert_eq!(
+            g.at(1 + x, 3).mono(),
+            (ch, Attr::default()),
+            "values {t} over {b}"
+        );
+    }
 }

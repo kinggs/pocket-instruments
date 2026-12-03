@@ -37,7 +37,7 @@ fn at_its_own_rate_and_slider_a_s_middle_a_sample_is_its_data_frame_for_frame() 
     let data: Vec<i16> = (0..1000)
         .map(|i| ((i * 37) % 2001 - 1000) as i16 * 32)
         .collect();
-    let mut h = Host::new(SAMPLE_RATE, 1);
+    let mut h = Host::at_16(SAMPLE_RATE, 1);
     assert_eq!(give(&h, CYMBAL, &data), 1);
     let out = hit(&mut h, CYMBAL, 32768, 65535, 3000);
     for (f, &d) in data.iter().enumerate() {
@@ -58,7 +58,7 @@ fn slider_a_moves_it_by_semitones_an_octave_either_way() {
     // A tenth of a second of steady level, at 48 kHz: 4 800 frames as recorded.
     let data = vec![16384i16; SAMPLE_RATE as usize / 10];
     let length = |a: u32| {
-        let mut h = Host::new(48000, 1);
+        let mut h = Host::at_16(48000, 1);
         give(&h, CYMBAL, &data);
         last_sound(&hit(&mut h, CYMBAL, a, 65535, 20000))
     };
@@ -88,7 +88,7 @@ fn slider_a_moves_it_by_semitones_an_octave_either_way() {
 fn slider_b_plays_it_whole_from_the_middle_up_and_shorter_below() {
     let data = vec![16384i16; SAMPLE_RATE as usize]; // a whole second
     let at = |b: u32| {
-        let mut h = Host::new(48000, 1);
+        let mut h = Host::at_16(48000, 1);
         give(&h, KICK, &data);
         let out = hit(&mut h, KICK, 32768, b, 60000);
         (last_sound(&out), out)
@@ -122,9 +122,9 @@ fn slider_b_plays_it_whole_from_the_middle_up_and_shorter_below() {
 #[test]
 fn a_track_switched_to_a_sample_it_does_not_have_plays_its_code_voice() {
     for t in 0..16u8 {
-        let mut plain = Host::new(48000, 1);
+        let mut plain = Host::at_16(48000, 1);
         let want = render(&mut plain, 30000, 128, 1, &[(0, cmd(CMD_FIRE, t, 0, 0))]).0;
-        let mut switched = Host::new(48000, 1);
+        let mut switched = Host::at_16(48000, 1);
         let got = hit(&mut switched, t, 32768, 32768, 30000);
         assert_eq!(bits(&got), bits(&want), "track {t}");
     }
@@ -134,9 +134,9 @@ fn a_track_switched_to_a_sample_it_does_not_have_plays_its_code_voice() {
 fn samples_given_but_not_chosen_leave_every_code_voice_s_bits_alone() {
     let data = vec![12345i16; 4410];
     let fire: Vec<(u64, Cmd)> = (0..16).map(|t| (0, cmd(CMD_FIRE, t, 0, 0))).collect();
-    let mut plain = Host::new(48000, 1);
+    let mut plain = Host::at_16(48000, 1);
     let want = render(&mut plain, 48000, 128, 16, &fire).0;
-    let mut given = Host::new(48000, 1);
+    let mut given = Host::at_16(48000, 1);
     for t in 0..16 {
         give(&given, t, &data);
     }
@@ -147,7 +147,7 @@ fn samples_given_but_not_chosen_leave_every_code_voice_s_bits_alone() {
 #[test]
 fn the_switch_is_taken_at_the_next_hit_and_a_tail_plays_out() {
     let data = vec![16384i16; SAMPLE_RATE as usize / 2];
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     give(&h, CYMBAL, &data);
     let first = hit(&mut h, CYMBAL, 32768, 65535, 4800); // the sample, 100 ms in
     assert!(first.iter().all(|&s| s == 0.5 * LEVEL));
@@ -157,7 +157,7 @@ fn the_switch_is_taken_at_the_next_hit_and_a_tail_plays_out() {
         (0, cmd(CMD_FIRE, CYMBAL, 0, 0)),
     ];
     let both = render(&mut h, 4800, 128, 16, &cmds).0;
-    let mut code_only = Host::new(48000, 1);
+    let mut code_only = Host::at_16(48000, 1);
     let code = render(
         &mut code_only,
         4800,
@@ -185,7 +185,7 @@ fn the_switch_is_taken_at_the_next_hit_and_a_tail_plays_out() {
 #[test]
 fn a_sample_sounding_across_a_rate_change_keeps_its_pitch_and_length_in_seconds() {
     let data = vec![16384i16; SAMPLE_RATE as usize / 5]; // 200 ms
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     give(&h, CYMBAL, &data);
     let first = hit(&mut h, CYMBAL, 32768, 65535, 960); // 20 ms
     assert!(first.iter().all(|&s| s != 0.0));
@@ -201,7 +201,7 @@ fn a_sample_sounding_across_a_rate_change_keeps_its_pitch_and_length_in_seconds(
 #[test]
 fn the_samples_are_not_in_the_snapshot_and_since_version_2_the_switch_is() {
     let data = vec![1i16; 100];
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     let (g, saved) = (h.generation(), h.save());
     give(&h, 3, &data);
     assert_eq!(
@@ -228,7 +228,7 @@ fn the_samples_are_not_in_the_snapshot_and_since_version_2_the_switch_is() {
 #[test]
 fn bad_samples_are_refused_and_clearing_one_stops_it() {
     let data = vec![16384i16; 4410];
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     unsafe {
         assert_eq!(
             pi_set_sample(h.e, 16, data.as_ptr(), 4410),
@@ -254,7 +254,7 @@ fn bad_samples_are_refused_and_clearing_one_stops_it() {
     // Cleared mid-sound: silent from the next frame, and the track's next hit is code.
     let after = render(&mut h, 100, 128, 1, &[]).0;
     assert!(after.iter().all(|&s| s == 0.0));
-    let mut plain = Host::new(48000, 1);
+    let mut plain = Host::at_16(48000, 1);
     // The same sliders as the hit above: B at 100 %.
     let want = render(
         &mut plain,
@@ -295,7 +295,7 @@ fn a_sample_replaced_while_it_sounds_stops_and_the_new_one_waits_for_a_hit() {
     // The host may free the old data once pi_set_sample returns, so nothing may read on from
     // it, and the new data must not start part-way through.
     let (old, new) = (vec![16384i16; 44100], vec![-8192i16; 44100]);
-    let mut h = Host::new(48000, 1);
+    let mut h = Host::at_16(48000, 1);
     give(&h, CYMBAL, &old);
     assert!(
         hit(&mut h, CYMBAL, 32768, 65535, 480)

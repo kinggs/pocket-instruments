@@ -5,7 +5,7 @@
 # ABI 16): the patterns, with keys, the Rhythm module's.
 def kind: {"play":5,"reset":2,"step":16,"prob":17,"swing":18,"length":19}[.cmd]
   // error("a fixture command the Rack probe does not know: \(.cmd)");
-if .format == 2 or .format == 3 or .format == 4 or .format == 5 or .format == 6 then empty elif .format != 1 or .ticks_per_step != 96 then error("not fixture format 1") else
+if .format == 2 or .format == 3 or .format == 4 or .format == 5 or .format == 7 then empty elif .format != 1 or .ticks_per_step != 96 then error("not fixture format 1") else
 "{\"\(.name)\", \(.seed), \(.mbpm), \(.steps),\n {"
 + ([.commands[] | "{\(.at),\(kind),\(.track // 0),\(.step // 0),\(.value // 0)}"] | join(","))
 + "},\n {"

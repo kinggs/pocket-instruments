@@ -106,49 +106,47 @@ const nibbles = (v, at, n) =>
     "",
   );
 
-// The weave (ENGINE.md §16). Every drawing's canvas is read back, a pixel a cell, turned to
-// palette numbers by colour (design/DESIGN.md's tokens, written out here), and held to
-// pi_weave for the view it was drawn from, called in this file's own instance of the .wasm.
-// It shares nothing with the page's weave() but the core. Reduced motion is the browser's
-// setting, or a phase asks for it (`askStill`, with the page's rhythm.reduced).
-// It also holds "painted only when the cells change": from one drawing to the next the page
-// painted if and only if the cells, or the canvas's size, changed.
+// The weave (ENGINE.md §16, ruled 2026-12-01; D167). Every drawing's canvas is read back, a
+// pixel a cell, and held to pi_weave's cells, pi_weave_glide's place and pi_weave_rgb's colours
+// for the view it was drawn from, called in this file's own instance of the .wasm. It shares
+// nothing with the page's weave() but the core: where a cell is painted is worked here from
+// ENGINE.md §16 (the edge is min(woven, 64); the glide moves the cloth or the head; the nudge
+// moves the beater a third of a cell). A cell cut by the beater, and the column leaving at the
+// left, are not read. Reduced motion is the browser's setting, or a phase asks for it
+// (`askStill`, with the page's rhythm.reduced).
+// It also holds "painted only when the cells or the glide change": from one drawing to the next
+// the page painted if and only if they, or the canvas's size, changed.
 // `travel`: the most different drawings seen for one step of the cloth with the same sounds
-// fired (the shuttle travelling); `whites`: drawings with a white cell (rule 6's flash).
+// fired (the cloth gliding, the shuttle travelling); `glides`: drawings made with a glide.
 const WEAVE_W = 78,
-  WEAVE_H = 15,
-  CELLS = WEAVE_W * WEAVE_H;
-// ABI 17 (§16, D156 item 7): 7 sky and 8 fern join.
-const TOKENS = {
-  "110,106,146": 1,
-  "242,232,208": 2,
-  "255,255,255": 3,
-  "240,180,41": 4,
-  "43,41,66": 5,
-  "240,101,74": 6,
-  "143,170,247": 7,
-  "111,214,160": 8,
-};
+  WEAVE_H = 16,
+  CELLS = WEAVE_W * WEAVE_H,
+  CELLS_GLIDE = CELLS + WEAVE_H,
+  VIEW_LEN = 360;
 const mine = (await WebAssembly.instantiate(await (await fetch("pi_core.wasm")).arrayBuffer(), {}))
   .instance.exports;
 const mineBase = mine.memory.grow(1) * 65536;
+const RGB = Array.from({ length: 128 }, (_, c) => mine.pi_weave_rgb(c));
 function weaveOf(v, flags) {
   const mem = new Uint8Array(mine.memory.buffer);
-  mem.set(v, mineBase);
-  // The whole view, as the page weaves it (ABI 17: the colour is in bytes 70, 71 and 88 to 95).
-  if (mine.pi_weave(mineBase, v.length, flags, mineBase + 128, CELLS) !== CELLS)
+  mem.set(v.subarray(0, VIEW_LEN), mineBase);
+  if (mine.pi_weave(mineBase, VIEW_LEN, flags, mineBase + 512, CELLS_GLIDE) !== CELLS_GLIDE)
     throw new Error("pi_weave wrote nothing");
-  return mem.slice(mineBase + 128, mineBase + 128 + CELLS);
+  return {
+    cells: mem.slice(mineBase + 512, mineBase + 512 + CELLS),
+    glide: mine.pi_weave_glide(mineBase, VIEW_LEN, flags),
+  };
 }
 const prefers = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let askStill = false;
 // Settings' reduced motion (D157 item 3): while a phase sets it, the flag every drawing must have
 // been woven with (true, false); null, the browser's or askStill.
 let forceStill = null;
-const tally = () => ({ drawings: 0, whites: 0, travel: 0, steps: new Map() });
+const tally = () => ({ drawings: 0, glides: 0, travel: 0, steps: new Map() });
 let seen = tally();
 out.weave = { checked: 0, bad: [], prefers };
 let lastWant = null,
+  lastGlide = -1,
   lastWidth = 0,
   lastPaints = 0;
 function cloth(v) {
@@ -156,49 +154,76 @@ function cloth(v) {
     w = out.weave;
   const fail = (s) => {
     if (w.bad.length < 5)
-      w.bad.push(
-        `${s} (woven ${u32(v, 48)}, wove ${u16(v, 52).toString(16)}, fired ${v[54]}, tick ${u32(v, 0)}; ${viewText(v, 4)})`,
-      );
+      w.bad.push(`${s} (woven ${u32(v, 48)}, tick ${u32(v, 0)}; ${viewText(v, 4)})`);
   };
   if (c.hidden || !c.width || !c.height) return fail("the weave is not shown");
-  const want = weaveOf(v, (forceStill ?? (prefers || askStill)) ? 1 : 0);
+  const { cells: want, glide } = weaveOf(v, (forceStill ?? (prefers || askStill)) ? 1 : 0);
   const cw = c.width / WEAVE_W,
+    gap = cw >= 4 ? Math.max(1, Math.round(cw / 6)) : 0,
     px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-  const got = new Uint8Array(CELLS);
+  // Where the moving part is (ENGINE.md §16, pi_weave_glide).
+  const edge = Math.min(u32(v, 48), 64),
+    lag = ((glide & 255) / 96) * cw,
+    moveCloth = !!(glide & 0x100),
+    nudge = glide & 0x200 ? Math.max(1, Math.round(cw / 3)) : 0,
+    headDx = moveCloth ? 0 : -lag,
+    // The cloth is cut off at the beater, and the beater, nudged, is drawn over its newest
+    // cells: a cloth cell reaching past either is not read.
+    clip = Math.round(edge * cw + headDx - nudge);
+  const got = [];
+  let read = 0,
+    wrong = null,
+    wrongs = 0;
   for (let i = 0; i < CELLS; i++) {
-    const x = Math.floor(((i % WEAVE_W) + 0.4) * cw),
-      y = Math.floor((Math.floor(i / WEAVE_W) + 0.4) * cw);
-    const o = 4 * (y * c.width + x);
-    got[i] =
-      y >= c.height
-        ? 98
-        : px[o + 3] === 0
-          ? 0
-          : (TOKENS[`${px[o]},${px[o + 1]},${px[o + 2]}`] ?? 99);
+    const x = i % WEAVE_W,
+      y = Math.floor(i / WEAVE_W);
+    const dx = x < edge ? (moveCloth ? lag : 0) : x === edge ? headDx - nudge : headDx;
+    const x0 = Math.round(x * cw + dx),
+      y0 = Math.round(y * cw),
+      x1 = Math.round((x + 1) * cw + dx) - gap,
+      size = Math.round((y + 1) * cw) - y0 - gap;
+    if (x1 <= x0 || x0 < 0 || x0 >= c.width || y0 >= c.height || (x < edge && x1 > clip)) continue;
+    const o = 4 * (y0 * c.width + x0),
+      rgb = px[o + 3] === 0 ? -1 : (px[o] << 16) | (px[o + 1] << 8) | px[o + 2];
+    const expect = want[i] & 0x7f ? RGB[want[i] & 0x7f] : -1;
+    got.push(rgb);
+    read++;
+    let ok = rgb === expect;
+    // A hatched cell: fern in its top right corner (the diagonal's end), where it is whole.
+    if (ok && want[i] & 0x80 && size >= 2 && x1 - x0 === size) {
+      const q = 4 * (y0 * c.width + x0 + size - 1);
+      ok = ((px[q] << 16) | (px[q + 1] << 8) | px[q + 2]) === RGB[8];
+    }
+    if (!ok) {
+      wrongs++;
+      wrong ??= `cell ${x},${y} is painted ${rgb.toString(16)} and pi_weave says ${want[i].toString(16)} (${expect.toString(16)})`;
+    }
   }
   w.checked++;
-  const at = got.findIndex((g, i) => g !== want[i]);
-  if (at >= 0)
-    fail(
-      `cell ${at % WEAVE_W},${Math.floor(at / WEAVE_W)} is painted ${got[at]} and pi_weave says ${want[at]}; ${got.filter((g, i) => g !== want[i]).length} cells differ`,
-    );
+  if (read < CELLS - 3 * WEAVE_H) fail(`only ${read} cells could be read`);
+  if (wrong) fail(`${wrong}; ${wrongs} cells differ`);
   // Painted if and only if something changed since the drawing before.
-  const changed = !lastWant || c.width !== lastWidth || want.some((x, i) => x !== lastWant[i]);
+  const changed =
+    !lastWant ||
+    c.width !== lastWidth ||
+    glide !== lastGlide ||
+    want.some((x, i) => x !== lastWant[i]);
   if (lastWant && changed !== (r.paints !== lastPaints))
     fail(
       changed
-        ? "the cells changed and the page did not paint"
-        : "the page painted and no cell had changed",
+        ? "the cells or the glide changed and the page did not paint"
+        : "the page painted and nothing had changed",
     );
   lastWant = want;
+  lastGlide = glide;
   lastWidth = c.width;
   lastPaints = r.paints;
   seen.drawings++;
-  if (got.includes(3)) seen.whites++;
+  if (glide) seen.glides++;
   if (v[24] & 1 && v[24] & 8) {
-    const key = `${u32(v, 48)} ${v[54]}`,
+    const key = `${u32(v, 48)} ${u16(v, 100)}`,
       set = seen.steps.get(key) || new Set();
-    seen.steps.set(key, set.add(got.join("")));
+    seen.steps.set(key, set.add(got.join(",")));
     seen.travel = Math.max(seen.travel, set.size);
   }
 }
@@ -781,11 +806,12 @@ async function phaseKeys() {
   await press("Comma", { shiftKey: true, key: "<" });
   v = await settle((x) => x[29] === 0, "swing down");
   K.swingDown = take();
+  // From pi_init's volume, 12 since D168 (16 until then, so 15 and 16 here).
   await press("Minus");
-  v = await settle((x) => x[27] === 15, "volume down");
+  v = await settle((x) => x[27] === 11, "volume down");
   K.volume = { down: v[27] };
   await press("Equal");
-  v = await settle((x) => x[27] === 16, "volume up");
+  v = await settle((x) => x[27] === 12, "volume up");
   K.volume.up = v[27];
   K.volume.held = u32(v, 8);
   K.volume.tempo = u32(v, 4); // using bpm for the volume does not step the tempo
@@ -2272,9 +2298,9 @@ async function phaseFxLatch() {
   r.onPost = null;
 }
 
-// The weave moving (ENGINE.md §16; design/DESIGN.md, "The animation"). Two sounds on every
-// step, played: the shuttle travels (several drawings a step) and the newest rows flash white.
-// Then with reduced motion asked for: no white, and one drawing a step. Then stopped: nothing
+// The weave moving (ENGINE.md §16, D167). Two sounds on every step, played: the cloth glides
+// and the shuttle travels (several drawings a step). Then with reduced motion asked for: no
+// glide, and one drawing a step. Then stopped: nothing
 // is painted. What each drawing shows is held to pi_weave by cloth(), as in every phase.
 async function phaseStill() {
   await r.ready;
@@ -2284,7 +2310,7 @@ async function phaseStill() {
   const take = () => {
     const t = seen;
     seen = tally();
-    return { drawings: t.drawings, whites: t.whites, travel: t.travel };
+    return { drawings: t.drawings, glides: t.glides, travel: t.travel };
   };
   r.send(
     ...Array.from({ length: 16 }, (_, s) => [16, 0, s, 1]),
@@ -2369,8 +2395,8 @@ async function phaseMenu() {
   byId("menuClose").click();
 }
 // Settings (D157 item 3): reduced motion as the system asks, on, off. With it on, every drawing
-// is woven still (the weave check holds each to pi_weave with flag 1) and nothing flashes white;
-// off, woven moving, and with two sounds a step the white flash is drawn, whatever the system
+// is woven still (the weave check holds each to pi_weave with flag 1) and nothing glides; off,
+// woven moving, and with two sounds a step the cloth glides, whatever the system
 // asks. Left on, for the reload.
 async function phaseMotion() {
   await r.ready;
@@ -2380,7 +2406,7 @@ async function phaseMotion() {
   const take = () => {
     const t = seen;
     seen = tally();
-    return { drawings: t.drawings, whites: t.whites };
+    return { drawings: t.drawings, glides: t.glides };
   };
   const state = () => ({
     motion: r.motion(),
