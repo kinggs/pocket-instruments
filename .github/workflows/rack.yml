@@ -1,7 +1,8 @@
 # Pocket Instruments: the Rack plugin for all four Rack platforms (docs/PROOFS.md P5).
 # Each job links the plugin with its Rust core on that platform's own toolchain, checks the
-# finished .vcvplugin against what Rack's toolchain builds for (rack/check-dist.sh), and
-# uploads it. The four files are under "Artifacts" on the run's page.
+# finished .vcvplugin against what Rack's toolchain builds for (rack/check-dist.sh), loads it
+# in a headless Rack Free on that runner (rack/ci-load.sh; issue 247), and uploads it. The
+# four files are under "Artifacts" on the run's page.
 # They are unsigned test builds for loading by hand. The Linux job also builds the reference
 # patch, Showcase.vcv. A version tag runs these same jobs from release.yml (workflow_call),
 # which attaches the five files to a pre-release (docs/DECISIONS.md D132).
@@ -54,17 +55,26 @@ jobs:
           - platform: lin-x64
             os: ubuntu-latest
             sdk_sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
+            rack_file: RackFree-2.6.6-lin-x64.zip
+            rack_sha256: 69acf0c98d47db381291a115d609dcfbb99887bd7bd8641f0489da063fb0fc6e
           - platform: win-x64
             os: windows-latest
             sdk_sha256: 12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c
-          # Cross-built on GitHub's Apple Silicon runner, with the Intel SDK.
+            rack_file: RackFree-2.6.6-win-x64.exe
+            rack_sha256: 2852c52c052155af8fa8690ae763f78778eebf1dcacfcea2743c0d4e1c76111c
+          # Cross-built on GitHub's Apple Silicon runner, with the Intel SDK, and loaded there
+          # in the Intel half of Rack's one macOS package, under Rosetta (issue 247).
           - platform: mac-x64
             os: macos-latest
             cross: x86_64-apple-darwin
             sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
+            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
+            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
           - platform: mac-arm64
             os: macos-latest
             sdk_sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
+            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
     name: ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     # A normal run takes under 2 minutes. On 2026-11-23 the Linux job sat silent for 11 minutes
@@ -159,6 +169,75 @@ jobs:
           name: pocket-instruments-${{ matrix.platform }}
           path: rack/dist/*.vcvplugin
           if-no-files-found: error
+
+      # Issue 247: the package just checked and uploaded (so a failed load still leaves the file
+      # to try by hand), loaded in a headless Rack Free on this runner.
+      # Rack Free is the SDK's version, the file vcvrack.com/Rack links, held to a SHA-256 and
+      # kept in the cache so VCV's server is asked rarely. Linux's is a zip; Windows' an NSIS
+      # installer, run silent (/S) into the workspace; macOS's one package for both CPUs,
+      # opened with pkgutil, with no installer and no root. Each carries its own Fundamental.
+      - name: Rack Free (from the cache)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: rack-free/download
+          key: rack-free-${{ matrix.rack_file }}-${{ matrix.rack_sha256 }}
+
+      - name: Rack Free (fetched if not cached, checked)
+        run: |
+          mkdir -p rack-free/download
+          f="rack-free/download/${{ matrix.rack_file }}"
+          [ -f "$f" ] || curl -fsSL -o "$f" "https://vcvrack.com/downloads/${{ matrix.rack_file }}"
+          sum=sha256sum; command -v sha256sum >/dev/null || sum="shasum -a 256"
+          echo "${{ matrix.rack_sha256 }}  $f" | $sum -c -
+
+      # Rack links libGL, libX11, ALSA, JACK and PulseAudio even headless: install only if
+      # the runner lacks one (ldd says which).
+      - name: Rack Free unpacked (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          unzip -q "rack-free/download/${{ matrix.rack_file }}" -d rack-free
+          cd rack-free/Rack2Free
+          if LD_LIBRARY_PATH=. ldd ./libRack.so | grep 'not found'; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends libgl1 libx11-6 libasound2t64 libjack-jackd2-0 libpulse0
+            if LD_LIBRARY_PATH=. ldd ./libRack.so | grep 'not found'; then exit 1; fi
+          fi
+
+      - name: Rack Free installed (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $PWD 'rack-free\Rack2Free'
+          $p = Start-Process -FilePath "rack-free\download\${{ matrix.rack_file }}" -ArgumentList '/S', "/D=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Rack's installer exited with $($p.ExitCode)" }
+          Get-ChildItem $dir | Select-Object Name, Length
+
+      - name: Rack Free unpacked (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pkgutil --expand-full "rack-free/download/${{ matrix.rack_file }}" rack-free/pkg
+          mv "rack-free/pkg/Component.pkg/Payload/VCV Rack 2 Free.app" rack-free/Rack.app
+          ls rack-free/Rack.app/Contents/Resources | grep -i vcvplugin
+          lipo -archs rack-free/Rack.app/Contents/MacOS/Rack
+          codesign --verify --deep rack-free/Rack.app && echo "Rack's signature holds after unpacking"
+          # mac-x64 only: the Intel half needs Rosetta.
+          if [ "${{ matrix.platform }}" = mac-x64 ] && ! arch -x86_64 /usr/bin/true; then
+            softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Load in Rack (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -o pipefail
+          sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Load in Rack (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          set -o pipefail
+          app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
+          sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The reference patch, from rack/patch/showcase.json as committed. Built once, here:
       # the Makefile reads the SDK's arch.mk, so it needs the SDK even for a patch.
