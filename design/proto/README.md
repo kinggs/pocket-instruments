@@ -1,5 +1,13 @@
 # Weave prototypes (2026-12-01)
 
+> **Added 2026-12-03, when this folder was merged. The text below is kept as it was written
+> and is out of date where it says nothing is ruled.** Kenny ruled the weave on this page's
+> round three the same day (D167, `docs/DECISIONS.md`), and it is built in the core, the page,
+> the terminal and Rack (ABI 18). This folder is the record D167 and `docs/ENGINE.md` §16
+> cite: `weave.html` is the page Kenny set the look on. It is not the engine and nothing reads
+> it. Where it differs from `docs/ENGINE.md` §16, §16 is right. Round one's variants and the
+> switches Kenny left off were not taken.
+
 Six ways the cloth could record what was heard, for Kenny to watch and compare. **Nothing
 here is ruled, and nothing here is in the engine.** The seven rules of the weave's motion are
 not ruled either (D84), so this is exploration. `design/DESIGN.md` and `docs/DECISIONS.md`
