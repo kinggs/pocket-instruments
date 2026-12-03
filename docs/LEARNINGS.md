@@ -2072,7 +2072,7 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
 
 - **Rack's engine with no audio device is not on the clock.** On the laptop a headless Rack
   runs 99% of a second's frames a second, and `selftest.sh`'s "20 seconds" was written on
-  that. On GitHub's Windows runner it ran about 92%, and on the macOS ones 37% to 50%: eight
+  that. On GitHub's Windows runner it ran 75% to 93%, and on the macOS ones 37% to 50%: eight
   seconds did not hold one four-second pass. Any headless check that counts seconds is
   counting something else off the laptop. Give it time by the platform, and judge passes,
   never seconds (R146 has the likely why).
@@ -2091,5 +2091,7 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
 - **A step that pipes into `tee` hides the status it is gated on** unless `pipefail` is set;
   the load step writes to a file and reads the status itself, because it must tell status 3
   (the self-test, reported) from status 1 (it did not load).
+- **actions/cache saves nothing from a job that failed**, so while the load step was failing
+  every run fetched Rack from VCV again. The first green run filled the cache.
 - **`ubuntu-latest` was Ubuntu 26.04 on the day**, without JACK or PulseAudio's libraries;
   Rack links both even with `-h`. `ldd` on `libRack.so` names what is missing.

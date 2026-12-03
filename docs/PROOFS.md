@@ -386,15 +386,16 @@ failed; 2, a patch of one Rhythm and one Probe is made, the Probe matches at lea
 `rack/selftest.sh`, made to run on any platform from a finished package. Rungs 1 and 2 fail
 the job. Rung 3 reports and does not (the issue's own clause for a flaky step).
 
-Four runs on 2026-12-03, the last
-[47086619020](https://github.com/kinggs/pocket-instruments/actions/runs/47086619020):
+Five runs on 2026-12-03, the last two
+[47086619020](https://github.com/kinggs/pocket-instruments/actions/runs/47086619020) and
+[47087704527](https://github.com/kinggs/pocket-instruments/actions/runs/47087704527):
 
 | Platform | Runner | Rung 1, loads | Rung 2, modules made, engine runs | Rung 3, the self-test |
 |---|---|---|---|---|
-| lin-x64 | `ubuntu-latest` (Ubuntu 26.04) | passed, 4 runs of 4: `VCV Rack Free 2.6.6 Linux x64`, `Loaded plugin pocket-instruments 2.0.0` | passed, 4 of 4: `1 passes matched, 0 did not` in 8 s, `5 passes matched, 0 did not` in 24 s | passed 2 runs, **failed 2**: 28 of 28 Rhythm modules matched, 0 passes mismatched, 4 and 8 modules ended "on the table" with a pass cut short |
-| win-x64 | `windows-latest`, MSYS2 | passed, 4 of 4: `VCV Rack Free 2.6.6 Windows x64`, `Loaded plugin pocket-instruments 2.0.0` | passed, 4 of 4: `1 passes matched, 0 did not` in 8 s, `3 passes matched, 0 did not` in 24 s | **failed 4 of 4**. Given 30 s and 45 s a patch: 28 of 28 matched, 0 mismatched, 5 ended "on the table" with a pass cut short |
-| mac-x64 | `macos-latest` (Apple silicon), Rack's Intel half under Rosetta | passed, 4 of 4: `VCV Rack Free 2.6.6 macOS x64`, `Loaded plugin pocket-instruments 2.0.0` | failed at 8 s (no whole pass; the engine had run: `audio peak 2.51 V`); passed 3 of 3 at 24 s: `1 passes matched, 0 did not` | **failed 4 of 4**. Given 60 s and 110 s: 28 of 28 matched, 0 mismatched, 12 and 6 ended "on the table" with a pass cut short |
-| mac-arm64 | `macos-latest` | passed, 4 of 4: `VCV Rack Free 2.6.6 macOS ARM64`, `Loaded plugin pocket-instruments 2.0.0` | as mac-x64: failed at 8 s, passed 3 of 3 at 24 s | **failed 4 of 4**. Given 60 s and 110 s: 28 of 28 matched, 0 mismatched, 8 and 4 ended "on the table" with a pass cut short |
+| lin-x64 | `ubuntu-latest` (Ubuntu 26.04) | passed, 5 runs of 5: `VCV Rack Free 2.6.6 Linux x64`, `Loaded plugin pocket-instruments 2.0.0` | passed, 5 of 5: `1 passes matched, 0 did not` in 8 s, `5 passes matched, 0 did not` in 24 s | passed 3 runs, **failed 2**: 28 of 28 Rhythm modules matched, 0 passes mismatched, 4 and 8 modules ended "on the table" with a pass cut short |
+| win-x64 | `windows-latest`, MSYS2 | passed, 5 of 5: `VCV Rack Free 2.6.6 Windows x64`, `Loaded plugin pocket-instruments 2.0.0` | passed, 5 of 5: `1 passes matched, 0 did not` in 8 s, `3 passes matched, 0 did not` in 24 s | **failed 5 of 5**. Given 30 s and 45 s a patch: 28 of 28 matched, 0 mismatched, 5 or 6 ended "on the table" with a pass cut short |
+| mac-x64 | `macos-latest` (Apple silicon), Rack's Intel half under Rosetta | passed, 5 of 5: `VCV Rack Free 2.6.6 macOS x64`, `Loaded plugin pocket-instruments 2.0.0` | failed at 8 s (no whole pass; the engine had run: `audio peak 2.51 V`); passed 4 of 4 at 24 s: `1 passes matched, 0 did not` | **failed 5 of 5**. Given 60 s and 110 s: 28 of 28 matched, 0 mismatched, 6 to 12 ended "on the table" with a pass cut short |
+| mac-arm64 | `macos-latest` | passed, 5 of 5: `VCV Rack Free 2.6.6 macOS ARM64`, `Loaded plugin pocket-instruments 2.0.0` | as mac-x64: failed at 8 s, passed 4 of 4 at 24 s | **failed 5 of 5**. Given 60 s and 110 s: 28 of 28 matched, 0 mismatched, 4 or 8 ended "on the table" with a pass cut short |
 
 What the runs showed:
 
@@ -402,13 +403,15 @@ What the runs showed:
   Windows' NSIS installer takes `/S /D=<folder>`; macOS's one package for both CPUs opens with
   `pkgutil --expand-full`, with no installer and no root, and its signature still verifies.
   Each is held to a SHA-256 and cached.
+- **The cache holds.** The fifth run took all three downloads from it; a job that fails saves
+  none, so the first four fetched from VCV.
 - **Every download carries Fundamental 2.6.4** for its platform (macOS's carries both), and
   Rack unpacks it into an empty user folder by itself. Rung 3 needs nothing from the Library.
 - **mac-x64 runs under Rosetta** on the Apple silicon runner (`arch -x86_64`); Rack's log says
   `macOS x64`. GitHub also has Intel runners (R145); none was used.
 - **A headless Rack with no audio device runs its engine on every platform, behind the
   clock.** The self-test's save module counted frames against each patch's seconds: 99% of
-  44100 a second on Linux, 92% to 93% on Windows, 37% to 50% on macOS (startup included, so
+  44100 a second on Linux, 75% to 93% on Windows, 37% to 50% on macOS (startup included, so
   each is a floor). ⚠ Why, not shown by a run: Rack's fallback thread sleeps out the rest of
   each sixtieth of a second and does not make up what a sleep overshoots (R146).
 - **The Linux runner lacked three libraries** Rack links even headless: `libjack.so.0`,

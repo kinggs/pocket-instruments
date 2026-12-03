@@ -234,8 +234,9 @@ jobs:
       # platform's runner at least once, each time on modules that lost their CLOCK cable as
       # Rack closed (issue 59), with no pass mismatched. Its line in the summary says passed
       # or FAILED, and the step carries a warning. selftest_seconds is each patch's time: the
-      # engine with no audio device ran at about nine tenths of the clock on the Windows
-      # runner and four tenths on the macOS ones, and the longest fixture is 12.5 s a pass.
+      # engine with no audio device ran at three quarters to nine tenths of the clock on the
+      # Windows runner and about four tenths on the macOS ones (docs/PROOFS.md P5), and the
+      # longest fixture is 12.5 s a pass.
       - name: Load in Rack (Windows)
         if: runner.os == 'Windows'
         shell: msys2 {0}
