@@ -1,0 +1,35 @@
+pocket-instruments beat 1
+name Full Shed
+credit Pocket Instruments contributors, 2026; CC0
+tempo 128
+swing 6
+volume 11
+seed 3
+value a 32768 14000
+value b 32768 52000
+chain 1 1 1 2
+
+pattern 1
+1  kick    x..x..x...x..x..
+2  snare   ....x.......x..a
+3  hat     xaxaxaxaxaxaxaxa
+4  openhat ..x...x...x...x. prob 7=70
+6  sticks  .x...x...a...x.. prob 2=60 14=60
+9  clap    ....b.......b...
+10 click   ...a..a..a..a... prob 4=50 13=50
+13 cowbell ......x.......x.
+14 blip    x.....a.x.....a.
+16 bass    b..x..x...b..x..
+fx 15=11 16=11
+
+pattern 2
+1  kick    x.x...x.x.x.....
+2  snare   ....x..a....xaxb
+3  hat     xxxxxxxxxxxx....
+7  cymbal  b...............
+11 lowtom  ..........x.x...
+12 hitom   ........x.x.....
+13 cowbell x.x.x.x.........
+15 tone    a...b...a...b...
+16 bass    x.x...x.x.......
+fx 5=6 6=6 7=6 8=6 13=9 14=9 15=9 16=9

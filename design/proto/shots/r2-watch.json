@@ -1,0 +1,21 @@
+{
+  "frames": 252,
+  "seconds": 4.183300000000745,
+  "steps": 33.45833333333334,
+  "medianGapMs": 16.699999999254942,
+  "worstGapMs": 17.09999999962747,
+  "gapsOver34ms": 0,
+  "backwards": 0,
+  "devicePixelsMovedAFrame": {
+    "0": 37,
+    "1": 214
+  },
+  "shuttleRowsMovedAFrame": {
+    "0": 151,
+    "1": 100
+  },
+  "shuttleTurns": 8,
+  "framesNudged": 49,
+  "audio": "running",
+  "rate": 48000
+}

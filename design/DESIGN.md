@@ -38,6 +38,7 @@ Kenny's brief for it: dark, high contrast, easy to read with weak eyes.
 | `loom/frames.html` | Three frames of the display |
 | `loom/tokens.html` | The colours and type, as swatches |
 | `directions/` | The three directions Kenny chose between. A and C were not taken |
+| `proto/` | The weave prototypes of 2026-12-01 (pull request 224): `weave.html`, the page Kenny ruled the record weave on (D167), its two beats, `shot.mjs` and the pictures of all three rounds in `shots/`. A record, kept as it was; not the engine, and nothing reads it. Where it differs from `docs/ENGINE.md` §16, §16 is right |
 | ~~`tui/`~~ | **Deleted 2026-12-01 (D160, Kenny: "Delete it").** It was a copy of the design canvas's first eight boards as their source (`Main`, `Sound`, `Pocket`, `States`, `Keyboard`, `Helper`, `Lights`, `Panel`), from the design session of 2026-11-26, and fell behind the canvas. The canvas is the source: each board is there by its name, as [`Lights`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Lights) is. The folder is in git's history before D160's commit |
 | `panel.svg` | The static Rack panel, flat, in mm. Made by `make_panel.py` |
 | `make_panel.py` | Draws `panel.svg`, prints the widget positions, and (`--check`) holds every jack's label, plate and stitches clear of its neighbour's |
