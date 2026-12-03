@@ -306,7 +306,7 @@ el=$(grep 'Pocket Instruments self-test (removed)' "$user/all.txt" || true)
 if [ -n "$el" ]; then
     echo "selftest: $(echo "$el" | grep -c .) Rhythm modules were judged until Rack removed a cable of theirs as it closed, and no further (issue 59); its engine ran them up to $(echo "$el" | sed 's/^.*ran it \([0-9]*\) frames.*$/\1/' | sort -n | tail -1) frames more."
 else
-    echo "selftest: no Rhythm module had a cable removed while the engine still ran it (issue 59)."
+    echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
