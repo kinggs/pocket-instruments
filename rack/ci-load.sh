@@ -15,16 +15,20 @@
 #      Rack, that it loaded the plugin at the version in the package's plugin.json, and has no
 #      line saying a plugin failed to load or unpack, or any warning naming ours.
 #   2. Makes the modules. An autosave patch of one Rhythm module, as Rack's browser adds it,
-#      and one Probe on a fixture and its own table clock; eight seconds; a clean exit. Pass:
+#      and one Probe on a fixture and its own table clock; 24 seconds, because a pass is four
+#      seconds of engine time and a macOS runner's engine, with no audio device, ran at about
+#      four tenths of the clock (8 seconds gave no whole pass there); a clean exit. Pass:
 #      each module said its closing line, so it was made and removed; the Probe matched at
 #      least one pass of its fixture and mismatched none, so the engine ran with no audio
 #      device; no warning names the plugin.
 #   3. The self-test, selftest.sh as on Kenny's laptop, at 44100 Hz, with this package and the
-#      Fundamental that Rack's own download carries. Needs Node.
+#      Fundamental that Rack's own download carries. Needs Node. SELFTEST_SECONDS is how long
+#      each of its two patches runs (20 if not given).
 #
-# It prints one line a rung and stops at the first that fails, with the end of Rack's log and
-# status 1. A top rung of 1 or 2 stops there and says which rungs were not run. Status 2:
-# misuse, or something it needs is missing.
+# It prints one line a rung and stops at the first that fails: rung 1 or 2 with the end of
+# Rack's log and status 1; rung 3 with a count of what its modules said and status 3. A top
+# rung of 1 or 2 stops there and says which rungs were not run. Status 2: misuse, or
+# something it needs is missing.
 #
 # It proves nothing about what is heard or seen: there is no sound card and no screen here.
 # SPDX-License-Identifier: MIT
@@ -56,7 +60,7 @@ version=$(zstd -dcq "$package" | tar -xOf - pocket-instruments/plugin.json | tr 
 
 user=$(rack_tmpdir)
 trap 'rm -rf "$user"' EXIT
-log=$user/log.clean # Rack's log.txt of the last run, without Windows' \r
+log=$user/log.clean # Rack's log.txt of the last run, without any \r Windows wrote
 
 say() { echo "P5 load $platform: $1"; }
 # fail <rung> <why>: the line, the end of Rack's log, and what Rack printed, then status 1.
@@ -126,20 +130,27 @@ say "rung 2 passed (makes the modules, the engine runs, a clean exit): $(echo "$
 [ "$top" -ge 3 ] || { say "rung 3 not run (top rung 2)"; exit 0; }
 
 # Rung 3: the self-test. An empty FUNDAMENTAL leaves Rack to unpack the one it carries.
+# With no audio device Rack's engine runs behind the clock on Windows and macOS (PROOFS.md P5,
+# 2026-12-03), so SELFTEST_SECONDS gives each of its two patches longer there; its bars are
+# selftest.sh's own, unchanged.
 command -v node >/dev/null || fail 3 "no node here, which selftest.sh needs"
 out=$user/selftest.txt
-if RACK_PLATFORM=$platform RACK_APP=$app PLUGIN_PACKAGE=$package FUNDAMENTAL='' sh "$here/selftest.sh" "${SELFTEST_SECONDS:-20}" 44100 >"$out" 2>&1; then
-    say "rung 3 passed (the self-test at 44100 Hz): $(grep -c '(removed)' "$out") closing lines of modules read and held to selftest.sh's bars, which say:"
+secs=${SELFTEST_SECONDS:-20}
+if RACK_PLATFORM=$platform RACK_APP=$app PLUGIN_PACKAGE=$package FUNDAMENTAL='' sh "$here/selftest.sh" "$secs" 44100 >"$out" 2>&1; then
+    say "rung 3 passed (the self-test at 44100 Hz, $secs s a patch): $(grep -c '(removed)' "$out") closing lines of modules read and held to selftest.sh's bars, which say:"
     grep '^selftest: ' "$out"
 else
-    # selftest.sh keeps Rack's log of a failed run in rack/build.
-    cp "$here/build/selftest-44100.log" "$log" 2>/dev/null || true
-    say "rung 3 FAILED: $(grep -E '^selftest: (FAILED|Rack exited|no )' "$out" | head -1)"
-    echo "Each module on a fixture (its first words), and the frames the save module counted:"
-    grep -E 'rhythm \(removed\): fixture [a-z]' "$out" | cut -c1-175
-    grep -o 'save loop: [0-9]* saves not asked in [0-9]* frames' "$out" || true
-    grep -E 'rhythm play \(removed\)' "$out" | cut -c1-200
-    echo "The warnings in Rack's log.txt:"
-    grep -E '^\[[0-9.]+ (warn|fatal) ' "$log" 2>/dev/null | tail -15 || echo "(none)"
-    exit 1
+    # Status 3, so a caller can tell this rung from the two before it. What the modules said,
+    # counted from Rack's log, which selftest.sh keeps in rack/build when it fails: its own
+    # one line names only the first bar that failed.
+    kept=$here/build/selftest-44100.log
+    [ -f "$kept" ] || kept=$out
+    say "rung 3 FAILED (the self-test at 44100 Hz, $secs s a patch): $(grep -E '^selftest: (FAILED|Rack exited|no )' "$out" | head -1)"
+    grep -E 'rhythm \(removed\): fixture [a-z0-9-]+ on (edges|the table): ' "$kept" |
+        sed -E 's/^.*fixture ([a-z0-9-]+) on (edges|the table): ([0-9]+) passes matched, ([0-9]+) did not, ([0-9]+) cut short.*$/\1 \2 \3 \4 \5/' |
+        awk '{ n++; if ($(NF-2) > 0) m++; d += $(NF-1); if ($2 == "the" && $NF > 0) { k++; names = names " " $1 } }
+             END { printf "Of %d Rhythm modules on a fixture, %d matched at least one pass; %d passes did not match; %d ended on the table clock with a pass cut short (what issue 59 describes: a module that lost its CLOCK cable as Rack closed):%s\n", n, m, d, k, names }'
+    grep 'Pocket Instruments probe (removed)' "$kept" | sed 's/^.*Pocket Instruments //; s/; audio peak.*//'
+    grep -o 'module 51: .*save loop: [0-9]* saves not asked in [0-9]* frames' "$kept" | sed 's/module 51: .*save loop: /The save module counted: /' || true
+    exit 3
 fi

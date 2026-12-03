@@ -195,7 +195,7 @@ JSON
 runrack() { # one patch, its log added to all.txt; a second argument: seconds, in place of $secs
     [ "$1" = "$user/autosave/patch.json" ] || cp "$1" "$user/autosave/patch.json"
     rack_headless "$platform" "$app" "$user" "${2:-$secs}" || { echo "selftest: Rack exited badly"; tail -5 "$user/log.txt"; exit 1; }
-    tr -d '\r' < "$user/log.txt" >> "$user/all.txt" # Windows ends a log line with \r\n
+    tr -d '\r' < "$user/log.txt" >> "$user/all.txt" # no \r, if Windows wrote any
 }
 runrack "$user/autosave/patch.json"
 runrack "$user/patch-b.json"
