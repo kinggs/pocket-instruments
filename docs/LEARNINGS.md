@@ -2067,3 +2067,31 @@ browser is still writing into fails with ENOTEMPTY; the removals now retry.
 
 ⚠ Not fixed here: a cloud session has no Firefox and cannot fetch one (the network refuses
 Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
+
+## 2026-12-03 — loading the plugin in Rack on CI's runners (issue 247)
+
+- **Rack's engine with no audio device is not on the clock.** On the laptop a headless Rack
+  runs 99% of a second's frames a second, and `selftest.sh`'s "20 seconds" was written on
+  that. On GitHub's Windows runner it ran 75% to 93%, and on the macOS ones 37% to 50%: eight
+  seconds did not hold one four-second pass. Any headless check that counts seconds is
+  counting something else off the laptop. Give it time by the platform, and judge passes,
+  never seconds (R146 has the likely why).
+- **Issue 59's failure is not rare off the laptop.** One in 32 here; two runs in four on the
+  Linux runner and every run on Windows and macOS: modules on an LFO's edges, logged "on the
+  table" with one pass cut short. No pass mismatched anywhere. A flaw in how the self-test
+  ends reads, in one line of output, exactly like a platform that fails, so `ci-load.sh`
+  counts what the modules said before anyone believes the line.
+- **Rack brings its own Fundamental.** Every Rack Free download carries Fundamental's
+  package, and Rack unpacks it into an empty user folder. The self-test had linked the
+  laptop's installed copy; it needs neither that nor the Library.
+- **A `.vcvplugin` dropped in `plugins-<platform>` is unpacked by Rack**, so a test can load
+  the very file a player downloads, with no `make install`.
+- **macOS has no `basenc`**, and `base64 -w0` is GNU's. The self-test already needed Node, so
+  Node makes the snapshot's base64 where `basenc` is missing.
+- **A step that pipes into `tee` hides the status it is gated on** unless `pipefail` is set;
+  the load step writes to a file and reads the status itself, because it must tell status 3
+  (the self-test, reported) from status 1 (it did not load).
+- **actions/cache saves nothing from a job that failed**, so while the load step was failing
+  every run fetched Rack from VCV again. The first green run filled the cache.
+- **`ubuntu-latest` was Ubuntu 26.04 on the day**, without JACK or PulseAudio's libraries;
+  Rack links both even with `-h`. `ldd` on `libRack.so` names what is missing.

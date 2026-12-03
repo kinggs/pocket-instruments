@@ -66,32 +66,56 @@
 #
 #   selftest.sh [seconds] [sample rate]
 #
+# Since issue 247 it runs on any of Rack's four platforms, for CI's runners (ci-load.sh):
+# RACK_PLATFORM names the platform (lin-x64 if not given; headless.sh has how Rack is run on
+# each), PLUGIN_PACKAGE a finished .vcvplugin to load in place of building one here, and an
+# empty FUNDAMENTAL leaves Rack to unpack the Fundamental its own download carries. With none
+# of the three set it does what it did before.
+#
 # It does not replace Kenny's ten minutes: there is no audio device here, so "no dropout"
 # and the CPU meter are not measured. SPDX-License-Identifier: MIT
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 secs=${1:-20}
 rate=${2:-44100}
+. "$here/headless.sh"
+platform=${RACK_PLATFORM:-lin-x64}
+package=${PLUGIN_PACKAGE:-}
 app=${RACK_APP:-$HOME/.local/opt/Rack2Free-2.6.6}
-fundamental=${FUNDAMENTAL:-$HOME/.local/share/Rack2/plugins-lin-x64/Fundamental}
-[ -x "$app/Rack" ] || { echo "selftest: no Rack at $app (set RACK_APP)"; exit 2; }
-[ -d "$fundamental" ] || { echo "selftest: no Fundamental at $fundamental"; exit 2; }
-user=$(mktemp -d)
+fundamental=${FUNDAMENTAL-$HOME/.local/share/Rack2/plugins-lin-x64/Fundamental}
+[ -x "$(rack_binary "$platform" "$app")" ] || { echo "selftest: no Rack at $app (set RACK_APP)"; exit 2; }
+[ -z "$fundamental" ] || [ -d "$fundamental" ] || { echo "selftest: no Fundamental at $fundamental"; exit 2; }
+[ -z "$package" ] || [ -f "$package" ] || { echo "selftest: no plugin package at $package"; exit 2; }
+# Node, for harness/links.mjs (issue 7), and for a snapshot's base64 where there is no basenc (macOS).
+command -v node >/dev/null || { echo "selftest: no node, for harness/links.mjs (the page's links)"; exit 2; }
+user=$(rack_tmpdir)
 # On a failure Rack's log is kept as build/selftest-<rate>.log: one run in 32 at 96 kHz once
 # failed with a Rhythm module that never saw its CLOCK cable (2026-11-23), and the log was gone.
 trap 's=$?; [ $s -ne 0 ] && mkdir -p "$here/build" && cp "$user/all.txt" "$here/build/selftest-$rate.log" 2>/dev/null && echo "selftest: Rack'"'"'s log kept: rack/build/selftest-$rate.log"; rm -rf "$user"' EXIT
-mkdir -p "$user/plugins-lin-x64" "$user/autosave"
-ln -s "$fundamental" "$user/plugins-lin-x64/Fundamental"
-make --no-print-directory -C "$here" install RACK_USER_DIR="$user" >/dev/null
+mkdir -p "$user/plugins-$platform" "$user/autosave"
+[ -z "$fundamental" ] || ln -s "$fundamental" "$user/plugins-$platform/Fundamental"
+if [ -n "$package" ]; then
+    cp "$package" "$user/plugins-$platform/" # Rack unpacks it, as it does a player's download
+else
+    make --no-print-directory -C "$here" install RACK_USER_DIR="$user" >/dev/null
+fi
 printf '{"sampleRate": %s.0, "autoCheckUpdates": false}\n' "$rate" > "$user/settings.json"
 # The third argument is the Sounds menu's mask: 65535 puts every track on its sample (D50).
 # The fourth, if any, is a saved snapshot, as base64, the way Rack keeps it in a patch.
 probe() { printf '{"id":%s,"plugin":"pocket-instruments","model":"Probe","version":"2.0.0","params":[],"pos":[%s,0],"data":{"fixture":"%s","track":0,"samples":%s%s}}' "$1" "$(($1 * 4 + 6))" "$2" "${3:-0}" "${4:+,\"snapshot\":\"$4\"}"; }
+# Hex on stdin, as base64 on one line: basenc where there is one (as before issue 247), or Node.
+b64() {
+    if command -v basenc >/dev/null 2>&1; then
+        tr a-f A-F | basenc --base16 -d | base64 -w0
+    else
+        node -e 'process.stdout.write(Buffer.from(require("fs").readFileSync(0, "utf8").trim(), "hex").toString("base64"))'
+    fi
+}
 # straight-sixteenths' version 1 snapshot, written by the ABI 4 core (fixtures/snapshots-v1.txt).
-old=$(sed -n 's/^straight-sixteenths //p' "$here/../fixtures/snapshots-v1.txt" | tr a-f A-F | basenc --base16 -d | base64 -w0)
+old=$(sed -n 's/^straight-sixteenths //p' "$here/../fixtures/snapshots-v1.txt" | b64)
 [ -n "$old" ] || { echo "selftest: no version 1 snapshot for straight-sixteenths"; exit 2; }
 # And its version 4 snapshot, written by the ABI 15 core (fixtures/snapshots-v4.txt).
-old4=$(sed -n 's/^straight-sixteenths //p' "$here/../fixtures/snapshots-v4.txt" | tr a-f A-F | basenc --base16 -d | base64 -w0)
+old4=$(sed -n 's/^straight-sixteenths //p' "$here/../fixtures/snapshots-v4.txt" | b64)
 [ -n "$old4" ] || { echo "selftest: no version 4 snapshot for straight-sixteenths"; exit 2; }
 cable() { printf '{"id":%s,"outputModuleId":1,"outputId":3,"inputModuleId":%s,"inputId":0,"color":"#ffffff"}' "$1" "$1"; }
 # The Rhythm modules: id, fixture (or none), and x. Their CLOCK is input 0, RETURN input 2; VOICES output 1.
@@ -136,7 +160,6 @@ cat > "$user/autosave/patch.json" <<JSON
   $(wire 45 30 3 39 0),$(wire 46 30 3 40 0),$(wire 47 36 1 39 6),$(wire 48 36 1 40 6)]}
 JSON
 # Issue 7: the links the link module is given, and the page's Amen link it must copy back.
-command -v node >/dev/null || { echo "selftest: no node, for harness/links.mjs (the page's links)"; exit 2; }
 linkdata=$(node "$here/../harness/links.mjs" --rack)
 pagelink=$(node "$here/../harness/links.mjs" | sed -n 's/^bank amen-break\.beat //p')
 [ -n "$linkdata" ] && [ -n "$pagelink" ] || { echo "selftest: harness/links.mjs gave no links"; exit 2; }
@@ -171,8 +194,8 @@ JSON
 : > "$user/all.txt"
 runrack() { # one patch, its log added to all.txt; a second argument: seconds, in place of $secs
     [ "$1" = "$user/autosave/patch.json" ] || cp "$1" "$user/autosave/patch.json"
-    (cd "$app" && (sleep "${2:-$secs}"; echo) | ./Rack -h -u "$user" >/dev/null 2>&1) || { echo "selftest: Rack exited badly"; tail -5 "$user/log.txt"; exit 1; }
-    cat "$user/log.txt" >> "$user/all.txt"
+    rack_headless "$platform" "$app" "$user" "${2:-$secs}" || { echo "selftest: Rack exited badly"; tail -5 "$user/log.txt"; exit 1; }
+    tr -d '\r' < "$user/log.txt" >> "$user/all.txt" # no \r, if Windows wrote any
 }
 runrack "$user/autosave/patch.json"
 runrack "$user/patch-b.json"
