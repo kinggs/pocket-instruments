@@ -549,6 +549,13 @@ struct Rhythm : Module {
     };
     Press presses[64];
     uint32_t npresses = 0, pressed = 0;
+    // Issue 59: when a self-test's module stops being judged (testOver, below). The ports that
+    // have carried a cable, a bit each (inputs, then outputs); the frame a cable went, and the
+    // frames the engine ran the module after it, for the log.
+    uint32_t portsSeen = 0;
+    bool testEnded = false;
+    std::atomic<int64_t> endedAt{-1};
+    std::atomic<uint32_t> endedFrames{0};
 
     Rhythm() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
@@ -1001,6 +1008,38 @@ struct Rhythm : Module {
                 "steps, sum %016llx",
                 when, (long long)id, lastRate.load(), playStarts.load(), playSteps.load(),
                 (unsigned long long)playSum.load());
+        // Issue 59: said in a line of its own, so the lines selftest.sh reads keep their form.
+        if (endedAt.load() >= 0)
+            INFO(
+                "Pocket Instruments self-test (%s): Rhythm module %lld was judged until engine "
+                "frame %lld, where a cable of its own was removed; the engine ran it %u frames "
+                "more, not judged",
+                when, (long long)id, (long long)endedAt.load(), endedFrames.load());
+    }
+
+    // Issue 59: a module under self-test is judged until one of its cables is removed. A
+    // headless Rack has nobody to pull a cable, so one that goes is Rack closing the patch: it
+    // removes the cables, then the modules one by one, and its engine runs blocks in between
+    // (found 2026-11-27). A module judged on through that started a pass on its table clock and
+    // was logged "on the table, 1 cut short", or was held to a loop its cables no longer made.
+    // With a window a cable pulled by hand changes the test as it always did. True once over:
+    // process() then does nothing more, so the tallies stay what they were with the cables in.
+    // A module whose cable never came is not helped: it has no cable to lose, and says so.
+    bool testOver(int64_t frame) {
+        if (!testEnded) {
+            uint32_t now = 0;
+            for (int i = 0; i < INPUTS_LEN; i++) now |= uint32_t(inputs[i].isConnected()) << i;
+            for (int o = 0; o < OUTPUTS_LEN; o++)
+                now |= uint32_t(outputs[o].isConnected()) << (INPUTS_LEN + o);
+            bool gone = (portsSeen & ~now) != 0;
+            portsSeen |= now;
+            if (!gone || !settings::headless) return false;
+            testEnded = true;
+            endedAt.store(frame, std::memory_order_relaxed);
+        }
+        endedFrames.store(endedFrames.load(std::memory_order_relaxed) + 1,
+                          std::memory_order_relaxed);
+        return true;
     }
 
     void noteMismatch(const char* fmt, const char* a, const char* b) {
@@ -1892,6 +1931,9 @@ struct Rhythm : Module {
         int wanted = fixtureWanted.load(std::memory_order_relaxed);
         if (wanted >= int(FIXTURES.size())) wanted = -1;
         int loopNow = wanted >= 0 ? int(LOOP_NONE) : loopWanted.load(std::memory_order_relaxed);
+        // Issue 59: only a module under self-test asks. The instrument pays two compares of
+        // what this frame has already read.
+        if ((wanted >= 0 || loopNow != LOOP_NONE) && testOver(args.frame)) return;
         if (loopNow != loop) {
             if (loopRunning) aborted++;
             loopRunning = false;
