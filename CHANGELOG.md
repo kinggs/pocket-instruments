@@ -11,6 +11,8 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+## [2.0.0-alpha.2] - 2026-12-04
+
 ### Added
 
 - In Rack, a module's right-click menu now has a link to the manual (D175; #265).
@@ -155,5 +157,6 @@ The first test build.
   sounds the same every time it is started, on an outside clock (Rack's CLOCK and PLAY in,
   with no RESET needed) as on its own (D153, #198).
 
-[Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v2.0.0-alpha.1...HEAD
+[Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v2.0.0-alpha.2...HEAD
+[2.0.0-alpha.2]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.2
 [2.0.0-alpha.1]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.1
