@@ -4968,7 +4968,10 @@ us. That reading is ours, not theirs.
    on. ⚠ The address does not exist yet. Until it does, the private route is the Security
    tab's "Report a vulnerability", which is private and reaches the maintainer (enabled,
    checked through GitHub's API on 2026-12-04), and the charter and the code of conduct say
-   an address is to follow.
+   an address is to follow. **Added later on 2026-12-04:** Kenny made the address, a mailbox
+   of the project's own that forwards to him, so his own address is in no file. It is now in
+   the charter, the code of conduct and the Rack manifest's `authorEmail`. If spam finds it,
+   it is replaced, by a pull request that says so.
 5. **The answer D161 waited for has come.** Kenny, of the reply: "I'm reading the email as a
    green-light". In his reading, D161 item 2's condition (the plugin is not offered to the
    VCV Library until Teenage Engineering answers) is therefore met; item 1 was for silence, and
