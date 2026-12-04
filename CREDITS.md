@@ -131,7 +131,8 @@ MIT crate with no dependencies.
 ## The charter
 
 [CHARTER.md](CHARTER.md) is in our own words. Its form and several of its ideas are others'.
-Each page was read at its source on 2026-12-04. No sentence of any of them is in the repository.
+Each page was read at its source on 2026-12-04 (R150 to R155). No sentence of any of them is in
+the repository beyond the short quotes there.
 
 | Source | Author | Licence | What we take |
 |---|---|---|---|

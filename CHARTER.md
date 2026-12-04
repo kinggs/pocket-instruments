@@ -8,7 +8,7 @@ Kenny wrote to Teenage Engineering about the project, and their support desk ans
 them resources; they like and encourage tools made by users, and respectful community efforts;
 what matters to them is that this neither looks like an official Teenage Engineering product
 nor is taken for one; and they have nothing against it being shared in other formats, VCV Rack
-among them. What "respectful" asks of us is our own reading, below, not theirs.
+among them (R149). What "respectful" asks of us is our own reading, below, not theirs.
 
 ## What we promise
 
@@ -64,6 +64,6 @@ not require:
 
 ## How this changes
 
-Only by a decision in `docs/DECISIONS.md`, in a pull request that says what changed and why.
+Only by a decision in `docs/DECISIONS.md` (the first is D174), in a pull request that says why.
 These are promises about how we behave, not legal claims. The form and several of the ideas
 are other people's: [CREDITS.md](CREDITS.md), "The charter".

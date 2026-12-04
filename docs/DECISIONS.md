@@ -4938,6 +4938,77 @@ ladder; `docs/REFERENCES.md` R147 and R148. No code.
   of VCV; to be tried on Kenny's Apple silicon Mac.
 - ⚠ An Intel runner for `mac-x64` (item 2).
 
+### D174 — The charter: nine promises, "Change first, talk after", "Bind us, ask of forks"; Teenage Engineering answered on 2026-12-04; whether the name Rhythm keeps promise 2 is open
+**2026-12-04 · ruled (Kenny, by interview in the session that wrote the charter: four rulings, each chosen from options, their labels quoted) · follows D19, D137 and R149 · adds `CHARTER.md` · records the answer D161 items 1 and 2 waited for · opens O51 · no file of the engine changes; nothing built**
+
+Kenny wrote to Teenage Engineering about the project (D173 item 4). Their support desk
+answered on 2026-12-04 (R149). In our words: they cannot officially endorse outside projects
+or give them resources; they like and encourage tools made by users, and respectful community
+efforts; it matters that this neither looks like an official Teenage Engineering product nor
+is taken for one, and they judged that Kenny had taken care of that; and they have nothing
+against it being shared in other formats, VCV Rack among them. The answer is private and is
+not quoted. Nothing here says they approved, endorsed or permitted anything, and no legal
+conclusion is drawn.
+
+The charter turns what the project already said of itself (the README's "What it is not",
+`CONTRIBUTING.md`'s rules, D19, D137) into nine promises, and says what "respectful" asks of
+us. That reading is ours, not theirs.
+
+1. **It lives in `CHARTER.md` at the root,** linked from the README's "What it is not", from
+   `CONTRIBUTING.md` ("Conduct and security") and from `CODE_OF_CONDUCT.md`.
+2. **Objections: "Change first, talk after".** We answer within 7 days, take the thing down or
+   change it first, and discuss it after. When Teenage Engineering speak about their own
+   names, look or material, their word settles it.
+3. **Forks: "Bind us, ask of forks".** The promises bind this project and every contribution
+   to it. The licence is MIT and binds no fork, so of a fork the charter asks and does not
+   require: keep the "not affiliated" line, pick a name of your own, add none of Teenage
+   Engineering's material, pass the same ask on. Building on this is welcome, for Teenage
+   Engineering and anyone else: that is part of the point of it being open.
+4. **Contact: a forwarding address for the project, and GitHub Discussions.** Discussions is
+   on. ⚠ The address does not exist yet. Until it does, the private route is the Security
+   tab's "Report a vulnerability", which is private and reaches the maintainer (enabled,
+   checked through GitHub's API on 2026-12-04), and the charter and the code of conduct say
+   an address is to follow.
+5. **The answer D161 waited for has come.** Kenny, of the reply: "I'm reading the email as a
+   green-light". In his reading, D161 item 2's condition (the plugin is not offered to the
+   VCV Library until Teenage Engineering answers) is therefore met; item 1 was for silence, and
+   they answered. ⚠ The session asked Kenny to confirm that the gate is open,
+   and pull request 255 asks again. Until he confirms, nothing is offered to the Library.
+
+**What changes with this decision:** `CHARTER.md`; a link to it in `README.md`,
+`CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`; two contact links in
+`.github/ISSUE_TEMPLATE/config.yml`; "The charter" in `CREDITS.md`; R149 to R156 in
+`docs/REFERENCES.md`; its row in `AGENTS.md` and `docs/README.md`. No code.
+
+**Where the repository does not yet keep a promise.** Each promise was read against the
+repository on 2026-12-04. None was reworded to fit.
+
+- ⚠ **Promise 2, and the name Rhythm (O51).** Promise 2 says their names are never in ours.
+  The instrument is called Rhythm. Teenage Engineering sell the PO-12 as "PO-12 rhythm"
+  (R156). It is an everyday word and it is also their model's name; VCV's ethics guidelines
+  name a product's "model name" (R1). Their answer of 2026-12-04 was about the project as it
+  stands, the instrument called Rhythm, and raised nothing about the name. That is a fact, not
+  a ruling. No decision has weighed the name. Not decided here: Kenny's to rule.
+- **Promise 2, and "Pocket".** The project's name shares a word with POCKET OPERATOR, a
+  registered mark (R7, R85). O3 holds that question and stays open.
+- **Promise 7 is not kept on two hosts.** The README, the page and `CREDITS.md` credit
+  Teenage Engineering with a plain link to buy the real thing. `rack/plugin.json` and the
+  Rack module name neither; the terminal's menu credits them with no link. Pull request 256
+  (open) makes the module's description name the inspiration and say "not affiliated", and
+  adds no link. The rest is work for the manual's build (issue 254).
+- **Promise 4 holds with one exception the charter states:** short quoted phrases, kept as
+  sources in `docs/REFERENCES.md`.
+- **Promise 5 holds as worded.** Two things read were neither a guide nor our own unit, both
+  another person's public work: a board-probing teardown, which says it read no firmware, and
+  libpo (R101). ⚠ How libpo's author learned the backup format was not checked.
+- **Promise 3:** the look is a stand-in until Kenny rules, and D20's avoid list is still
+  "proposed".
+
+Not chosen: the options Kenny passed over in the interview were not handed to the session
+that wrote this entry, so they are not recorded. ⚠ Quoting one sentence of the answer: Kenny
+is first telling Teenage Engineering he would like to; until they agree, the paraphrase
+stands.
+
 ## Open
 
 | ID | Question | Needs |
@@ -4992,3 +5063,4 @@ ladder; `docs/REFERENCES.md` R147 and R148. No code.
 | O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
 | O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
 | O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |
+| O51 | ⚠ Does the instrument's name, Rhythm, keep the charter's promise 2 (their names are never in ours; D174)? Teenage Engineering sell the PO-12 as "PO-12 rhythm" (R156), and VCV's ethics guidelines name a product's "model name" (R1). An everyday word, and their model's name. Their answer of 2026-12-04 was about the project under that name and raised nothing about it (R149): a fact, not a ruling | Kenny: keep the name and say why, or rename. Asked 2026-12-04 |
