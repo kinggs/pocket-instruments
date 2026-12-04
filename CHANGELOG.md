@@ -13,6 +13,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- In Rack, a module's right-click menu now has a link to the manual (D175; #265).
 - Rhythm has a manual, [manual/rhythm.md](manual/rhythm.md): a two-minute start, then every
   key combination, every jack and its voltages, the sixteen sounds, the sixteen effects,
   patterns, the beat file and the link, with a section each for Rack, the page and the
