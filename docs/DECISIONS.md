@@ -4939,7 +4939,7 @@ ladder; `docs/REFERENCES.md` R147 and R148. No code.
 - ⚠ An Intel runner for `mac-x64` (item 2).
 
 ### D175 — Rhythm's first manual: one Markdown file, `manual/rhythm.md`, for all three hosts, kept current with every change a player would notice
-**2026-12-04 · ruled (Kenny, by interview on 2026-12-04: items 1 to 6) and proposed in the rest (O51) · issue 254, which it does not close: a build follows · `manual/rhythm.md` · adds a rule to `AGENTS.md`, `CONTRIBUTING.md` and the pull request template · no code**
+**2026-12-04 · ruled (Kenny, by interview on 2026-12-04: items 1 to 6) and proposed in the rest (O52) · issue 254, which it does not close: a build follows · `manual/rhythm.md` · adds a rule to `AGENTS.md`, `CONTRIBUTING.md` and the pull request template · no code**
 
 Rack's right-click menu on a module has a manual link, filled from the manifest's `manualUrl`,
 and ours is empty. The page and the terminal have no guide either: the README sends a new
@@ -4987,7 +4987,7 @@ guide or any copy of it, from this repository alone, so none of its wording, ord
 or examples could carry over. Its one worked beat was written fresh for it; its other example
 is the bank's Stutter (`beats/stutter.beat`). It has no picture of their hardware.
 
-**Proposed, for Kenny (O51):**
+**Proposed, for Kenny (O52):**
 
 7. **The path is `manual/rhythm.md`,** not `docs/MANUAL.md`. Why: the address goes into
    `manualUrl` and so into every plugin a player has installed, and a second instrument is
@@ -5010,7 +5010,7 @@ is the bank's Stutter (`beats/stutter.beat`). It has no picture of their hardwar
 **What the later build must do** (issue 254's remaining boxes; a build decides nothing):
 
 - set `manualUrl` in `rack/plugin.json` to the manual's address (the plugin's, the module's,
-  or both: O51);
+  or both: O52);
 - hide Probe from players in the manifest (item 4);
 - link the manual from the page's menu and from the terminal's helper or colon list;
 - make the site page from `manual/rhythm.md`, in the Loom look, after a look is ruled on the
@@ -5041,6 +5041,44 @@ says what the code does. None is changed here but the README's count:
 - `docs/WORKFLOW.md`'s rows for live record, recording a slider and the step repeat are
   "later"; `README.md` says "Recording live is not built yet". The manual lists all four
   missing gestures under "Not built yet".
+
+**Ruled, 2026-12-04 (Kenny, on reading the manual: "happy with all your recommendations"):**
+items 7 and 9 and the link's address, as recommended in O52.
+
+- **The path stays `manual/rhythm.md`** (item 7).
+- **Rack's manual link, the plugin's `manualUrl`, points at GitHub's rendered file on
+  `main`** until a site page exists; then it moves to the page, and the Markdown's path is
+  kept for good.
+- **The module's menu and tooltips take the panel's jack words** (`SOUNDS` `IN` for RETURN,
+  `SLIDER A` `IN` for A IN, and so on; item 9). In the build, as its own small design: until
+  it lands, the manual keeps its one line on what the menu calls `SOUNDS` `IN`.
+
+Left in O52: the manual's own words (4) and the numbered panel (5); and two questions from the
+Rack section's timing below.
+
+**Added 2026-12-04, from Kenny's two asks on reading it:** "a bit more information on the rack
+module and patching", and "which 1-tick interactions could be a problem when we interact with
+other modules". The manual's Rack section gains the reference patch, sixteen-channel cables,
+three worked patches and "Timing when you patch". Each worked patch and each timing rule was
+built as a patch and run in a headless Rack (R159), or is marked as read from the code. No
+behaviour changes. Found, and described in the manual as the module does it today, not
+decided here:
+
+- **RESET on the frame of a CLOCK edge plays step 1 on the next edge,** not on that one
+  (R159 (3); ENGINE.md §4 "Reset": on edges, tick 0 is the next edge; the edge itself is masked
+  for 1 ms, R92). Rack's own advice (R157) assumes a sequencer that is on step 1 at once after a
+  reset. So a clock module that sends its reset with its first clock leaves Rhythm one step
+  behind it. A RESET more than 1 ms before the edge plays step 1 on that edge. ⚠ For Kenny
+  (O52): whether an edge inside the 1 ms after a RESET should play step 1.
+- **A one-channel cable into a sixteen-channel input reaches sound 1 alone** (`returnMask`,
+  D62 item 3, D76 item 4), where VCV's developer rule copies it to every channel (R157). With
+  the menu's ticks, a ticked sound the cable does not carry reads 0 V (R158): silence on
+  `SOUNDS` `IN`, the slider's bottom on `SLIDER A` `IN`. ⚠ For Kenny (O52): whether a
+  one-channel cable should be copied to every ticked sound ("As the cable carries" staying
+  sound 1 alone).
+- Known before and confirmed: a voltage made from Rhythm's own clock edge, trigger or slider
+  output reaches the next hit, not this one (ENGINE.md §19, "Found, for Kenny (D80)"; R159
+  (2)).
 
 ## Open
 
@@ -5096,4 +5134,4 @@ says what the code does. None is changed here but the README's count:
 | O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
 | O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
 | O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |
-| O51 | What D175 proposes for the manual, most consequential first: (1) its path, `manual/rhythm.md`, a file an instrument, against `docs/MANUAL.md` (item 7); (2) where `manualUrl` points until the site page exists: the Markdown on GitHub's `main`, and whether the plugin's entry, the module's or both carry it; (3) whether the module's menu and tooltips take the panel's jack words in place of RETURN, A IN, B IN, Triggers and Voices (item 9); (4) the manual's words, by reading it: the quick start, and what it says is ours and what is not built; (5) the one missing picture, the numbered panel (item 8) | Kenny, by reading `manual/rhythm.md`. Recommended: (1) `manual/rhythm.md`; (2) the plugin's `manualUrl`, to GitHub's rendered file on `main`, changed to the site page when that is built, the Markdown's path kept for good; (3) yes, in the build, as its own small design; (5) made by `rack/weave-shot.sh`'s kind of script in the build |
+| O52 | What D175 proposes for the manual, most consequential first: ~~(1) its path, `manual/rhythm.md`, a file an instrument, against `docs/MANUAL.md` (item 7); (2) where `manualUrl` points until the site page exists: the Markdown on GitHub's `main`, and whether the plugin's entry, the module's or both carry it; (3) whether the module's menu and tooltips take the panel's jack words in place of RETURN, A IN, B IN, Triggers and Voices (item 9);~~ (4) the manual's words, by reading it: the quick start, and what it says is ours and what is not built; (5) the one missing picture, the numbered panel (item 8); (6) added 2026-12-04, from the Rack section's timing: should a CLOCK edge inside the 1 ms after a RESET play step 1, where today step 1 waits for the next edge; (7) added the same day: with sounds ticked in the menu, should a one-channel cable into `SOUNDS` `IN`, `SLIDER A` `IN` or `SLIDER B` `IN` reach every ticked sound, where today every ticked sound but sound 1 reads 0 V | Kenny, by reading `manual/rhythm.md`. **(1) to (3) answered 2026-12-04, as recommended** (D175, "Ruled, 2026-12-04"). Recommended: (5) made by `rack/weave-shot.sh`'s kind of script in the build; (6) yes, as its own design issue: a clock that sends its reset with its first edge is common, and today Rhythm runs a step behind it; (7) yes, as its own design issue, for ticked sounds only: VCV's rule copies one channel to every channel (R157), and one LFO could then move several sounds; "As the cable carries" stays sound 1 alone, or a mono drum into `SOUNDS` `IN` would replace all sixteen |

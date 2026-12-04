@@ -525,7 +525,9 @@ Beside the display:
 | `PLAY` | In | Presses play. A gate plays while it is high and stops when it goes low. A trigger shorter than 10 ms toggles play |
 | `AUDIO` | Out | The mix, mono. 5 V is full level. Louder peaks are bent smoothly towards 10 V and never clip hard |
 
-`CLOCK`, `RESET` and `PLAY` read a rising edge at 2 V, and read low again at 0.1 V.
+`CLOCK`, `RESET` and `PLAY` read a rising edge at 2 V, and read low again at 0.1 V. Patch a
+sixteen-channel cable into one of them and it reads channel 1 alone. So `SOUNDS` `TRIG`
+straight into `RESET` is the bass drum's trigger.
 
 Along the bottom, by group:
 
@@ -542,49 +544,136 @@ Along the bottom, by group:
 | `FX` | `SEND` | Out | Channel *n*: the sounds that go through the effects, before any effect and before the volume, while effect *n* is heard. 5 V at full level |
 | `FX` | `RETURN` | In | Every channel is summed and added to the mix, before the volume. It is heard playing or stopped |
 
-Rack's Split and Merge modules take a sixteen-channel cable apart and put one together.
+### Sixteen channels on one cable
 
-### Replace a sound with a Rack voice
+The ten jacks along the bottom carry sixteen channels on one cable. Channel *n* is always key
+*n*: channel 1 the bass drum, channel 2 the snare, up to channel 16 the bass tone. On `FX`
+`GATES` and `FX` `SEND`, channel *n* is effect *n*. `FX` `RETURN` sums whatever it is given.
 
-1. Patch `SOUNDS` `TRIG` into a Split. Output 1 is the bass drum's trigger.
-2. Drive your own voice from that trigger.
-3. Patch the voice's audio into input 1 of a Merge, and the Merge into `SOUNDS` `IN`.
+Two of Rack's own modules, in Fundamental, take a cable apart and put one together:
 
-Your voice now plays in place of Rhythm's bass drum, in the mix. If sound 1 goes through the
-effects, your voice goes through them too.
+- **Split** takes a sixteen-channel cable in and gives each channel on its own output: output 1
+  is channel 1, output 16 is channel 16.
+- **Merge** takes up to sixteen one-channel cables and gives one cable out. Unless you set
+  its channel count in its menu, the cable carries as many channels as its last patched input:
+  patch input 2 alone and it carries two channels, the first silent.
 
-A sixteen-channel input cannot tell a silent channel from a missing one. So `SOUNDS` `IN`
-replaces channel 1 up to the number of channels the cable carries. A Merge set to sixteen
-channels with one input patched would silence the other fifteen sounds. To choose the sounds
-yourself, open the module's menu, then `RETURN`, and tick them. `As the cable carries` goes
-back to the default.
+What each input of Rhythm makes of a cable:
+
+| Input | A sixteen-channel cable | A one-channel cable |
+|---|---|---|
+| `SOUNDS` `IN`, `SLIDER A` `IN`, `SLIDER B` `IN` | Each channel to its own sound | Sound 1 only |
+| `FX` `RETURN` | Every channel summed | That channel |
+| `CLOCK`, `RESET`, `PLAY` | Channel 1 only | That channel |
+
+**Which sounds an input takes.** A cable cannot tell a silent channel from a missing one. So by
+default, `SOUNDS` `IN` takes the sounds from 1 up to the number of channels the cable carries,
+and a silent channel there silences that sound. A Merge with only input 2 patched carries two
+channels, so it replaces the snare and silences the bass drum. To choose the sounds yourself,
+right-click the module, open `RETURN`, and tick or untick each `Sound n from RETURN`. A ticked
+sound that the cable does not carry is silent. `As the cable carries` goes back to the
+default. The `A IN` and `B IN` menus do the same for the slider inputs, where a ticked sound the
+cable does not carry reads 0 V: the bottom of the slider.
+
+A one-channel cable reaches sound 1 only, even with other sounds ticked. To send one voltage to
+several sounds, patch it into those inputs of a Merge: one output can feed several cables.
 
 `SOUNDS` `OUT` always carries Rhythm's own sound on each channel, whatever is patched into
-`SOUNDS` `IN`.
+`SOUNDS` `IN`. `SOUNDS` `TRIG`, `SLIDER A` `OUT` and `SLIDER B` `OUT` do not change either.
 
-### Play a Rack voice from the sliders
+### The reference patch
 
-`SLIDER A` `OUT` and `SLIDER B` `OUT` carry what each sound was last hit with. A step keeps its
-own slider values, so these are two voltages that change with every step. Patch channel 16 of
-`SLIDER A` `OUT` through a quantizer into an oscillator, and sound 16's steps play a bass line
-on it.
+The reference patch shows most of the jacks at work, using Rhythm and Rack's own Core and
+Fundamental modules only, so it needs no other plugin. Each release carries it as
+`Showcase.vcv`. Its source is [rack/patch/showcase.json](../rack/patch/showcase.json),
+written by [rack/patch/make-showcase.mjs](../rack/patch/make-showcase.mjs), whose comments say
+why each part is set as it is.
+
+1. Download `Showcase.vcv` from [the latest release](https://github.com/kinggs/pocket-instruments/releases).
+2. In Rack, choose `File`, then `Open`, and open it.
+3. Choose your sound card on the Audio module at the right of the top row.
+4. Press `HOLD` on the button left of the LFO. Both Rhythm modules start from step 1 together.
+   Press it again and both stop.
+
+It has four rows, each read left to right, the way the signal goes:
+
+| Row | What is in it | What it shows |
+|---|---|---|
+| Drums and out | A Push, an LFO, the DRUMS Rhythm, a Split and a Delay, a VCA Mix, the Audio module | One LFO is the clock for both Rhythm modules: its square goes into both `CLOCK` inputs, one edge a step. Push's gate goes into both `PLAY` inputs and its trigger into both `RESET` inputs, so one button starts both. The drums are the bank's Amen Break. Effect 4 is Rack's Delay: `FX` `SEND`'s channel 4 goes through a Split into the Delay, and the Delay's wet output into `FX` `RETURN` |
+| Melody | The MELODY Rhythm, three Splits, a Merge, a fourth Split and a Delay | This Rhythm plays no drums. Its sounds 15 and 16 play the two voices below. Splits take `SOUNDS` `TRIG`, `SLIDER A` `OUT` and `SLIDER B` `OUT` apart; a Merge brings both voices back into `SOUNDS` `IN` on channels 15 and 16, with only those two ticked in `RETURN`. So the voices take the place of sounds 15 and 16 in the mix, and Rhythm's effects reach them |
+| Lead | Random, 8vert, Quantizer, two VCOs, VCF, ADSR, VCA-1 | Sound 15's trigger makes Random take a new voltage, held to a scale by the Quantizer: a new note on each hit. Slider A, kept by each step, opens the filter. Slider B sets how long the envelope rings |
+| Bass | 8vert, Quantizer, VCO, VCF, ADSR, VCA-1 | Slider A, kept by each step of sound 16, is the note: Rhythm is the bass line's sequencer. Slider B sets the filter |
+
+Hold `fx` and press key 4 on either module to punch the Delay by hand.
+
+### Patch 1: one drum through a Rack filter
+
+This takes the snare out on its own, through Fundamental's VCF, and back into Rhythm in the
+snare's place. Rhythm's effects still reach it.
+
+1. Patch `SOUNDS` `OUT` into a Split.
+2. Patch the Split's output 2, the snare, into a VCF's `IN`.
+3. Patch the VCF's `LPF` output into input 2 of a Merge.
+4. Patch the Merge into `SOUNDS` `IN`. You hear the bass drum go: the Merge carries two
+   channels and the first is silent.
+5. Right-click Rhythm, open `RETURN`, and untick `Sound 1 from RETURN`. Only the snare is
+   taken now. The bass drum comes back, and the snare is filtered.
+6. Turn the VCF's `FREQ`. The snare darkens and brightens. Hold `fx` and a key: the effect
+   reaches the filtered snare as it did the old one.
+
+To filter more drums, patch more Split outputs through more modules into the same Merge, and
+tick those sounds.
+
+### Patch 2: a Rack voice played by a sound
+
+Each step of sound 16 keeps its own slider A, so `SLIDER A` `OUT` channel 16 changes with
+every step. Here it plays a bass line on Fundamental modules, as the reference patch's bass
+does. Start from the bank's Half Time, which writes notes on sound 16.
+
+1. Patch `SOUNDS` `TRIG` into a Split, and `SLIDER A` `OUT` into a second Split.
+2. Patch the second Split's output 16 into row 1 of an 8vert, set to 0.2. Slider A's 0 to
+   10 V becomes 0 to 2 V: two octaves, as sound 16's own slider spans.
+3. Patch the 8vert into a Quantizer, and the Quantizer into a VCO's `V/OCT`.
+4. Patch the first Split's output 16 into an ADSR's `GATE`. The trigger is 1 ms long, so the
+   envelope rises and falls at once: set `RELEASE` for the length of each note.
+5. Patch the VCO's `SQR` into a VCA-1's `IN`, and the ADSR into the VCA-1's `CV`.
+6. Patch the VCA-1 into input 16 of a Merge, and the Merge into `SOUNDS` `IN`. The Merge
+   carries sixteen channels, fifteen of them silent, so every other sound goes quiet.
+7. Open `RETURN` and untick every sound but `Sound 16 from RETURN`. The drums come back.
+
+You hear Rhythm's bass tone replaced by the VCO, on the same steps, its notes following each
+step's slider A, inside Rhythm's mix and its effects. Turn the VCO's `FREQ` to tune it, and
+choose the Quantizer's notes for the scale.
+
+`SLIDER B` `OUT` works the same way: patch its channel 16 into the VCF's cutoff, or the ADSR's
+release, and slider B shapes each note.
 
 `SLIDER A` `IN` and `SLIDER B` `IN` go the other way. A voltage on channel *n* is used as that
 slider when sound *n* is hit, in place of the value the step keeps. An LFO there moves a
-sound's pitch or length from hit to hit. The `A IN` and `B IN` menus choose the channels, as
-`RETURN` does.
+sound's pitch or length from hit to hit. Read [Timing when you patch](#timing-when-you-patch)
+before you drive them from something on the same clock.
 
-### Put a Rack effect on an effect key
+Rhythm has no input for triggers: its steps come from its own patterns. From outside you can
+drive its clock, reset and play, its sliders, and what each sound and effect sounds like.
 
-`FX` `SEND` and `FX` `RETURN` make a loop for each effect. To make effect 4 a Rack delay:
+### Patch 3: a Rack effect on an effect key
+
+`FX` `SEND` and `FX` `RETURN` make a loop for each effect. To make effect 4 Fundamental's
+Delay:
 
 1. Patch `FX` `SEND` into a Split. Output 4 carries sound only while effect 4 is heard.
-2. Patch output 4 into a Rack delay, set fully wet.
-3. Patch the delay's output into `FX` `RETURN`.
-4. Right-click the module, open `FX SEND and FX RETURN`, then `4 delay`, and choose
+2. Patch output 4 into a Delay's `IN`.
+3. Patch the Delay's `WET` output into `FX` `RETURN`. The wet output has no dry sound in it.
+4. Right-click Rhythm, open `FX SEND and FX RETURN`, then `4 delay`, and choose
    `Rack's, beside the dry`.
+5. Hold `fx` and key 4 while the beat plays. You hear the beat with Rack's echoes. Let go and
+   the echoes ring on.
 
-Now holding `fx` and key 4, or a step that holds effect 4, sends the sounds to your delay.
+To follow the tempo, patch the same clock into the Delay's `CLOCK`.
+
+To make effect 5 a Rack filter in place of Rhythm's lowpass, do the same with Split output 5
+into a VCF's `IN` and the VCF's `LPF` into `FX` `RETURN`, and choose `Rack's, in place of the
+dry` for `5 lowpass`. While effect 5 is heard you hear only what comes back from the VCF.
 
 Each effect has one of three settings:
 
@@ -615,10 +704,68 @@ until the second edge arrives.
 - Swing still works. Rhythm places the late steps between the edges.
 - For a clock that sends one pulse a beat, tick `CLOCK: one edge a beat` in the module's menu.
   Each edge is then four steps.
-- After a `RESET`, Rhythm ignores `CLOCK` for 1 ms.
+- After a `RESET`, Rhythm ignores `CLOCK` for 1 ms, and plays step 1 on the first edge after
+  that. See [Clock, reset and play](#clock-reset-and-play) below.
 
 To start several Rhythm modules together, patch one gate or trigger into each module's `PLAY`
 and one clock into each module's `CLOCK`.
+
+### Timing when you patch
+
+**The one rule: every cable in Rack is one sample late.** A signal that goes through a module on
+its way adds one more cable, so one more sample. At 48 kHz a sample is about 21 microseconds.
+Rhythm does not make up for it anywhere. You will not hear a few samples on their own. They
+matter where two signals that should meet arrive by paths of different lengths.
+
+**What just works:**
+
+- **A sound sent out and back.** A sound that leaves by `SOUNDS` `OUT` and comes back through
+  `SOUNDS` `IN` arrives one sample late for each cable on its way: two samples through one
+  module, four through three. The sounds that did not leave are on time. Because `SOUNDS` `IN`
+  takes the sound's place, rather than adding to it, nothing is heard of it.
+- **Several Rhythm modules on one clock.** One clock into each `CLOCK`, and one gate into each
+  `PLAY`, reach every module on the same sample, so they step together.
+- **A Rack voice played from `SOUNDS` `TRIG`.** Its note starts a sample or two after Rhythm's
+  own would have. Nothing is heard of it.
+
+**Three things to do or avoid:**
+
+1. **Do not mix a processed copy beside the dry sound.** If a sound comes back late and is
+   added to the same sound on time, the two cancel at some pitches and you hear a thin, hollow
+   tone (a comb filter). Two samples apart, the deepest cut is at a quarter of the sample rate,
+   12 kHz at 48 kHz. So: to process one sound, return it through `SOUNDS` `IN`, which replaces
+   it. For an effect key set `Rack's, beside the dry`, send back only the wet sound, such as the
+   Delay's `WET` output. An effect that keeps some dry sound of its own goes `Rack's, in place
+   of the dry`, which takes the dry out while it is heard. The menu reminds you: `Not fully
+   wet? In place of the dry`.
+2. **Give a slider input its voltage before the step.** `SLIDER A` `IN` and `SLIDER B` `IN` are
+   read on the sample a sound is hit, and never again for that note. A module that changes its
+   output on a clock edge, such as Random or a sequencer, changes it one sample after it sees
+   the edge, so Rhythm on the same clock reads the old value: every hit plays the value meant
+   for the step before. To line them up, patch Rhythm's `CLOCK` through one more module than the
+   other's: for example through an 8vert set to 1.0. Rhythm then steps one sample later and
+   reads the new value. The same holds for a voltage made from Rhythm's own `SOUNDS` `TRIG`:
+   it reaches the next hit, not this one.
+3. **Do not feed a slider output straight back.** `SLIDER A` `OUT` says what each sound was
+   last hit with, and `SLIDER A` `IN` is read on the next hit. Patched through a module and
+   back, each step plays with the values of the hit before it. With every step keeping the
+   same values you hear nothing of it. With steps written at different values, the values
+   arrive one hit late.
+
+#### Clock, reset and play
+
+- **`RESET` makes the next `CLOCK` edge step 1.** An edge on the same sample as the reset, or
+  less than 1 ms after it, is ignored. So a clock module that sends its reset together with an
+  edge, and counts that edge as its step 1, has Rhythm play step 1 on its step 2: Rhythm runs
+  one step behind it. A reset that arrives more than 1 ms before an edge makes that edge step
+  1.
+- **`PLAY` and `CLOCK` on the same sample start on that edge.** If the play gate arrives one
+  sample after the edge, for example through one more module, Rhythm starts on the next edge.
+  So to start Rhythm in step with a clock module, patch its run gate into `PLAY`, by as many
+  cables as its clock takes to `CLOCK`.
+- **`SOUNDS` `TRIG` into Rhythm's own `RESET`** restarts the chain from the bass drum: on its
+  own tempo, two samples after the hit; on a `CLOCK`, at the next edge. The hit that resets
+  still plays.
 
 ### The right-click menu
 
