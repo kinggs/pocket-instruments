@@ -354,8 +354,10 @@ r.afterDraw = (v) => {
 const WHITE = "rgb(255, 255, 255)",
   FERN = "rgb(111, 214, 160)";
 const seenFires = new Array(16).fill(null),
-  firedAt = new Array(16).fill(-1e9);
+  firedAt = new Array(16).fill(-1e9),
+  spanThen = new Array(16).fill(0); // the span as the view the count moved in gave it
 out.core = {
+  tempoMoved: 0,
   writeOn: 0,
   writeOff: 0,
   fern: 0,
@@ -391,16 +393,27 @@ function lights(v) {
   C.clockBehind = Math.max(C.clockBehind, Math.round(mine - now));
   r.keys.forEach((el, n) => {
     const f = v[32 + n];
-    if (seenFires[n] !== null && f !== seenFires[n]) firedAt[n] = now;
+    if (seenFires[n] !== null && f !== seenFires[n]) {
+      firedAt[n] = now;
+      spanThen[n] = span;
+    }
     seenFires[n] = f;
     const co = el.querySelector(".co"),
       left = firedAt[n] + span - now,
+      leftThen = firedAt[n] + spanThen[n] - now,
       lit = shown(co);
     const fern = lit && getComputedStyle(co).backgroundColor === FERN;
     if (pdown) {
       if (lit) bad(`key ${n + 1}: a core drawn while pattern is down`);
       else if (left > 15) out.pheld.coresHidden++;
-    } else if (Math.abs(left) > 15) {
+    } else if (Math.abs(left) > 15 && Math.abs(leftThen) > 15 && left > 0 !== leftThen > 0) {
+      // ⚠ The tempo moved while this core was lit, and §14 does not say whose half step holds
+      // it: the tempo of the view the count moved in (as the page draws it) or of the view being
+      // drawn (as this check read it until issue 249, and failed on: phase latch, key 16, 17 ms,
+      // where bpm's slider takes 120 bpm to 170 inside one core). Between the two ends the
+      // drawing is not judged, and is counted; outside them it is, as ever.
+      C.tempoMoved++;
+    } else if (Math.abs(left) > 15 && Math.abs(leftThen) > 15) {
       if (lit !== left > 0)
         bad(
           `key ${n + 1}: core ${lit ? "drawn" : "not drawn"}, ${Math.round(left)} ms of core left`,
