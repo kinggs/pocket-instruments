@@ -2213,9 +2213,14 @@ struct Rhythm : Module {
 
         // ENGINE.md §14: hand the view on when anything past the tick has changed, and at least
         // sixty times a second while playing.
+        // Compared only on a frame the view was read (issue 250): pi_view above is the one writer
+        // of `view`, and `shownView` is written only here, as a copy of it, so on any other frame
+        // the two are as the last comparison left them. Until then every frame compared, 356
+        // bytes since ABI 18 (92 before): measured on a headless Rack, the pull request has it.
         sincePublish++;
         bool playing = view[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING;
-        if (!viewEverShown || std::memcmp(view + 4, shownView + 4, PI_VIEW_SIZE - 4) ||
+        if (!viewEverShown ||
+            (viewRead && std::memcmp(view + 4, shownView + 4, PI_VIEW_SIZE - 4)) ||
             (playing && sincePublish >= viewFrames)) {
             std::memcpy(viewOut.write().b, view, PI_VIEW_SIZE);
             viewOut.publish();
