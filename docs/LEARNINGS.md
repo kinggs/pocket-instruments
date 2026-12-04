@@ -2122,3 +2122,32 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   own frame, so it is not changed either: it already stops with its PLAY cable. ⚠ A pair can
   still differ if a block runs between the removal of one module's cable and its partner's; not
   seen in 48 runs here or in the CI runs read.
+
+## 2026-12-04 — the play test's lights failed on CI for two reasons, neither a late frame (issue 249)
+
+- **The reading in the issue was close and wrong.** It said a frame arriving late on a shared
+  runner put a drawing 16 to 33 ms out. Measured on the runner (each drawing's gap from the one
+  before, and both readings of the clock, logged): 5 failures in 32 runs, and in the four the
+  logging covered the frame gap was ordinary, 12 to 21 ms. What was long was the time inside one drawing between the
+  page reading the clock and the check reading it again: 27, 45, 52 and 75 ms, against at most
+  3 ms on the laptop. A late frame alone fails nothing: the page and the check are late together.
+- **Two readings of one clock are two clocks.** The check started a core's span at its own
+  reading, taken after the page had drawn and after its other checks, and held the page to it.
+  Judged by the page's own reading, not one drawing was out in the 58 runs with the logging in. The page now says what its drawing read (`rhythm.drawnAt`) and the check
+  uses that; it holds the clock itself only to what cannot flake: never back, never ahead.
+- **Looping the step did not reproduce it; running the job as CI does did.** `make play` thirteen
+  times in one job: 0 failures in 26. `make verify` once each on sixteen fresh runners: 4 in 16,
+  all four in phase 1, the first page a cold browser opens. To get a rate, repeat the whole
+  job, not its last step.
+- **Fixing the first cause showed a second.** With the clock fixed, 1 run in 40 still failed:
+  `phase latch: key 16: core drawn, -17 ms of core left`, the same line as a failure on pull
+  request 255. There the tempo goes from 120 bpm to 170 while key 16's core is lit: the page
+  holds the core for half a step at the tempo it fired under (62.5 ms), the check expected half
+  a step at the tempo of the view being drawn (44.1 ms), and a drawing in the 3 ms where that
+  difference passes the 15 ms grace failed. §14 does not say which; the check now judges
+  neither between the two ends and counts those drawings (⚠ for a ruling).
+- **A diagnostic workflow that leaves out a warm-up step measures something else.** The first
+  forty-run proof left out test.yml's "Browsers" step and 20 of 40 failed on a Chromium that
+  did not start in the 15 s `web/hit.mjs` and `web/install.mjs` allow, or a page not done in
+  two minutes. With the step back, none did. ⚠ That step is all that stands between CI and
+  those timeouts.

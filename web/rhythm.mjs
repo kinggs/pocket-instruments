@@ -1009,6 +1009,10 @@ function draw() {
     row.fx.setAttribute("aria-pressed", fx);
   });
   rhythm.drawn = v;
+  // The one clock this drawing was made with (issue 249): every light above that has a span (the
+  // core, the sheet's name, the flicker) is a function of the view and this time alone, so a
+  // check holds a drawing to it and not to a later reading of its own.
+  rhythm.drawnAt = now;
   rhythm.afterDraw?.(v);
   // Wake again when the next white is due to go out, or the flicker is due to turn.
   const turn = patternDown
@@ -1574,6 +1578,7 @@ const rhythm = {
   slide,
   send,
   drawn: null,
+  drawnAt: 0, // performance.now() as the last drawing read it
   afterDraw: null,
   onPost: null,
   onSave: null, // onSave(file, text): what a save gives
