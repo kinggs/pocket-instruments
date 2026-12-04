@@ -17,9 +17,8 @@ This holds in issues, pull requests, reviews and anywhere else the project is re
 If something is wrong, report it with GitHub's own report tools: the `...` menu on the
 comment, issue or pull request, then **Report content**.
 
-To report in private, open the repository's **Security** tab and choose **Report a
-vulnerability**. It is private and reaches the maintainer. ⚠ A private contact address for the
-project is to follow.
+To report in private, write to <pocket.instruments.project@gmail.com>. It reaches the maintainer. The
+repository's **Security** tab, **Report a vulnerability**, is private too.
 
 If something here is yours or looks like yours, [the charter](CHARTER.md) says what we do.
 

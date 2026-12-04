@@ -45,9 +45,10 @@ Tell us if something here is yours, looks like yours, or breaks a promise above.
 
 - **In the open:** start a [discussion](https://github.com/kinggs/pocket-instruments/discussions)
   or open an issue.
-- **In private:** the repository's **Security** tab, then
-  [Report a vulnerability](https://github.com/kinggs/pocket-instruments/security/advisories/new).
-  It is private and reaches the maintainer. ⚠ A private address for the project is to follow.
+- **In private:** write to <pocket.instruments.project@gmail.com>. It reaches the maintainer. The repository's
+  **Security** tab, then
+  [Report a vulnerability](https://github.com/kinggs/pocket-instruments/security/advisories/new),
+  is private too.
 
 Kenny's rule is "Change first, talk after". We will answer within 7 days. We will take the thing
 down or change it first, and discuss it after. When Teenage Engineering speak about their own
