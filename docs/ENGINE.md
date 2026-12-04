@@ -4188,3 +4188,125 @@ held the 32 KiB room, the 88-byte view and a snapshot of whatever length `pi_sav
 and saved at most once a quarter second (§8): `make play` measured a drag of 150 changes in
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
+
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built)
+
+Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders):
+the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
+13; D178, BrRack to BrStack) and the effect sends, an idea (D86, O20; D179, SdRack to SdCabled).
+D176 asks how many kinds there are and which are expanders (Ar1 to Ar3). All four are proposed
+and not ruled (O53 to O56). This section says what each asks of the core. **It decides no core
+rule:** where the editor needs one, it is a question for Kenny, with its options and the
+designer's recommendation. Until Kenny rules, the code does what §1 to §21 say. No command, view
+byte, snapshot byte, call, trace or fixture changes here. A sound's sixteen steps in one pattern
+are a **row**: issue 5 says "lane", but here the lane is the effect lane (§17).
+
+### The breakout and the sends: nothing new from the core
+
+**The breakout** (D178; the designer's recommendation, C: a plain splitter on a cable). A separate
+Rack module, not part of the engine and not an expander. It reads one polyphonic cable, usually
+Rhythm's sounds out (`VOICES_OUTPUT`: `PI_AUDIO_TRACKS`'s sixteen channels, each sound alone,
+before the volume and any effect but effect 1), and copies channel *n* to its output *n*. The
+core, Rhythm's module and its ports do not change. Open, none decided (O55):
+
+- **D33 against D86 item 4:** does a patched breakout jack take its sound out of the mix? A cable
+  cannot tell Rhythm which jack is patched. Readings that need no core edit: Rhythm's host ORs
+  the patched sounds into `ROUTE` 0 (`PI_ROUTE_SOUNDS`) and feeds 0 on them in a loop layout
+  (Rhythm.cpp:2044-2066), which needs an expander to know what is patched; or a REST cable,
+  sixteen channels with every patched one silent, patched back into SOUNDS IN (`RETURN_INPUT`;
+  BrRack's C2); or the breakout zeroes them itself (the arrangement's E, Ar2). ⚠ Not run; the
+  cost a frame of switching layouts is not measured. §10's mute mask for D33 stays unbuilt.
+- Whether a sound back through SOUNDS IN is the same as its dry path (the volume, the bus,
+  effect 1) is not checked against §19 ⚠; which wins when SOUNDS IN and a breakout both carry
+  sound *n* is not ruled. Issue 259 changes what a short cable into SOUNDS IN reaches.
+- A trigger in a sound (D86 item 5) would be `FIRE` (21) from a jack. Rhythm's jack row has no
+  room for a sixteen-channel input; the designer recommends dropping it for now.
+
+**The sends** (D179, an idea; the designer's recommendation, B: an 11 HP expander, send *n* where
+key *n* stands). Send *n* is FX SEND's channel *n* as built (§19, D87, D88): `5 V × bus × g[n]`,
+the bus before any effect and before the volume, ramped over about 2 ms while effect *n* is
+heard, so one send is non-zero apart from the crossfade. Returns 1 to 16 are one sum into FX
+RETURN, channel 17, before the volume. This is reading (a), the dry bus addressed. Reading (b),
+our own effect *n*'s wet sound on jack *n*, would be core work: a new audio layout, and the
+repeats (9 to 12) have no wet sound of their own (§17). It is not drawn. Open (O56): whether a
+patched splitter counts as FX SEND patched, so the module sends `ROUTE` 1 and 4 (D88 item 9);
+whether the splitter's returns and FX RETURN, both patched, are summed. Both are the host's
+masks and sums; the core does not change. A plate that wore its key's twill would read `heard`,
+a byte the view already has.
+
+### The editor: what it can do today, and eight questions (D177; O54)
+
+An editor is a host: it sends what a finger did and draws what it is told (D51). Today, on the
+active pattern only, it can send `KEY_DOWN` and `KEY_UP` (sound and grid key *n* chooses a
+sound), `STEP` (16), `KEEP` (26) and `COPY` (29). Every frame it can read from the view the
+chosen sound's steps (`field`, byte 12, while nothing is held), the playhead (25), the chosen
+sound (26), the length (28), and the active pattern, `pos`, the chain, the next chain and the
+used patterns (64 to 87). The other fifteen rows and the other fifteen patterns are only in the
+snapshot (version 5), saved at most four times a second while the generation moves (§21): up to
+250 ms late ⚠.
+
+| # | Question | Options | The designer's recommendation |
+|---|---|---|---|
+| E1 | Reach a pattern that is not active. `STEP`, `PROB`, `LENGTH`, `FX` and `KEEP` act on the active one; `PATTERN` while playing replaces the chain where the playing pattern wraps (§21) | a pattern argument on those edits; an edit target apart from `active`; or none, other patterns shown and not edited | none for the first build; a pattern argument later, if needed |
+| E2 | Read the whole grid | the snapshot, at most 4 a second, up to 250 ms late, no ABI change; or a new view field, the active pattern's sixteen rows (32 bytes by arithmetic ⚠), a new ABI | the snapshot, with the chosen row from the view; a view field when live record (issue 15) is built |
+| E3 | Duplicate | `COPY` into a slot the host picks, the lowest unused (byte 68), a host rule; or a new `DUPLICATE` edit (D133 item 7) | `COPY` into the lowest unused slot; a used slot needs a second press |
+| E4 | Copy from a slot that is not active: `COPY`'s source is always the active pattern | waits on E1 | none: it waits on E1 |
+| E5 | Chain edits beyond append | append only (`CHAIN`, today); or insert, delete and reorder edits, landing where the pattern wraps (R90) | append only; the editor's chain strips are for seeing |
+| E6 | A cell's edit (Rack, the one host where a cell is pressed) | `STEP` alone, which keeps nothing (§20: a host's edit is not a hand); or `STEP` and `KEEP` with the chosen sound's A and B, as a grid key in write mode sends | `STEP` and `KEEP`, so a step set in the editor is the step a key would set |
+| E7 | A finger nobody pressed: may a host send sound and key *n* for a tap that is not a key (D51)? | yes; or no, and the editor needs its own choose edit | yes; and choosing a row always chooses that sound on the instrument, ruled together |
+| E8 | A step past the length | kept, `LENGTH` changing only what plays (§21); a reading, not checked against the code ⚠ | none: a reading to check |
+
+Not an E question, but the editor's: probability, the kept A and B and the effect lane are in
+the snapshot already; the designer recommends showing none in the first build (O10 stays parked).
+
+### Rack: two paths, the edge, the samples
+
+- **The UI path.** The editor's widget finds its neighbour, checks it is Rhythm and pushes a
+  `pi_cmd` into Rhythm's menu queue (`pi::Queue<pi_cmd, 64>`, Rhythm.cpp:427), which the audio
+  thread takes in order at its next block. ⚠ Reaching into another module is outside Rack's
+  documented API. **Reading is unsafe as first drawn, a fact:** `viewOut` and `saved` are
+  `pi::Latest` (rack/src/handoff.hpp:18-48), one writer and one reader each; Rhythm's widget
+  and Rack's saving thread are those readers. A second reader swaps `front` from under the
+  first, which can then read a buffer the audio thread is writing: the class of fault P6 found
+  (D43). Options, none recommended: (a) Rhythm publishes a second `Latest` of each for one
+  editor, its cost to Rhythm's `process` measured (`make bench`, `perf record`); (b) expander
+  messages; (c) the editor reads only through Rhythm's widget, on the drawing thread, in one
+  place.
+- **Expander messages** (Rack 2; Module.hpp:64-99; R18) reach a touching neighbour one sample
+  later: 20.8 µs at 48 kHz, 22.7 at 44.1, 10.4 at 96. A cable is also one sample (R157). A
+  second hop needs the first module to pass the message on.
+- **Only one module can touch Rhythm's right edge.** The editor (EdRack, 20 HP) and the sends
+  (SdRack, 11 HP) both draw themselves there. The UI path passes nothing on, so with the editor
+  there the sends get nothing; swapped, the editor fails its own check (Ar2 F). The editor on
+  Rhythm's left lets both stand (Ar2 G, the arrangement's D). The editor and breakout sets lean
+  right (ARCHITECTURE.md:102); the arrangement leans left. Kenny rules the side (O53).
+- **The other conflicts, kept open** (O53): one kind with a menu (D86 item 4) against fixed
+  faces (BrRack, SdRack); an expander against a cabled module (Ar2 E's 13 HP cabled breakout
+  with ins, against BrRack's 11 HP outs only, against SdRack as an expander); two kinds, three
+  or one; and D33 on a cable, above.
+- **Latency.** An edit lands at the next block: inaudible. The chosen row and the playhead are
+  live every frame; the other rows lag up to 250 ms ⚠. Audio, Rack 2, by arithmetic ⚠:
+
+  | Path | Samples | First notch beside the dry, 48 kHz |
+  |---|---|---|
+  | an effect on Rhythm's own FX SEND and FX RETURN (§19) | 2 | 12 kHz |
+  | out by the sends expander, back into Rhythm's FX RETURN | 3 | 8 kHz |
+  | out and back through the sends expander | 4 | 6 kHz |
+  | at hop *k*, out and back | 2*k* + 2 | rate / (2 (2*k* + 2)) |
+
+- **Rack 3** (R60, forum posts, not an API ⚠): the expander API may be reworked, possibly
+  breaking; a cable has no latency except in a feedback loop, which takes a block. Every loop
+  above is such a loop; an expander's cost is unknown. The cabled breakout survives any rework;
+  the editor and the sends would be rebuilt.
+
+### What changes here when Kenny rules
+
+- **D176, D178, D179 as recommended:** nothing in the core. §19 gains, for each module built, a
+  paragraph saying what it carries, from the specs' proposed text. A D33 ruled by a host's mask
+  is a host paragraph in §19; §10's core mute mask stays unbuilt unless a decision asks for it.
+- **Reading (b) for the sends,** or any E question ruled to a new edit or a view field: a design
+  change. It is written as its own section, with its ABI, the edits in §6's table, the view in
+  §14 and §21, the top's ABI table, and fixtures worked by hand first; the design pull request
+  merges before any build (CONTRIBUTING). The snapshot moves only if an edit adds saved state.
+- **An E question ruled as today** (none, the snapshot, `COPY`, append, D51's fingers) changes no
+  rule. This section stays as written; each ruling is appended after it, as "§22, ruled …".
