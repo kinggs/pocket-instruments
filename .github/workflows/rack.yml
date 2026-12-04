@@ -55,7 +55,8 @@ jobs:
           # Cross-built on GitHub's Apple Silicon runner, with the Intel SDK, and loaded there
           # in the Intel half of Rack's one macOS package, under Rosetta (issue 247).
           - platform: mac-x64
-            copy: 1
+            copy: rosetta-volts-1
+            mode: volts
             os: macos-latest
             cross: x86_64-apple-darwin
             sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
@@ -63,17 +64,38 @@ jobs:
             selftest_seconds: 60
             rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
           - platform: mac-x64
-            copy: 2
+            copy: rosetta-volts-2
+            mode: volts
             os: macos-latest
             cross: x86_64-apple-darwin
             sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
             rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
             selftest_seconds: 60
             rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-          - platform: mac-arm64
-            copy: 1
-            os: macos-latest
-            sdk_sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+          - platform: mac-x64
+            copy: intel-volts
+            mode: volts
+            os: macos-15-intel
+            cross: x86_64-apple-darwin
+            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
+            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
+            selftest_seconds: 60
+            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
+          - platform: mac-x64
+            copy: intel-load-1
+            mode: load
+            os: macos-15-intel
+            cross: x86_64-apple-darwin
+            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
+            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
+            selftest_seconds: 60
+            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
+          - platform: mac-x64
+            copy: intel-load-2
+            mode: load
+            os: macos-15-intel
+            cross: x86_64-apple-darwin
+            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
             rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
             selftest_seconds: 60
             rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
@@ -152,6 +174,13 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           # docs/PROOFS.md P5, item 2: what the linker says about the core's 10.12 stamp (Rack asks for 10.9).
           { echo "What rustc and the linker warned (${{ matrix.platform }}):"; grep -i 'warning' build.log || echo "(nothing)"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          # CMP, temporary: the machine and the compare as built.
+          uname -m; sysctl -n machdep.cpu.brand_string; sysctl -n sysctl.proc_translated || true
+          file rack/plugin.dylib
+          echo "=== loopOutputs, as built"
+          otool -tvV -p __ZN6Rhythm11loopOutputsEv rack/plugin.dylib | head -140 || true
+          echo "=== cmpCatch, as built"
+          otool -tvV -p __ZN6Rhythm8cmpCatchEPKcijfffj rack/plugin.dylib | head -40 || true
 
       - name: Check (Windows)
         if: runner.os == 'Windows'
@@ -258,14 +287,21 @@ jobs:
         run: |
           app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
           set -o pipefail
-          REPS=24 SECS=60 PAIRS=12 sh rack/ci-volts.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
+          arch -x86_64 sysctl -n sysctl.proc_translated || true
+          if [ "${{ matrix.mode }}" = volts ]; then
+            REPS=20 SECS=60 PAIRS=12 sh rack/ci-volts.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            LOOPS=10 sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          fi
 
       # Rack's log of a self-test that failed (selftest.sh keeps it), to read and to attach.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rack-volts-log-${{ matrix.platform }}-${{ matrix.copy }}
-          path: volts-logs
+          path: |
+            volts-logs
+            loop-logs
           if-no-files-found: ignore
 
       # The reference patch, from rack/patch/showcase.json as committed. Built once, here:

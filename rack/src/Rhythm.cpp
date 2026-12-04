@@ -480,6 +480,37 @@ struct Rhythm : Module {
     char loopDiag[4000] = {};  // DIAG, temporary
     uint32_t diagCount = 0, diagCsr0 = 0, diagChannels = 0;
     float diagIo[PI_AUDIO_LOOP_SLIDERS] = {};
+    char cmpDiag[3000] = {};  // CMP, temporary: the first compare's own operands
+    uint32_t cmpCount = 0;
+    static uint32_t bitsOf(float f) {
+        uint32_t u;
+        std::memcpy(&u, &f, 4);
+        return u;
+    }
+    // Called from the failing branch of the first compare with the two registers it compared,
+    // passed by value (xmm0, xmm1): what ucomiss saw. Not inlined, so the operands arrive as
+    // values and the compare that failed is the one in loopOutputs.
+    __attribute__((noinline)) void cmpCatch(const char* port, int outId, uint32_t t, float o,
+                                            float p, float k, uint32_t shIdx) {
+        volatile float vo = o, vp = p;
+        asm volatile("" ::: "memory");
+        bool eqAgain = vo == vp;
+        asm volatile("" ::: "memory");
+        volatile float fresh = outputs[outId].getVoltage(t), sh = shadowIo[shIdx], kk = k;
+        asm volatile("" ::: "memory");
+        float prodAgain = kk * sh;
+        cmpCount++;
+        if (cmpCount > 6) return;
+        size_t w = std::strlen(cmpDiag);
+        if (w < sizeof cmpDiag - 1)
+            std::snprintf(cmpDiag + w, sizeof cmpDiag - w,
+                          " [%u: %s t%u loopFrame %llu: first out %08x prod %08x eq 0; same "
+                          "registers again eq %d; fresh out %08x prod %08x shadow %08x eq %d; "
+                          "mxcsr %08x]",
+                          cmpCount, port, t, (unsigned long long)loopFrame, bitsOf(o), bitsOf(p),
+                          int(eqAgain), bitsOf(fresh), bitsOf(prodAgain), bitsOf(sh),
+                          int(fresh == prodAgain), diagCsr());
+    }
     static unsigned diagCsr() {
 #if defined(__x86_64__)
         return unsigned(__builtin_ia32_stmxcsr());
@@ -952,6 +983,7 @@ struct Rhythm : Module {
         if (haveMismatch.load())
             INFO("Pocket Instruments rhythm: first mismatch: %s", firstMismatch);
         if (loopDiag[0]) INFO("Pocket Instruments DIAG: %s", loopDiag);
+        if (cmpCount) INFO("Pocket Instruments CMP: %u caught:%s", cmpCount, cmpDiag);
         // ABI 16 (§21): the patterns the view last showed, and the saves.
         uint32_t ps = patternShown.load();
         INFO(
@@ -1867,17 +1899,32 @@ struct Rhythm : Module {
     // in volts. (Without this a wrong signal on FX SEND came back, was taken, and matched: the
     // shadow is given the module's own outputs. Found by planting it.) FX SEND's sixteen
     // channels, bit for bit what jacks.hpp makes of the shadow's frame and view.
-    void loopOutputs() {
+    __attribute__((noinline)) void loopOutputs() {
         bool ok = true;
         if (loop == LOOP_FX)
             ok = outputs[FX_SEND_OUTPUT].getChannels() == int(PI_TRACKS) &&
                  !std::memcmp(outputs[FX_SEND_OUTPUT].getVoltages(), shadowSend, sizeof shadowSend);
-        for (uint32_t t = 0; t < PI_TRACKS; t++) {
-            if (loop == LOOP_RETURN)
-                ok = ok && outputs[VOICES_OUTPUT].getVoltage(t) == 5.f * shadowIo[t];
-            if (loop == LOOP_SLIDERS)
-                ok = ok && outputs[A_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_A + t] &&
-                     outputs[B_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_B + t];
+        // CMP, temporary: the same compare, its operands handed to cmpCatch on the branch taken.
+        for (uint32_t t = 0; t < PI_TRACKS && ok; t++) {
+            if (loop == LOOP_RETURN) {
+                float o = outputs[VOICES_OUTPUT].getVoltage(t), p = 5.f * shadowIo[t];
+                if (!(o == p)) {
+                    cmpCatch("VOICES", VOICES_OUTPUT, t, o, p, 5.f, t);
+                    ok = false;
+                }
+            }
+            if (loop == LOOP_SLIDERS) {
+                float o = outputs[A_OUTPUT].getVoltage(t), p = 10.f * shadowIo[PI_LOOP_A + t];
+                if (!(o == p)) {
+                    cmpCatch("A", A_OUTPUT, t, o, p, 10.f, PI_LOOP_A + t);
+                    ok = false;
+                }
+                float ob = outputs[B_OUTPUT].getVoltage(t), pb = 10.f * shadowIo[PI_LOOP_B + t];
+                if (ok && !(ob == pb)) {
+                    cmpCatch("B", B_OUTPUT, t, ob, pb, 10.f, PI_LOOP_B + t);
+                    ok = false;
+                }
+            }
         }
         if (!ok && diagCount < 3) {  // DIAG, temporary: what such a frame held
             diagCount++;

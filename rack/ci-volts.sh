@@ -36,7 +36,7 @@ while [ "$r" -le "$reps" ]; do
     not=$(grep -cE 'loop (return|sliders): [0-9]+ passes held to the core, [0-9]+ not, [0-9]+ frames the same, [1-9]' "volts-logs/log-$r.txt" || true)
     frames=$(sed -n 's/^.*loop return: [0-9]* passes held to the core, [0-9]* not, \([0-9]*\) frames the same.*$/\1/p' "volts-logs/log-$r.txt" | head -1)
     echo "rep $r: $n modules, $not with a frame not the same; a module ran $frames frames"
-    grep -E 'DIAG|first mismatch' "volts-logs/log-$r.txt" | sed 's/^\[[^]]*\] //' | cut -c1-3000 || true
+    grep -E 'DIAG|CMP|first mismatch' "volts-logs/log-$r.txt" | sed 's/^\[[^]]*\] //' | cut -c1-3000 || true
     [ "$not" = 0 ] || bad=$((bad + 1))
     r=$((r + 1))
 done

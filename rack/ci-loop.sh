@@ -16,7 +16,7 @@ while [ "$i" -le "$n" ]; do
         fails=$((fails + 1))
         cp rack/build/selftest-44100.log "loop-logs/selftest-$i.log" 2>/dev/null || true
         rm -f rack/build/selftest-44100.log
-        grep -E 'first mismatch|DIAG' "loop-logs/selftest-$i.log" 2>/dev/null | cut -c1-900 || true
+        grep -E 'first mismatch|DIAG|CMP' "loop-logs/selftest-$i.log" 2>/dev/null | cut -c1-900 || true
     fi
     i=$((i + 1))
 done
