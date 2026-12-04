@@ -52,6 +52,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- In Rack's module browser, Rhythm's description now says what inspired it and what it is not:
+  inspired by Teenage Engineering's PO-12 and its way of working, with its own sounds and
+  panel; not a clone, and not affiliated. No hidden search keywords are used (Kenny,
+  2026-12-04; #PRNUM).
 - In the terminal, a beat driven past full scale (an effect held at a high volume) is bent
   softly as on the page, where it was clipped flat; the two now sound the same there. Every
   beat comes out a little quieter in the terminal: the Amen Break's loudest hit 0.8 dB down at

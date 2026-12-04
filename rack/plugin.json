@@ -22,7 +22,7 @@
     {
       "slug": "Rhythm",
       "name": "Rhythm",
-      "description": "The tiny rhythm machine: sixteen sounds, sixteen steps. Each sound's trigger and voice out on sixteen channels, and back in through RETURN; a gate, a send and a return for each effect, each effect ours or a Rack module's; each sound's two slider voltages out and in. Its effects' filter is ported from Emilie Gillet's stmlib (MIT, (c) Emilie Gillet)",
+      "description": "A tiny rhythm machine: sixteen sounds, sixteen steps. Inspired by Teenage Engineering's PO-12 and its way of working, with its own sounds and panel; not a clone, and not affiliated with Teenage Engineering. Every sound has its own trigger and voice output, and each effect its own gate, send and return, so it patches like any other module",
       "tags": ["Drum", "Sequencer", "Polyphonic"]
     }
   ]
