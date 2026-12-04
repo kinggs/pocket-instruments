@@ -477,6 +477,15 @@ struct Rhythm : Module {
     pi_engine* shadow = nullptr;
     int loop = LOOP_NONE;
     bool loopRunning = false, loopBad = false;
+    char loopDiag[1200] = {};  // DIAG, temporary
+    static unsigned diagCsr() {
+#if defined(__x86_64__)
+        return unsigned(__builtin_ia32_stmxcsr());
+#else
+        return 0;
+#endif
+    }
+    uint32_t loopPassNo = 0;
     uint64_t loopFrame = 0;
     uint32_t loopStep = 0, loopActedPass = 0, fires1 = 0;
     float prevVoices[PI_TRACKS] = {}, prevSend[PI_TRACKS] = {}, prevA[PI_TRACKS] = {},
@@ -940,6 +949,7 @@ struct Rhythm : Module {
             loopHeld.load(), loopNot.load(), loopActed.load(), packLoaded);
         if (haveMismatch.load())
             INFO("Pocket Instruments rhythm: first mismatch: %s", firstMismatch);
+        if (loopDiag[0]) INFO("Pocket Instruments DIAG: %s", loopDiag);
         // ABI 16 (§21): the patterns the view last showed, and the saves.
         uint32_t ps = patternShown.load();
         INFO(
@@ -1672,6 +1682,7 @@ struct Rhythm : Module {
             loopRunning = true;
             loopBad = false;
             loopFrame = 0;
+            loopPassNo++;
             loopStep = 0;
             loopActedPass = 0;
             return;
@@ -1864,6 +1875,23 @@ struct Rhythm : Module {
             if (loop == LOOP_SLIDERS)
                 ok = ok && outputs[A_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_A + t] &&
                      outputs[B_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_B + t];
+        }
+        if (!ok && !loopDiag[0]) {  // DIAG, temporary: what the first such frame held
+            int w = std::snprintf(loopDiag, sizeof loopDiag,
+                                  "loop %d pass %u loopFrame %llu step %u, out connected %d channels %d, in connected %d channels %d, mxcsr %08x;",
+                                  loop, loopPassNo, (unsigned long long)loopFrame, loopStep,
+                                  int(outputs[VOICES_OUTPUT].isConnected()), outputs[VOICES_OUTPUT].getChannels(),
+                                  int(inputs[RETURN_INPUT].isConnected()), inputs[RETURN_INPUT].getChannels(),
+                                  diagCsr());
+            for (uint32_t t = 0; t < PI_TRACKS && w < int(sizeof loopDiag) - 80; t++) {
+                float v = outputs[VOICES_OUTPUT].getVoltage(t), x = 5.f * shadowIo[t], sh = shadowIo[t];
+                uint32_t vb, xb, sb;
+                std::memcpy(&vb, &v, 4);
+                std::memcpy(&xb, &x, 4);
+                std::memcpy(&sb, &sh, 4);
+                if (loop == LOOP_RETURN && !(v == x))
+                    w += std::snprintf(loopDiag + w, sizeof loopDiag - w, " t%u out %08x want %08x shadow %08x (%g, %g, %g);", t, vb, xb, sb, double(v), double(x), double(sh));
+            }
         }
         if (!ok) loopFail("a looped output does not carry the core's own channel, in volts");
     }
