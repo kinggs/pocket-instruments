@@ -34,6 +34,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
       - name: Let Chromium make its sandbox
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # As test.yml: each browser started once before the gate.
+      - name: Browsers
+        run: |
+          chromium --version && firefox --version
+          timeout 60 chromium --headless=new --disable-gpu --dump-dom about:blank | head -c 200 || {
+            echo "chromium did not start; with --no-sandbox:"
+            timeout 60 chromium --headless=new --disable-gpu --no-sandbox --dump-dom about:blank | head -c 200 || true
+            exit 1
+          }
+          timeout 60 firefox --headless --screenshot "$RUNNER_TEMP/blank.png" about:blank
       - name: A sound device that goes nowhere, for the browsers
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio
