@@ -146,6 +146,9 @@ file's settings. [docs/TERMINAL.md](docs/TERMINAL.md) has the detail.
   at a glance.
 - **Never commercial.** Nothing here is sold.
 
+[The charter](CHARTER.md) has these as promises, with what we do if you object and what we ask
+of a fork.
+
 ## Why MIT
 
 Anyone should be able to take this with no strings, Teenage Engineering included. A copyleft

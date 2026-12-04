@@ -183,5 +183,7 @@ words and the codes (D66, O30, R60, P6, §16) the documents use.
 
 ## Conduct and security
 
+- [The charter](CHARTER.md): what we promise about Teenage Engineering's names, look and
+  material. Every pull request is held to it, and one that breaks it is not merged.
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md): report a vulnerability privately, not in an issue.
