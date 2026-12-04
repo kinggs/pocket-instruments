@@ -1009,6 +1009,7 @@ function draw() {
     row.fx.setAttribute("aria-pressed", fx);
   });
   rhythm.drawn = v;
+  rhythm.drawnAt = now; // DIAG
   rhythm.afterDraw?.(v);
   // Wake again when the next white is due to go out, or the flicker is due to turn.
   const turn = patternDown

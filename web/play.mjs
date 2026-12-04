@@ -1040,6 +1040,31 @@ for (const name of browsers) {
       `a drag of ${D?.throttle?.params ?? 0} changes in ${D?.throttle?.dragMs ?? 0} ms saved ${D?.throttle?.saves ?? 0} times`,
   );
   for (const b of bad) console.log(`  ${b}`);
+  {
+    // DIAG (issue 249, temporary)
+    const T = {
+      n: 0,
+      dMax: 0,
+      d5: 0,
+      d15: 0,
+      gapMax: 0,
+      gap25: 0,
+      gap40: 0,
+      pageClockFails: 0,
+      judged: 0,
+      fails: [],
+    };
+    for (const r of results) {
+      const g = r.diag;
+      if (!g) continue;
+      for (const k of ["n", "d5", "d15", "gap25", "gap40", "pageClockFails", "judged"])
+        T[k] += g[k];
+      T.dMax = Math.max(T.dMax, g.dMax);
+      T.gapMax = Math.max(T.gapMax, g.gapMax);
+      for (const f of g.fails) T.fails.push({ phase: r.phase, ...f });
+    }
+    console.log(`DIAG ${name} ${JSON.stringify(T)}`);
+  }
 }
 server.close();
 if (!ran) {

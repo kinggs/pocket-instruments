@@ -1,0 +1,64 @@
+# TEMPORARY (issue 249): `make play` in a loop on a runner, to state a failure rate and read
+# each drawing's two clocks. Not for merging.
+name: Diag play loop
+
+on:
+  push:
+    branches: ["diag/play-**"]
+
+permissions:
+  contents: read
+
+jobs:
+  loop:
+    name: loop ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      LOOPS: 13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install_args: biome clang-format
+      - name: Rust (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+      - name: ALSA headers, for the terminal host
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+      - name: Let Chromium make its sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: A sound device that goes nowhere, for the browsers
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info | sed -n '/Default Sink/p'
+      - run: nproc && chromium --version && firefox --version
+      - run: make test
+      - name: The loop
+        run: |
+          mkdir -p loop-logs
+          fails=0
+          for i in $(seq 1 "$LOOPS"); do
+            status=0
+            make play > "loop-logs/play-$i.txt" 2>&1 || status=$?
+            [ "$status" = 0 ] || fails=$((fails + 1))
+            echo "run $i: status $status; $(grep -E '^Wall time' "loop-logs/play-$i.txt")"
+            grep -E '^play (chromium|firefox)' "loop-logs/play-$i.txt" | cut -c1-60
+            grep -E "§14's|^DIAG|FAILED|did not finish" "loop-logs/play-$i.txt" | cut -c1-1500 || true
+          done
+          echo "LOOP: $fails of $LOOPS runs of make play failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -h -E "^play (chromium|firefox) .*FAILED" loop-logs/*.txt | cut -c1-40 | sort | uniq -c | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-loop-${{ matrix.shard }}
+          path: loop-logs

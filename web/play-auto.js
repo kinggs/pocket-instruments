@@ -347,7 +347,25 @@ const seenFires = new Array(16).fill(null),
   firedAt = new Array(16).fill(-1e9);
 out.core = { writeOn: 0, writeOff: 0, fern: 0, twill: 0, dash: 0, fernDrawn: 0, bad: [] };
 const shown = (el) => !!el && getComputedStyle(el).display !== "none";
+// DIAG (issue 249, temporary): each drawing's two clocks.
+const firedAtPage = new Array(16).fill(-1e9),
+  dFire = new Array(16).fill(0),
+  gapFire = new Array(16).fill(0);
+let lastPageNow = null;
+out.diag = {
+  n: 0,
+  dMax: 0,
+  d5: 0,
+  d15: 0,
+  gapMax: 0,
+  gap25: 0,
+  gap40: 0,
+  pageClockFails: 0,
+  judged: 0,
+  fails: [],
+};
 function lights(v) {
+  const pageNow = r.drawnAt;
   const now = performance.now(),
     held = u32(v, 8),
     heard = v[55],
@@ -362,18 +380,51 @@ function lights(v) {
   // §21: while pattern is held or latched, no core and no twill (R90: "it stops the normal
   // playing views"). Counted where one would otherwise show, so the phase proves it was seen.
   const pdown = patternDown(v);
+  const G = out.diag,
+    dNow = now - pageNow,
+    gapNow = lastPageNow === null ? 0 : pageNow - lastPageNow;
+  lastPageNow = pageNow;
+  G.n++;
+  G.dMax = Math.max(G.dMax, Math.round(dNow * 10) / 10);
+  if (dNow > 5) G.d5++;
+  if (dNow > 15) G.d15++;
+  G.gapMax = Math.max(G.gapMax, Math.round(gapNow));
+  if (gapNow > 25) G.gap25++;
+  if (gapNow > 40) G.gap40++;
   r.keys.forEach((el, n) => {
     const f = v[32 + n];
+    if (seenFires[n] !== null && f !== seenFires[n]) {
+      firedAtPage[n] = pageNow;
+      dFire[n] = dNow;
+      gapFire[n] = gapNow;
+    }
     if (seenFires[n] !== null && f !== seenFires[n]) firedAt[n] = now;
     seenFires[n] = f;
     const co = el.querySelector(".co"),
       left = firedAt[n] + span - now,
       lit = shown(co);
     const fern = lit && getComputedStyle(co).backgroundColor === FERN;
+    {
+      const lp = firedAtPage[n] + span - pageNow;
+      if (!pdown && Math.abs(lp) > 15 && lit !== lp > 0) G.pageClockFails++;
+    }
     if (pdown) {
       if (lit) bad(`key ${n + 1}: a core drawn while pattern is down`);
       else if (left > 15) out.pheld.coresHidden++;
     } else if (Math.abs(left) > 15) {
+      G.judged++;
+      if (lit !== left > 0 && G.fails.length < 20)
+        G.fails.push({
+          key: n + 1,
+          lit,
+          left: Math.round(left * 10) / 10,
+          leftPage: Math.round((firedAtPage[n] + span - pageNow) * 10) / 10,
+          dNow: Math.round(dNow * 10) / 10,
+          dFire: Math.round(dFire[n] * 10) / 10,
+          gapNow: Math.round(gapNow),
+          gapFire: Math.round(gapFire[n]),
+          span,
+        });
       if (lit !== left > 0)
         bad(
           `key ${n + 1}: core ${lit ? "drawn" : "not drawn"}, ${Math.round(left)} ms of core left`,
