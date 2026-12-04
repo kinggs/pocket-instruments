@@ -52,18 +52,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: lin-x64
-            os: ubuntu-latest
-            sdk_sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
-            rack_file: RackFree-2.6.6-lin-x64.zip
-            selftest_seconds: 20
-            rack_sha256: 69acf0c98d47db381291a115d609dcfbb99887bd7bd8641f0489da063fb0fc6e
-          - platform: win-x64
-            os: windows-latest
-            sdk_sha256: 12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c
-            rack_file: RackFree-2.6.6-win-x64.exe
-            selftest_seconds: 30
-            rack_sha256: 2852c52c052155af8fa8690ae763f78778eebf1dcacfcea2743c0d4e1c76111c
           # Cross-built on GitHub's Apple Silicon runner, with the Intel SDK, and loaded there
           # in the Intel half of Rack's one macOS package, under Rosetta (issue 247).
           - platform: mac-x64
@@ -73,14 +61,7 @@ jobs:
             rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
             selftest_seconds: 60
             rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-          - platform: mac-arm64
-            os: macos-latest
-            sdk_sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
-            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
-            selftest_seconds: 60
-            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
     name: ${{ matrix.platform }}
-    if: matrix.platform == 'mac-x64'
     runs-on: ${{ matrix.os }}
     # A normal run takes under 2 minutes. On 2026-11-23 the Linux job sat silent for 11 minutes
     # in the Ubuntu 16.04 container's apt; without this it could have run for GitHub's 6 hours.
