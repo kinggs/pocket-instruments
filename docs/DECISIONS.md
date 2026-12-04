@@ -4887,6 +4887,57 @@ What the design session filled in, for Kenny's ear (O50):
 
 `README.md` and `CHANGELOG.md` change with the build, not here.
 
+### D173 — Kenny's rulings of 2026-12-03: proof P5's bar is two bars, a runner meets the first; the self-test warns in CI until issue 59 is fixed; D161's date stands
+**2026-12-03 · ruled (Kenny, by interview in the session that ran the day's work, after pull request 248) · changes P5's pass bar (`docs/PROOFS.md`) · keeps D161 items 1 and 2 as ruled · adds to D46 · issues 53, 59 and 247 · nothing built**
+
+Pull request 248 loads each of the four plugins in a headless Rack on a CI runner of its own
+platform, and left one question for Kenny: whether that is P5's "loaded once in Rack on its
+platform". Kenny: "Your headless load probably counts towards a proof. But perhaps it is not
+a conclusive proof?" Three rulings followed, each chosen from options put to him.
+
+1. **P5's bar is two bars.** "Split it in two." The first, **it loads on each platform**, is
+   met by CI's runners: the artefact unpacks, the plugin loads, its modules are made and the
+   engine runs, on that operating system and processor. The second, **it is heard and seen on
+   a real machine**, is met only by a person at a machine with a screen and a sound card. A
+   runner has neither, and proves nothing about a sound, a look or how Rack feels with the
+   module in it. Why two: nobody at VCV builds this plugin (R46), so what CI makes is what a
+   player gets, and "it loads" can be held on every push while "it is right" cannot.
+2. **The Intel Mac is proven by the runner only, and says so.** Kenny has a Windows machine
+   and an Apple silicon Mac "running old OS", and no Intel Mac (D46: no machines). `mac-x64`
+   meets the first bar under Rosetta on an Apple silicon runner, which is not an Intel
+   processor. Its second bar stays open until someone with an Intel Mac reports, and every
+   statement of P5 marks it ⚠. GitHub has Intel runners (R145); using one would make the
+   first bar truer and is not ruled here.
+3. **Rack's self-test warns in CI, and issue 59's fix is the next build.** "Warn now, fix 59
+   next." Rungs 1 and 2 of `rack/ci-load.sh` fail the job. Rung 3, the self-test, reports and
+   does not, because on Windows and macOS it ends with passes cut short on every run and on
+   Linux on some (no pass mismatched on any platform in any run). ⚠ That this is issue 59's
+   cause, a module judged after Rack has removed its cable at exit, is read from the counts
+   and not isolated by a run. Once issue 59's fix holds, the self-test gates on all four.
+   This is D161 item 3's work, brought forward in its order, not new work.
+4. **D161's date stands.** The first note to Teenage Engineering (2026-11-30) went to the one
+   address then found, which their site gives for dealers. On 2026-12-03 Kenny sent it again
+   to their press and support addresses, four days before D161 item 1's date for that, and
+   their support desk acknowledged it with a request number (R148). Asked whether the
+   fourteen days should now count from the day it reached a desk a person reads, Kenny:
+   "Keep 14 December." The plugin is not offered to the VCV Library until Teenage Engineering
+   answers (D161 item 2), unchanged. Kenny means to complete VCV's identity check meanwhile,
+   telling VCV the plugin is not to be listed yet (R147); verifying is not submitting.
+
+**What changes with this decision:** `docs/PROOFS.md` P5's pass bar and its line in the
+ladder; `docs/REFERENCES.md` R147 and R148. No code.
+
+**Not ruled, and left as they are:**
+
+- ⚠ Whether the packages go on being built by this repository's own CI and not by VCV's
+  `rack-plugin-toolchain`, which VCV recommends and does not require (R147). The session's
+  recommendation was to stay: the toolchain has no Rust (R46), and what it guarantees for
+  Linux is already held by `rack/check-dist.sh`. Kenny asked for that reasoning to be put to
+  VCV; he has not ruled it here.
+- ⚠ Whether the macOS packages need a Developer ID signature or notarisation (issue 83). Asked
+  of VCV; to be tried on Kenny's Apple silicon Mac.
+- ⚠ An Intel runner for `mac-x64` (item 2).
+
 ## Open
 
 | ID | Question | Needs |

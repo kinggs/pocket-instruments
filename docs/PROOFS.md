@@ -17,7 +17,7 @@ engineering gate the brief asks for (its D2). Nothing visual is built before P3 
 | P2 | Same trace everywhere | passed 2026-11-19 |
 | P3 | It runs in Rack | passed 2026-11-19 |
 | P4 | It runs in a phone browser | running: both desktop browsers, Android Chrome and the ten minutes passed 2026-11-19; iOS Safari and the tap latency are left |
-| P5 | It ships to other people's machines | running: CI builds and checks all four plugins (2026-11-19, Session 6); ~~none loaded in Rack off this laptop yet~~ each loaded in a headless Rack Free on a CI runner of its own platform, its modules made and the engine run, 2026-12-03 (issue 247; ⚠ whether a runner counts toward the bar is Kenny's ruling), none yet seen or heard on a player's machine; VCV answered 2026-11-23 (R46: binaries from a verified author, not built by the Library); macOS 10.9 not met (Kenny accepts 10.12, D46) |
+| P5 | It ships to other people's machines | running: CI builds and checks all four plugins (2026-11-19, Session 6); ~~none loaded in Rack off this laptop yet~~ each loaded in a headless Rack Free on a CI runner of its own platform, its modules made and the engine run, 2026-12-03 (issue 247); ruled 2026-12-03 (D173): the bar is two, "it loads" is met by the runners (⚠ `mac-x64` under Rosetta only) and "it is heard and seen" is not yet met for any CI artefact; VCV answered 2026-11-23 (R46: binaries from a verified author, not built by the Library); macOS 10.9 not met (Kenny accepts 10.12, D46) |
 | P6 | Editing while playing is safe | running: ThreadSanitizer half and the save in Rack passed 2026-11-19, with a finding (D43); the browser's saved pattern passed 2026-11-23 (Session 12); left: listening for a dropout on a phone while editing |
 | P7 | Shared sound is worth sharing | passed 2026-11-19 |
 | P8 | It feels like the real thing | open |
@@ -283,8 +283,15 @@ film the Tap pad with a second device.
 **Experiment:** CI builds the plugin with its Rust library for all four Rack targets. Find out,
 from VCV, whether the VCV Library will build and list a plugin with a Rust component.
 
-**Pass bar:**
-- four artefacts from CI, each loaded once in Rack on its platform;
+**Pass bar** (the first line became two on 2026-12-03, D173; until then it read "four
+artefacts from CI, each loaded once in Rack on its platform", which did not say whether a
+machine with no screen and no sound counted):
+- **it loads:** four artefacts from CI, each loaded in Rack on its platform, its modules made
+  and the engine run. A CI runner of that platform counts;
+- **it is heard and seen:** each of the four played once in Rack by a person at a real machine
+  of its platform, who says what was heard and seen. A runner does not count. ⚠ `mac-x64` has
+  no machine (D46, D173 item 2): it is proven to load only, under Rosetta, until someone with
+  an Intel Mac reports;
 - a written answer on the Library route: yes, no, or self-hosted releases only.
 
 **If it fails:** if the Library will not take it and the Library matters, the core moves to C++
@@ -378,6 +385,11 @@ artefacts, in the job that built it, is now loaded in Rack Free 2.6.6 on that pl
 runner by `rack/ci-load.sh`, after `rack/check-dist.sh`. The bar above is not changed.
 ⚠ Whether a headless load on a runner counts as "loaded once in Rack on its platform" is
 Kenny's ruling, not this build's.
+**Ruled the same day (D173):** it counts toward the bar's first line, "it loads", and not
+toward its second, "it is heard and seen". So the first line is met for all four (`mac-x64`
+under Rosetta, ⚠ not on an Intel processor), and the second is met for none from a CI
+artefact: Kenny plays local builds on his Linux laptop daily, and is to try the Windows and
+Apple silicon packages on his own machines.
 
 Three rungs, each in a throwaway user folder: 1, Rack unpacks the package and its log says
 `Loaded plugin pocket-instruments` at the package's version, with no line that a plugin
