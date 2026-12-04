@@ -74,7 +74,7 @@ What plays today, on the page, in the Rack module and in the terminal:
   written with.
 - **A display that weaves.** The screen draws the beat as cloth on a loom, growing as the
   beat plays.
-- **In Rack, thirteen jacks.** Every sound's trigger, audio and slider voltages go out and come
+- **In Rack, fourteen jacks.** Every sound's trigger, audio and slider voltages go out and come
   back in. Each effect has its own channel on two jacks, FX SEND (out) and FX RETURN (back
   in), so any effect can be ours or a Rack module's.
 
@@ -130,6 +130,9 @@ chain patterns. A phone has real multi-touch, so two fingers do it. With a mouse
 in Rack, **Shift+click** sound, pattern, bpm or function to hold it down; the next key lets it
 go. **Shift+click fx** stays on until it is Shift+clicked again. The page's help (the `?`) lists
 every combination.
+
+**[The manual](manual/rhythm.md)** has a two-minute start, every key combination, every jack and
+its voltages, the sixteen sounds and the sixteen effects, for all three hosts.
 
 The terminal program opens on a menu, and `pocket-instruments rhythm` goes straight in. In a
 terminal that reports key-up (foot, kitty, Ghostty, WezTerm) keys are held as on the hardware;

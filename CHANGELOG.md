@@ -13,6 +13,10 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- Rhythm has a manual, [manual/rhythm.md](manual/rhythm.md): a two-minute start, then every
+  key combination, every jack and its voltages, the sixteen sounds, the sixteen effects,
+  patterns, the beat file and the link, with a section each for Rack, the page and the
+  terminal. Rack's menu, the page and the terminal do not link to it yet (D175; #257).
 - Effects 15 and 16 have a sound. 15 moves each hit's sliders by a wave read at its step, so
   a step under it lands higher or lower, longer or shorter, the same every time round; 16 plays
   the sounds slowed, as effect 1 does, with the speed wobbling down and back once a step. Both

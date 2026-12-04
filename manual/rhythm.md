@@ -1,0 +1,852 @@
+# Rhythm: the manual
+
+Rhythm is a drum machine with sixteen sounds, sixteen steps and sixteen patterns. It plays in
+VCV Rack, in a browser and in a Linux terminal. All three run the same engine, so a beat sounds
+the same in each.
+
+Rhythm follows the way Teenage Engineering's PO-12 is played, on purpose: the same keys in the
+same places, the same holds. Pocket Instruments is not affiliated with Teenage Engineering, and
+nothing of theirs is in it. For the real thing, read
+[their PO-12 guide](https://teenage.engineering/guides/po-12) and
+[buy one](https://teenage.engineering/products/po).
+
+To install Rhythm, see [the README](../README.md#install-it).
+
+## Contents
+
+1. [Make a beat in two minutes](#make-a-beat-in-two-minutes)
+2. [The face](#the-face)
+3. [How it plays](#how-it-plays)
+4. [Every key combination](#every-key-combination)
+5. [The sixteen sounds](#the-sixteen-sounds)
+6. [The sixteen effects](#the-sixteen-effects)
+7. [Patterns and chains](#patterns-and-chains)
+8. [Beats: the bank, files and links](#beats-the-bank-files-and-links)
+9. [In VCV Rack](#in-vcv-rack)
+10. [On the page](#on-the-page)
+11. [In a terminal](#in-a-terminal)
+12. [How it differs from the hardware](#how-it-differs-from-the-hardware)
+13. [Where this is specified](#where-this-is-specified)
+
+## Make a beat in two minutes
+
+A new Rhythm opens on a beat from the bank. These steps start from nothing, so you hear only
+what you write.
+
+The keys are named as the face labels them. The steps below hold one key and press another. If
+you have one finger, a mouse or a terminal, read [One finger, a mouse or a keyboard](#one-finger-a-mouse-or-a-keyboard) first.
+
+1. **Empty the instrument.** On the page: `menu`, then `Beat`, then `Empty`. In Rack:
+   right-click the module and choose `Initialize`. In the terminal: type `:new` and press
+   enter. The grid goes dark.
+2. **Press `write`.** The display shows `write`. The sixteen keys are now the sixteen steps of
+   the chosen sound, which is sound 1, the bass drum.
+3. **Press keys 1, 5, 9 and 13.** Each one lights. That is a bass drum on every beat.
+4. **Press `play`.** You hear four bass drums a bar. A frame moves along the keys to show the
+   step that is playing.
+5. **Hold `sound` and press key 2.** You hear the snare drum, and it is now the chosen sound.
+   The grid shows the snare's steps, which are none. The bass drum's steps show as a small
+   square in the corner of their keys.
+6. **Press keys 5 and 13.** The snare plays on beats 2 and 4.
+7. **Hold `sound` and press key 3,** then press keys 3, 7, 11 and 15. A closed hat plays
+   between the beats.
+8. **Press `write` again** to leave write mode. Now each key plays its own sound when you
+   press it. Try a few over the beat.
+9. **Hold `fx` and hold key 3 for a bar or so, then let both go.** You hear the beat crushed
+   while the key is down. When the bar comes round again you hear the crush on the same steps:
+   it was recorded.
+10. **Hold `fx` alone for a bar.** The steps that pass lose their effect.
+11. **Press `bpm` briefly.** The tempo moves to the next of 80, 120 and 140.
+
+This example beat is written fresh for this manual. It is not from the bank or from any other
+machine.
+
+## The face
+
+Every host has the same parts: a display, sixteen keys in a grid of four by four, two sliders
+named A and B, and seven function keys.
+
+The page, on a phone:
+
+![Rhythm on the page: the display at the top, the sixteen keys, the two sliders and the seven function keys](../design/page-lights-playing.png)
+
+The Rack module:
+
+![Rhythm in VCV Rack: jacks beside the display and along the bottom, the keys, the sliders and the function keys between](../design/rack-weave-record-early-200.png)
+
+The terminal:
+
+![Rhythm in a terminal: the weave across the top, the keys and sliders below](../design/term-playing.svg)
+
+| Part | What it is |
+|---|---|
+| The grid | Keys 1 to 16, numbered left to right and top to bottom. A key is a sound, a step, a pattern, an effect or a volume level, by what is held |
+| `sound`, `pattern`, `bpm` | The top row of function keys. Each is held while you press a grid key |
+| `function`, `fx`, `play`, `write` | The bottom row of function keys |
+| Sliders A and B | For the drums, A is pitch and B is length. With `bpm` held, A is swing and B is tempo |
+| The display | The tempo, the step playing, the pattern playing, `write` while write mode is on, `fx` and a number while an effect is heard, and the weave |
+
+**The weave** is the picture on the display. It draws what you hear as cloth on a loom: a row
+for each sound, with sound 1 at the bottom, and a column for each step. Each new step joins the
+cloth at its right edge, and once the cloth is full it moves left. It shows what was played. It
+does not change the sound. When the beat stops, the cloth stays as it was.
+
+Under the weave the display has a row of sixteen marks, one for each step. A small mark above a
+step says that step holds an effect.
+
+### What a key shows
+
+| Light | Means |
+|---|---|
+| A lit face | A step of the chosen sound is on here |
+| A small square in the corner | Another sound has a step here |
+| A frame round the key | This step is playing now |
+| A small square in the middle | This key's sound is sounding now. It is green while the sound goes through an effect |
+| A hatched band | The effect on this key is heard now |
+| A bar along the bottom | This is the chosen sound |
+
+While you hold `sound`, lit faces are the sounds that have steps in this pattern, and a dash
+marks a sound that plays a sample. While you hold `pattern`, the keys are the sixteen patterns
+(see [Patterns and chains](#patterns-and-chains)). While you hold `bpm`, the lit keys are the
+volume: key 1 up to the level set.
+
+![The page with sound held: lit faces are the sounds in use](../design/page-sound-held.png)
+
+## How it plays
+
+### Sounds
+
+Each key has its own sound. With write mode off, pressing a key plays that key's sound. It does
+not change the chosen sound.
+
+Hold `sound` and press a key to choose a sound. You hear it. The chosen sound is the one that
+write mode edits.
+
+### Steps
+
+Press `write` to turn write mode on. The display shows `write`. Now a grid key is a step of the
+chosen sound. Press a key to put the sound on that step. Press it again to take it off. Writing
+a step makes no sound by itself.
+
+Press `write` again to turn write mode off. The steps of the chosen sound stay lit in both
+modes.
+
+### Play
+
+Press `play` to start. The beat starts from step 1, at once. Press `play` again to stop. Play
+always starts from step 1 of the first pattern in the chain.
+
+### The sliders
+
+The sliders are your hand. A move sets that slider for all sixteen sounds at once.
+
+A step keeps the slider positions it was written with. So to write a low bass drum on step 1
+and a high one on step 9: turn write mode on, move slider A down, press key 1, move slider A
+up, press key 9.
+
+To change what a written step keeps, take the step off and put it back with the sliders where
+you want them.
+
+A sound reads the sliders when it is hit. Moving a slider never changes a note that is already
+sounding.
+
+The thin line on each slider shows what the chosen sound was last played with. The cap shows
+where your hand left the slider. The cap moves by itself in two cases only: while `bpm` is
+held, when it shows swing and tempo, and after a beat is loaded, when it shows what the beat
+holds.
+
+On the page and in Rack, double-click a slider to put it back to the middle. With `bpm` held, a
+double-click sets swing to 0 (slider A) or the tempo to 120 (slider B).
+
+### Tempo, swing and volume
+
+| To set | Do | Range |
+|---|---|---|
+| The tempo, to a preset | Press `bpm` for under half a second and let go. It moves to the next of 80, 120 and 140, then back to 80 | 80, 120, 140 |
+| The tempo, finely | Hold `bpm` and move slider B | 60 to 240, in whole bpm |
+| The swing | Hold `bpm` and move slider A | 0 to 48. Every second step plays late, by up to half a step at 48 |
+| The volume | Hold `bpm` and press a grid key | 1 to 16. A new instrument starts at 12 |
+
+If you hold `bpm` for longer than half a second and do nothing else, the tempo does not change.
+If you set the volume, the swing or the fine tempo while `bpm` is down, letting go does not
+step the preset.
+
+A tempo change is heard at once. The tempo, the swing and the volume belong to the whole beat,
+not to one pattern.
+
+The sixteen-channel sound outputs in Rack are not changed by the volume. Only the mix is.
+
+### Effects
+
+Hold `fx` and a grid key while the beat plays. You hear that key's effect at once, for as long
+as you hold the key. The display shows `fx` and the effect's number.
+
+The effect is also recorded. Each step that arrives while you hold the key keeps the effect.
+The next time those steps play, you hear it again. This happens with write mode on or off.
+
+Hold `fx` alone while the beat plays to clear. Each step that arrives while you hold it loses
+its effect.
+
+| If you | Then |
+|---|---|
+| Hold `fx` and two grid keys | You hear the one pressed last. Let it go and the first comes back |
+| Press the key in the middle of a step | You hear the effect at once. The step that was already playing is not recorded, unless the effect is a repeat (9 to 12). The steps after it are |
+| Hold `fx` and a key while stopped | Nothing is heard and nothing is recorded |
+| Change a step's notes later | The effect stays on the step |
+| Clear the pattern | Its effects are cleared too |
+
+Each pattern has its own recorded effects.
+
+Each sound has a switch that says whether it goes through the effects. All sixteen do at first.
+Switch a sound out and the effects leave it alone: a hat can keep time while the rest of the
+beat is filtered. The switch is in each host's sounds list.
+
+### One finger, a mouse or a keyboard
+
+A phone's touch screen takes two fingers, so hold and press as written.
+
+With a mouse or a computer keyboard, on the page and in Rack, **Shift latches a key**:
+
+- Shift+click (or Shift and the computer key) `sound`, `pattern`, `bpm` or `function`. It
+  stays down. Press the next key and it lets go by itself. So Shift+click `sound`, then click
+  key 16, chooses sound 16.
+- Shift+click `fx` and it stays latched until you Shift+click it again. While it is latched,
+  each grid key plays its effect for as long as you hold that key.
+- Shift+click a latched key again to let it go.
+- `esc` lets every latch go.
+
+Two gestures need more than one press after the latch:
+
+- **To chain with one finger:** Shift+click `pattern`. Shift+click each pattern's key but the
+  last: Shift on a grid key keeps `pattern` latched. Then click the last key plainly, and
+  `pattern` lets go.
+- **To copy with one finger:** Shift+click `write` and Shift+click `pattern`, in either order.
+  Then click the key of the slot to copy to.
+
+The same works with the computer keys: Shift+`8` latches `pattern`, Shift+`p` latches `write`.
+
+The computer keys are the same on every host:
+
+| Keys | Are |
+|---|---|
+| `1` `2` `3` `4`, `q` `w` `e` `r`, `a` `s` `d` `f`, `z` `x` `c` `v` | The grid, keys 1 to 16, row by row |
+| `7` `8` `9` | `sound`, `pattern`, `bpm` |
+| `u` `i` `o` `p` | `function`, `fx`, `play`, `write` |
+| `space` | Play and stop |
+| `,` `.` | Tempo down and up, by 1 bpm, from 60 to 240 |
+| `<` `>` | Swing less and more, by 1, from 0 to 48 |
+| `-` `=` | Volume down and up, by 1, from 1 to 16 |
+| `t` `g` | Slider A up and down |
+| `y` `h` | Slider B up and down |
+| `m` | The sounds list (in Rack, the module's menu) |
+| `?` | The keys helper |
+| `esc` | Lets every latch go, and closes a sheet |
+
+The keys are read by their place on the keyboard, not by the letter printed on them. So on
+another layout, the key where `q` sits on a US keyboard is still key 5. A terminal that does
+not report key places reads the letters themselves.
+
+One press of `t`, `g`, `y` or `h` moves a slider by a sixteenth of its travel on the page and
+in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
+
+## Every key combination
+
+"Hold" means keep the key down. "+" means while holding.
+
+| To do this | Press | What happens |
+|---|---|---|
+| Play a sound | A grid key, write mode off | The key's sound plays. The chosen sound does not change |
+| Choose a sound | Hold `sound` + a grid key | That sound plays and becomes the chosen sound |
+| Turn write mode on or off | `write` | The display shows `write` while it is on |
+| Write or remove a step | A grid key, write mode on | The chosen sound's step turns on, keeping the sliders as they are now, or turns off |
+| Start and stop | `play` | Starts from step 1 of the chain's first pattern. Stops at once |
+| Shape the sounds | Move slider A or B | Sets that slider for every sound, from the next hit |
+| Next tempo preset | `bpm`, under half a second | 80, 120, 140, then 80 again |
+| Fine tempo | Hold `bpm` + slider B | 60 to 240 bpm |
+| Swing | Hold `bpm` + slider A | 0 to 48 |
+| Volume | Hold `bpm` + a grid key | Level 1 to 16. The keys up to that level light |
+| Play and record an effect | Playing, hold `fx` + a grid key | The effect is heard at once and kept on each step that arrives |
+| Clear effects | Playing, hold `fx` alone | Each step that arrives loses its effect |
+| Choose a pattern | Hold `pattern` + a grid key | Stopped: at once. Playing: at the end of the bar |
+| Chain patterns | Hold `pattern` + grid keys in order | The first key starts a new chain. Each further key adds to it, up to sixteen |
+| Copy the pattern | Hold `write` and `pattern` + a grid key | The pattern playing is copied to that slot, with its effects. Write mode goes back to what it was |
+| Clear the pattern | Hold `function`, then press `pattern` | The pattern playing is emptied: steps and effects. Nothing else changes |
+
+Two orders matter:
+
+- **Clear is `function` first, then `pattern`.** `pattern` first and then `function` does
+  nothing.
+- **`write` changes write mode as soon as you press it,** in a copy too. The copy puts write
+  mode back when it lands.
+
+Holding `function` and pressing a grid key does nothing.
+
+## The sixteen sounds
+
+Every sound is made in code by the engine. Any key can play a sample from the starter pack
+instead. The switch is per key, in each host's sounds list. A new instrument plays code on
+every key. The bank's Amen Break sets some keys to their samples.
+
+For the drums, slider A is pitch and slider B is length. Slider B is the time the sound takes
+to die away.
+
+| Key | Sound | Slider A | Slider B |
+|---|---|---|---|
+| 1 | Bass drum | 40 to 90 Hz | 100 to 600 ms |
+| 2 | Snare drum | Body, 130 to 230 Hz | The noise, 50 to 250 ms |
+| 3 | Closed hat | Brightness, 5 to 10 kHz | 10 to 60 ms |
+| 4 | Open hat | Brightness, 5 to 10 kHz | 100 to 500 ms |
+| 5 | Synth snare | 200 to 460 Hz | 20 to 150 ms |
+| 6 | Sticks | 500 Hz to 1 kHz | 10 to 40 ms |
+| 7 | Cymbal | Brightness: two bands, 2.4 to 4.4 kHz and 5.5 to 9 kHz | 200 to 1200 ms |
+| 8 | Noise | Brightness, 500 Hz to 8.5 kHz | 50 to 600 ms |
+| 9 | Hand clap | 700 Hz to 2.2 kHz | The tail, 50 to 300 ms |
+| 10 | Click | 500 Hz to 2 kHz | 5 to 40 ms |
+| 11 | Low tom | 60 to 120 Hz | 150 to 600 ms |
+| 12 | High tom | 120 to 250 Hz | 100 to 400 ms |
+| 13 | Cow bell | 400 to 680 Hz | 30 to 300 ms |
+| 14 | Blip | Starts at 1 to 3 kHz and rises an octave | 20 to 100 ms |
+| 15 | Tone | A2 to A4 in semitones, A3 at the middle | 50 to 500 ms |
+| 16 | Bass tone | A0 to A2 in semitones, A1 at the middle | 50 to 500 ms |
+
+**The tones play in tune.** Slider A moves keys 15 and 16 in semitones, 25 notes from the
+bottom to the top. Because a step keeps its sliders, each step of a tone can be its own note.
+That is how a bass line or a melody is written.
+
+**There is no velocity.** A quieter hit is a shorter one: write that step with slider B lower.
+
+**The open hat and the closed hat do not cut each other off.**
+
+**With a sample,** slider A is the playing speed, an octave up or down, and slider B is how
+much of the sample plays before it fades. From the middle of slider B upward the whole sample
+plays.
+
+The starter pack is sixteen public-domain (CC0) samples. Their authors are listed in
+[samples/README.md](../samples/README.md). Rhythm does not load samples of your own.
+
+## The sixteen effects
+
+The effect on a key is heard while `fx` and that key are held, or when a step that holds it
+plays. One effect is heard at a time.
+
+Effects reach only the sounds switched through the effects. All sixteen sounds are at first.
+
+| Key | Effect | What you hear |
+|---|---|---|
+| 1 | Low sample rate | The sounds at a quarter of their speed: two octaves lower and four times as long |
+| 2 | Distortion | The sounds driven hard into a clip |
+| 3 | Bit crush | The sounds cut to a few coarse levels: gritty and stepped |
+| 4 | Delay | One quiet echo, about 175 ms later. The time is fixed. It does not follow the tempo |
+| 5 | Lowpass | A resonant low-pass filter at 210 Hz: only the bottom is left |
+| 6 | Lowpass sweep | A resonant low-pass filter that sweeps from 2.7 kHz down to 165 Hz and back, once every six steps |
+| 7 | Hipass | A resonant high-pass filter at 1.8 kHz: only the top is left |
+| 8 | Hipass sweep | A resonant high-pass filter that sweeps from 220 Hz up to 3.3 kHz and back, once every six steps |
+| 9 | Repeat, 4 a beat | One step's sounds played again and again, four times a beat |
+| 10 | Repeat, 3 a beat | The same, three times a beat |
+| 11 | Repeat, 8 a beat | The same, eight times a beat |
+| 12 | Repeat, 6 a beat | The same, six times a beat |
+| 13 | Note shuffle | Each note plays as another sound: the one twelve keys on, counting round. Sound 1 plays as 13, 2 as 14, 3 as 15, 4 as 16, 5 as 1, and so on |
+| 14 | Feedback | The sounds fed back on themselves in a short loop that rings near 1.1 kHz |
+| 15 | Parameter LFO | Each hit's sliders A and B are moved by a slow wave, by a different amount on each step. Steps 1, 6, 11 and 16 keep their pitch and ring longer. The others land higher or lower |
+| 16 | Vibrato | The slowed sounds of effect 1 with the speed wobbling, once a step |
+
+**The repeats (9 to 12).** A repeat plays the step its key came down on. If that step is empty,
+the repeat is silent for as long as it lasts. A repeat starts at the next step. When a recorded
+repeat plays back, it repeats the first step it was recorded on. Repeats take no swing. Each
+repeat is a new hit of the sound, so in Rack the trigger output carries it.
+
+**Effects 13 and 15 change notes, not sound.** They act on each hit as it starts. In Rack the
+trigger output carries what note shuffle plays.
+
+**Effects 15 and 16 are Pocket Instruments' own.** Their names match the hardware's keys. What
+they do is our own design.
+
+## Patterns and chains
+
+Rhythm holds sixteen patterns. A pattern holds each sound's sixteen steps, the slider values
+those steps keep, and its own recorded effects.
+
+The tempo, the swing, the volume, the sliders, each sound's sample switch and each sound's
+effects switch belong to the whole beat. They do not change with the pattern.
+
+### Choose a pattern
+
+Hold `pattern` and press a grid key.
+
+- Stopped, the pattern changes at once.
+- Playing, the change waits for the end of the bar. The display shows `→` and the number of
+  the pattern that waits.
+
+Everything you write goes into the pattern that is playing. When stopped, that is the pattern
+that will play.
+
+### Chain patterns
+
+Hold `pattern` and press grid keys one after another, then let go. The first key starts a new
+chain. Each further key adds a pattern to it. A chain holds up to sixteen patterns, and the
+same pattern can be in it more than once. A seventeenth key is ignored.
+
+The chain plays in order and then starts over. While a chain of more than one pattern plays,
+the display shows its place: `2/4` is the second of four.
+
+- Choosing one pattern while a chain plays replaces the chain, at the end of the bar.
+- `play` always starts a chain from its first pattern.
+- The chain is saved with the beat.
+
+### What the grid shows while `pattern` is held
+
+| Light | Means |
+|---|---|
+| A lit face | This pattern has something in it |
+| A flickering face | This is the pattern playing |
+| A small square in the corner | This pattern is in the chain |
+
+While `pattern` is held the grid shows no playing step and no sounds firing.
+
+![The page with pattern held: the patterns in use are lit](../design/page-pattern-held.png)
+
+### Copy and clear
+
+**To copy:** hold `write` and `pattern`, and press the grid key of the slot to copy to. The
+pattern playing is copied there whole, with its recorded effects. The pattern playing stays the
+one playing. Write mode goes back to what it was before you pressed `write`.
+
+**To clear:** hold `function`, then press `pattern`. The pattern playing is emptied: every step
+off and every recorded effect gone. The other fifteen patterns, the chain, the tempo, the
+swing, the volume and the sliders stay.
+
+### Effects and patterns
+
+If you hold an effect across a change of pattern, it stays heard, and it is recorded on the new
+pattern's steps as they arrive. A repeat that is running starts again on the new pattern's
+first step.
+
+## Beats: the bank, files and links
+
+A beat is everything Rhythm holds: sixteen patterns, the chain, the tempo, the swing, the
+volume, the sliders, each sound's sample and effects switches, a name and a credit.
+
+Loading a beat replaces the whole beat that is there. Each host keeps the beat it replaced,
+once, so you can get it back. The sections for each host say how.
+
+### The bank
+
+Seven beats come with Rhythm. All were written for Pocket Instruments.
+
+| No. | Name | Tempo | What it shows |
+|---|---|---|---|
+| 1 | Amen Break | 136 | Four patterns in a chain. The beat a new Rhythm opens on |
+| 2 | Floor | 124 | A bass drum on every beat, a clap on 2 and 4, hats between |
+| 3 | Boom Bap | 90 | A slow, swung beat |
+| 4 | Two Step | 132 | A skipping bass drum and heavy swing |
+| 5 | Half Time | 140 | The bass tone playing notes under a half-time beat. Two patterns |
+| 6 | Stutter | 120 | Recorded effects: a high-pass, then a repeat. The hat stays out of the effects and keeps time |
+| 7 | Backbeat and Fill | 100 | A backbeat three times, then a fill. Two patterns, chained 1 1 1 2 |
+
+### The beat file
+
+A beat saves as a `.beat` file. It is plain text that you can read, edit and send. Any host
+opens a file saved by any other.
+
+This is the bank's Stutter:
+
+```
+pocket-instruments beat 1
+name Stutter
+credit Pocket Instruments contributors, 2026; CC0
+volume 12
+seed 1
+sound 3 dry
+
+pattern 1
+1  kick  x...x...x...x...
+2  snare ....x.......x...
+3  hat   x.x.x.x.x.x.x.x.
+fx 9=7 10=7 11=7 12=7 13=11 14=11 15=11 16=11
+```
+
+Each row is a sound: its key, its name and its sixteen steps. `x` is a step that is on. `.` is
+a step that is off. The `fx` line puts effect 7 on steps 9 to 12 and effect 11 on steps 13 to
+16. `sound 3 dry` keeps the hat out of the effects. A line that is left out takes its default:
+this beat has no `tempo` line, so it plays at 120.
+
+Two things can only be set in a beat file. No key sets them:
+
+- **A step's chance of playing.** `prob 2=60` on a row gives step 2 a 60% chance each time
+  round.
+- **A pattern's length.** `pattern 1 length 12` makes pattern 1 twelve steps long. A shorter
+  pattern moves on at its own end.
+
+A beat file can also hold a tempo from 30 to 300 bpm. The keys reach 60 to 240.
+
+A file with a mistake is not opened. Rhythm says which line is wrong, and the beat that was
+there stays. The full form of the file is in [docs/BEAT.md](../docs/BEAT.md), under "The form".
+
+### The link
+
+A link carries a whole beat, all its patterns, in the address itself. Nothing is uploaded. Open
+the link and the page opens with that beat.
+
+- A link made in Rack or the terminal opens on the page, and a link made on the page opens in
+  Rack and the terminal.
+- Opening a link never replaces your beat without asking. On the page, a link asks first, and
+  it names the beat, its patterns, its chain and its tempo. In Rack and the terminal, a link
+  opens only when you paste it yourself.
+- A link to a large beat is long. Past 2000 characters Rhythm warns that some messengers cut
+  long links. Send the file instead.
+
+## In VCV Rack
+
+Rhythm is a 27 HP module in the Pocket Instruments plugin. A second module, Probe, is in the
+plugin for testing. It is not an instrument.
+
+### Playing it with a mouse
+
+- Click a key to press it. It is down while the mouse button is.
+- Shift+click latches a function key, as [above](#one-finger-a-mouse-or-a-keyboard).
+- The computer keys play the module while the pointer is over it.
+- Double-click a slider to centre it.
+- Click the `?` in the corner of the display, or press `?`, for the keys helper.
+- Right-click a key or a slider for Rack's own parameter menu.
+
+### The jacks
+
+Rhythm has fourteen jacks. The four beside the display carry one channel each. The ten along
+the bottom carry sixteen channels each, and are grouped by what they carry.
+
+`[PICTURE TO COME: the Rack panel with each jack numbered to match this table]`
+
+Beside the display:
+
+| Jack | In or out | Carries |
+|---|---|---|
+| `CLOCK` | In | An external clock. A rising edge is one step. See [The clock](#the-clock) |
+| `RESET` | In | A rising edge goes back to step 1 of the chain's first pattern |
+| `PLAY` | In | Presses play. A gate plays while it is high and stops when it goes low. A trigger shorter than 10 ms toggles play |
+| `AUDIO` | Out | The mix, mono. 5 V is full level. Louder peaks are bent smoothly towards 10 V and never clip hard |
+
+`CLOCK`, `RESET` and `PLAY` read a rising edge at 2 V, and read low again at 0.1 V.
+
+Along the bottom, by group:
+
+| Group | Jack | In or out | Carries, on sixteen channels |
+|---|---|---|---|
+| `SOUNDS` | `TRIG` | Out | Channel *n*: a 10 V trigger, 1 ms long, each time sound *n* fires. Taps and an effect's repeats fire it too |
+| `SOUNDS` | `OUT` | Out | Channel *n*: sound *n* alone, 5 V at full level, before the volume |
+| `SOUNDS` | `IN` | In | Channel *n* takes sound *n*'s place in the mix, 5 V at full level. The menu calls this jack `RETURN` |
+| `SLIDER A` | `OUT` | Out | Channel *n*: 0 to 10 V, the slider A value sound *n* was last hit with |
+| `SLIDER A` | `IN` | In | Channel *n*: 0 to 10 V, read as slider A when sound *n* is hit |
+| `SLIDER B` | `OUT` | Out | The same, for slider B |
+| `SLIDER B` | `IN` | In | The same, for slider B |
+| `FX` | `GATES` | Out | Channel *n*: 10 V while effect *n* is heard |
+| `FX` | `SEND` | Out | Channel *n*: the sounds that go through the effects, before any effect and before the volume, while effect *n* is heard. 5 V at full level |
+| `FX` | `RETURN` | In | Every channel is summed and added to the mix, before the volume. It is heard playing or stopped |
+
+Rack's Split and Merge modules take a sixteen-channel cable apart and put one together.
+
+### Replace a sound with a Rack voice
+
+1. Patch `SOUNDS` `TRIG` into a Split. Output 1 is the bass drum's trigger.
+2. Drive your own voice from that trigger.
+3. Patch the voice's audio into input 1 of a Merge, and the Merge into `SOUNDS` `IN`.
+
+Your voice now plays in place of Rhythm's bass drum, in the mix. If sound 1 goes through the
+effects, your voice goes through them too.
+
+A sixteen-channel input cannot tell a silent channel from a missing one. So `SOUNDS` `IN`
+replaces channel 1 up to the number of channels the cable carries. A Merge set to sixteen
+channels with one input patched would silence the other fifteen sounds. To choose the sounds
+yourself, open the module's menu, then `RETURN`, and tick them. `As the cable carries` goes
+back to the default.
+
+`SOUNDS` `OUT` always carries Rhythm's own sound on each channel, whatever is patched into
+`SOUNDS` `IN`.
+
+### Play a Rack voice from the sliders
+
+`SLIDER A` `OUT` and `SLIDER B` `OUT` carry what each sound was last hit with. A step keeps its
+own slider values, so these are two voltages that change with every step. Patch channel 16 of
+`SLIDER A` `OUT` through a quantizer into an oscillator, and sound 16's steps play a bass line
+on it.
+
+`SLIDER A` `IN` and `SLIDER B` `IN` go the other way. A voltage on channel *n* is used as that
+slider when sound *n* is hit, in place of the value the step keeps. An LFO there moves a
+sound's pitch or length from hit to hit. The `A IN` and `B IN` menus choose the channels, as
+`RETURN` does.
+
+### Put a Rack effect on an effect key
+
+`FX` `SEND` and `FX` `RETURN` make a loop for each effect. To make effect 4 a Rack delay:
+
+1. Patch `FX` `SEND` into a Split. Output 4 carries sound only while effect 4 is heard.
+2. Patch output 4 into a Rack delay, set fully wet.
+3. Patch the delay's output into `FX` `RETURN`.
+4. Right-click the module, open `FX SEND and FX RETURN`, then `4 delay`, and choose
+   `Rack's, beside the dry`.
+
+Now holding `fx` and key 4, or a step that holds effect 4, sends the sounds to your delay.
+
+Each effect has one of three settings:
+
+| Setting | Rhythm's own effect | The dry sounds |
+|---|---|---|
+| `Ours` | Plays | As the effect leaves them |
+| `Rack's, beside the dry` | Silent | Stay in the mix. Use it for a fully wet send, such as a delay or a reverb |
+| `Rack's, in place of the dry` | Silent | Leave the mix while the effect is heard. Use it for an insert, such as a filter |
+
+- Every effect is `Ours` at first.
+- The repeats (9 to 12) offer `Ours` and `Rack's, in place of the dry` only. A repeat still
+  repeats in either.
+- The settings count only while `FX` `SEND` or `FX` `RETURN` is patched. With neither patched,
+  every effect is Rhythm's own.
+- `FX` `SEND` and `FX` `GATES` work whatever the setting. A gate on channel *n* can open a VCA
+  or start an envelope whenever effect *n* is heard.
+
+### The clock
+
+With nothing in `CLOCK`, Rhythm keeps its own tempo.
+
+With a cable in `CLOCK`, Rhythm follows it. Each rising edge is one step, a sixteenth note. The
+display shows `ext` in place of `bpm`, and the tempo it measures from the edges. It shows `--`
+until the second edge arrives.
+
+- Press `play` and the beat starts from step 1 on the next edge.
+- If the clock stops, the beat waits. Nothing plays until the next edge.
+- Swing still works. Rhythm places the late steps between the edges.
+- For a clock that sends one pulse a beat, tick `CLOCK: one edge a beat` in the module's menu.
+  Each edge is then four steps.
+- After a `RESET`, Rhythm ignores `CLOCK` for 1 ms.
+
+To start several Rhythm modules together, patch one gate or trigger into each module's `PLAY`
+and one clock into each module's `CLOCK`.
+
+### The right-click menu
+
+| Item | Does |
+|---|---|
+| `Build` and a code | Says which build this is |
+| `Open beat file...` | Opens a `.beat` file. It replaces the beat |
+| `Save beat file...` | Saves the beat as a `.beat` file |
+| `Copy beat link` | Puts a link to the whole beat on the clipboard |
+| `Paste beat link` | Opens the beat in a link on the clipboard. It replaces the beat |
+| `Beat` | The bank's seven beats. Choosing one replaces the beat |
+| `Sounds` | `All code`, `All samples`, a sample switch for each sound, and `Through fx` with a switch for each sound |
+| `CLOCK: one edge a beat` | Reads `CLOCK` as one pulse a beat |
+| `Display: reduced motion` | The weave moves in steps and nothing flashes |
+| `RETURN`, `A IN`, `B IN` | Which channels each of those inputs takes |
+| `FX SEND and FX RETURN` | Each effect's setting, as above |
+| `Self-test` | For testing the module. Leave it on `Off: play it` |
+
+Rack's own `Initialize` empties the beat. A beat loaded from the bank or from a link goes into
+Rack's undo history, so Edit, Undo brings the old beat back.
+
+The beat is saved in the patch. A module added from the browser opens on the Amen Break. A
+module in a saved patch opens on its own beat.
+
+## On the page
+
+The page is at <https://kinggs.github.io/pocket-instruments/web/rhythm.html>. It needs no
+install and no account. Sound starts on your first touch.
+
+### Touch and mouse
+
+- On a touch screen, hold one key and press another with two fingers. Nothing latches.
+- With a mouse, Shift+click latches, as [above](#one-finger-a-mouse-or-a-keyboard). The
+  computer keys work too.
+- Drag a slider's cap to move it. Double-click or double-tap to centre it.
+- Held sideways, a phone may be too short for the keys. The page then asks you to turn it
+  upright. The beat plays on while it asks.
+
+### The menu
+
+Press `menu` at the corner of the display.
+
+![The page's menu](../design/page-menu-open.png)
+
+| Row | Holds |
+|---|---|
+| `Playing it` | A short way in |
+| `Keys` | Every computer key. `?` opens it at once |
+| `Beat` | `Open a beat`, `Save the beat`, the bank, `Empty`, and `Your last beat` |
+| `Sounds` | For each sound: tap its name to hear it, its switch to change between code and sample, and `through fx` to switch it in or out of the effects. `m` opens it at once |
+| `Settings` | Reduced motion: as the system asks, on, or off |
+| `Share` | Shares the whole beat as a link, at once |
+| `Watch a PO-12 played` | Links to two videos by other people |
+| `Credits` | What this is, and what it is not |
+
+### Your beat is kept in the browser
+
+The page keeps your beat, your sound choices and your sliders in this browser's own storage.
+Come back and they are there. A private window keeps nothing.
+
+`Save the beat` downloads it as a `.beat` file, to keep it for good or to move it.
+
+When a beat from the bank, `Empty` or a link replaces yours, the page keeps yours once.
+`Your last beat`, in `Beat`, brings it back. It holds one beat: the next load replaces it.
+`Open a beat` asks before it replaces yours and does not keep it, so save first.
+
+### Share
+
+`Share` makes a link that carries the whole beat. Where the browser has a share sheet, it
+opens. If not, the link is copied to the clipboard. If that fails too, the page shows the link
+to copy by hand.
+
+When you open a link and the page already holds a beat of yours, it asks: `Open it`,
+`Keep mine`, or `Save yours as a file first`. On a page that holds no beat yet, the link's beat
+opens at once.
+
+### Install it
+
+The page can be installed from the browser's menu: `Install app` or `Add to Home screen`. It
+then opens full screen like an app. After one visit the page also loads and plays with no
+network.
+
+## In a terminal
+
+The terminal program is `pocket-instruments`, for Linux. It opens on a menu of instruments.
+`pocket-instruments rhythm` goes straight in.
+
+### The keys
+
+The keys are the computer keys in [the table above](#one-finger-a-mouse-or-a-keyboard), and
+two more:
+
+| Key | Does |
+|---|---|
+| `:` | Opens a command line, and a list of what it can do |
+| `Ctrl+Q` | Quits, from anywhere |
+
+The key on each drawn key is the one you press: the fifth key shows `q`, not 5.
+
+### Hold or tap
+
+A terminal may or may not tell a program when a key comes up. Rhythm works either way, and
+chooses by itself.
+
+**Hold mode** is used where the terminal reports key-up: foot, kitty, Ghostty and WezTerm among
+them. Keys are held as on the other hosts. Shift and a function key latches it.
+
+**Tap mode** is used everywhere else, tmux included. The footer shows `tap`. In tap mode:
+
+| Tap | Does |
+|---|---|
+| A grid key | A press and release at once |
+| `7` `8` `9` `u` `i` | Latches `sound`, `pattern`, `bpm`, `function` or `fx`. Tap it again to let go |
+| A grid key, with `fx` latched | Starts that effect. Tap it again to stop it. Tap another key to switch to that effect |
+| `8`, then a grid key | Chooses a pattern |
+| `8`, then Shift with each grid key but the last | Chains patterns |
+| `8`, then `p`, then a grid key | Copies the pattern |
+| `u`, then `8` | Clears the pattern |
+| `esc` | Lets everything go |
+
+`--keys hold` and `--keys tap` force either mode.
+
+In a terminal that does not report key places, Shift with a number key is read as on a US
+keyboard layout. On another layout, chain with the letter keys or use `--keys hold` in a
+terminal that supports it.
+
+### The display
+
+While a function key is held or latched, the display lists what each grid key now means: the
+sixteen sounds, the sixteen effects, the volume levels, or the sixteen patterns. The pattern
+list marks each one `used`, `chain` or `next`.
+
+The status line shows the pattern playing, the chain's place, the pattern that waits, the step
+and the tempo.
+
+### Commands
+
+Press `:` and type a command, then enter. `esc` closes the line.
+
+![The terminal with the command line open: the list of what it can do, over the keys](../design/term-colon-list.svg)
+
+| Command | Does |
+|---|---|
+| `:w` or `:save` | Saves the beat. With a file name, saves to that file |
+| `:e FILE` or `:open FILE` | Opens a beat file. It replaces the beat |
+| `:e LINK` or `:open LINK` | Opens the beat in a link |
+| `:link` | Shows the beat's link to select and copy, and offers it to the terminal's clipboard |
+| `:bank` or `:b` | Lists the bank. `:bank 3` loads its third beat |
+| `:new` | The empty beat |
+| `:wq` or `:x` | Saves and leaves |
+| `:q` or `:quit` | Leaves |
+
+A single letter on the command line shows one row of the list: `p` playing it, `k` the keys,
+`b` the bank, `s` the sounds, `t` the settings, `l` the link, `v` two videos, `q` leaving.
+
+**The sounds sheet** opens with `m`. A grid key switches its sound between code and sample and
+plays it. Shift and a grid key switches the sound in or out of the effects. `esc` or `m`
+closes it.
+
+### Your beat is kept in a file
+
+The terminal saves your beat by itself, to `~/.local/share/pocket-instruments/rhythm.beat`, and
+opens it the next time. `--beat FILE` uses another file. The first time, with no file there, it
+opens on the Amen Break.
+
+When `:bank`, `:new` or a link replaces your beat, the terminal first writes yours to
+`rhythm.previous.beat` beside it. `:e` with that file's path opens it again.
+
+### Size and colour
+
+| The terminal is | Rhythm draws |
+|---|---|
+| 80 by 24 or larger | The main screen |
+| 48 by 10 up to 79 by 23 | The pocket screen. `--pocket` forces it |
+| Smaller | One line that asks for 48 by 10. The sound goes on |
+
+Rhythm draws in full colour where the terminal says it has it (`COLORTERM` set to `truecolor`
+or `24bit`). Elsewhere it draws with no colour, using normal, bold and reversed text. Every
+light can still be told apart. `--color` forces colour, and `--no-color` or `NO_COLOR` turns it
+off.
+
+`--reduced-motion` makes the weave move in steps. `--audio none` runs silent.
+`pocket-instruments --help` lists every option and the settings file.
+
+## How it differs from the hardware
+
+Rhythm follows the hardware's way of playing. These are the places it differs, on purpose or
+for now.
+
+**Different on purpose:**
+
+| Rhythm | Why |
+|---|---|
+| Sliders where the hardware has knobs | The look is our own |
+| Our own sixteen sounds, in the same roles on the same keys | Nothing is sampled from the hardware |
+| Each sound can play a public-domain sample instead | A choice the hardware does not have |
+| Each sound has a switch for going through the effects | So one sound can stay clean. With every switch on, the effects reach everything |
+| A step's sliders change only by writing the step again | The simple rule first |
+| A thin line on each slider shows what the chosen sound was last played with | A drawn slider can show it |
+| A sound firing and the step playing are two lights | The hardware flashes one key for both |
+| The display names the pattern, the chain's place and the pattern that waits | A screen can say it |
+| While `bpm` is held the grid shows the volume | Lit keys can say it |
+| Shift latches a key | A mouse is one finger |
+| A beat saves as text and travels in a link | Software can |
+| In Rack: jacks for every sound's trigger, audio and sliders, and for every effect | Rack has cables |
+| In Rack: `RESET` restarts the chain | Rack has a reset jack |
+| No sync modes, clock, alarm or battery functions | Those are the hardware's business |
+| Effects 9, 10, 15 and 16 are our own designs under the hardware's key roles | What the hardware does there is not settled |
+
+**Not built yet:**
+
+- Recording live: holding `write` and playing keys while the beat runs.
+- Recording a slider's movement into the steps.
+- Changing one held step's sliders without rewriting it.
+- Repeating a step within itself.
+
+## Where this is specified
+
+This manual is written for players. The design documents say why each thing is as it is:
+
+- What each press does: [docs/WORKFLOW.md](../docs/WORKFLOW.md)
+- The sounds: [docs/VOICES.md](../docs/VOICES.md)
+- The engine, the effects, the jacks and the patterns: [docs/ENGINE.md](../docs/ENGINE.md)
+- The beat file, the bank and the link: [docs/BEAT.md](../docs/BEAT.md),
+  [docs/BANK.md](../docs/BANK.md), [docs/LINK.md](../docs/LINK.md)
+- The terminal: [docs/TERMINAL.md](../docs/TERMINAL.md)
+- What a Rack module of ours is held to: [docs/RACK-RULES.md](../docs/RACK-RULES.md)
+- Credits and licences: [CREDITS.md](../CREDITS.md)
+
+Rhythm is free and open source, under the MIT licence. It is not affiliated with or endorsed by
+Teenage Engineering.
