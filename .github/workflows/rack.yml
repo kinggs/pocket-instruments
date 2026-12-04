@@ -55,13 +55,29 @@ jobs:
           # Cross-built on GitHub's Apple Silicon runner, with the Intel SDK, and loaded there
           # in the Intel half of Rack's one macOS package, under Rosetta (issue 247).
           - platform: mac-x64
+            copy: 1
             os: macos-latest
             cross: x86_64-apple-darwin
             sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
             rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
             selftest_seconds: 60
             rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-    name: ${{ matrix.platform }}
+          - platform: mac-x64
+            copy: 2
+            os: macos-latest
+            cross: x86_64-apple-darwin
+            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
+            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
+            selftest_seconds: 60
+            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
+          - platform: mac-arm64
+            copy: 1
+            os: macos-latest
+            sdk_sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
+            selftest_seconds: 60
+            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
+    name: ${{ matrix.platform }} ${{ matrix.copy }}
     runs-on: ${{ matrix.os }}
     # A normal run takes under 2 minutes. On 2026-11-23 the Linux job sat silent for 11 minutes
     # in the Ubuntu 16.04 container's apt; without this it could have run for GitHub's 6 hours.
@@ -152,7 +168,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pocket-instruments-${{ matrix.platform }}
+          name: pocket-instruments-${{ matrix.platform }}-${{ matrix.copy }}
           path: rack/dist/*.vcvplugin
           if-no-files-found: error
 
@@ -227,27 +243,29 @@ jobs:
         shell: msys2 {0}
         env:
           SELFTEST_SECONDS: ${{ matrix.selftest_seconds }}
-          LOOPS: 20
         run: |
-          set -o pipefail
-          sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" | tee -a "$GITHUB_STEP_SUMMARY"
+          status=0
+          sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" > load.txt || status=$?
+          cat load.txt
+          sed 's/^/- /' load.txt >> "$GITHUB_STEP_SUMMARY" # a line a list item, so each stays its own
+          if [ "$status" = 3 ]; then echo "::error title=${{ matrix.platform }}: the self-test in Rack failed (rung 3)::$(grep 'rung 3 FAILED' load.txt)"; fi
+          exit "$status"
 
       - name: Load in Rack (Linux, macOS)
         if: runner.os != 'Windows'
         env:
           SELFTEST_SECONDS: ${{ matrix.selftest_seconds }}
-          LOOPS: 20
         run: |
           app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
           set -o pipefail
-          sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
+          REPS=24 SECS=60 PAIRS=12 sh rack/ci-volts.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Rack's log of a self-test that failed (selftest.sh keeps it), to read and to attach.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rack-selftest-log-${{ matrix.platform }}
-          path: loop-logs
+          name: rack-volts-log-${{ matrix.platform }}-${{ matrix.copy }}
+          path: volts-logs
           if-no-files-found: ignore
 
       # The reference patch, from rack/patch/showcase.json as committed. Built once, here:

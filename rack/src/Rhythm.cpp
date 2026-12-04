@@ -477,7 +477,9 @@ struct Rhythm : Module {
     pi_engine* shadow = nullptr;
     int loop = LOOP_NONE;
     bool loopRunning = false, loopBad = false;
-    char loopDiag[1200] = {};  // DIAG, temporary
+    char loopDiag[4000] = {};  // DIAG, temporary
+    uint32_t diagCount = 0, diagCsr0 = 0, diagChannels = 0;
+    float diagIo[PI_AUDIO_LOOP_SLIDERS] = {};
     static unsigned diagCsr() {
 #if defined(__x86_64__)
         return unsigned(__builtin_ia32_stmxcsr());
@@ -1683,6 +1685,7 @@ struct Rhythm : Module {
             loopBad = false;
             loopFrame = 0;
             loopPassNo++;
+            diagCsr0 = diagCsr();
             loopStep = 0;
             loopActedPass = 0;
             return;
@@ -1876,22 +1879,62 @@ struct Rhythm : Module {
                 ok = ok && outputs[A_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_A + t] &&
                      outputs[B_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_B + t];
         }
-        if (!ok && !loopDiag[0]) {  // DIAG, temporary: what the first such frame held
-            int w = std::snprintf(loopDiag, sizeof loopDiag,
-                                  "loop %d pass %u loopFrame %llu step %u, out connected %d channels %d, in connected %d channels %d, mxcsr %08x;",
-                                  loop, loopPassNo, (unsigned long long)loopFrame, loopStep,
-                                  int(outputs[VOICES_OUTPUT].isConnected()), outputs[VOICES_OUTPUT].getChannels(),
-                                  int(inputs[RETURN_INPUT].isConnected()), inputs[RETURN_INPUT].getChannels(),
-                                  diagCsr());
-            for (uint32_t t = 0; t < PI_TRACKS && w < int(sizeof loopDiag) - 80; t++) {
-                float v = outputs[VOICES_OUTPUT].getVoltage(t), x = 5.f * shadowIo[t], sh = shadowIo[t];
-                uint32_t vb, xb, sb;
-                std::memcpy(&vb, &v, 4);
-                std::memcpy(&xb, &x, 4);
-                std::memcpy(&sb, &sh, 4);
-                if (loop == LOOP_RETURN && !(v == x))
-                    w += std::snprintf(loopDiag + w, sizeof loopDiag - w, " t%u out %08x want %08x shadow %08x (%g, %g, %g);", t, vb, xb, sb, double(v), double(x), double(sh));
+        if (!ok && diagCount < 3) {  // DIAG, temporary: what such a frame held
+            diagCount++;
+            int w = int(std::strlen(loopDiag));
+#define DIAGF(...) \
+    do { \
+        if (w < int(sizeof loopDiag) - 1) \
+            w += std::snprintf(loopDiag + w, sizeof loopDiag - size_t(w), __VA_ARGS__); \
+        if (w > int(sizeof loopDiag) - 1) w = int(sizeof loopDiag) - 1; \
+    } while (0)
+            DIAGF(" [fail %u: loop %d pass %u loopFrame %llu step %u, mxcsr %08x (at pass start %08x), channels asked %u;",
+                  diagCount, loop, loopPassNo, (unsigned long long)loopFrame, loopStep, diagCsr(), diagCsr0, diagChannels);
+            struct P { int out; float k; uint32_t base; const char* name; };
+            const P ports[3] = {{VOICES_OUTPUT, 5.f, 0, "VOICES"}, {A_OUTPUT, 10.f, PI_LOOP_A, "A"}, {B_OUTPUT, 10.f, PI_LOOP_B, "B"}};
+            for (int q = 0; q < 3; q++) {
+                if ((loop == LOOP_RETURN) != (q == 0) || loop == LOOP_FX) continue;
+                const P& pp = ports[q];
+                DIAGF(" %s connected %d channels %d:", pp.name, int(outputs[pp.out].isConnected()), outputs[pp.out].getChannels());
+                int differ = 0;
+                for (uint32_t t = 0; t < PI_TRACKS; t++) {
+                    volatile float sh = shadowIo[pp.base + t];
+                    volatile float kk = pp.k;
+                    float v = outputs[pp.out].getVoltage(t), x = kk * sh, mine = diagIo[pp.base + t];
+                    float shv = sh;
+                    uint32_t vb, xb, sb, mb;
+                    std::memcpy(&vb, &v, 4);
+                    std::memcpy(&xb, &x, 4);
+                    std::memcpy(&sb, &shv, 4);
+                    std::memcpy(&mb, &mine, 4);
+                    if (vb != xb || sb != mb) {
+                        differ++;
+                        DIAGF(" t%u out %08x want %08x shadow %08x io %08x (%.9g, %.9g, %.9g);", t, vb, xb, sb, mb, double(v), double(x), double(shv));
+                    }
+                }
+                if (!differ) {
+                    DIAGF(" checked again, all sixteen equal bit for bit; t0..3 out");
+                    for (uint32_t t = 0; t < 4; t++) {
+                        float v = outputs[pp.out].getVoltage(t);
+                        uint32_t vb;
+                        std::memcpy(&vb, &v, 4);
+                        DIAGF(" %08x", vb);
+                    }
+                    DIAGF(";");
+                }
             }
+            if (loop == LOOP_FX) {
+                DIAGF(" FX SEND connected %d channels %d:", int(outputs[FX_SEND_OUTPUT].isConnected()), outputs[FX_SEND_OUTPUT].getChannels());
+                for (uint32_t t = 0; t < PI_TRACKS; t++) {
+                    float v = outputs[FX_SEND_OUTPUT].getVoltage(t), x = shadowSend[t];
+                    uint32_t vb, xb;
+                    std::memcpy(&vb, &v, 4);
+                    std::memcpy(&xb, &x, 4);
+                    if (vb != xb) DIAGF(" t%u out %08x want %08x;", t, vb, xb);
+                }
+            }
+            DIAGF("]");
+#undef DIAGF
         }
         if (!ok) loopFail("a looped output does not carry the core's own channel, in volts");
     }
@@ -2107,6 +2150,10 @@ struct Rhythm : Module {
         pi_event ev[PI_EVENTS_MIN];
         uint32_t count = pi_process(e, 1, cmds, n, ev, PI_EVENTS_MIN, io, channels);
         if (shadowed) loopShadow(cmds, n, given, io, channels);
+        if (shadowed) {  // DIAG
+            std::memcpy(diagIo, io, sizeof diagIo);
+            diagChannels = channels;
+        }
         // The view: on any frame a command or a load could have moved it, so the volume and the
         // caps below are exact, and every self-test frame; else every 16th, for the drawing
         // (the playhead and the counts move with the clock, and 16 frames is under 0.4 ms).
