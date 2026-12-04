@@ -3,3 +3,9 @@ contact_links:
   - name: Security problem
     url: https://github.com/kinggs/pocket-instruments/security/advisories/new
     about: Report a vulnerability privately, not in an issue.
+  - name: Say hello or ask a question
+    url: https://github.com/kinggs/pocket-instruments/discussions
+    about: Discussions is the place for questions, ideas and what you made.
+  - name: Something of yours is in here, or looks like yours
+    url: https://github.com/kinggs/pocket-instruments/blob/main/CHARTER.md#if-you-object
+    about: The charter says how to tell us, in the open or in private. We change it first and talk after.

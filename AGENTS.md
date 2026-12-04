@@ -73,6 +73,7 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/OUTPUT-CAP.md` | Whether the core should cap its own output, four options measured (issue 235; D169, ruled: no cap in the core). `node harness/cap-compare.mjs` writes the files to hear | A proposal, kept as written; a build is its own issue |
 | `docs/RELEASING.md`, `CHANGELOG.md` | How a release is cut (D150, D152; only the maintainer pushes a tag), and every change a player would notice | A pull request a player would notice adds its line to `CHANGELOG.md` |
+| `CHARTER.md` | What we promise about Teenage Engineering's names, look and material, what we do if someone objects, and what we ask of a fork (D174). Every pull request is held to it | By a decision |
 | `docs/DECISIONS.md` | Every decision and why. The Open table is at its end | Append only. A decision is superseded, not rewritten |
 | `docs/PROOFS.md` | What must be proven, the pass bar, the result | Bar before the run, result after |
 | `docs/REFERENCES.md` | Outside facts, with source and date | Re-check an old entry before leaning on it |
