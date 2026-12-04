@@ -128,6 +128,22 @@ filter papers (R56), and Bidoo, Bespoke Synth, HetrickCV and others for performa
 gates (R57, R59). GPL, MPL and LGPL code among them was read and never ported: the core is one
 MIT crate with no dependencies.
 
+## The charter
+
+[CHARTER.md](CHARTER.md) is in our own words. Its form and several of its ideas are others'.
+Each page was read at its source on 2026-12-04. No sentence of any of them is in the repository.
+
+| Source | Author | Licence | What we take |
+|---|---|---|---|
+| [Debian Social Contract](https://www.debian.org/social_contract), version 1.2 | The Debian Project | ⚠ The page's own licence terms were not read | The form: short promises that begin "we will" and "we will never" |
+| [Model Trademark Guidelines](http://www.modeltrademarkguidelines.org) 1.0, read in [the copy the FSF hosts](https://static.fsf.org/nosvn/licensing/2020/ModelTrademarkGuidelinesv1.0.pdf) | The Model Trademark Guidelines authors | Creative Commons Attribution. ⚠ The copy names version 4.0 at its head and 3.0 Unported at its foot | The names rule: another's name may describe, and is never part of your own name, product name or domain |
+| [Freedoom](https://github.com/freedoom/freedoom), "Contributing to Freedoom: Intellectual property" in its `README.adoc` | Contributors to the Freedoom project | BSD 3-clause | The rule for contributors: have permission for everything you submit, base nothing on the original's material, and make a thing of your own, not a copy |
+| [Guide to Submitting a DMCA Takedown Notice](https://github.com/github/site-policy/blob/main/Policies/content-removal-policies/guide-to-submitting-a-dmca-takedown-notice.md), "Ask Nicely First" | GitHub | CC0 1.0 | The idea that a person asks the project before anything formal, so the charter says how to ask and what we then do |
+| [Rust Language Trademark Policy](https://rustfoundation.org/policy/rust-trademark-policy/) | The Rust Foundation | ⚠ Not read for the policy's text | The test in promise 1: how a thing appears "to a casual observer" |
+| [VCV's Plugin Ethics Guidelines](https://vcvrack.com/manual/PluginLicensing) | VCV | ⚠ Not read for the manual's text | The rule that a plugin does not clone a product's brand name, model name, logo, panel design or layout without its owner's permission (R1) |
+
+Not affiliated with any of them.
+
 ## Tools
 
 The core is Rust. The Rack plugin is C++ against the Rack SDK. The page is plain HTML and
