@@ -1861,7 +1861,23 @@ struct Rhythm : Module {
     // And what the looped output itself carries, once it is written: the shadow's own channel,
     // in volts. (Without this a wrong signal on FX SEND came back, was taken, and matched: the
     // shadow is given the module's own outputs. Found by planting it.) FX SEND's sixteen
-    // channels, bit for bit what jacks.hpp makes of the shadow's frame and view.
+    // channels, bit for bit what jacks.hpp makes of the shadow's frame and view. VOICES, A OUT
+    // and B OUT bit for bit too: the shadow's channel times 5 or 10, the multiply jacks.hpp makes.
+    //
+    // Issue 59, 2026-12-04: by bits, not by a float `==`. Until then these three were held with
+    // `==`, which the compiler makes a `ucomiss` and a branch on its flags; Rack's Intel half under
+    // Rosetta 2 (CI's mac-x64 job, on an Apple silicon runner) took that branch about once in
+    // 80,000 frames a module with both operands bit for bit equal, as the registers ucomiss
+    // compared showed when caught (00000000 against 00000000, 40a000a0 against 40a000a0; run
+    // 47348615193), and the same two registers compared again said equal. Never on native Intel
+    // (INTEL_RESULT), arm64, Linux or Windows. Comparing the bits is an integer compare, which does not go through
+    // that instruction, and is stricter than `==` (a -0 for a +0 is now a failure too).
+    static bool sameBits(float a, float b) {
+        uint32_t x, y;
+        std::memcpy(&x, &a, sizeof x);
+        std::memcpy(&y, &b, sizeof y);
+        return x == y;
+    }
     void loopOutputs() {
         bool ok = true;
         if (loop == LOOP_FX)
@@ -1869,10 +1885,11 @@ struct Rhythm : Module {
                  !std::memcmp(outputs[FX_SEND_OUTPUT].getVoltages(), shadowSend, sizeof shadowSend);
         for (uint32_t t = 0; t < PI_TRACKS; t++) {
             if (loop == LOOP_RETURN)
-                ok = ok && outputs[VOICES_OUTPUT].getVoltage(t) == 5.f * shadowIo[t];
+                ok = ok && sameBits(outputs[VOICES_OUTPUT].getVoltage(t), 5.f * shadowIo[t]);
             if (loop == LOOP_SLIDERS)
-                ok = ok && outputs[A_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_A + t] &&
-                     outputs[B_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_B + t];
+                ok = ok &&
+                     sameBits(outputs[A_OUTPUT].getVoltage(t), 10.f * shadowIo[PI_LOOP_A + t]) &&
+                     sameBits(outputs[B_OUTPUT].getVoltage(t), 10.f * shadowIo[PI_LOOP_B + t]);
         }
         if (!ok) loopFail("a looped output does not carry the core's own channel, in volts");
     }
