@@ -170,6 +170,9 @@ pagelink=$(node "$here/../harness/links.mjs" | sed -n 's/^bank amen-break\.beat 
 # engine still runs, and a module left after its LFO has gone loses its cable, starts a pass on
 # its table clock and is logged "on the table". A module on edges listed last in this patch did
 # so on every run, so the modules on edges come first. Not fixed here (issue 59).
+# Fixed since (issue 59, 2026-12-03): a module under self-test in a headless Rack is judged until
+# one of its cables is removed and no further (Rhythm.cpp, testOver), and says so in a line of
+# its own, counted at the end of this script. The two patches and their order stay as they were.
 cat > "$user/patch-b.json" <<JSON
 {"version":"2.6.6","modules":[
  {"id":6,"plugin":"Fundamental","model":"LFO","version":"2.6.4","params":[{"id":2,"value":3.0}],"pos":[0,2]},
@@ -297,6 +300,14 @@ echo "$rl" | grep -qE "rhythm bank \(removed\): module 70: new: started empty: t
 # Issue 7 (D145 item 2): the link through the module's own two calls, as Copy and Paste beat link.
 echo "$rl" | grep -qE "rhythm link test \(removed\): module 60: 2 links pasted as the bank's file, 0 not; 2 undone to the beat before, 0 not; 2 copied as the page's link, 0 not; 8 refused links changed nothing, 0 did; own named key 9: yes; the long warning over 2000 characters: yes; said \"the whole beat, [^\"]+, (all [0-9]+ patterns|its one pattern)\"\$" || { echo "selftest: FAILED (the beat link: paste, undo, copy, refusals at $rate Hz)"; exit 1; }
 [ "$(echo "$rl" | sed -n 's/^.*rhythm link (removed): module 60: copied //p')" = "$pagelink" ] || { echo "selftest: FAILED (Rack's link for the Amen is not the page's at $rate Hz)"; exit 1; }
+# Issue 59: no bar, a count. The modules Rack took a cable from as it closed, and how long its
+# engine ran them after that, which is what used to be judged.
+el=$(grep 'Pocket Instruments self-test (removed)' "$user/all.txt" || true)
+if [ -n "$el" ]; then
+    echo "selftest: $(echo "$el" | grep -c .) Rhythm modules were judged until Rack removed a cable of theirs as it closed, and no further (issue 59); its engine ran them up to $(echo "$el" | sed 's/^.*ran it \([0-9]*\) frames.*$/\1/' | sort -n | tail -1) frames more."
+else
+    echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
+fi
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."
