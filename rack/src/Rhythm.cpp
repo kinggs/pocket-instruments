@@ -1870,7 +1870,8 @@ struct Rhythm : Module {
     // 80,000 frames a module with both operands bit for bit equal, as the registers ucomiss
     // compared showed when caught (00000000 against 00000000, 40a000a0 against 40a000a0; run
     // 47348615193), and the same two registers compared again said equal. Never on native Intel
-    // (INTEL_RESULT), arm64, Linux or Windows. Comparing the bits is an integer compare, which does not go through
+    // (GitHub's macos-15-intel, the same build with `==`: 0 of 20 loop patches, 0 of 20 loads;
+    // run 47364416302), arm64, Linux or Windows. Comparing the bits is an integer compare, which does not go through
     // that instruction, and is stricter than `==` (a -0 for a +0 is now a failure too).
     static bool sameBits(float a, float b) {
         uint32_t x, y;
