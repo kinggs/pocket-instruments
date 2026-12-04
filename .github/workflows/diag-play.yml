@@ -1,0 +1,57 @@
+# TEMPORARY (issue 249): `make verify` as CI runs it, forty times, each on a runner of its own, to
+# show the play test's lights hold with the fix. Not for merging.
+name: Diag play loop
+
+on:
+  push:
+    branches: ["diag/play-**"]
+
+permissions:
+  contents: read
+
+jobs:
+  loop:
+    name: loop ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install_args: biome clang-format
+      - name: Rust (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+      - name: ALSA headers, for the terminal host
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+      - name: Let Chromium make its sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: A sound device that goes nowhere, for the browsers
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info | sed -n '/Default Sink/p'
+      - name: As CI does it
+        run: |
+          mkdir -p loop-logs
+          status=0
+          make verify > loop-logs/verify.txt 2>&1 || status=$?
+          grep -E '^Wall time|play-(chromium|firefox|hit|install),' loop-logs/verify.txt
+          grep -E '^play (chromium|firefox)' loop-logs/verify.txt | cut -c1-330
+          grep -E -A6 '^play (chromium|firefox) .*FAILED' loop-logs/verify.txt | cut -c1-400 || true
+          tail -3 loop-logs/verify.txt | cut -c1-300
+          echo "RESULT ${{ matrix.shard }} status $status" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-loop-${{ matrix.shard }}
+          path: loop-logs
