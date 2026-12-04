@@ -5025,6 +5025,7 @@ written; these answer its two open points.
    email as a green-light"; he accepted the recommendation to treat the gate as open. The
    plugin may be offered to the VCV Library. His order: the manual first (issue 254), then the
    packages to VCV.
+
 ### D175 — Rhythm's first manual: one Markdown file, `manual/rhythm.md`, for all three hosts, kept current with every change a player would notice
 **2026-12-04 · ruled (Kenny, by interview on 2026-12-04: items 1 to 6) and proposed in the rest (O52) · issue 254, which it does not close: a build follows · `manual/rhythm.md` · adds a rule to `AGENTS.md`, `CONTRIBUTING.md` and the pull request template · no code**
 
