@@ -83,7 +83,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A normal run takes under 2 minutes. On 2026-11-23 the Linux job sat silent for 11 minutes
     # in the Ubuntu 16.04 container's apt; without this it could have run for GitHub's 6 hours.
-    timeout-minutes: 30
+    timeout-minutes: 150
     defaults:
       run:
         shell: bash
@@ -245,33 +245,27 @@ jobs:
         shell: msys2 {0}
         env:
           SELFTEST_SECONDS: ${{ matrix.selftest_seconds }}
+          LOOPS: 12
         run: |
-          status=0
-          sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" > load.txt || status=$?
-          cat load.txt
-          sed 's/^/- /' load.txt >> "$GITHUB_STEP_SUMMARY" # a line a list item, so each stays its own
-          if [ "$status" = 3 ]; then echo "::error title=${{ matrix.platform }}: the self-test in Rack failed (rung 3)::$(grep 'rung 3 FAILED' load.txt)"; fi
-          exit "$status"
+          set -o pipefail
+          sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Load in Rack (Linux, macOS)
         if: runner.os != 'Windows'
         env:
           SELFTEST_SECONDS: ${{ matrix.selftest_seconds }}
+          LOOPS: 12
         run: |
           app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
-          status=0
-          sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" > load.txt || status=$?
-          cat load.txt
-          sed 's/^/- /' load.txt >> "$GITHUB_STEP_SUMMARY" # a line a list item, so each stays its own
-          if [ "$status" = 3 ]; then echo "::error title=${{ matrix.platform }}: the self-test in Rack failed (rung 3)::$(grep 'rung 3 FAILED' load.txt)"; fi
-          exit "$status"
+          set -o pipefail
+          sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Rack's log of a self-test that failed (selftest.sh keeps it), to read and to attach.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rack-selftest-log-${{ matrix.platform }}
-          path: rack/build/selftest-*.log
+          path: loop-logs
           if-no-files-found: ignore
 
       # The reference patch, from rack/patch/showcase.json as committed. Built once, here:
