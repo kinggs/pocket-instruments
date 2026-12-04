@@ -11,6 +11,7 @@ alike; this file adds the map, the commands and how to work an issue.
 | Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two minutes |
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
+| A player would do, see or hear something differently, in any host | Change `manual/rhythm.md` in the same pull request: the section the change touches, each statement checked against the code, not against a document. Why: the manual is what Rack's manual link opens, and a player trusts it over the code (D175) |
 | The terminal changed visibly (a screen, the helper's words, the weave's cells) | `make term-pictures`, then read the pictures it wrote and commit `design/`. Both gates fail on a stale one and name it. Never edit a `design/term/*.ans` or `design/term-*.svg` by hand: `term/tests/pictures.rs` writes them (D165 item 4) |
 | `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay code out by hand |
 | Clippy found something | Fix it in the code. A lint that fights the code's deliberate style is allowed once, in the workspace's `Cargo.toml`, with its reason. A fix that could move a number the engine computes is not a lint fix: allow the lint on that item, with `reason = "..."`, and list it for the maintainer |
@@ -57,6 +58,7 @@ Not affiliated with Teenage Engineering; their names are used only to describe.
 | `beats/` | The bank of beats (`docs/BANK.md`; D141, proposed): seven `.beat` files of our own, the Amen Break first, and `bank.txt`, the menu's order. `make test` reads every file; no host offers them yet |
 | `samples/` | The starter drum pack: sixteen CC0 files and their origins |
 | `design/` | The look: `DESIGN.md`, the panel and the script that draws it. The drawings are on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK); the tokens and rules in [Loom, the design system](https://claude.ai/artifact/EzTa2cGzc2duUV25f9Huo1) |
+| `manual/` | What a player reads: `rhythm.md`, Rhythm's manual, one Markdown file for all three hosts and its only source (D175). A file an instrument |
 | `docs/` | The design documents (below) |
 | `docs/history/` | `PLAN.md` and `PLAN-HISTORY.md`, frozen as they stood on 2026-11-26. Read-only |
 
@@ -77,6 +79,7 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/REFERENCES.md` | Outside facts, with source and date | Re-check an old entry before leaning on it |
 | `docs/LEARNINGS.md` | Dated notebook of what surprised us | Append only |
 | `docs/WORKFLOW.md`, `docs/VOICES.md` | What each press does; the sixteen sounds | With the maintainer's rulings |
+| `manual/rhythm.md` | Rhythm's manual, for a player: a two-minute start, every key combination, jack, sound and effect, and a section a host (D175; the links to it from the hosts and its site page are issue 254's build) | In the same pull request as any change a player would notice, checked against the code |
 | `docs/RACK-RULES.md` | What any Rack module of ours is held to | Re-read VCV's manual first |
 | `docs/ARCHITECTURE.md` | How the pieces join, and where a second instrument would go | A map, not a framework |
 | `docs/BRIEF-v0.1.md`, `docs/REVIEW.md` | The first brief and its review | The brief is frozen |
@@ -146,6 +149,18 @@ merges first.
   break the page for is allowed in that file with `biome-ignore` and its reason. The C++ is
   compiled with warnings as errors. What each formatter leaves alone is in `biome.jsonc` (HTML)
   and `.clang-format-ignore` (the two C contracts), with why.
+- **The manual says what the instrument does today.** A change a player would do, see or
+  hear differently, in Rack, on the page or in the terminal, changes `manual/rhythm.md` in
+  the same pull request. Why: it is the one place a player is told what a press, a jack or a
+  menu item does, and nothing else catches it going stale (D175; Kenny: "keep the manual up
+  to date with every issue we implement / close or every major feature"). The method: find
+  the section the change touches (a key combination is in two places, "How it plays" and
+  "Every key combination"); write what the code now does, in the manual's own style (for a
+  player, the control named as the face letters it, no decision numbers); check each number
+  and name against the code. It fires on the same moment as the `CHANGELOG.md` line. A
+  picture the manual uses that no longer shows the face is retaken by its script, never
+  edited. No gate holds this yet: a gate that names a stale manual picture is issue 254's
+  build.
 - **Efficiency is measured, not guessed.** A change on the audio path says what it costs a
   frame, before and after: `make bench` for the engine, `perf record` on a headless Rack
   for the module's `process` (the commands Kenny used are in `docs/history/PLAN.md`,

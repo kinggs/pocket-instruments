@@ -27,6 +27,7 @@ https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html
 - [ ] If behaviour changes, the design was documented first (`docs/ENGINE.md` and a decision in `docs/DECISIONS.md`, in its own pull request).
 - [ ] No trace, fixture or pass bar was edited to make this pass.
 - [ ] If a player would notice this (what they hear, see or do), it adds a line to `CHANGELOG.md` under Unreleased, ending with its decision and this pull request.
+- [ ] If a player would do, see or hear something differently, the manual (`manual/rhythm.md`) says so, checked against the code.
 - [ ] Credits and `docs/REFERENCES.md` are updated if a source was added.
 - [ ] If an agent wrote any of this, the description says which parts, and I ran the tests myself.
 - [ ] Anything unverified is listed below, marked ⚠.
