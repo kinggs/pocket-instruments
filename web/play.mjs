@@ -69,6 +69,14 @@
 //     every row, write on or off; it is fern exactly while `heard` is not 0 and fx sounds
 //     names the sound; and a firing never whitens a face (white is `held` alone). Seen: a
 //     core with write on, one with write off, and a fern core.
+//     Since issue 249 "within half a step" is by the drawing's own clock (`rhythm.drawnAt`, the
+//     one reading the page drew with), started at the drawing in which the count moved; until
+//     then by a second reading the check made after the drawing, which a stalled browser put 21
+//     to 31 ms from the page's. A drawing within 15 ms of a core's end is not judged, as before.
+//     That clock never runs back and is never ahead of the check's own reading.
+//     ⚠ Where the tempo moves while a core is lit, §14 does not say whose half step ends it,
+//     the view's the count moved in or the view's being drawn: a drawing between the two ends
+//     (each with its 15 ms) is not judged, and is counted in the closing line.
 //   - D120, the twill: in every drawing the key `heard` − 1 shows the twill and no other key
 //     does; seen at least once.
 //   - D120, the source marks: in every drawing a key shows a dash exactly while sound is
@@ -304,7 +312,9 @@ function judge(phases) {
   for (const r of phases)
     for (const d of r.core?.bad || []) bad.push(`phase ${r.phase}: a light is not §14's: ${d}`);
   const pw = phases.reduce((t, r) => {
-    for (const k of Object.keys(r.core || {})) if (k !== "bad") t[k] = (t[k] || 0) + r.core[k];
+    for (const k of Object.keys(r.core || {}))
+      if (k === "clockBehind") t[k] = Math.max(t[k] || 0, r.core[k]);
+      else if (k !== "bad") t[k] = (t[k] || 0) + r.core[k];
     return t;
   }, {});
   for (const k of ["writeOn", "writeOff", "fern", "twill", "dash", "fernDrawn"])
@@ -1033,7 +1043,7 @@ for (const name of browsers) {
   console.log(
     `play ${name} at ${one?.rate} Hz: ${bad.length ? "FAILED" : "passed"}; ${results.length} phases, ${drawn} drawings checked; ` +
       `P6: ${p6.hex ? "snapshot " + p6.hex.slice(32, 48) + "…" : "no snapshot"}, audio ${p6.behindMs} ms behind the page's clock over ${p6.seconds} s; ` +
-      `lights held to §14 in ${whites} phases (cores: ${pw.writeOn ?? 0} with write on, ${pw.writeOff ?? 0} off, ${pw.fern ?? 0} fern; twill ${pw.twill ?? 0}; dash ${pw.dash ?? 0}); ` +
+      `lights held to §14 in ${whites} phases by each drawing's own clock, at most ${pw.clockBehind ?? "-"} ms behind the check's (cores: ${pw.writeOn ?? 0} with write on, ${pw.writeOff ?? 0} off, ${pw.fern ?? 0} fern; twill ${pw.twill ?? 0}; dash ${pw.dash ?? 0}; ${pw.tempoMoved ?? 0} drawings not judged, the tempo having moved inside a core); ` +
       `the weave held to pi_weave in ${woven} drawings${REDUCED ? " (the browser asking for reduced motion)" : ""}: moving, ${S.moving?.glides} gliding and ${S.moving?.travel} drawings in a step; ` +
       `reduced, ${S.reduced?.glides} and ${S.reduced?.travel}; stopped, ${S.stoppedPaints} paints; ` +
       `patterns: the flicker ${D?.flickerPlaying?.inner?.join("/") ?? "-"} ms, held while playing ${D?.hidden?.framesHidden ?? 0} drawings with no frame; ` +
