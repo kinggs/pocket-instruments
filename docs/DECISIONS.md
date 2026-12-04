@@ -4938,6 +4938,110 @@ ladder; `docs/REFERENCES.md` R147 and R148. No code.
   of VCV; to be tried on Kenny's Apple silicon Mac.
 - ⚠ An Intel runner for `mac-x64` (item 2).
 
+### D175 — Rhythm's first manual: one Markdown file, `manual/rhythm.md`, for all three hosts, kept current with every change a player would notice
+**2026-12-04 · ruled (Kenny, by interview on 2026-12-04: items 1 to 6) and proposed in the rest (O51) · issue 254, which it does not close: a build follows · `manual/rhythm.md` · adds a rule to `AGENTS.md`, `CONTRIBUTING.md` and the pull request template · no code**
+
+Rack's right-click menu on a module has a manual link, filled from the manifest's `manualUrl`,
+and ours is empty. The page and the terminal have no guide either: the README sends a new
+player to Teenage Engineering's own PO-12 guide. Kenny (issue 254): "all rack modules have a
+right-click to a manual / guide. We should really build one. Knowing that some of this would
+look a little similar to the PO guides since our workflows are so similar." The number is D175
+because pull request 255 (the charter) holds D174 for its own entry.
+
+**Ruled, by interview:**
+
+1. **One Markdown file is the manual and its only source.** Asked whether a page on the site
+   or a Markdown file, Kenny chose the site page, and then: "But perhaps 'driven' from a
+   markdown? ... I just love Markdown and simple things." So the Markdown is what is written
+   and kept, it reads as it is on GitHub, and that is where Rack's manual link first points. A
+   page on the site in the Loom look, made from the same file, is a later step. The file is
+   written so that step is easy: plain headings, plain tables, relative picture links, no HTML
+   and nothing only GitHub draws.
+2. **Depth: "Quick start + full reference".** A two-minute start, then every key
+   combination, every jack, the sixteen sounds, the sixteen effects, patterns and chains,
+   samples, the beat file and the link as a player uses them, and a short list of how it
+   differs from the hardware.
+3. **One guide for all three hosts:** a shared part on how it plays, then a short section
+   for Rack (the jacks, the clock, the right-click menu), for the page (touch, mouse, install,
+   share) and for the terminal (the keys, hold and tap, colour).
+4. **The Probe is hidden from players** in Rack's manifest, by a later build. The manual gives
+   it one line: it is there for testing.
+5. **The manual comes before the project is shown to close readers** (a well-known Rack
+   teacher, and VCV for the Library). So it is written for an expert who patches deeply:
+   voltages, channel counts and defaults are stated, and each was checked against the code.
+6. **The manual is kept current, as a rule with a method.** Kenny: "we need info in our
+   Agents.md and / or skills to keep the manual up to date with every issue we implement /
+   close or every major feature." A change a player would do, see or hear differently, on any
+   host, changes the manual in the same pull request: the section it touches, checked against
+   the code. It fires on the same moment as the `CHANGELOG.md` rule (D150 item 4), and sits
+   beside it in `AGENTS.md` (the table at its top, and "Rules, and how to keep them"),
+   `CONTRIBUTING.md` and the pull request template's checklist. No gate or script holds it
+   yet: that would be a build. The repository has no skills to edit (skills live outside it),
+   so none was made.
+
+**How it stays ours** (D137; `CHARTER.md`, proposed in pull request 255). The workflow follows
+the PO-12's on purpose, and the manual says so once, at its top, with "not affiliated" and
+plain links to Teenage Engineering's guide and shop. Every sentence is our own, told from our
+panel, our key names and our screens. It was written without opening Teenage Engineering's
+guide or any copy of it, from this repository alone, so none of its wording, order, diagrams
+or examples could carry over. Its one worked beat was written fresh for it; its other example
+is the bank's Stutter (`beats/stutter.beat`). It has no picture of their hardware.
+
+**Proposed, for Kenny (O51):**
+
+7. **The path is `manual/rhythm.md`,** not `docs/MANUAL.md`. Why: the address goes into
+   `manualUrl` and so into every plugin a player has installed, and a second instrument is
+   foreseen (`docs/ARCHITECTURE.md`). A file an instrument, as `web/rhythm.html` is a page an
+   instrument, means the second adds `manual/<name>.md` and Rhythm's address never moves.
+   `docs/` stays the design documents; `manual/` is what a player reads. Not chosen:
+   `docs/MANUAL.md`, which would have to move or be shared when a second instrument comes.
+8. **Pictures: only those already in `design/` that show today's faces,** by relative link
+   (`page-lights-playing.png`, `page-sound-held.png`, `page-pattern-held.png`,
+   `page-menu-open.png`, `rack-weave-record-early-200.png`, `term-playing.svg`,
+   `term-colon-list.svg`). `design/rack-showcase.png` shows the old weave and is not used.
+   One picture does not exist and is a marked placeholder line in the manual: the Rack panel
+   with each jack numbered to match the jack table.
+9. **Jacks are named as the panel letters them,** group then word: `SOUNDS` `TRIG`, `SOUNDS`
+   `OUT`, `SOUNDS` `IN`, `SLIDER A` `OUT`, `FX` `SEND`. The module's menu and its tooltips
+   still say RETURN, A IN, B IN, Triggers and Voices (the names before layout B, D114); the
+   manual says once that the menu calls `SOUNDS` `IN` "RETURN". ⚠ Whether the menu and the
+   tooltips change to the panel's words is not decided here.
+
+**What the later build must do** (issue 254's remaining boxes; a build decides nothing):
+
+- set `manualUrl` in `rack/plugin.json` to the manual's address (the plugin's, the module's,
+  or both: O51);
+- hide Probe from players in the manifest (item 4);
+- link the manual from the page's menu and from the terminal's helper or colon list;
+- make the site page from `manual/rhythm.md`, in the Loom look, after a look is ruled on the
+  canvas (`CONTRIBUTING.md`, "A look");
+- make the manual's pictures by the scripts that already take pictures (`web/shot.mjs`,
+  `rack/weave-shot.sh`, `make term-pictures`), the numbered panel among them, and hold them
+  by a gate that names a stale one. That gate is also where a stale manual picture is caught;
+  none is added here;
+- add a credit and a plain link to the original in Rack and in the terminal. The charter's
+  promise 7 ("We send people to the original ... wherever we say what this is") is kept on the
+  page (its Credits sheet) and in the README, and not yet in the Rack module or by a link in
+  the terminal, whose launcher names the homage without one.
+
+**Where the documents and the code disagreed,** found while checking the manual. The manual
+says what the code does. None is changed here but the README's count:
+
+- `README.md`, `docs/ARCHITECTURE.md`, `docs/RACK-RULES.md` and `design/DESIGN.md` say
+  thirteen jacks. The module has fourteen since PLAY in (D138). The README's line is
+  corrected in this pull request; the others are older records.
+- `rack/src/Rhythm.cpp`'s first comment says 24 HP. The panel is 137.16 mm, 27 HP, since
+  layout B (D114).
+- `docs/TERMINAL.md`, "The beat", says snapshot version 4 and one pattern; its own later
+  "Built" sections and the code have sixteen patterns and the beat as text.
+- `docs/TERMINAL.md`, "Function keys, sliders and the display", says that with pattern held
+  the display lists "the one pattern on key 1"; the code lists all sixteen (`pattern_list`).
+- One press of `t`, `g`, `y` or `h` moves a slider 4096 on the page and in Rack and 1024 in
+  the terminal (D122). Not a fault: the manual states both.
+- `docs/WORKFLOW.md`'s rows for live record, recording a slider and the step repeat are
+  "later"; `README.md` says "Recording live is not built yet". The manual lists all four
+  missing gestures under "Not built yet".
+
 ## Open
 
 | ID | Question | Needs |
@@ -4992,3 +5096,4 @@ ladder; `docs/REFERENCES.md` R147 and R148. No code.
 | O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
 | O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
 | O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |
+| O51 | What D175 proposes for the manual, most consequential first: (1) its path, `manual/rhythm.md`, a file an instrument, against `docs/MANUAL.md` (item 7); (2) where `manualUrl` points until the site page exists: the Markdown on GitHub's `main`, and whether the plugin's entry, the module's or both carry it; (3) whether the module's menu and tooltips take the panel's jack words in place of RETURN, A IN, B IN, Triggers and Voices (item 9); (4) the manual's words, by reading it: the quick start, and what it says is ours and what is not built; (5) the one missing picture, the numbered panel (item 8) | Kenny, by reading `manual/rhythm.md`. Recommended: (1) `manual/rhythm.md`; (2) the plugin's `manualUrl`, to GitHub's rendered file on `main`, changed to the site page when that is built, the Markdown's path kept for good; (3) yes, in the build, as its own small design; (5) made by `rack/weave-shot.sh`'s kind of script in the build |

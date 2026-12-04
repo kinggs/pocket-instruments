@@ -164,6 +164,10 @@ what you heard. No test here can hear it for you.
   under Unreleased: one sentence in a player's words, in Added, Changed, Removed or Fixed,
   ending with its decision and pull request (D150 item 4). The release notes are made from
   those lines, so a change without one is missing from the release that carries it.
+- The same change also changes the manual, `manual/rhythm.md`, in the same pull request: the
+  section it touches, checked against the code (D175). The manual is what Rack's manual link
+  opens, so a change without it leaves a player reading what the instrument used to do.
+  `AGENTS.md`, "Rules, and how to keep them", has the method.
 - List anything you could not verify, marked ⚠.
 - The whole-tree reformat (issue 219) is in `.git-blame-ignore-revs`. GitHub's blame skips it by
   itself; for `git blame` to skip it too, run once in your clone:
