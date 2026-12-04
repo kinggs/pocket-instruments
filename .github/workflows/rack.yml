@@ -230,13 +230,16 @@ jobs:
           fi
 
       # Rungs 1 and 2 (it loads; its modules are made and the engine runs) fail the job.
-      # Rung 3, the self-test, reports and does not: on 2026-12-03 it failed on every
+      # Rung 3, the self-test, at first reported and did not: on 2026-12-03 it failed on every
       # platform's runner at least once, each time on modules that lost their CLOCK cable as
       # Rack closed (issue 59), with no pass mismatched. Its line in the summary says passed
-      # or FAILED, and the step carries a warning. selftest_seconds is each patch's time: the
+      # or FAILED, and the step carried a warning. selftest_seconds is each patch's time: the
       # engine with no audio device ran at three quarters to nine tenths of the clock on the
       # Windows runner and about four tenths on the macOS ones (docs/PROOFS.md P5), and the
       # longest fixture is 12.5 s a pass.
+      # Since issue 59's fix (2026-12-03) rung 3 fails the job as well, on all four platforms:
+      # the self-test stops judging a module once a cable of its own is removed, and three runs
+      # in a row then passed on every runner. Kenny, 2026-12-03: once the fix holds, it gates.
       - name: Load in Rack (Windows)
         if: runner.os == 'Windows'
         shell: msys2 {0}
@@ -247,7 +250,7 @@ jobs:
           sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" > load.txt || status=$?
           cat load.txt
           sed 's/^/- /' load.txt >> "$GITHUB_STEP_SUMMARY" # a line a list item, so each stays its own
-          if [ "$status" = 3 ]; then echo "::warning title=${{ matrix.platform }}: the self-test in Rack failed (rung 3; reported, not gated)::$(grep 'rung 3 FAILED' load.txt)"; status=0; fi
+          if [ "$status" = 3 ]; then echo "::error title=${{ matrix.platform }}: the self-test in Rack failed (rung 3)::$(grep 'rung 3 FAILED' load.txt)"; fi
           exit "$status"
 
       - name: Load in Rack (Linux, macOS)
@@ -260,7 +263,7 @@ jobs:
           sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" > load.txt || status=$?
           cat load.txt
           sed 's/^/- /' load.txt >> "$GITHUB_STEP_SUMMARY" # a line a list item, so each stays its own
-          if [ "$status" = 3 ]; then echo "::warning title=${{ matrix.platform }}: the self-test in Rack failed (rung 3; reported, not gated)::$(grep 'rung 3 FAILED' load.txt)"; status=0; fi
+          if [ "$status" = 3 ]; then echo "::error title=${{ matrix.platform }}: the self-test in Rack failed (rung 3)::$(grep 'rung 3 FAILED' load.txt)"; fi
           exit "$status"
 
       # Rack's log of a self-test that failed (selftest.sh keeps it), to read and to attach.

@@ -2095,3 +2095,30 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   every run fetched Rack from VCV again. The first green run filled the cache.
 - **`ubuntu-latest` was Ubuntu 26.04 on the day**, without JACK or PulseAudio's libraries;
   Rack links both even with `-h`. `ldd` on `libRack.so` names what is missing.
+
+## 2026-12-03 — the self-test stops judging at Rack's exit (issue 59)
+
+- **The cause found on 2026-11-27 is now shown by a run, not read from counts.** A module under
+  self-test in a headless Rack now stops being judged when a port that carried a cable carries
+  none, and logs the frame and how many frames Rack's engine ran it after. On the laptop that
+  was 735, 800 or 1600 frames, one sixtieth of a second at each rate: one block of Rack's
+  fallback thread. On CI's runners up to 2940 frames on Windows and 10 290 on mac-x64, four and
+  fourteen blocks. Those frames are what used to be judged.
+- **Three self-tests at once made a 1 in 32 failure 1 in 6.** Before the fix, with the three
+  rates run side by side: 6 of 36 runs failed, and 4 of 12 with the two patches joined at
+  96 kHz; every one was modules logged "on the table" with a pass cut short, none a mismatch.
+  After: 0 of 36 and 0 of 12, and in 16 of those 48 runs a module said it had been stopped. To
+  reproduce a rare race in a teardown, load the machine before looping for an afternoon.
+- **The old failures read as a clock never seen, and were a clock taken away.** The module
+  started again on its table clock and its one closing line then named that clock, so the record
+  of the passes it had matched on edges went under the wrong name. A tally that is written over
+  when the conditions change cannot say what it was measured under.
+- **A script that is being run must not be edited.** `sh` reads a script as it goes: editing
+  `rack/selftest.sh` during a loop of runs made the second run fail on `p: command not found`.
+  Those runs were thrown away and the loops run again from a copy.
+- **Left as it was, and why.** The Probe is not changed: without its cable it plays its fixture
+  on its table clock, which is a true pass, and its line does not name a clock. The PLAY pairs
+  (D138) are instruments, not modules under self-test, and their count is in the instrument's
+  own frame, so it is not changed either: it already stops with its PLAY cable. ⚠ A pair can
+  still differ if a block runs between the removal of one module's cable and its partner's; not
+  seen in 48 runs here or in the CI runs read.
