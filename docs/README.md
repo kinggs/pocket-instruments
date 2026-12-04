@@ -29,6 +29,7 @@ Kept beside what they describe:
 
 | File | What it holds |
 |---|---|
+| `CHARTER.md` (at the root) | What we promise about Teenage Engineering's names, look and material, what we do if someone objects, and what we ask of a fork (D174). It changes by a decision |
 | `core/include/pi_engine.h` | The engine's contract in C, for both hosts. Follows `ENGINE.md`; where they disagree, `ENGINE.md` is right |
 | `fixtures/README.md` | How a harness runs a fixture. A trace is never edited to make a build pass |
 | `design/DESIGN.md` | The look (Loom): tokens, key states, the panel in mm, the phone layout |
