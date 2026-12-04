@@ -52,47 +52,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Cross-built on GitHub's Apple Silicon runner, with the Intel SDK, and loaded there
-          # in the Intel half of Rack's one macOS package, under Rosetta (issue 247).
           - platform: mac-x64
-            copy: rosetta-volts-1
-            mode: volts
-            os: macos-latest
-            cross: x86_64-apple-darwin
-            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
-            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
-            selftest_seconds: 60
-            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-          - platform: mac-x64
-            copy: rosetta-volts-2
-            mode: volts
-            os: macos-latest
-            cross: x86_64-apple-darwin
-            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
-            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
-            selftest_seconds: 60
-            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-          - platform: mac-x64
-            copy: intel-volts
-            mode: volts
-            os: macos-15-intel
-            cross: x86_64-apple-darwin
-            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
-            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
-            selftest_seconds: 60
-            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-          - platform: mac-x64
-            copy: intel-load-1
-            mode: load
-            os: macos-15-intel
-            cross: x86_64-apple-darwin
-            sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
-            rack_file: RackFree-2.6.6-mac-x64+arm64.pkg
-            selftest_seconds: 60
-            rack_sha256: 5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c
-          - platform: mac-x64
-            copy: intel-load-2
-            mode: load
+            copy: intel-native
+            mode: both
             os: macos-15-intel
             cross: x86_64-apple-darwin
             sdk_sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
@@ -288,11 +250,8 @@ jobs:
           app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
           set -o pipefail
           arch -x86_64 sysctl -n sysctl.proc_translated || true
-          if [ "${{ matrix.mode }}" = volts ]; then
-            REPS=20 SECS=60 PAIRS=12 sh rack/ci-volts.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            LOOPS=10 sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          fi
+          REPS=20 SECS=60 PAIRS=12 sh rack/ci-volts.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY"
+          LOOPS=20 sh rack/ci-loop.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/$app" | tee -a "$GITHUB_STEP_SUMMARY" || true
 
       # Rack's log of a self-test that failed (selftest.sh keeps it), to read and to attach.
       - if: always()
