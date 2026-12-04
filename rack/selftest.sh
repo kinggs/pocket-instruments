@@ -308,6 +308,13 @@ if [ -n "$el" ]; then
 else
     echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
+# Issue 59, 2026-12-04: no bar, a count. Frames where a loop's first comparison of its output
+# with the core's said unequal and a second reading said equal (Rhythm.cpp, loopOutputs): seen
+# only in Rack's Intel half under Rosetta. A frame unequal both times fails its loop, above.
+cl=$(grep 'Pocket Instruments self-test compare (removed)' "$user/all.txt" || true)
+if [ -n "$cl" ]; then
+    echo "selftest: $(echo "$cl" | sed 's/^.*: \([0-9]*\) frames of a looped.*$/\1/' | awk '{ n += $1 } END { print n }') frames of a looped output read unequal to the core's own and equal when read again, in $(echo "$cl" | grep -c .) modules (issue 59: Rosetta); not failures."
+fi
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."
