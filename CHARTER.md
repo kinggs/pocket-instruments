@@ -15,8 +15,11 @@ among them (R149). What "respectful" asks of us is our own reading, below, not t
 1. **Never mistaken for official.** We will keep every page, panel, screen and release plainly
    not Teenage Engineering's. If a casual observer could take something of ours for theirs, we
    change it.
-2. **Their names describe and credit, never brand.** We never put their names in ours: not in
-   a name, a slug, a domain or a logo.
+2. **Their names describe and credit, never brand.** Their brand and model names (Teenage
+   Engineering, pocket operator, PO-12 and the like) are used only to say what this is and to
+   credit them. They are never in our names, slugs, domains or logos. Our one instrument is
+   called Rhythm, a common word that their PO-12 also carries in its title; we keep it because
+   it says what the instrument is.
 3. **Our own look.** We draw our own panel, page and screens. We never trace or imitate their
    products or their artwork.
 4. **None of their material.** We never add their samples, firmware, photos, artwork, logos,

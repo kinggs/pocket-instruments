@@ -4939,7 +4939,7 @@ ladder; `docs/REFERENCES.md` R147 and R148. No code.
 - ⚠ An Intel runner for `mac-x64` (item 2).
 
 ### D174 — The charter: nine promises, "Change first, talk after", "Bind us, ask of forks"; Teenage Engineering answered on 2026-12-04; whether the name Rhythm keeps promise 2 is open
-**2026-12-04 · ruled (Kenny, by interview in the session that wrote the charter: four rulings, each chosen from options, their labels quoted) · follows D19, D137 and R149 · adds `CHARTER.md` · records the answer D161 items 1 and 2 waited for · opens O51 · no file of the engine changes; nothing built**
+**2026-12-04 · ruled (Kenny, by interview in the session that wrote the charter: four rulings, each chosen from options, their labels quoted) · follows D19, D137 and R149 · adds `CHARTER.md` · records the answer D161 items 1 and 2 waited for · opens O51 · no file of the engine changes; nothing built · ruled again 2026-12-04: O51 answered (the name Rhythm stays) and D161 item 2's gate open (below)**
 
 Kenny wrote to Teenage Engineering about the project (D173 item 4). Their support desk
 answered on 2026-12-04 (R149). In our words: they cannot officially endorse outside projects
@@ -4972,8 +4972,9 @@ us. That reading is ours, not theirs.
 5. **The answer D161 waited for has come.** Kenny, of the reply: "I'm reading the email as a
    green-light". In his reading, D161 item 2's condition (the plugin is not offered to the
    VCV Library until Teenage Engineering answers) is therefore met; item 1 was for silence, and
-   they answered. ⚠ The session asked Kenny to confirm that the gate is open,
+   they answered. The session asked Kenny to confirm that the gate is open,
    and pull request 255 asks again. Until he confirms, nothing is offered to the Library.
+   **Answered 2026-12-04: the gate is open** ("Ruled 2026-12-04", below).
 
 **What changes with this decision:** `CHARTER.md`; a link to it in `README.md`,
 `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`; two contact links in
@@ -4989,6 +4990,7 @@ repository on 2026-12-04. None was reworded to fit.
   name a product's "model name" (R1). Their answer of 2026-12-04 was about the project as it
   stands, the instrument called Rhythm, and raised nothing about the name. That is a fact, not
   a ruling. No decision has weighed the name. Not decided here: Kenny's to rule.
+  **Answered 2026-12-04: the name stays, and promise 2 says so** ("Ruled 2026-12-04", below).
 - **Promise 2, and "Pocket".** The project's name shares a word with POCKET OPERATOR, a
   registered mark (R7, R85). O3 holds that question and stays open.
 - **Promise 7 is not kept on two hosts.** The README, the page and `CREDITS.md` credit
@@ -5008,6 +5010,21 @@ Not chosen: the options Kenny passed over in the interview were not handed to th
 that wrote this entry, so they are not recorded. ⚠ Quoting one sentence of the answer: Kenny
 is first telling Teenage Engineering he would like to; until they agree, the paraphrase
 stands.
+
+**Ruled 2026-12-04** (Kenny, to two questions the session put to him, each with a
+recommendation; his answer: "happy with all your recommendations"). The entry above stands as
+written; these answer its two open points.
+
+1. **The name Rhythm stays (answers O51).** It is a plain word for what the instrument is.
+   Promise 2 is reworded to name what it covers: their brand and model names (Teenage
+   Engineering, pocket operator, PO-12 and the like) describe and credit, and are never in our
+   names, slugs, domains or logos. It says in one line that the instrument is called Rhythm, a
+   common word their PO-12 also carries in its title (R156), kept because it says what the
+   instrument is. No legal argument is made.
+2. **D161 item 2's gate is open.** Kenny, of Teenage Engineering's reply: "I'm reading the
+   email as a green-light"; he accepted the recommendation to treat the gate as open. The
+   plugin may be offered to the VCV Library. His order: the manual first (issue 254), then the
+   packages to VCV.
 
 ## Open
 
@@ -5063,4 +5080,4 @@ stands.
 | O48 | ~~The output cap (D169; issue 235; `docs/OUTPUT-CAP.md`): (1) the core caps nothing, D48 stands and is no longer provisional, volume 12 being the answer; or a cap in the core: B (the mix × 0.5), C1 (the core's own soft clip), C2 (a knee at 0.5) or D (a slow limiter)? (2) the terminal bends with tanh as the page does, in place of its hard clip? Listen in `target/cap-compare/` (`node harness/cap-compare.mjs` makes it), in D169's order~~ | **Answered 2026-12-02: D169** (yes to both: no cap in the core, and the terminal's bend, issue 241). Was: Kenny, by ear. Recommended: yes to both: keep D48, and the terminal's bend as its own small build |
 | O49 | ~~The terminal's weave (D170), most consequential first: (1) the hatch a fern `╱` over the whole character, on the louder of its two cells, so a note beside it keeps its colour; (2) with no colour, three levels by a cell's colour, a faint cell one quadrant of its half (`▘`, `▗`, `▚`). Look at `design/term/term-weave-colour-step13.ans` and its `-no-color` twin (`cat` in a truecolour terminal)~~ | **Answered 2026-12-02: D170 ruled as proposed** (Kenny, on the two step-13 pictures: "Looks good to me."). Was: Kenny, by eye. Recommended: accept as built |
 | O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |
-| O51 | ⚠ Does the instrument's name, Rhythm, keep the charter's promise 2 (their names are never in ours; D174)? Teenage Engineering sell the PO-12 as "PO-12 rhythm" (R156), and VCV's ethics guidelines name a product's "model name" (R1). An everyday word, and their model's name. Their answer of 2026-12-04 was about the project under that name and raised nothing about it (R149): a fact, not a ruling | Kenny: keep the name and say why, or rename. Asked 2026-12-04 |
+| O51 | ~~Does the instrument's name, Rhythm, keep the charter's promise 2 (their names are never in ours; D174)? Teenage Engineering sell the PO-12 as "PO-12 rhythm" (R156), and VCV's ethics guidelines name a product's "model name" (R1). An everyday word, and their model's name. Their answer of 2026-12-04 was about the project under that name and raised nothing about it (R149): a fact, not a ruling~~ | **Answered 2026-12-04: D174, "Ruled 2026-12-04"** (the name stays; promise 2 names their brand and model names and says why Rhythm is kept). Was: Kenny: keep the name and say why, or rename. Recommended: keep it |
