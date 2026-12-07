@@ -123,7 +123,16 @@ build/hit-points.inc: ../design/make_panel.py FORCE
 # "-dirty" and the minute it was built. Rack's log says it at load and each module's menu
 # shows it, so a restarted Rack can be checked against `git log`. stamp.inc is replaced only
 # when the stamp changes, so a clean tree does not rebuild; outside git it says "unknown".
-STAMP := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo unknown)$(shell test -n "$$(git status --porcelain -- .. 2>/dev/null)" && date '+-dirty %Y-%m-%d %H:%M')
+# PI_COMMIT names the commit where git cannot be asked, as it does for the terminal
+# (term/build.rs): CI's Linux build runs in an Ubuntu 16.04 container, where alpha.2's package
+# was stamped "unknown" (issue 288). Its first seven characters are used. ci-load.sh holds
+# every package's stamp to the commit CI built.
+ifneq ($(PI_COMMIT),)
+STAMP_COMMIT := $(shell printf '%.7s' '$(PI_COMMIT)')
+else
+STAMP_COMMIT := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo unknown)
+endif
+STAMP := $(STAMP_COMMIT)$(shell test -n "$$(git status --porcelain -- .. 2>/dev/null)" && date '+-dirty %Y-%m-%d %H:%M')
 build/stamp.inc: FORCE
 	@mkdir -p build
 	@echo '#define PI_BUILD "$(STAMP)"' > build/stamp.new

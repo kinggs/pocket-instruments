@@ -13,7 +13,10 @@
 #   1. Loads. The package is dropped in the user folder's plugins folder, as a player's
 #      download is, and Rack unpacks and loads it. Pass: Rack's log says it is this platform's
 #      Rack, that it loaded the plugin at the version in the package's plugin.json, and has no
-#      line saying a plugin failed to load or unpack, or any warning naming ours.
+#      line saying a plugin failed to load or unpack, or any warning naming ours. With
+#      PI_COMMIT set (CI sets it to the commit it built), the build stamp the plugin logs, which
+#      each module's menu shows, must be that commit's first seven characters: alpha.2's Linux
+#      package said "unknown" (issue 288).
 #   2. Makes the modules. An autosave patch of one Rhythm module, as Rack's browser adds it,
 #      and one Probe on a fixture and its own table clock; 24 seconds, because a pass is four
 #      seconds of engine time and a macOS runner's engine, with no audio device, ran at about
@@ -107,6 +110,10 @@ loaded=$(grep -E 'Loaded plugin pocket-instruments ' "$log" | words)
 [ "$loaded" = "Loaded plugin pocket-instruments $version" ] ||
     fail 1 "no 'Loaded plugin pocket-instruments $version' in the log (found: '$loaded')"
 build=$(grep -m1 'Pocket Instruments build ' "$log" | words)
+if [ -n "${PI_COMMIT:-}" ]; then
+    want="Pocket Instruments build $(printf '%.7s' "$PI_COMMIT")"
+    [ "$build" = "$want" ] || fail 1 "the package's build stamp is not the commit built: the log says '$build', not '$want'"
+fi
 say "rung 1 passed (loads): $rack; $loaded; $build"
 [ "$top" -ge 2 ] || { say "rungs 2 and 3 not run (top rung 1)"; exit 0; }
 

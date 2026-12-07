@@ -121,7 +121,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           start=$(date +%s)
-          docker run --rm -v "$PWD":/w "${{ steps.image.outputs.image }}" sh /w/rack/ci-linux.sh /w/sdk/Rack-SDK
+          # PI_COMMIT: git cannot be asked in the container, and the stamp said "unknown" (issue 288).
+          docker run --rm -e PI_COMMIT="$GITHUB_SHA" -v "$PWD":/w "${{ steps.image.outputs.image }}" sh /w/rack/ci-linux.sh /w/sdk/Rack-SDK
           sudo chown -R "$(id -u):$(id -g)" .
           echo "Linux build in the container: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -240,11 +241,15 @@ jobs:
       # Since issue 59's fix (2026-12-03) rung 3 fails the job as well, on all four platforms:
       # the self-test stops judging a module once a cable of its own is removed, and three runs
       # in a row then passed on every runner. Kenny, 2026-12-03: once the fix holds, it gates.
+      # Rung 1 also reads the build stamp out of the package, as Rack logs it, and holds it to
+      # this run's commit on all four platforms (issue 288): Windows and macOS ask git for it,
+      # the Linux container is told it.
       - name: Load in Rack (Windows)
         if: runner.os == 'Windows'
         shell: msys2 {0}
         env:
           SELFTEST_SECONDS: ${{ matrix.selftest_seconds }}
+          PI_COMMIT: ${{ github.sha }} # rung 1 holds the package's build stamp to it (issue 288)
         run: |
           status=0
           sh rack/ci-load.sh ${{ matrix.platform }} rack/dist/*.vcvplugin "$PWD/rack-free/Rack2Free" > load.txt || status=$?
@@ -257,6 +262,7 @@ jobs:
         if: runner.os != 'Windows'
         env:
           SELFTEST_SECONDS: ${{ matrix.selftest_seconds }}
+          PI_COMMIT: ${{ github.sha }} # rung 1 holds the package's build stamp to it (issue 288)
         run: |
           app=rack-free/Rack2Free; [ "$RUNNER_OS" = macOS ] && app=rack-free/Rack.app
           status=0
