@@ -3,32 +3,70 @@
 ## Install it
 
 <!-- install words: held once here, in .github/release-notes.md, and copied into README.md; `make test` fails if the two differ -->
-**On the page (nothing to install).**
-1. Open <https://kinggs.github.io/pocket-instruments/web/rhythm.html> on a phone or a computer.
-2. Press play. It opens on the Amen Break.
-3. Share sends a link that carries the whole beat, all its patterns.
+**On the page (nothing to install).** Open <https://kinggs.github.io/pocket-instruments/web/rhythm.html> on a phone or a computer and press play. It opens on the Amen Break.
 
-**In VCV Rack 2.**
-1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `Showcase.vcv` and the `.vcvplugin` for your computer: `win-x64`, `lin-x64`, `mac-arm64` (Apple silicon) or `mac-x64` (Intel).
-2. In Rack, `Help > Open user folder` (`~/.local/share/Rack2/` on Linux, `C:\Users\<username>\AppData\Local\Rack2\` on Windows, `~/Library/Application Support/Rack2/` on macOS), and put the file, as it is, in `plugins-<your platform>`, such as `plugins-lin-x64`.
-3. Restart Rack, which unpacks and loads it; open `Showcase.vcv` and press HOLD on the button left of the LFO.
+**In VCV Rack 2.** Pick your computer:
 
-⚠ On a Mac, macOS may refuse to load an unsigned download. Not yet tried: [issue 83](https://github.com/kinggs/pocket-instruments/issues/83).
+<details>
+<summary><b>Windows</b></summary>
 
-**In a Linux terminal, ready-made (x64).**
-1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download `pocket-instruments-…-lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
-2. In the folder it makes, run `./pocket-instruments` (it needs ALSA, as most desktops have).
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download two files: the one ending in `win-x64.vcvplugin`, and `Showcase.vcv`.
+2. In Rack, choose **Help > Open user folder**. A folder opens.
+3. Drag the `.vcvplugin` file into the folder named `plugins-win-x64`. Leave it as it is; don't unzip it.
+4. Quit Rack and start it again. Rack unpacks the plugin as it starts.
+5. Choose **File > Open** and pick `Showcase.vcv`. Choose your sound card on the Audio module, then click HOLD on the button to the left of the LFO.
+
+</details>
+
+<details>
+<summary><b>Mac</b></summary>
+
+1. Find out which Mac you have: Apple menu > **About This Mac**. If it says **Chip: Apple M…**, you need the file ending in `mac-arm64.vcvplugin`. If it says **Processor: Intel**, you need the one ending in `mac-x64.vcvplugin`.
+2. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download that file and `Showcase.vcv`.
+3. In Rack, choose **Help > Open user folder**. A Finder window opens.
+4. Drag the `.vcvplugin` file into the folder named `plugins-mac-arm64` or `plugins-mac-x64`, whichever matches your file. Leave it as it is; don't unzip it.
+5. Quit Rack and start it again. Rack unpacks the plugin as it starts.
+6. Choose **File > Open** and pick `Showcase.vcv`. Choose your sound card on the Audio module, then click HOLD on the button to the left of the LFO.
+
+⚠ The files are not signed. On an M1 Mac the plugin loaded with no warning, but that file was fetched with `curl`, not a browser. Whether macOS warns about a browser download is not yet known ([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)).
+
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download two files: the one ending in `lin-x64.vcvplugin`, and `Showcase.vcv`.
+2. In Rack, choose **Help > Open user folder**. A folder opens.
+3. Drag the `.vcvplugin` file into the folder named `plugins-lin-x64`. Leave it as it is; don't unzip it.
+4. Quit Rack and start it again. Rack unpacks the plugin as it starts.
+5. Choose **File > Open** and pick `Showcase.vcv`. Choose your sound card on the Audio module, then click HOLD on the button to the left of the LFO.
+
+</details>
+
+**In a terminal (Linux only).**
+
+<details>
+<summary><b>Ready-made (x64)</b></summary>
+
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download the file ending in `lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
+2. In the folder it makes, run `./pocket-instruments`. It needs ALSA, which most desktops have.
 3. `./pocket-instruments --help` lists the keys.
 
-**In a terminal, from source (Linux).**
+</details>
+
+<details>
+<summary><b>From source</b></summary>
+
 1. `git clone https://github.com/kinggs/pocket-instruments` and, inside it, `mise install`.
-2. `make term` (it needs ALSA's headers, `alsa-lib` or `libasound2-dev`, and `pkg-config`).
+2. `make term`. It needs ALSA's headers (`alsa-lib` or `libasound2-dev`) and `pkg-config`.
 3. Run `term/target/release/pocket-instruments`.
+
+</details>
 <!-- /install words -->
 
 ## Not yet tested
 
-An unsigned plugin on macOS ([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)). The terminal program on any distribution but the one CI checks it on, and its sound and keys on any machine but the maintainer's. The terminal on macOS and Windows: not built.
+An unsigned plugin on macOS when downloaded with a browser ([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)). The plugin on an Intel Mac. The terminal program on any distribution but the one CI checks it on, and its sound and keys on any machine but the maintainer's. The terminal on macOS and Windows: not built.
 
 ## Check a file
 
