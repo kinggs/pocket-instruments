@@ -25,6 +25,11 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - The install steps, in the README and on each release, are now one short list for each
   computer (Windows, Mac, Linux): which file to download and which folder to drag it into.
 
+### Fixed
+
+- In Rack on Linux, a module's menu now starts with the build it came from (`Build <commit>`),
+  as on Windows and Mac. It said `Build unknown` (#289).
+
 ## [2.0.0-alpha.2] - 2026-12-04
 
 ### Added
