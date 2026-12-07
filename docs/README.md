@@ -11,6 +11,7 @@ Builds decide nothing. The live backlog is the repository's issues, not a file h
 | `docs/REFERENCES.md` | Outside facts we rely on, with source and date checked | Re-check before relying on an old entry |
 | `docs/LEARNINGS.md` | Dated notebook: what surprised us, what broke, why | Append only |
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with snapshot version 5 (D134) | Changed by a decision; a new beat version adds words and drops none |
+| `docs/EXPANDERS.md` | The modules beside Rhythm in Rack, what Rack 3 changes, and the `expanders` branch (D176 to D180) | With the decisions it points to |
 | `docs/LINK.md` | The link that carries a beat; sharing on each host; issue 22's carriers (D143 to D146, proposed) | Changed by a decision; a new link form adds and drops nothing |
 | `docs/VOICES-PASS.md` | One pass over the sixteen voices: research for issue 177, ruled in outline by D148 (the top five, recommended forms) | Its status line follows the rulings; the recipes move to `VOICES.md` with the build's design |
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host against Scarlett TUI: six questions answered with measurements (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
