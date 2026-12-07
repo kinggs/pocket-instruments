@@ -785,17 +785,26 @@ struct Rhythm : Module {
         std::snprintf(bankWhy, sizeof bankWhy, "\"%s\" and \"%s\"", w1.c_str(), w2.c_str());
         // Initialize, after a bank beat: empty again.
         loadFromBank(dir, 1, said);
-        settled();
+        std::vector<uint8_t> loaded = settled();
         // Initialize (D142 item 4): onReset's own part, which empties the beat; Module::onReset,
         // which sets the parameters back, needs Rack's UI thread, and holds no beat.
         initialize();
-        for (int ms = 0; ms < 2000 && freshWanted.load(); ms++)
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        std::this_thread::sleep_for(std::chrono::milliseconds(400));
-        const Snap* s = saved.latest();
-        (!empty.empty() && s && std::vector<uint8_t>(s->b, s->b + s->len) == empty
-             ? bankEmptied
-             : bankEmptyNot)++;
+        // The empty beat is in the module's save once the audio thread has made one after the new
+        // engine, and it saves at most once in a quarter second of the engine's own frames (§21).
+        // So this waits for that save and not for the clock: until 2026-12-04 it slept 400 ms and
+        // looked once, and a headless Rack with no audio device, at four tenths of the clock on a
+        // macOS runner, had not yet saved (0.25 s of frames less the 0.3 s settled() slept is
+        // 325 ms there at 40% and over 400 ms under 36%: "Initialize emptied it 0 times, 1 not",
+        // one run in twelve on mac-x64). Five seconds is a ceiling for an engine that never saves,
+        // not a pace. The beat before must be the bank's, so an empty save is Initialize's doing.
+        bool emptied = false;
+        for (int ms = 0; ms < 5000 && !emptied && !testerStop.load(); ms++) {
+            const Snap* s = saved.latest();
+            emptied =
+                !freshWanted.load() && s && std::vector<uint8_t>(s->b, s->b + s->len) == empty;
+            if (!emptied) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        (!empty.empty() && loaded != empty && emptied ? bankEmptied : bankEmptyNot)++;
     }
 
     // The link's self-test (selftest.sh, a module whose data has "linkTest"; issue 7, D145 item 2),
@@ -1852,7 +1861,24 @@ struct Rhythm : Module {
     // And what the looped output itself carries, once it is written: the shadow's own channel,
     // in volts. (Without this a wrong signal on FX SEND came back, was taken, and matched: the
     // shadow is given the module's own outputs. Found by planting it.) FX SEND's sixteen
-    // channels, bit for bit what jacks.hpp makes of the shadow's frame and view.
+    // channels, bit for bit what jacks.hpp makes of the shadow's frame and view. VOICES, A OUT
+    // and B OUT bit for bit too: the shadow's channel times 5 or 10, the multiply jacks.hpp makes.
+    //
+    // Issue 59, 2026-12-04: by bits, not by a float `==`. Until then these three were held with
+    // `==`, which the compiler makes a `ucomiss` and a branch on its flags; Rack's Intel half under
+    // Rosetta 2 (CI's mac-x64 job, on an Apple silicon runner) took that branch about once in
+    // 80,000 frames a module with both operands bit for bit equal, as the registers ucomiss
+    // compared showed when caught (00000000 against 00000000, 40a000a0 against 40a000a0; run
+    // 47348615193), and the same two registers compared again said equal. Never on native Intel
+    // (GitHub's macos-15-intel, the same build with `==`: 0 of 20 loop patches, 0 of 20 loads;
+    // run 47364416302), arm64, Linux or Windows. Comparing the bits is an integer compare, which does not go through
+    // that instruction, and is stricter than `==` (a -0 for a +0 is now a failure too).
+    static bool sameBits(float a, float b) {
+        uint32_t x, y;
+        std::memcpy(&x, &a, sizeof x);
+        std::memcpy(&y, &b, sizeof y);
+        return x == y;
+    }
     void loopOutputs() {
         bool ok = true;
         if (loop == LOOP_FX)
@@ -1860,10 +1886,11 @@ struct Rhythm : Module {
                  !std::memcmp(outputs[FX_SEND_OUTPUT].getVoltages(), shadowSend, sizeof shadowSend);
         for (uint32_t t = 0; t < PI_TRACKS; t++) {
             if (loop == LOOP_RETURN)
-                ok = ok && outputs[VOICES_OUTPUT].getVoltage(t) == 5.f * shadowIo[t];
+                ok = ok && sameBits(outputs[VOICES_OUTPUT].getVoltage(t), 5.f * shadowIo[t]);
             if (loop == LOOP_SLIDERS)
-                ok = ok && outputs[A_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_A + t] &&
-                     outputs[B_OUTPUT].getVoltage(t) == 10.f * shadowIo[PI_LOOP_B + t];
+                ok = ok &&
+                     sameBits(outputs[A_OUTPUT].getVoltage(t), 10.f * shadowIo[PI_LOOP_A + t]) &&
+                     sameBits(outputs[B_OUTPUT].getVoltage(t), 10.f * shadowIo[PI_LOOP_B + t]);
         }
         if (!ok) loopFail("a looped output does not carry the core's own channel, in volts");
     }
