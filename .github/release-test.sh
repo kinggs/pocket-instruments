@@ -16,7 +16,11 @@ n=0
 
 fresh() {
     rm -rf -- "${scratch:?}/root" "${scratch:?}/dist"
-    mkdir -p "$scratch/root/rack" "$scratch/root/term" "$scratch/root/.github" "$scratch/dist"
+    mkdir -p "$scratch/root/rack" "$scratch/root/term" "$scratch/root/.github" "$scratch/root/docs" "$scratch/dist"
+    tags=
+    # The table of docs/RELEASING.md's Versions, its own for the same reason as the changelog
+    # below: the real row will one day name the version the files carry.
+    listed none
     cp "$repo/rack/plugin.json" "$scratch/root/rack/"
     cp "$repo/term/Cargo.toml" "$repo/term/Cargo.lock" "$scratch/root/term/"
     cp "$repo/CHANGELOG.md" "$repo/README.md" "$scratch/root/"
@@ -34,12 +38,26 @@ fresh() {
         echo; echo "## [$v-alpha.9] - 2026-12-31"; echo; echo "### Fixed"; echo; echo "- A planted line."
     } > "$scratch/root/CHANGELOG.md"
 }
+# listed <version or none>: the scratch docs/RELEASING.md, with that in the Library's row.
+listed() {
+    {
+        echo "| Channel | Last version | Since |"; echo "|---|---|---|"
+        echo "| Released without a suffix | none | |"; echo "| Listed in the VCV Library | $1 | |"
+    } > "$scratch/root/docs/RELEASING.md"
+}
+# setversion <version>: the three files of the scratch copy carry it.
+setversion() {
+    sed -i "s/^  \"version\": \".*\",\$/  \"version\": \"$1\",/" "$scratch/root/rack/plugin.json"
+    sed -i "0,/^version = \".*\"\$/s//version = \"$1\"/" "$scratch/root/term/Cargo.toml"
+    awk -v v="$1" '/^name = "pocket-instruments"$/ { print; getline; print "version = \"" v "\""; next } { print }' "$scratch/root/term/Cargo.lock" > "$scratch/c" && mv "$scratch/c" "$scratch/root/term/Cargo.lock"
+}
 # The state just after a release: Unreleased left empty, its lines moved under the version.
 released() {
     awk '/^## \[Unreleased\]/ { print; print ""; skip = 1; next } /^## \[/ { skip = 0 } !skip { print }' \
         "$scratch/root/CHANGELOG.md" > "$scratch/c" && mv "$scratch/c" "$scratch/root/CHANGELOG.md"
 }
-run() { RELEASE_ROOT="$scratch/root" sh "$here/release.sh" "$@"; }
+# $tags stands for the repository's tags, so no check here reads the real ones.
+run() { RELEASE_ROOT="$scratch/root" RELEASE_TAGS="$tags" sh "$here/release.sh" "$@"; }
 pass() { # <what> <command...>
     what=$1; shift
     "$@" > "$scratch/out" 2>&1 || { echo "release-test: $what was refused, and should pass:"; cat "$scratch/out"; exit 1; }
@@ -58,6 +76,20 @@ fresh
 pass "the versions" run versions
 pass "the tag v$v" run tag "v$v"
 pass "the tag v$v-alpha.1" run tag "v$v-alpha.1"
+# The version goes up (D182 rule 4; issue 286): test builds and the tag itself do not count
+# against a release, and versions are compared as numbers.
+tags="v$v-alpha.1 v$v-alpha.2 v$v"
+pass "the release v$v after its test builds, its own tag among the tags" run tag "v$v"
+pass "the Library's row, none" run listed
+[ "$(cat "$scratch/out")" = none ] || { echo "release-test: the Library's row reads $(cat "$scratch/out"), not none"; exit 1; }
+setversion 2.10.0
+tags="v2.9.0 v2.9.3 v2.10.0-alpha.1"
+listed '`2.9.3`'
+pass "the release v2.10.0 after v2.9.3, with 2.9.3 listed" run tag v2.10.0
+pass "the test build v2.10.0-alpha.2 with 2.9.3 listed" run tag v2.10.0-alpha.2
+pass "the Library's row, a version" run listed
+[ "$(cat "$scratch/out")" = 2.9.3 ] || { echo "release-test: the Library's row reads $(cat "$scratch/out"), not 2.9.3"; exit 1; }
+fresh
 # The .deb's Version (issue 285): Debian's ~ for a test build's suffix, nothing for a release.
 for pair in "v$v=$v" "v$v-alpha.3=$v~alpha.3" "v$v-dry-run=$v~dry.run"; do
     pass "the .deb's version for ${pair%%=*}" run debversion "${pair%%=*}"
@@ -94,12 +126,37 @@ real=$(cat "$scratch/out")
 pass "a dry run's notes from the real file ($real)" env RELEASE_ROOT="$repo" sh "$here/release.sh" notes "$real" "$scratch/notes.md"
 echo "  a dry run today reads CHANGELOG.md's [$real]"
 
+echo "release-test: the real docs/RELEASING.md, as it is"
+pass "the Library's row of the real file" env RELEASE_ROOT="$repo" sh "$here/release.sh" listed
+echo "  the VCV Library lists: $(cat "$scratch/out")"
+
 echo "release-test: one fault at a time"
 fresh
 refused "a tag of another version" "is not v$v or v$v-<suffix>" run tag v2.9.0-alpha.1
 refused "a tag without its v" "is not v$v" run tag "$v-alpha.1"
 refused "a tag that only starts with the version" "is not v$v" run tag "v${v}1"
 refused "a tag whose suffix has a slash" "has a suffix" run tag "v$v-alpha/1"
+# The version does not go up (D182 rule 4; issue 286).
+tags="v$v-alpha.1 v2.0.0 v999.0.0"
+refused "a release not higher than one already tagged" "is not higher than v999.0.0, the newest release already tagged" run tag "v$v"
+pass "a test build beside a higher release (only the Library's row holds a test build)" run tag "v$v-alpha.1"
+tags=
+listed "$v"
+refused "a release of the version the Library lists" "is not higher than $v, the version listed in the VCV Library" run tag "v$v"
+refused "a test build of the version the Library lists" "is not higher than $v, the version listed in the VCV Library" run tag "v$v-alpha.1"
+refused "a .deb's version for a version the Library lists" "the version listed in the VCV Library" run debversion "v$v-alpha.1"
+listed soon
+refused "a Library row that is not a version" "neither none nor a version" run tag "v$v"
+rm "$scratch/root/docs/RELEASING.md"
+refused "no Library row" "does not hold exactly one row" run tag "v$v"
+fresh
+setversion 2.9.0
+tags="v2.10.0"
+refused "v2.9.0 after v2.10.0 (numbers, not text)" "is not higher than v2.10.0" run tag v2.9.0
+tags=
+listed 2.10.0
+refused "2.9.0 with 2.10.0 listed (numbers, not text)" "is not higher than 2.10.0" run tag v2.9.0-alpha.1
+fresh
 refused "a .deb's version for a tag of another version" "is not v$v or v$v-<suffix>" run debversion v2.9.0-alpha.1
 sed -i 's/^version = ".*"$/version = "2.9.0"/' "$scratch/root/term/Cargo.toml"
 refused "term/Cargo.toml at another version" "term/Cargo.toml says 2.9.0" run tag "v$v-alpha.1"
