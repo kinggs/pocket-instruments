@@ -15,7 +15,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 - The terminal program's download now holds `THIRD-PARTY-LICENSES.txt`: the licence of every
   library built into the program, each one's full text, written from the program's lock file by
-  a tool (D162, D163; #PRNUM).
+  a tool (D162, D163; #275).
 
 ### Changed
 
