@@ -12,6 +12,10 @@
 #                    the same image"): `make term-test`, then the shipped binary from the
 #                    tarball: its glibc floor, ldd, --help, --version and a start in a
 #                    pseudo-terminal
+#   deb-check        the .deb (D181 item 2), made in `terminal` from the tarball's binary: its
+#                    Version is the tag's in Debian's form (issue 285) and sorts as it should;
+#                    installed with apt on a fresh Ubuntu runner and in clean Debian stable and
+#                    Ubuntu containers, then --version, and the installed binary is the tarball's
 #   release          exactly the release's files, SHA256SUMS, the notes made from CHANGELOG.md;
 #                    then, on a tag only, an attestation for every file and the pre-release
 #
@@ -37,6 +41,7 @@ on:
       - .github/release.sh
       - .github/release-test.sh
       - term/ci-linux-release.sh
+      - term/deb.sh
       - term/build.rs
       - term/Cargo.*
       - term/deny.toml
@@ -136,10 +141,20 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The .deb for Ubuntu and Debian (D181 item 2, issue 276), from the tarball just packed, so
+      # it holds the same binary: dpkg-deb, on the runner, compiles nothing (term/deb.sh).
+      - name: The .deb, from the tarball
+        run: |
+          set -o pipefail
+          sh term/deb.sh target/release-term/pocket-instruments-*-lin-x64.tar.gz target/release-term "$TAG" 2>&1 | tee deb.log
+          { echo "The .deb, from the tarball:"; echo '```'; cat deb.log; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pocket-instruments-terminal
-          path: target/release-term/*.tar.gz
+          path: |
+            target/release-term/*.tar.gz
+            target/release-term/*.deb
           if-no-files-found: error
 
   # On GitHub's current Ubuntu, with a real Node (D154): the terminal's tests, then the program
@@ -239,9 +254,91 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # The .deb as a player installs it (D181 item 2, issue 276): on a runner of its own, so
+  # nothing a test installed is there first, `sudo apt install ./<deb>`; then the same in clean
+  # Debian stable and Ubuntu containers, where ALSA's library is not installed until the .deb's
+  # `depends` brings it (libasound2t64 on both today; libasound2 on older releases, tried by hand
+  # on Debian 12 and Ubuntu 22.04 on 2026-12-07). Each must run `pocket-instruments --version`
+  # and name the tag and the commit. Not covered: sound, keys, an install over an older .deb.
+  deb-check:
+    needs: [check, terminal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pocket-instruments-terminal
+          path: dist
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+
+      # Kenny's ruling on issue 285: the package's Version is the tag's, with Debian's ~ before a
+      # test build's suffix, so apt takes alpha.3 over alpha.2 and the release over both.
+      - name: The .deb's Version - from the tag, and in the order apt needs
+        run: |
+          set -eu
+          deb=$(ls dist/pocket-instruments_*_amd64.deb)
+          want=$(sh src/.github/release.sh debversion "$TAG")
+          have=$(dpkg-deb -f "$deb" Version)
+          [ "$have" = "$want" ] || { echo "The .deb says Version $have; the tag $TAG gives $want"; exit 1; }
+          v=$(sh src/.github/release.sh versions)
+          for pair in "$v~alpha.2 $v~alpha.3" "$v~alpha.3 $v" "$v~alpha.9 $v~alpha.10" "$v~dry.run $v"; do
+            a=${pair% *} b=${pair#* }
+            dpkg --compare-versions "$a" lt "$b" || { echo "dpkg does not sort $a before $b"; exit 1; }
+            echo "$a < $b"
+          done
+          for t in "v$v-alpha.2" "v$v-alpha.3" "v$v"; do echo "$t gives $(sh src/.github/release.sh debversion "$t")"; done
+          echo "The .deb's Version: $have, from $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Installed with apt - on this runner, then in Debian stable and Ubuntu
+        run: |
+          set -eu
+          deb=$(ls dist/pocket-instruments_*_amd64.deb)
+          want="pocket-instruments ${TAG#v} (commit ${GITHUB_SHA::7},"
+          if dpkg -s libasound2t64 > /dev/null 2>&1; then alsa="already installed"; else alsa="not installed before"; fi
+          sudo apt-get update -q
+          sudo apt-get install -yq "./$deb"
+          [ "$(command -v pocket-instruments)" = /usr/bin/pocket-instruments ] || { echo "pocket-instruments is not /usr/bin/pocket-instruments"; exit 1; }
+          version=$(pocket-instruments --version)
+          case $version in "$want"*) ;; *) echo "--version says \"$version\", not ${TAG#v} and ${GITHUB_SHA::7}"; exit 1 ;; esac
+          # The same binary as the tarball's: the .deb is made from it, never a second build.
+          tar -xzf dist/*.tar.gz -C dist
+          cmp /usr/bin/pocket-instruments dist/pocket-instruments-*-lin-x64/pocket-instruments
+          for f in LICENSE CREDITS.md cpal-LICENSE-Apache-2.0.txt THIRD-PARTY-LICENSES.txt copyright; do
+            [ -s "/usr/share/doc/pocket-instruments/$f" ] || { echo "The .deb has no /usr/share/doc/pocket-instruments/$f"; exit 1; }
+          done
+          runner="$(. /etc/os-release && echo "$PRETTY_NAME") (libasound2t64 $alsa): $version"
+          # In clean containers: nothing of ALSA's is there until apt brings it for the .deb.
+          others=
+          for image in debian:stable ubuntu:latest; do
+            out=$(docker run --rm -v "$PWD/dist":/d:ro "$image" sh -ec '
+              apt-get update -q > /dev/null
+              for p in libasound2t64 libasound2; do ! dpkg -s "$p" > /dev/null 2>&1 || { echo "$p is already installed in this image"; exit 1; }; done
+              apt-get install -yq --no-install-recommends /d/'"$(basename "$deb")"' > /tmp/apt.log 2>&1 || { cat /tmp/apt.log; exit 1; }
+              echo "$(. /etc/os-release && echo "$PRETTY_NAME"), with $(dpkg-query -W -f "\${Package} \${Version}" libasound2t64 2>/dev/null || dpkg-query -W -f "\${Package} \${Version}" libasound2): $(pocket-instruments --version)"')
+            echo "$out"
+            case $out in *": $want"*) ;; *) echo "In $image, --version does not say ${TAG#v} and ${GITHUB_SHA::7}"; exit 1 ;; esac
+            others="$others$out
+          "
+          done
+          {
+            echo "The .deb, installed with apt:"
+            echo '```'
+            dpkg-deb -f "$deb" Package Version Architecture Depends
+            echo "$runner"
+            printf '%s' "$others"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   release:
     name: pre-release
-    needs: [check, build, terminal-check]
+    needs: [check, build, terminal-check, deb-check]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -262,8 +359,9 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # Exactly the six files (four .vcvplugin, Showcase.vcv, the terminal program), named for
-      # the one version; then SHA256SUMS over them (D150 item 3).
+      # Exactly the seven files (four .vcvplugin, Showcase.vcv, the terminal program's tarball
+      # and its .deb), named for the one version; then SHA256SUMS over them (D150 item 3, D181
+      # item 2).
       - name: The files, and SHA256SUMS
         run: |
           set -o pipefail
