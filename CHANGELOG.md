@@ -18,7 +18,7 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   a tool (D162, D163; #275).
 - On Ubuntu and Debian, the terminal program installs with apt: each release has a `.deb`,
   `sudo apt install ./pocket-instruments_<version>_amd64.deb`, then run `pocket-instruments`
-  (D181; #276).
+  (D181; #284).
 
 ### Changed
 
