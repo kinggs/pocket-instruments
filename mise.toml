@@ -7,4 +7,14 @@ rust = "1.100.0"
 # The formatters and Biome's linter (issue 221). `make check-formatters` holds the gates to these
 # versions: another formatter version lays the code out differently and the check fails.
 biome = "2.6.9"
-clang-format = "23.1.6"
+# 23.1.7 since 2026-12-07 (pull request 275): mise installs clang-format from conda, where the
+# package's version is not its library's. A fresh `mise install` of 23.1.6 that day ran 23.1.7,
+# and CI, whose cache any change to this file renews, failed check-formatters on it. 23.1.7 lays
+# out every file as 23.1.6 did. ⚠ The next 23.1.x library can do it again.
+clang-format = "23.1.7"
+# The terminal program's dependency licences (issue 214, D162, D163). `cargo deny check licenses`
+# holds term/Cargo.lock to deny.toml's allow-list in `make test` (lint-deps); cargo-about writes the
+# third-party licence file the release tarball carries (about.toml, about/). cargo-about is not
+# in mise's registry: it comes from its GitHub releases, through mise's github backend.
+cargo-deny = "0.22.3"
+"github:EmbarkStudios/cargo-about" = "0.9.3"

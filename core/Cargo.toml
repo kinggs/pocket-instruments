@@ -2,6 +2,10 @@
 name = "pi-core"
 version = "0.1.0"
 edition = "2024"
+# The minimum Rust version: the lowest Rust .github/workflows/msrv.yml builds and tests this
+# crate on (issue 214); 1.87 refuses its `let` chains. The development pin is
+# rust-toolchain.toml's, not this.
+rust-version = "1.88"
 license = "MIT"
 description = "Pocket Instruments: the shared engine. no_std, no allocator, a C ABI."
 publish = false

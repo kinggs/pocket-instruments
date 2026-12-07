@@ -13,7 +13,7 @@ Only the maintainer pushes a release tag.
 |---|---|---|
 | `pocket-instruments-<version>-<platform>.vcvplugin`, for `lin-x64`, `win-x64`, `mac-x64`, `mac-arm64` | `rack.yml`, called as it is, each on its own platform (Linux in the Ubuntu 16.04 image) | `rack/check-dist.sh` on that platform (P5) |
 | `Showcase.vcv` | `make -C rack showcase`, from `rack/patch/showcase.json` at the tag | its generator's `--check` against `ported.json` |
-| `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt` | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23) | on `ubuntu-latest`, with a real Node (D154: not in the image, by Kenny's choice): `make term-test`, which builds its own test binaries from the same commit; then the shipped binary from the tarball: it asks glibc for nothing past 2.23 (`GLIBC_2.18` measured), `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, `--help` runs, `--version` names the tag's version and the commit, and it starts in an 80 by 24 pseudo-terminal with `--audio none`, opens on the bank's Amen Break, quits on Ctrl+Q with exit 0 and has saved that beat byte for byte. Not covered by CI: sound, held keys, a real terminal's drawing |
+| `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt`, `THIRD-PARTY-LICENSES.txt` (since `alpha.3`; issue 214) | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23); `THIRD-PARTY-LICENSES.txt` before it, on the runner, by `make third-party` (below) | on `ubuntu-latest`, with a real Node (D154: not in the image, by Kenny's choice): `make term-test`, which builds its own test binaries from the same commit; then the shipped binary from the tarball: it asks glibc for nothing past 2.23 (`GLIBC_2.18` measured), `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, `--help` runs, `--version` names the tag's version and the commit, and it starts in an 80 by 24 pseudo-terminal with `--audio none`, opens on the bank's Amen Break, quits on Ctrl+Q with exit 0 and has saved that beat byte for byte. Not covered by CI: sound, held keys, a real terminal's drawing |
 | `SHA256SUMS` | `.github/release.sh files`, over the six files above | `sha256sum -c` as it is written |
 
 Every file has an attestation (`actions/attest@v4`, R89, R124). `<version>` is the one version,
@@ -119,6 +119,35 @@ and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again
 - [ ] The Linux x64 plugin installed in Rack from the release itself (not the run's artifact),
       and the terminal program unpacked and started.
 - [ ] A line in issue 74 with the release's link.
+
+## The terminal program's dependencies
+
+The terminal program links its Rust dependencies statically (D162, D163; issue 214). Two things
+hold them:
+
+- **A licence check on every change.** `make test` (its step `lint-deps`), and so CI, runs
+  `cargo deny check licenses` on `term/Cargo.lock` for `x86_64-unknown-linux-gnu`, the target
+  the release builds, with its default features. A package under a licence `term/deny.toml` does
+  not allow by name fails it. Allowing a licence is a ruling, and one that is not plainly
+  permissive is Kenny's. The check reads only what is on disk (`--frozen`): the packages are
+  fetched first, which the terminal's build does anyway.
+- **One third-party licence file in the tarball.** `make third-party` writes
+  `target/THIRD-PARTY-LICENSES.txt` with cargo-about from `term/Cargo.lock` (`term/about.toml`,
+  the templates in `term/about/`): every package linked on that target, its licence, and each
+  licence's text as the package ships it (where a package ships none, the licence's standard
+  text; for dasp_sample 0.11.0, which ships none, its repository's `LICENSE-MIT`, kept as
+  `term/about/dasp_sample_mit.hbs`, so its copyright holder is named, R165). Never written by hand and not kept in the repository. The release's `terminal` job
+  runs it on the runner before the build, `ci-linux-release.sh` refuses to pack without it, and
+  `terminal-check` refuses a tarball without it or whose file does not name cpal and crossterm.
+  `lint-deps` writes it too, so a template or licence that breaks it fails the gate.
+
+Both tools are pinned in `mise.toml`: cargo-deny from mise's registry, cargo-about through mise's
+`github:` backend (it is not in the registry). `alpha.1`'s and `alpha.2`'s tarballs are left as
+they were (D163 item 1).
+
+The crates' `rust-version` (1.88 for the core and the beat crate, 1.97 for the terminal
+program) is the lowest Rust `.github/workflows/msrv.yml` builds and tests each on
+(`harness/msrv.sh`); the development pin stays `rust-toolchain.toml`'s.
 
 ## The changelog
 

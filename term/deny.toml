@@ -1,0 +1,31 @@
+# The licences the terminal program may link (issue 214; D162 item 1, D163 item 2). `make test`
+# runs `cargo deny check licenses` on this file (the Makefile's lint-deps), and so does CI's
+# `make verify`. Anything not allowed below by name fails the gate.
+#
+# Allowing a licence is a ruling: each one below was read by somebody, and one that is not plainly
+# permissive is Kenny's to rule, not a build's. Add one only with the package that needs it and why.
+#
+# SPDX-License-Identifier: MIT
+
+[graph]
+# The one target the release builds (term/ci-linux-release.sh, D150 item 3), with its default
+# features: the pipewire feature is not in a release. Packages only another platform needs (the
+# Windows and macOS sound and terminal crates) are not linked into what we ship, and not checked.
+targets = ["x86_64-unknown-linux-gnu"]
+
+[licenses]
+# A licence found by reading a file, not declared in Cargo.toml, counts only at this confidence.
+confidence-threshold = 0.93
+allow = [
+    # The MIT licence (our own, crossterm's, and most of the graph's, alone or as a choice).
+    "MIT",
+    # The Apache License 2.0 (cpal's alone; a choice beside MIT for most of the rest).
+    "Apache-2.0",
+]
+# Read 2026-12-07 on term/Cargo.lock (issue 214's first run): 19 packages on this target, each MIT,
+# Apache-2.0, or a choice of them; rustix and linux-raw-sys also offer "Apache-2.0 WITH
+# LLVM-exception", which is not allowed here and not needed, as they offer MIT too.
+
+[licenses.private]
+# Our own crate is publish = false: it is checked like any other, under its MIT licence.
+ignore = false
