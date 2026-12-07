@@ -5,7 +5,13 @@
 #   release.sh versions               the one version: rack/plugin.json, term/Cargo.toml and
 #                                     term/Cargo.lock agree on 2.MINOR.REVISION; prints it
 #   release.sh tag <tag>              the tag is v<version> or v<version>-<suffix>; prints the
-#                                     changelog section it needs (the tag without its v)
+#                                     changelog section it needs (the tag without its v).
+#                                     Refused when the version does not go up (D182 rule 4;
+#                                     issue 286): a tag whose version is not higher than the
+#                                     one `listed` prints, or than every other tag without a
+#                                     suffix. The dry run's tag, v<version>-dry-run, is not held
+#   release.sh listed                 the version the VCV Library lists, from the table in
+#                                     docs/RELEASING.md's Versions; "none" until one is listed
 #   release.sh debversion <tag>       the .deb's Version from the tag (Kenny's ruling on issue 285):
 #                                     v2.0.0 gives 2.0.0; v2.0.0-alpha.3 gives 2.0.0~alpha.3, as
 #                                     Debian sorts ~ first (alpha.2 < alpha.3 < the release); any
@@ -22,14 +28,15 @@
 #   release.sh words                  README.md's install words are .github/release-notes.md's
 #
 # A refusal exits 1 and says why; misuse exits 2. RELEASE_ROOT names another tree to read
-# (.github/release-test.sh plants faults in a copy). POSIX sh: dash runs it on GitHub's Ubuntu.
+# (.github/release-test.sh plants faults in a copy), and RELEASE_TAGS the tags to read in place
+# of the checkout's. POSIX sh: dash runs it on GitHub's Ubuntu.
 #
 # SPDX-License-Identifier: MIT
 set -eu
 root=${RELEASE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 
 refuse() { echo "release: $*" >&2; exit 1; }
-usage() { echo "usage: release.sh versions | tag <tag> | debversion <tag> | notes <section> <out> | dry-section | files <dir> | words" >&2; exit 2; }
+usage() { echo "usage: release.sh versions | tag <tag> | listed | debversion <tag> | notes <section> <out> | dry-section | files <dir> | words" >&2; exit 2; }
 
 versions() {
     plugin=$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$root/rack/plugin.json")
@@ -42,6 +49,44 @@ versions() {
     [ "$term" = "$plugin" ] || refuse "term/Cargo.toml says $term, rack/plugin.json $plugin: one version for both (D150 item 2)"
     [ "$lock" = "$plugin" ] || refuse "term/Cargo.lock says $lock for pocket-instruments, rack/plugin.json $plugin (build term/ once to update it)"
     echo "$plugin"
+}
+
+# A version as tags and the table write it: MAJOR.MINOR.REVISION, no leading zeros.
+vre='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+
+# higher <a> <b>: true when version a is above version b, part by part as numbers, so 2.10.0 is
+# above 2.9.0 (as text it is not).
+higher() {
+    oldifs=$IFS
+    IFS=.
+    # shellcheck disable=SC2086 # split on the dots
+    set -- $1 $2
+    IFS=$oldifs
+    if [ "$1" -ne "$4" ]; then [ "$1" -gt "$4" ]; elif [ "$2" -ne "$5" ]; then [ "$2" -gt "$5" ]; else [ "$3" -gt "$6" ]; fi
+}
+
+# The version the VCV Library lists: the "Listed in the VCV Library" row of the table in
+# docs/RELEASING.md's Versions (D182 rule 5). Prints it, or "none".
+listed() {
+    f=$root/docs/RELEASING.md
+    rows=$(grep -c '^ *| Listed in the VCV Library |' "$f" 2>/dev/null) || true
+    [ "$rows" = 1 ] || refuse "docs/RELEASING.md does not hold exactly one row \"| Listed in the VCV Library |\" (its Versions table, D182 rule 5)"
+    l=$(sed -n 's/^ *| Listed in the VCV Library | *`\{0,1\}\([^ |`]*\)`\{0,1\} *|.*$/\1/p' "$f")
+    [ "$l" = none ] || echo "$l" | grep -Eqx "$vre" ||
+        refuse "docs/RELEASING.md's row \"Listed in the VCV Library\" says \"$l\", which is neither none nor a version (D182 rule 5)"
+    echo "$l"
+}
+
+# The tags to hold a release against: RELEASE_TAGS when it is set (the test's, or a caller's
+# own list), otherwise the tags this checkout holds. Where git cannot be asked there are none:
+# the release workflow's check job fetches every tag and stops on a checkout that is shallow.
+tags() {
+    if [ -n "${RELEASE_TAGS+set}" ]; then
+        # shellcheck disable=SC2086 # a list of words
+        printf '%s\n' $RELEASE_TAGS
+    else
+        git -C "$root" tag --list 2>/dev/null || true
+    fi
 }
 
 case ${1:-} in
@@ -58,7 +103,31 @@ tag)
     "v$v"-*) echo "${t#"v$v"-}" | grep -Eqx '[0-9A-Za-z][0-9A-Za-z.-]*' || refuse "the tag $t has a suffix that is not letters, digits, dots and hyphens" ;;
     *) refuse "the tag $t is not v$v or v$v-<suffix>: rack/plugin.json and term/Cargo.toml say $v (D132 item 1, D150 item 2)" ;;
     esac
+    # A version that has reached players is never used again (D182 rule 4; issue 286): Rack's
+    # plugin manager and the Library offer a player only a higher version than the one they have.
+    # The dry run's own tag, v<version>-dry-run, is not held: a dry run publishes nothing, and
+    # held it would be refused on every pull request from the day a version is listed or
+    # released until the version is raised (Kenny, 2026-12-07: "Just fix"). The workflow never
+    # publishes a tag of that name.
+    l=$(listed)
+    if [ "$t" != "v$v-dry-run" ]; then
+        [ "$l" = none ] || higher "$v" "$l" ||
+            refuse "the tag $t carries the version $v, which is not higher than $l, the version listed in the VCV Library (docs/RELEASING.md, Versions): raise the version first (D182 rule 4)"
+        # And above every release already tagged (a tag without a suffix), for a test build as
+        # for a release: v2.0.0-beta.1 after v2.0.0 would reach players who have 2.0.0. The tag
+        # itself may be among the tags: the workflow runs after it is pushed.
+        newest=
+        for o in $(tags | grep -Ex "v$vre" | grep -vxF "$t" || true); do
+            if [ -z "$newest" ] || higher "${o#v}" "$newest"; then newest=${o#v}; fi
+        done
+        [ -z "$newest" ] || higher "$v" "$newest" ||
+            refuse "the tag $t carries the version $v, which is not higher than v$newest, the newest release already tagged: raise the version first (D182 rule 4)"
+    fi
     echo "${t#v}"
+    ;;
+listed)
+    [ $# -eq 1 ] || usage
+    listed
     ;;
 debversion)
     [ $# -eq 2 ] || usage

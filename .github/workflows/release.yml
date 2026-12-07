@@ -1,8 +1,9 @@
 # Pocket Instruments: a pre-release, made when a version tag is pushed (docs/DECISIONS.md D132,
 # D150, accepted in D152; the checklist is docs/RELEASING.md).
 #
-#   check            the tag against the one version (rack/plugin.json, term/Cargo.toml), the
-#                    tag's section of CHANGELOG.md, the install words; on a dry run, every
+#   check            the tag against the one version (rack/plugin.json, term/Cargo.toml), and
+#                    that the version goes up (D182 rule 4), the tag's section of CHANGELOG.md,
+#                    the install words; on a dry run, every
 #                    refusal shown on the same logic (.github/release.sh, .github/release-test.sh)
 #   build            the Rack workflow's four jobs as they are (rack.yml, workflow_call): the four
 #                    .vcvplugin files, each checked on its own platform, and Showcase.vcv
@@ -63,17 +64,27 @@ jobs:
       tag: ${{ steps.tag.outputs.tag }}
       section: ${{ steps.tag.outputs.section }}
     steps:
+      # Every tag, not only the one pushed: `release.sh tag` holds a release against the
+      # releases already tagged (D182 rule 4; issue 286), and reads them from this checkout.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       # A tag that is not v<version> or v<version>-<suffix> stops here, before any build, and
-      # so does one with no section in CHANGELOG.md (D150 items 2 and 5).
+      # so does one with no section in CHANGELOG.md (D150 items 2 and 5), and one whose version
+      # does not go up (D182 rule 4). A shallow checkout would hide the older tags and let the
+      # last of these pass unasked, so it stops the run.
       - name: The tag, the version, the notes, the install words
         id: tag
         env:
           PUBLISH: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
         run: |
+          [ "$(git rev-parse --is-shallow-repository)" = false ] || { echo "The checkout is shallow: the tags a release is held against are not all here (fetch-depth: 0)"; exit 1; }
+          echo "Tags in the checkout: $(git tag --list | xargs)"
           if [ "$PUBLISH" = true ]; then
             tag=$GITHUB_REF_NAME
+            # release.sh does not hold the dry run's tag to the version order, so it is never published.
+            case $tag in *-dry-run) echo "The tag $tag has the dry run's name: a release is never tagged -dry-run"; exit 1 ;; esac
             section=$(sh .github/release.sh tag "$tag")
           else
             tag="v$(sh .github/release.sh versions)-dry-run"
