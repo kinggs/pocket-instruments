@@ -174,7 +174,9 @@ fx, which stays latched until Shift-pressed again and is down only while a grid 
 
 ### The map
 
-The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the steps of D122:
+The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the steps of D122,
+but for the sliders. A slider key's 1024 is deliberate: D126 tuned it for the terminal after
+Kenny played it; the page and Rack keep D122's 4096.
 
 | Keys | Do |
 |---|---|
@@ -363,7 +365,8 @@ hatching and the core its dark neighbours, so no light is told by hue alone (D11
   sixteen step marks, beats taller, the playing step tallest and ochre.
 - **While a function key is held or latched the display lists what each key now means**
   (D117 item 2): sound, the sixteen sounds with the chosen one marked; bpm, the volume on
-  keys 1 to 16 and the sliders as swing and tempo; pattern, the one pattern on key 1;
+  keys 1 to 16 and the sliders as swing and tempo; pattern, the one pattern on key 1 (as designed; built, the
+  sixteen patterns, by issue 143, below);
   function, clear with pattern; fx, the sixteen effects by name.
 - **The footer** changes with the mode, as `Main` draws it.
 
@@ -386,6 +389,10 @@ hatching and the core its dark neighbours, so no light is told by hue alone (D11
 - Read at start if it is there; written a second after the generation last moved, and at
   quit. A file `pi_load` refuses is left alone and the host starts empty, saying so.
 - One pattern, as the other hosts have it. Patterns (issue 4) are not waited for.
+
+(Annotated 2026-12-07, issue 260: as built since, the beat has sixteen patterns and a chain
+(issue 143, below) and is saved as text (D136 item 8); an old binary `rhythm.beat` still loads, as
+that section says. This section is the design as it stood on 2026-11-26.)
 
 ## The proofs
 

@@ -1,5 +1,5 @@
 // The tiny rhythm machine in Rack (Session 13): the Probe's plumbing and a face in the Loom look,
-// 24 HP, on design/panel.svg at design/DESIGN.md's positions.
+// 27 HP (24 HP until layout B, D114), on design/panel.svg at design/DESIGN.md's positions.
 //
 // The module keeps no copy of the workflow. Every key and both sliders are Rack parameters;
 // process() turns a parameter's change into KEY_DOWN, KEY_UP or PARAM on that frame (ENGINE.md
