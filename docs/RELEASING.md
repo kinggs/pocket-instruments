@@ -133,9 +133,10 @@ hold them:
   fetched first, which the terminal's build does anyway.
 - **One third-party licence file in the tarball.** `make third-party` writes
   `target/THIRD-PARTY-LICENSES.txt` with cargo-about from `term/Cargo.lock` (`term/about.toml`,
-  the template `term/about.hbs`): every package linked on that target, its licence, and each
+  the templates in `term/about/`): every package linked on that target, its licence, and each
   licence's text as the package ships it (where a package ships none, the licence's standard
-  text). Never written by hand and not kept in the repository. The release's `terminal` job
+  text; for dasp_sample 0.11.0, which ships none, its repository's `LICENSE-MIT`, kept as
+  `term/about/dasp_sample_mit.hbs`, so its copyright holder is named, R165). Never written by hand and not kept in the repository. The release's `terminal` job
   runs it on the runner before the build, `ci-linux-release.sh` refuses to pack without it, and
   `terminal-check` refuses a tarball without it or whose file does not name cpal and crossterm.
   `lint-deps` writes it too, so a template or licence that breaks it fails the gate.

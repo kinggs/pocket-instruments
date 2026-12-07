@@ -235,13 +235,13 @@ lint-deps: check-deps-tools
 	$(STEP) done $@
 
 # THIRD-PARTY-LICENSES.txt for the release tarball (term/ci-linux-release.sh packs it): written by
-# cargo-about from term/Cargo.lock, with term/about.toml and the template term/about.hbs. Never
-# edited by hand, and not kept in the repository.
+# cargo-about from term/Cargo.lock, with term/about.toml and the templates in term/about/ (about.hbs,
+# and dasp_sample_mit.hbs, which it includes). Never edited by hand, and not kept in the repository.
 # lint-deps runs the same lines, not `$(MAKE) third-party`: a second make would run `tools` again,
 # which relinks the formatters while fmt-check runs beside it (pull request 275's first CI run).
 WRITE_THIRD_PARTY = mkdir -p $(dir $(THIRD_PARTY)) && \
   cargo fetch --locked --manifest-path term/Cargo.toml -q && \
-  cargo about generate --frozen --fail -m term/Cargo.toml -c term/about.toml term/about.hbs -o $(THIRD_PARTY) && \
+  cargo about generate --frozen --fail -m term/Cargo.toml -c term/about.toml --name about term/about -o $(THIRD_PARTY) && \
   { [ -s $(THIRD_PARTY) ] || { echo "third-party: cargo-about wrote nothing"; exit 1; }; } && \
   echo "third-party: $(THIRD_PARTY:$(CURDIR)/%=%), $$(grep -c '^- ' $(THIRD_PARTY)) lines naming a licence or a package"
 third-party: check-deps-tools

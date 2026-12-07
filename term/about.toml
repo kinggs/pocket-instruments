@@ -1,6 +1,6 @@
 # cargo-about's settings for THIRD-PARTY-LICENSES.txt, the licence file the release tarball
 # carries (issue 214; D162 item 1). `make third-party` writes it from term/Cargo.lock with the
-# template about.hbs; nothing in it is written by hand. term/deny.toml is the allow-list the gate
+# templates in about/; nothing in it is written by hand. term/deny.toml is the allow-list the gate
 # holds; this list says the same, in the order a choice is taken: a package offering MIT or
 # Apache-2.0 is listed under MIT.
 #
