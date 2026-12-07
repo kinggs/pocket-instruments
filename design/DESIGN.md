@@ -448,7 +448,8 @@ stitched dividers, the slider threads, A and B, the jack labels and the groups' 
 rules, the pale plate under each output with its marks, and the wordmark.
 
 Everything else is a widget the module draws: the display (with the helper's `?`), sixteen
-keys, seven function keys, two slider caps, thirteen sockets (six until Session 18), and the
+keys, seven function keys, two slider caps, ~~thirteen~~ fourteen sockets (six until Session 18, thirteen until PLAY in,
+D138), and the
 keys helper over all of it. Why: they change, and Rack's SVG reader draws no text, no dashes
 and no filters. For the same reason `make_panel.py` turns lettering into outlines and draws
 each stitch as its own rectangle.
@@ -502,7 +503,8 @@ did not change.
 
 ### The jack rows
 
-Two rows, thirteen jacks, grouped by what they carry (D76, Kenny: "inputs and outputs
+Two rows, thirteen jacks (Session 18's rows, replaced by layout B below; fourteen since PLAY
+in, D138), grouped by what they carry (D76, Kenny: "inputs and outputs
 for the same kinds of things close together"). Drawn in Session 18, and "accepted for now":
 judged in use, with cables in.
 
@@ -534,7 +536,8 @@ lower row, y 116.3 (triggers and sound):
   ground with dark lettering, as wide as its stitches or its label (R33 asks for an
   inverted background on outputs). TRIGGERS' and VOICES' meet and read as one. An input
   sits on the dark body with pale lettering.
-- **Sixteen channels:** ten of the thirteen have sixteen stitches round the socket, one
+- **Sixteen channels:** ten of the thirteen (of the fourteen since D138: PLAY
+  in is single-channel) have sixteen stitches round the socket, one
   for each key, dark on a plate and pale on the body. CLOCK, RESET and AUDIO have none.
   (FX SEND and FX RETURN gained theirs in Session 24, D87: nothing moved, and `--check`
   holds FX SEND to FX RETURN at 1.20 mm and FX RETURN to AUDIO at 1.57 mm.)

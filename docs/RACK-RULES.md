@@ -2,7 +2,8 @@
 
 **Status:** read from VCV's manual on 2026-11-19 (R33, R34, R35). Tried in Rack since
 Session 13 (the Rhythm module); the lines marked **ours** are what building it taught, the
-latest from Session 18 (thirteen jacks in two rows, sound in, 2026-11-23).
+latest from Session 18 (thirteen jacks in two rows, sound in, 2026-11-23; one row since layout B, D114, and
+fourteen jacks since PLAY in, D138).
 
 What every module we make for VCV Rack is held to. Each line is the rule in our words; the
 fact and its source are in `REFERENCES.md` under the number given. Re-read the source before
