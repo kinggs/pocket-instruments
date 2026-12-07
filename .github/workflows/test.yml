@@ -51,6 +51,7 @@ jobs:
           c++ --version | sed -n 1p
           node --version
           jq --version
+          echo "DEBUG"; command -v clang-format; clang-format --version; mise which clang-format; echo "rc=$?"; mise ls; mise doctor | head -60
           command -v clang++ && clang++ --version | sed -n 1p || echo "no clang++: the ThreadSanitizer run will be skipped"
 
       # The terminal host's sound library (cpal) builds against ALSA's headers.
