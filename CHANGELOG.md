@@ -16,6 +16,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - The terminal program's download now holds `THIRD-PARTY-LICENSES.txt`: the licence of every
   library built into the program, each one's full text, written from the program's lock file by
   a tool (D162, D163; #275).
+- On Ubuntu and Debian, the terminal program installs with apt: each release has a `.deb`,
+  `sudo apt install ./pocket-instruments_<version>_amd64.deb`, then run `pocket-instruments`
+  (D181; #284).
 
 ### Changed
 

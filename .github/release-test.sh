@@ -22,7 +22,7 @@ fresh() {
     cp "$repo/CHANGELOG.md" "$repo/README.md" "$scratch/root/"
     cp "$repo/.github/release-notes.md" "$scratch/root/.github/"
     v=$(RELEASE_ROOT="$scratch/root" sh "$here/release.sh" versions)
-    for f in Showcase.vcv "pocket-instruments-$v-lin-x64.tar.gz" "pocket-instruments-$v-lin-x64.vcvplugin" \
+    for f in Showcase.vcv "pocket-instruments-$v-lin-x64.tar.gz" "pocket-instruments_${v}_amd64.deb" "pocket-instruments-$v-lin-x64.vcvplugin" \
         "pocket-instruments-$v-win-x64.vcvplugin" "pocket-instruments-$v-mac-x64.vcvplugin" "pocket-instruments-$v-mac-arm64.vcvplugin"; do
         echo "$f" > "$scratch/dist/$f"
     done
@@ -58,6 +58,11 @@ fresh
 pass "the versions" run versions
 pass "the tag v$v" run tag "v$v"
 pass "the tag v$v-alpha.1" run tag "v$v-alpha.1"
+# The .deb's Version (issue 285): Debian's ~ for a test build's suffix, nothing for a release.
+for pair in "v$v=$v" "v$v-alpha.3=$v~alpha.3" "v$v-dry-run=$v~dry.run"; do
+    pass "the .deb's version for ${pair%%=*}" run debversion "${pair%%=*}"
+    [ "$(cat "$scratch/out")" = "${pair#*=}" ] || { echo "release-test: the tag ${pair%%=*} gives the .deb's version $(cat "$scratch/out"), not ${pair#*=}"; exit 1; }
+done
 pass "the notes for the released section" run notes "$v-alpha.9" "$scratch/notes.md"
 grep -qx -- "- A planted line." "$scratch/notes.md" || { echo "release-test: the notes do not hold the section"; exit 1; }
 grep -qx "## What changed in $v-alpha.9" "$scratch/notes.md" || { echo "release-test: the notes have no heading for the section"; exit 1; }
@@ -66,7 +71,7 @@ grep -qx -- "- A planted unreleased line." "$scratch/notes.md" || { echo "releas
 pass "a dry run's section, Unreleased with a line" run dry-section
 [ "$(cat "$scratch/out")" = Unreleased ] || { echo "release-test: a dry run with a line under Unreleased reads $(cat "$scratch/out")"; exit 1; }
 pass "the release's files" run files "$scratch/dist"
-[ "$(wc -l < "$scratch/dist/SHA256SUMS")" -eq 6 ] || { echo "release-test: SHA256SUMS does not hold six files"; exit 1; }
+[ "$(wc -l < "$scratch/dist/SHA256SUMS")" -eq 7 ] || { echo "release-test: SHA256SUMS does not hold seven files"; exit 1; }
 pass "the install words" run words
 
 echo "release-test: just after a release (Unreleased empty, the version below it)"
@@ -95,6 +100,7 @@ refused "a tag of another version" "is not v$v or v$v-<suffix>" run tag v2.9.0-a
 refused "a tag without its v" "is not v$v" run tag "$v-alpha.1"
 refused "a tag that only starts with the version" "is not v$v" run tag "v${v}1"
 refused "a tag whose suffix has a slash" "has a suffix" run tag "v$v-alpha/1"
+refused "a .deb's version for a tag of another version" "is not v$v or v$v-<suffix>" run debversion v2.9.0-alpha.1
 sed -i 's/^version = ".*"$/version = "2.9.0"/' "$scratch/root/term/Cargo.toml"
 refused "term/Cargo.toml at another version" "term/Cargo.toml says 2.9.0" run tag "v$v-alpha.1"
 fresh
@@ -118,6 +124,12 @@ refused "a missing plugin file" "the files are not the release's" run files "$sc
 fresh
 rm "$scratch/dist/pocket-instruments-$v-lin-x64.tar.gz"
 refused "a missing terminal program" "the files are not the release's" run files "$scratch/dist"
+fresh
+rm "$scratch/dist/pocket-instruments_${v}_amd64.deb"
+refused "a missing .deb" "the files are not the release's" run files "$scratch/dist"
+fresh
+mv "$scratch/dist/pocket-instruments_${v}_amd64.deb" "$scratch/dist/pocket-instruments-$v-amd64.deb"
+refused "a .deb not in Debian's form of name" "the files are not the release's" run files "$scratch/dist"
 fresh
 echo x > "$scratch/dist/stray.txt"
 refused "a file too many" "the files are not the release's" run files "$scratch/dist"

@@ -137,6 +137,15 @@ What each one changed is in [CHANGELOG.md](CHANGELOG.md).
 **In a terminal (Linux only).**
 
 <details>
+<summary><b>Ubuntu or Debian (x64)</b></summary>
+
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download the file ending in `amd64.deb`.
+2. In the folder you downloaded it to, run `sudo apt install ./pocket-instruments_*_amd64.deb`. It brings ALSA with it if it is missing.
+3. Run `pocket-instruments`. `pocket-instruments --help` lists the keys. To remove it: `sudo apt remove pocket-instruments`.
+
+</details>
+
+<details>
 <summary><b>Ready-made (x64)</b></summary>
 
 1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download the file ending in `lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
