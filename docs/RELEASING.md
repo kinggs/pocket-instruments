@@ -151,6 +151,45 @@ The crates' `rust-version` (1.88 for the core and the beat crate, 1.97 for the t
 program) is the lowest Rust `.github/workflows/msrv.yml` builds and tests each on
 (`harness/msrv.sh`); the development pin stays `rust-toolchain.toml`'s.
 
+## Versions
+
+Pocket Instruments has **one version**, `2.MINOR.REVISION`. Every other number in the repository
+counts something else (D182).
+
+| Number | Where | What it counts | When it moves |
+|---|---|---|---|
+| **The version**, `2.0.0` | `rack/plugin.json`, `term/Cargo.toml`, `term/Cargo.lock` | The plugin and the terminal program, together (D150 item 2) | A release that needs it (below). All three change in one commit; `make test` fails if they differ (`release.sh versions`) |
+| The tag's suffix, `-alpha.3` | The git tag only | Test builds on the way to a version | Each test build. The files keep the version they lead to |
+| The `.deb`'s version, `2.0.0~alpha.3` | Inside the `.deb`, made from the tag | The same as the tag, in Debian's form, so apt upgrades alpha to alpha and then to `2.0.0` (#285) | With the tag |
+| The engine's ABI, `19` | `core/include/pi_engine.h`, `PI_ABI_VERSION` | The C contract between the engine and its hosts | When that contract changes. A host refuses an engine with another number |
+| The snapshot's and the beat file's versions | `docs/ENGINE.md`, `docs/BEAT.md` | Their file formats | When a format changes. Every version ever written must still load |
+| `0.1.0` | `core/Cargo.toml`, `beat/Cargo.toml` | Nothing a player sees: internal crates, never published | Never, unless one is published |
+
+**The rules:**
+
+1. **MAJOR is Rack's.** VCV requires a plugin's MAJOR to match the Rack it is built for (R88,
+   R123). It is 2 until we build for Rack 3, and then 3. It is not ours to choose.
+2. **MINOR goes up** for a release that adds or changes what a player hears, sees or does (the
+   editor and the breakout would be 2.1.0). **REVISION goes up** for a release of fixes only.
+3. **A test build changes only the tag's suffix.** `v2.0.0-alpha.1`, `-alpha.2` and `-alpha.3`
+   all carry `2.0.0` in their files.
+4. **A version that has reached players is never used again.** Once a version is released
+   without a suffix, or listed in the VCV Library, the next release or the next build sent to
+   VCV has a higher version. Why: Rack's plugin manager and the Library compare
+   `rack/plugin.json`'s version, so a build carrying a version players already have is never
+   offered to them. A test build sent to VCV for checking is not a listing; a build VCV lists is.
+5. **The last version that reached players is written here,** in the same pull request that
+   sends it, so nobody has to remember:
+
+   | Channel | Last version | Since |
+   |---|---|---|
+   | Released without a suffix | none | |
+   | Listed in the VCV Library | none | |
+
+**What holds the rules today:** `release.sh versions` (the three files agree) and `release.sh tag`
+(the tag is `v<version>` or `v<version>-<suffix>`). Rule 4 is held by the table above and by
+reading it. A check that refuses a tag whose version does not go up is issue [#286](https://github.com/kinggs/pocket-instruments/issues/286).
+
 ## The changelog
 
 `CHANGELOG.md` at the root, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)'s form
