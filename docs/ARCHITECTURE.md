@@ -54,7 +54,7 @@ These already serve more than one user, or hold nothing of Rhythm's.
 
 ⚠ Shared in use is not the same as free of Rhythm. The contract's commands, the view's 64
 bytes and the fixture formats 2 to 4 are written in Rhythm's terms (sixteen keys, two
-sliders, an fx key). `rack/src/jacks.hpp` is pure and tested, but it is Rhythm's thirteen
+sliders, an fx key). `rack/src/jacks.hpp` is pure and tested, but it is Rhythm's fourteen
 jacks; its volt scaling and trigger pulses are the part a second module would want.
 `web/worklet.js` knows the starter pack and effect 4's line. Nobody has tried to pull
 these apart.
@@ -98,7 +98,8 @@ The root `index.html` is the landing page. It would list each instrument's page.
 
 - **One plugin.** Slug `pocket-instruments` (D128; `PocketInstruments` before it). A slug
   must never change once released (R84), so this is the last change.
-- **A module an instrument.** Today: Rhythm, 24 HP, thirteen jacks.
+- **A module an instrument.** Today: Rhythm, 27 HP (D114, D119), fourteen jacks (PLAY
+  in since D138).
 - **Expanders are their own modules,** sitting to the right of their instrument, but for
   Rhythm's row and chain editor, which sits on its left (D176 and D177, ruled 2026-12-07).
   None is built. Proposed so far: a breakout with a jack a sound (D33, D70), small breakouts for
