@@ -141,7 +141,7 @@ folder to drag it into, and names no path: Rack's **Help > Open user folder** op
 three-line form "really cryptic" (it lost him on the folder, the file to pick, and every route at
 once) and asked for "simple 'download here, drag in here' kind of instructions", platform by
 platform. The three-line form it replaced is in git history. That macOS may refuse a browser
-download is said and not tried (issue 83): Kenny's M1 loaded a file fetched with `curl`, which
+download is said and not tried (issue 39, which took in issue 83): Kenny's M1 loaded a file fetched with `curl`, which
 carries no quarantine mark.
 
 ## The page
@@ -154,6 +154,6 @@ clone has none, and shows no line). ⚠ Where the line sits is for Kenny's eye.
 ## What a release says it has not tested
 
 The notes keep these until each is tried: an unsigned plugin on macOS downloaded with a browser
-(issue 83); the plugin on an Intel Mac; the terminal
+(issue 39, which took in issue 83); the plugin on an Intel Mac; the terminal
 program on any distribution but the CI's and on any machine but the maintainer's; the terminal
 on macOS and Windows (not built, `docs/TERMINAL.md`).
