@@ -132,11 +132,17 @@ the line naming the commit and the run.
 
 ## The install words
 
-Three lines a route (the page; Rack; the terminal ready-made; the terminal from source), held
-once in `.github/release-notes.md` between the markers `<!-- install words: … -->` and
-`<!-- /install words -->`, and copied into `README.md` between the same two. `make test` fails if
-they differ. Each a stand-in for the maintainer's eye ⚠. Rack's user folder on each platform is
-VCV's manual's (R134); that macOS may refuse an unsigned download is said and not tried (issue 83).
+One line for the page, then one folded list a computer for Rack (Windows, Mac, Linux) and one
+for each terminal route, held once in `.github/release-notes.md` between the markers
+`<!-- install words: … -->` and `<!-- /install words -->`, and copied into `README.md` between
+the same two. `make test` fails if they differ. Each list says which file to download and which
+folder to drag it into, and names no path: Rack's **Help > Open user folder** opens the folder
+(R134). Why: on 2026-12-07 Kenny, having installed alpha.2 on Windows and an M1 Mac, found the
+three-line form "really cryptic" (it lost him on the folder, the file to pick, and every route at
+once) and asked for "simple 'download here, drag in here' kind of instructions", platform by
+platform. The three-line form it replaced is in git history. That macOS may refuse a browser
+download is said and not tried (issue 83): Kenny's M1 loaded a file fetched with `curl`, which
+carries no quarantine mark.
 
 ## The page
 
@@ -147,6 +153,7 @@ clone has none, and shows no line). ⚠ Where the line sits is for Kenny's eye.
 
 ## What a release says it has not tested
 
-The notes keep these until each is tried: an unsigned plugin on macOS (issue 83); the terminal
+The notes keep these until each is tried: an unsigned plugin on macOS downloaded with a browser
+(issue 83); the plugin on an Intel Mac; the terminal
 program on any distribution but the CI's and on any machine but the maintainer's; the terminal
 on macOS and Windows (not built, `docs/TERMINAL.md`).
