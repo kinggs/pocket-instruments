@@ -2151,3 +2151,31 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   did not start in the 15 s `web/hit.mjs` and `web/install.mjs` allow, or a page not done in
   two minutes. With the step back, none did. ⚠ That step is all that stands between CI and
   those timeouts.
+
+## 2026-12-04 — the Rack self-test's flake on mac-x64 was Rosetta's compare, and a wait on the clock (issue 59)
+
+- **Two causes, one symptom.** On CI's `mac-x64` job (Rack's Intel half under Rosetta 2 on an
+  Apple silicon runner) the self-test failed 5 times in 32 runs; 0 in 12 on each other
+  platform. One cause was the bank test: it slept 400 ms of the clock for a save the module
+  paces in engine frames, and a headless Rack runs its engine at about four tenths of the clock
+  there. It now waits for the save. The other was the loop tests' float `==`.
+- **Catch the operands the failing instruction compared, not a later reading.** The first logs
+  read the output and the product again after the frame failed and found them equal, which
+  could not tell a wrong compare from a value that changed in between. Passing the two
+  registers from the failing branch straight into a function that is not inlined showed what
+  `ucomiss` had been given: `first out 00000000 prod 00000000 eq 0; same registers again eq 1`,
+  and `first out 40a000a0 prod 40a000a0 eq 0; same registers again eq 1` (run 47348615193,
+  9 such frames in 4 patches of 24 loop modules). Bit for bit equal, said unequal, said equal
+  the next time. Not a race and not arithmetic: Rosetta took the unequal branch of `ucomiss`,
+  `jne`, `jnp`. The same build with the same `==` on GitHub's native Intel runner
+  (`macos-15-intel`): 0 of 20 loop patches and 0 of 20 full loads (run 47364416302). ⚠ Why it does, now and then, is Apple's to say; it is not reproduced off CI.
+- **Compare the bits.** VOICES, A OUT and B OUT are now held to the core's by their bits as
+  integers (`movd`, `cmp`), as FX SEND already was by `memcmp`. With that, on the same runner:
+  0 of 20 loop patches and 0 of 10 full loads (run 47355912130); before it, 10 of 24 patches
+  had such a frame (run 47331926355) and 4 of 4 (run 47348615193). A one-ulp change planted on channel 3 of VOICES and of A OUT failed the self-test
+  ("the return loop at 44100 Hz") on the laptop, after the unplanted copy passed.
+- **The earlier fix, a second reading, would have hidden a real fault that comes and goes.** It
+  was not kept: a compare that is wrong once must be shown wrong, not asked again.
+- **A diagnostic matrix can starve a release.** Five macOS jobs at once held up Kenny's
+  release pull request: GitHub runs few macOS jobs at a time for an account. One macOS job a
+  run, looping inside it, does the same work without blocking anyone.
