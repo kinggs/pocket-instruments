@@ -25,12 +25,13 @@ without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 ite
 
 - a tag that is not `v<version>` or `v<version>-<suffix>`, where `<version>` is the number
   `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` all carry (`2.MINOR.REVISION`);
-- a tag whose version does not go up (D182 rule 4; "Versions", below): any tag, a test build's
-  and a dry run's included, whose version is not higher than the "Listed in the VCV Library" row
-  of that section's table, once the row names a version; and a tag without a suffix whose version
-  is not higher than every other tag without a suffix. Versions are compared as numbers (2.10.0
+- a tag whose version does not go up (D182 rule 4; "Versions", below): a release's or a test
+  build's, whose version is not higher than the "Listed in the VCV Library" row of that
+  section's table, once the row names a version, or not higher than every other tag without a
+  suffix (so `v2.0.0-beta.1` after `v2.0.0` is refused). Versions are compared as numbers (2.10.0
   is above 2.9.0). A table without that row, or with something there that is neither `none` nor
-  a version, is refused too;
+  a version, is refused too. A dry run is not held to the order, and a pushed tag ending
+  `-dry-run` is refused;
 - a tag with no section in `CHANGELOG.md`, an empty one, or one with a line still marked
   `NOT YET MERGED`;
 - any set of files but the seven above;
@@ -197,17 +198,19 @@ counts something else (D182).
 [#286](https://github.com/kinggs/pocket-instruments/issues/286)). For rule 4 it reads two things:
 
 - **The "Listed in the VCV Library" row above** (`release.sh listed` prints it). Once it names a
-  version, every tag must carry a higher one, a test build's and a dry run's included. So the
-  pull request that writes a version in that row also raises the version in the three files, or
-  the next dry run is refused.
-- **The repository's tags without a suffix.** A release (a tag without a suffix) must be higher
-  than each of them. The workflow's `check` job fetches every tag for this and stops on a
-  shallow checkout. Where git cannot be asked (the build containers) the tags are not read;
-  `check` has already run by then.
+  version, a release's or a test build's tag must carry a higher one.
+- **The repository's tags without a suffix.** A release's or a test build's tag must be higher
+  than each of them (the tag itself aside). The workflow's `check` job fetches every tag for
+  this and stops on a shallow checkout. Where git cannot be asked (the build containers) the
+  tags are not read; `check` has already run by then.
 
-The "Released without a suffix" row is still held by reading: the tags are what the check
-reads. ⚠ Not held by anything: a test build tagged at a version already released without a
-suffix (`v2.0.0-beta.1` after `v2.0.0`), unless the Library lists that version.
+**A dry run is not held to the order.** It publishes nothing, and held it would be refused on
+every pull request from the day a version is listed or released until the version is raised
+(Kenny, 2026-12-07, asked that this be fixed). So the version may be raised at any time before
+the next tag: a tag that has not gone up is refused before anything is built. The workflow
+refuses to publish a tag ending `-dry-run`.
+
+The "Released without a suffix" row is still held by reading: the tags are what the check reads.
 
 ## The changelog
 

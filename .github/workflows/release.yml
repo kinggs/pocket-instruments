@@ -83,6 +83,8 @@ jobs:
           echo "Tags in the checkout: $(git tag --list | xargs)"
           if [ "$PUBLISH" = true ]; then
             tag=$GITHUB_REF_NAME
+            # release.sh does not hold the dry run's tag to the version order, so it is never published.
+            case $tag in *-dry-run) echo "The tag $tag has the dry run's name: a release is never tagged -dry-run"; exit 1 ;; esac
             section=$(sh .github/release.sh tag "$tag")
           else
             tag="v$(sh .github/release.sh versions)-dry-run"

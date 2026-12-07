@@ -139,11 +139,16 @@ refused "a tag whose suffix has a slash" "has a suffix" run tag "v$v-alpha/1"
 # The version does not go up (D182 rule 4; issue 286).
 tags="v$v-alpha.1 v2.0.0 v999.0.0"
 refused "a release not higher than one already tagged" "is not higher than v999.0.0, the newest release already tagged" run tag "v$v"
-pass "a test build beside a higher release (only the Library's row holds a test build)" run tag "v$v-alpha.1"
+refused "a test build not higher than a release already tagged" "is not higher than v999.0.0, the newest release already tagged" run tag "v$v-alpha.1"
+tags="v$v-alpha.1 v$v"
+refused "a test build of a version already released" "which is not higher than v$v, the newest release already tagged" run tag "v$v-beta.1"
+pass "a dry run of a version already released (a dry run publishes nothing)" run tag "v$v-dry-run"
 tags=
 listed "$v"
 refused "a release of the version the Library lists" "is not higher than $v, the version listed in the VCV Library" run tag "v$v"
 refused "a test build of the version the Library lists" "is not higher than $v, the version listed in the VCV Library" run tag "v$v-alpha.1"
+pass "a dry run of the version the Library lists" run tag "v$v-dry-run"
+pass "a dry run's .deb version, the version listed" run debversion "v$v-dry-run"
 refused "a .deb's version for a version the Library lists" "the version listed in the VCV Library" run debversion "v$v-alpha.1"
 listed soon
 refused "a Library row that is not a version" "neither none nor a version" run tag "v$v"

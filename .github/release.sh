@@ -7,9 +7,9 @@
 #   release.sh tag <tag>              the tag is v<version> or v<version>-<suffix>; prints the
 #                                     changelog section it needs (the tag without its v).
 #                                     Refused when the version does not go up (D182 rule 4;
-#                                     issue 286): any tag whose version is not higher than the
-#                                     one `listed` prints; a tag without a suffix whose version
-#                                     is not higher than every other suffix-free tag
+#                                     issue 286): a tag whose version is not higher than the
+#                                     one `listed` prints, or than every other tag without a
+#                                     suffix. The dry run's tag, v<version>-dry-run, is not held
 #   release.sh listed                 the version the VCV Library lists, from the table in
 #                                     docs/RELEASING.md's Versions; "none" until one is listed
 #   release.sh debversion <tag>       the .deb's Version from the tag (Kenny's ruling on issue 285):
@@ -105,18 +105,23 @@ tag)
     esac
     # A version that has reached players is never used again (D182 rule 4; issue 286): Rack's
     # plugin manager and the Library offer a player only a higher version than the one they have.
+    # The dry run's own tag, v<version>-dry-run, is not held: a dry run publishes nothing, and
+    # held it would be refused on every pull request from the day a version is listed or
+    # released until the version is raised (Kenny, 2026-12-07: "Just fix"). The workflow never
+    # publishes a tag of that name.
     l=$(listed)
-    [ "$l" = none ] || higher "$v" "$l" ||
-        refuse "the tag $t carries the version $v, which is not higher than $l, the version listed in the VCV Library (docs/RELEASING.md, Versions): raise the version first (D182 rule 4)"
-    # A release (a tag without a suffix) is also above every release already tagged. The tag
-    # itself may be among them: the workflow runs after it is pushed.
-    if [ "$t" = "v$v" ]; then
+    if [ "$t" != "v$v-dry-run" ]; then
+        [ "$l" = none ] || higher "$v" "$l" ||
+            refuse "the tag $t carries the version $v, which is not higher than $l, the version listed in the VCV Library (docs/RELEASING.md, Versions): raise the version first (D182 rule 4)"
+        # And above every release already tagged (a tag without a suffix), for a test build as
+        # for a release: v2.0.0-beta.1 after v2.0.0 would reach players who have 2.0.0. The tag
+        # itself may be among the tags: the workflow runs after it is pushed.
         newest=
         for o in $(tags | grep -Ex "v$vre" | grep -vxF "$t" || true); do
             if [ -z "$newest" ] || higher "${o#v}" "$newest"; then newest=${o#v}; fi
         done
         [ -z "$newest" ] || higher "$v" "$newest" ||
-            refuse "the tag $t is not higher than v$newest, the newest release already tagged: raise the version first (D182 rule 4)"
+            refuse "the tag $t carries the version $v, which is not higher than v$newest, the newest release already tagged: raise the version first (D182 rule 4)"
     fi
     echo "${t#v}"
     ;;
