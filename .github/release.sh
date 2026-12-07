@@ -6,6 +6,12 @@
 #                                     term/Cargo.lock agree on 2.MINOR.REVISION; prints it
 #   release.sh tag <tag>              the tag is v<version> or v<version>-<suffix>; prints the
 #                                     changelog section it needs (the tag without its v)
+#   release.sh debversion <tag>       the .deb's Version from the tag (Kenny's ruling on issue 285):
+#                                     v2.0.0 gives 2.0.0; v2.0.0-alpha.3 gives 2.0.0~alpha.3, as
+#                                     Debian sorts ~ first (alpha.2 < alpha.3 < the release); any
+#                                     other hyphen in the suffix becomes a dot, or Debian would read
+#                                     what follows it as a revision (the dry run's v2.0.0-dry-run
+#                                     gives 2.0.0~dry.run)
 #   release.sh notes <section> <out>  the release notes: .github/release-notes.md's fixed words,
 #                                     then CHANGELOG.md's section; refused if it has none
 #   release.sh dry-section            the section a dry run's notes are made from: Unreleased if
@@ -23,7 +29,7 @@ set -eu
 root=${RELEASE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 
 refuse() { echo "release: $*" >&2; exit 1; }
-usage() { echo "usage: release.sh versions | tag <tag> | notes <section> <out> | dry-section | files <dir> | words" >&2; exit 2; }
+usage() { echo "usage: release.sh versions | tag <tag> | debversion <tag> | notes <section> <out> | dry-section | files <dir> | words" >&2; exit 2; }
 
 versions() {
     plugin=$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$root/rack/plugin.json")
@@ -53,6 +59,15 @@ tag)
     *) refuse "the tag $t is not v$v or v$v-<suffix>: rack/plugin.json and term/Cargo.toml say $v (D132 item 1, D150 item 2)" ;;
     esac
     echo "${t#v}"
+    ;;
+debversion)
+    [ $# -eq 2 ] || usage
+    full=$(sh "$0" tag "$2") || exit 1
+    v=$(versions)
+    case $full in
+    "$v") echo "$v" ;;
+    *) echo "$v~$(echo "${full#"$v"-}" | tr - .)" ;;
+    esac
     ;;
 notes)
     [ $# -eq 3 ] || usage

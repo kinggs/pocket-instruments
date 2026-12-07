@@ -3,8 +3,15 @@
 # release's tarball, so it holds the very binary the tarball holds: nothing is compiled here.
 # Run by .github/workflows/release.yml on the runner, after term/ci-linux-release.sh:
 #
-#   deb.sh <pocket-instruments-<version>-lin-x64.tar.gz> <out-dir>
+#   deb.sh <pocket-instruments-<version>-lin-x64.tar.gz> <out-dir> <tag>
 #                                   writes <out-dir>/pocket-instruments_<version>_amd64.deb
+#
+# The package's Version is the tag's, in Debian's form (`release.sh debversion`, Kenny's ruling on
+# issue 285): v2.0.0-alpha.3 gives 2.0.0~alpha.3, which apt sorts after alpha.2 and before
+# 2.0.0, so a newer test build installs over an older one. The file name keeps the one version
+# without the suffix, as every other file of the release does (docs/RELEASING.md) and as
+# `release.sh files` lists it; apt reads the version from the package, not the name, and the
+# name holds no ~ for GitHub to rewrite.
 #
 # What it holds: /usr/bin/pocket-instruments, and in /usr/share/doc/pocket-instruments/ the
 # tarball's LICENSE, CREDITS.md, cpal-LICENSE-Apache-2.0.txt and THIRD-PARTY-LICENSES.txt, with
@@ -17,10 +24,11 @@
 #
 # SPDX-License-Identifier: MIT
 set -eu
-[ $# -eq 2 ] || { echo "usage: deb.sh <tarball> <out-dir>" >&2; exit 2; }
-tarball=$1 out=$2
+[ $# -eq 3 ] || { echo "usage: deb.sh <tarball> <out-dir> <tag>" >&2; exit 2; }
+tarball=$1 out=$2 tag=$3
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sh "$root/.github/release.sh" versions)
+debversion=$(sh "$root/.github/release.sh" debversion "$tag")
 name=pocket-instruments-$version-lin-x64
 [ "$(basename "$tarball")" = "$name.tar.gz" ] || { echo "deb: $tarball is not $name.tar.gz" >&2; exit 1; }
 command -v dpkg-deb > /dev/null || { echo "deb: no dpkg-deb (Debian's dpkg) on this machine" >&2; exit 1; }
@@ -67,7 +75,7 @@ chmod 0644 "$doc"/*
 size=$(du -sk "$pkg/usr" | cut -f1)
 cat > "$pkg/DEBIAN/control" <<EOF
 Package: pocket-instruments
-Version: $version
+Version: $debversion
 Architecture: amd64
 Maintainer: $maintainer
 Installed-Size: $size
