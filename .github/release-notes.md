@@ -46,6 +46,15 @@
 **In a terminal (Linux only).**
 
 <details>
+<summary><b>Ubuntu or Debian (x64)</b></summary>
+
+1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download the file ending in `amd64.deb`.
+2. In the folder you downloaded it to, run `sudo apt install ./pocket-instruments_*_amd64.deb`. It brings ALSA with it if it is missing.
+3. Run `pocket-instruments`. `pocket-instruments --help` lists the keys. To remove it: `sudo apt remove pocket-instruments`.
+
+</details>
+
+<details>
 <summary><b>Ready-made (x64)</b></summary>
 
 1. From [the latest release](https://github.com/kinggs/pocket-instruments/releases), download the file ending in `lin-x64.tar.gz` and unpack it: `tar -xzf pocket-instruments-*-lin-x64.tar.gz`.
@@ -79,6 +88,6 @@ sha256sum -c --ignore-missing SHA256SUMS
 
 ## Licence and credits
 
-MIT. The plugin's effects port code from Emilie Gillet's stmlib and Plaits (MIT); her notice is in the plugin, at `res/stmlib-plaits-MIT.txt`. The typeface, JetBrains Mono, comes with its licence (OFL) at `res/fonts/OFL.txt`. The sixteen starter samples are CC0. The terminal program links crossterm (MIT) and cpal (Apache-2.0), whose licence is in its tarball. All credits: [CREDITS.md](https://github.com/kinggs/pocket-instruments/blob/main/CREDITS.md).
+MIT. The plugin's effects port code from Emilie Gillet's stmlib and Plaits (MIT); her notice is in the plugin, at `res/stmlib-plaits-MIT.txt`. The typeface, JetBrains Mono, comes with its licence (OFL) at `res/fonts/OFL.txt`. The sixteen starter samples are CC0. The terminal program links crossterm (MIT) and cpal (Apache-2.0), whose licence is in its tarball and its `.deb`, with every linked library's in `THIRD-PARTY-LICENSES.txt`. All credits: [CREDITS.md](https://github.com/kinggs/pocket-instruments/blob/main/CREDITS.md).
 
 An affectionate, non-commercial homage to Teenage Engineering's pocket operators. Not affiliated with Teenage Engineering. Their names are used only to describe.

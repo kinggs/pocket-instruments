@@ -14,7 +14,8 @@ Only the maintainer pushes a release tag.
 | `pocket-instruments-<version>-<platform>.vcvplugin`, for `lin-x64`, `win-x64`, `mac-x64`, `mac-arm64` | `rack.yml`, called as it is, each on its own platform (Linux in the Ubuntu 16.04 image) | `rack/check-dist.sh` on that platform (P5) |
 | `Showcase.vcv` | `make -C rack showcase`, from `rack/patch/showcase.json` at the tag | its generator's `--check` against `ported.json` |
 | `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt`, `THIRD-PARTY-LICENSES.txt` (since `alpha.3`; issue 214) | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23); `THIRD-PARTY-LICENSES.txt` before it, on the runner, by `make third-party` (below) | on `ubuntu-latest`, with a real Node (D154: not in the image, by Kenny's choice): `make term-test`, which builds its own test binaries from the same commit; then the shipped binary from the tarball: it asks glibc for nothing past 2.23 (`GLIBC_2.18` measured), `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, `--help` runs, `--version` names the tag's version and the commit, and it starts in an 80 by 24 pseudo-terminal with `--audio none`, opens on the bank's Amen Break, quits on Ctrl+Q with exit 0 and has saved that beat byte for byte. Not covered by CI: sound, held keys, a real terminal's drawing |
-| `SHA256SUMS` | `.github/release.sh files`, over the six files above | `sha256sum -c` as it is written |
+| `pocket-instruments_<version>_amd64.deb` (since `alpha.3`; D181 item 2, issue 276): `/usr/bin/pocket-instruments`, and in `/usr/share/doc/pocket-instruments/` the tarball's four other files and Debian's `copyright` (its machine-readable form: MIT, pointing at the others). `Depends: libasound2t64 \| libasound2`, ALSA's library under its names after and before the 64-bit time rename | `term/deb.sh`, in the `terminal` job, from the tarball just packed: `dpkg-deb` on the runner, so it holds the same binary and compiles nothing | `deb-check`, on a runner of its own: `sudo apt install ./<deb>`, then `pocket-instruments --version` names the tag's version and the commit, `/usr/bin/pocket-instruments` is byte for byte the tarball's binary, and the five documents are there; then the same install and `--version` in clean `debian:stable` and `ubuntu:latest` containers, where apt brings ALSA's library for the `.deb`. Tried by hand on 2026-12-07, not in CI: Debian 12 and Ubuntu 22.04, where `libasound2` answers. Not covered: sound, keys, an upgrade over an older `.deb` |
+| `SHA256SUMS` | `.github/release.sh files`, over the seven files above | `sha256sum -c` as it is written |
 
 Every file has an attestation (`actions/attest@v4`, R89, R124). `<version>` is the one version,
 without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 item 1).
@@ -26,7 +27,7 @@ without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 ite
   `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` all carry (`2.MINOR.REVISION`);
 - a tag with no section in `CHANGELOG.md`, an empty one, or one with a line still marked
   `NOT YET MERGED`;
-- any set of files but the six above;
+- any set of files but the seven above;
 - `README.md`'s install words differing from `.github/release-notes.md`'s.
 
 The first two stop the run before anything is built.
@@ -50,7 +51,7 @@ In order. Each step is a command or a click.
 - [ ] `main` is green: open <https://github.com/kinggs/pocket-instruments/actions> and check
       the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
 - [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must
-      end green; its summary lists the six files with their checksums, the terminal's glibc
+      end green; its summary lists the seven files with their checksums, the terminal's glibc
       floor and the notes as they will read.
 - [ ] Play that commit:
       - the page, on a phone: <https://kinggs.github.io/pocket-instruments/web/rhythm.html>;
@@ -108,7 +109,8 @@ and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again
 
 - [ ] The release page (<https://github.com/kinggs/pocket-instruments/releases>) holds, as a
       pre-release named `Pocket Instruments 2.0.0-alpha.1 (test build)`: the four
-      `.vcvplugin`, `Showcase.vcv`, `pocket-instruments-2.0.0-lin-x64.tar.gz`, `SHA256SUMS`.
+      `.vcvplugin`, `Showcase.vcv`, `pocket-instruments-2.0.0-lin-x64.tar.gz`, `SHA256SUMS`
+      (from `alpha.3`, also `pocket-instruments_2.0.0_amd64.deb`).
 - [ ] One file checked by hand, in the folder the files were downloaded to:
 
       ```

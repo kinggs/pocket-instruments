@@ -11,7 +11,8 @@
 #   release.sh dry-section            the section a dry run's notes are made from: Unreleased if
 #                                     it has a line, else the newest released one (just after a
 #                                     release, that release's); refused if neither
-#   release.sh files <dir>            exactly the release's files in <dir>; writes SHA256SUMS
+#   release.sh files <dir>            exactly the release's files in <dir> (D150 item 3, and the
+#                                     .deb of D181 item 2); writes SHA256SUMS
 #   release.sh words                  README.md's install words are .github/release-notes.md's
 #
 # A refusal exits 1 and says why; misuse exits 2. RELEASE_ROOT names another tree to read
@@ -93,11 +94,11 @@ files)
     [ $# -eq 2 ] || usage
     dir=$2
     v=$(versions)
-    want="Showcase.vcv pocket-instruments-$v-lin-x64.tar.gz"
+    want="Showcase.vcv pocket-instruments-$v-lin-x64.tar.gz pocket-instruments_${v}_amd64.deb"
     for p in lin-x64 win-x64 mac-x64 mac-arm64; do want="$want pocket-instruments-$v-$p.vcvplugin"; done
     want=$(printf '%s\n' $want | sort | xargs)
     have=$(cd "$dir" && for f in *; do [ -e "$f" ] && printf '%s\n' "$f"; done | grep -vx SHA256SUMS | sort | xargs)
-    [ "$have" = "$want" ] || refuse "the files are not the release's (D150 item 3).
+    [ "$have" = "$want" ] || refuse "the files are not the release's (D150 item 3, D181 item 2).
   Expected: $want
   Found:    $have"
     (cd "$dir" && sha256sum -- $want > SHA256SUMS && sha256sum -c --quiet SHA256SUMS)

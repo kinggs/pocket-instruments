@@ -22,7 +22,7 @@ fresh() {
     cp "$repo/CHANGELOG.md" "$repo/README.md" "$scratch/root/"
     cp "$repo/.github/release-notes.md" "$scratch/root/.github/"
     v=$(RELEASE_ROOT="$scratch/root" sh "$here/release.sh" versions)
-    for f in Showcase.vcv "pocket-instruments-$v-lin-x64.tar.gz" "pocket-instruments-$v-lin-x64.vcvplugin" \
+    for f in Showcase.vcv "pocket-instruments-$v-lin-x64.tar.gz" "pocket-instruments_${v}_amd64.deb" "pocket-instruments-$v-lin-x64.vcvplugin" \
         "pocket-instruments-$v-win-x64.vcvplugin" "pocket-instruments-$v-mac-x64.vcvplugin" "pocket-instruments-$v-mac-arm64.vcvplugin"; do
         echo "$f" > "$scratch/dist/$f"
     done
@@ -66,7 +66,7 @@ grep -qx -- "- A planted unreleased line." "$scratch/notes.md" || { echo "releas
 pass "a dry run's section, Unreleased with a line" run dry-section
 [ "$(cat "$scratch/out")" = Unreleased ] || { echo "release-test: a dry run with a line under Unreleased reads $(cat "$scratch/out")"; exit 1; }
 pass "the release's files" run files "$scratch/dist"
-[ "$(wc -l < "$scratch/dist/SHA256SUMS")" -eq 6 ] || { echo "release-test: SHA256SUMS does not hold six files"; exit 1; }
+[ "$(wc -l < "$scratch/dist/SHA256SUMS")" -eq 7 ] || { echo "release-test: SHA256SUMS does not hold seven files"; exit 1; }
 pass "the install words" run words
 
 echo "release-test: just after a release (Unreleased empty, the version below it)"
@@ -118,6 +118,12 @@ refused "a missing plugin file" "the files are not the release's" run files "$sc
 fresh
 rm "$scratch/dist/pocket-instruments-$v-lin-x64.tar.gz"
 refused "a missing terminal program" "the files are not the release's" run files "$scratch/dist"
+fresh
+rm "$scratch/dist/pocket-instruments_${v}_amd64.deb"
+refused "a missing .deb" "the files are not the release's" run files "$scratch/dist"
+fresh
+mv "$scratch/dist/pocket-instruments_${v}_amd64.deb" "$scratch/dist/pocket-instruments-$v-amd64.deb"
+refused "a .deb not in Debian's form of name" "the files are not the release's" run files "$scratch/dist"
 fresh
 echo x > "$scratch/dist/stray.txt"
 refused "a file too many" "the files are not the release's" run files "$scratch/dist"
