@@ -995,14 +995,21 @@ None has been seen under a real launcher's mask. `--check` decodes every PNG in 
 holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
-## Expanders (D176 to D179; proposed 2026-12-04, not ruled)
+## Expanders (D176 to D179; proposed 2026-12-04; the editor ruled in part 2026-12-07; nothing built)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
 ["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The index board,
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
-decided so far, where the sets disagree, and the rulings in the order that unblocks most. Nothing
-here is ruled (O53 to O56) or built. Each recommendation is its set's designer's, not a decision.
-Issues 13, 14 and 18 stay parked (D161 item 7) until Kenny asks or Rack 3's rework is known (R60).
+decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
+recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
+built.
+
+**Ruled 2026-12-07** (Kenny; D176 and D177, each "Ruled 2026-12-07"): designs ruled, none built;
+the editor on Rhythm's left edge (G), the right edge left for the sends; the editor's direction A
+and the designer's recommendations in O54, as written below. Still open: the rest of O53, O54 (2)
+and (11), and all of the breakout and the sends (O55, O56), which stay parked designs. This drawing
+is not "Kenny asks": issues 13, 14 and 18 stay parked (D161 item 7) until Kenny asks or Rack 3's
+rework is known (R60). The boards are on the canvas only: `design/expanders/` was dropped (D160).
 
 ⚠ For the whole section: every mm and px is arithmetic, not run through `make_panel.py --check`.
 Nothing was tried in Rack or on a phone. R60 is forum posts. Every latency in samples is Rack 2's
@@ -1017,7 +1024,8 @@ A sound's sixteen steps are a **row** here, because "the lane" is the effect lan
 - **Rhythm's right edge.** One module can touch it. The editor claims it (EdRack, BrStack), and so
   does the sends idea (SdRack). The editor's UI path passes no message on, so behind it the sends
   get nothing. The arrangement puts the editor on the left (Ar2 D, G), and both stand. The editor
-  and breakout sets lean right (ARCHITECTURE.md:102); the arrangement leans left.
+  and breakout sets lean right (ARCHITECTURE.md:102); the arrangement leans left. **Ruled
+  2026-12-07: the editor on the left (G)** (D176).
 - **Expander or cabled module.** The breakout and the arrangement: cabled, no expander code, it
   survives Rack 3. The sends: an expander, cabled only until Rack 3's API is known (SdCabled).
 - **One kind with a menu, or fixed faces.** D86 item 4: one kind, a menu. The breakout: numbered,
@@ -1074,8 +1082,8 @@ pattern shown that is not active), and **copy target**, a hollow corner on every
 one while `copy to` is armed. The chain strip: up to 16 tile places, the one playing framed in ochre;
 the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
 
-**Rack: a 20 HP expander touching Rhythm** (101.6 × 128.5 mm), drawn on the right; the side is
-unruled (above).
+**Rack: a 20 HP expander touching Rhythm** (101.6 × 128.5 mm), drawn on the right; ruled
+2026-12-07 to Rhythm's left (D176, above). ⚠ EdRack is not redrawn on the left.
 
 | What | mm |
 |---|---|
@@ -1132,7 +1140,11 @@ stands still and has no hue ⚠.
 
 **What it does not decide:** the engine gaps E1 to E8 (`ENGINE.md` §22; `EdStates`; the index
 board says E1 to E7 ⚠). The designer's lean for a first
-build: other patterns shown, not edited; the snapshot read; chains append only.
+build: other patterns shown, not edited; the snapshot read; chains append only. **Ruled
+2026-12-07, as recommended** (D177; `ENGINE.md` "§22, ruled 2026-12-07"): A; E1, E2, E3, E5, E6
+and E7 as the designer recommended; the page off centre only while the panel is open; B, the sheet,
+on a phone; the terminal's overlay after Rack and the page; no name in the head; probability and
+keeps not shown. Open: how the Rack editor reads Rhythm, and the ninth menu row "Patterns".
 
 ### The voice breakout (D178, O55; issue 13; D33, D70)
 

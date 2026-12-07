@@ -4189,7 +4189,7 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
@@ -4310,3 +4310,24 @@ the snapshot already; the designer recommends showing none in the first build (O
   merges before any build (CONTRIBUTING). The snapshot moves only if an edit adds saved state.
 - **An E question ruled as today** (none, the snapshot, `COPY`, append, D51's fingers) changes no
   rule. This section stays as written; each ruling is appended after it, as "§22, ruled …".
+
+### §22, ruled 2026-12-07: the editor's first build, as the designer recommended; nothing new in the core (D176, D177)
+
+Kenny ruled the editor's design and chose to build nothing now (D176, "Ruled 2026-12-07"). Of
+the eight questions above, as recommended (D177, "Ruled 2026-12-07"):
+
+| # | Ruled |
+|---|---|
+| E1 | None in the first build: other patterns are shown, not edited |
+| E2 | The snapshot, with the chosen row and the playhead from the view; a view field when live record (issue 15) is built, as its own design then |
+| E3 | `COPY` into the lowest unused slot (byte 68), a host rule; a used slot needs a second press. No `DUPLICATE` edit |
+| E4 | Not put to Kenny: it waits on E1 |
+| E5 | Append only (`CHAIN`, today); the editor's chain strips are for seeing |
+| E6 | A Rack cell sends `STEP` and `KEEP` with the chosen sound's A and B, as a grid key in write mode does |
+| E7 | Yes: a host may send sound and key *n* for a row tab, and choosing a row always chooses that sound on the instrument |
+| E8 | Not ruled: a reading to check against the code ⚠ |
+
+Each ruled answer is the engine as it is today, so no rule above changes: no command, view
+byte, snapshot byte, call, trace or fixture. The editor sits on Rhythm's left in Rack (D176,
+O53 (1)). Still open: how the Rack editor reads Rhythm, (a) to (c) under "Rack: two paths"
+(O54 (2)). The breakout and the sends are not ruled and stay parked (D178, D179).
