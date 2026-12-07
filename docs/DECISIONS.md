@@ -5682,6 +5682,23 @@ then Windows, then macOS, from the options put to him.
 D162 item 2 ordered crates.io before the AUR and a `.deb` later, all behind the gate. This
 entry moves the `.deb` first because the AUR is closed and a `.deb` needs nobody's approval.
 
+### D182 — One version, `2.MINOR.REVISION`; every other number counts something else; a version that has reached players is never used again
+**2026-12-07 · ruled (Kenny: "I just want to be clear and robust", after asking where 2.0.0 comes from and whether versions conflict) · writes down D150 item 2 and R88's rule in one place, `docs/RELEASING.md`'s "Versions" · adds rule 4 · opens issue 286 for the check · nothing built by this entry**
+
+1. **One version** for the plugin and the terminal program, `2.MINOR.REVISION`, in
+   `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` (D150 item 2). Read on `main`
+   this day: all three say `2.0.0`, and `release.sh versions` holds them together.
+2. **MAJOR is Rack's** (R88, R123): 2 until we build for Rack 3. MINOR for what a player hears,
+   sees or does differently; REVISION for fixes only (`CHANGELOG.md`).
+3. **The other numbers are not versions of the product:** the tag's `-alpha.n`, the `.deb`'s
+   `~alpha.n` (issue 285), the engine's ABI (19), the snapshot's and the beat file's format
+   versions, and the internal crates' `0.1.0` (never published). None conflicts with the version.
+4. **A version that has reached players is never used again.** Once a version is released
+   without a suffix or listed in the VCV Library, the next one has a higher version, because
+   Rack and the Library compare `rack/plugin.json`'s version and would never offer a build that
+   reuses one. RELEASING.md keeps the last such version a channel, updated in the pull request
+   that sends it. Issue 286 makes the release refuse a version that does not go up.
+
 ## Open
 
 | ID | Question | Needs |
