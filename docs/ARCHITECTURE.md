@@ -99,8 +99,9 @@ The root `index.html` is the landing page. It would list each instrument's page.
 - **One plugin.** Slug `pocket-instruments` (D128; `PocketInstruments` before it). A slug
   must never change once released (R84), so this is the last change.
 - **A module an instrument.** Today: Rhythm, 24 HP, thirteen jacks.
-- **Expanders are their own modules,** sitting to the right of their instrument. None is
-  built. Proposed so far: a breakout with a jack a sound (D33, D70), small breakouts for
+- **Expanders are their own modules,** sitting to the right of their instrument, but for
+  Rhythm's row and chain editor, which sits on its left (D176 and D177, ruled 2026-12-07).
+  None is built. Proposed so far: a breakout with a jack a sound (D33, D70), small breakouts for
   the effects (D86, not decided: O20), a lane and chain editor (D110 item 8).
 - **Until an expander exists, the jacks on the panel do the work:** sixteen channels on one
   cable for triggers, voices, returns and effects (D33, D62, D86 item 1, D87).

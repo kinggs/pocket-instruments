@@ -5172,7 +5172,7 @@ decided here:
   (2)).
 
 ### D176 — What sits beside Rhythm in Rack: how many kinds, and which are expanders; the designer recommends two kinds, the editor the only expander; the four sets disagree
-**2026-12-04 · proposed · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · extends D70, D86 item 4 and D110 item 8 · issues 5, 13, 14 and 18 · opens O53 · nothing built by this entry · ruled in part 2026-12-07: designs ruled, none built; the editor on Rhythm's left (G); issues 13, 14 and 18 stay parked; `design/expanders/` dropped (below)**
+**2026-12-04 · proposed · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · extends D70, D86 item 4 and D110 item 8 · issues 5, 13, 14 and 18 · opens O53 · nothing built by this entry · ruled in part 2026-12-07: designs ruled, none built; the editor on Rhythm's left (G); issues 13, 14 and 18 stay parked; `design/expanders/` dropped (below) · ruled further later the same day: the builds follow (issue 5, then 13, with 18; 14 stays closed), each only when Kenny says go; the editor on the left consistently; O53 answered, (2) and (3) ⚠ inferred (below)**
 
 Three things are proposed beside Rhythm: the row and chain editor (D177), the voice breakout
 (D178) and the effect sends, an idea (D179). This entry is how they stand together: how many
@@ -5219,7 +5219,8 @@ Ar1, Ar2 and Ar3 (`#artboard-Ar1` and so on); pictures in `design/expanders/` (d
 4. **The four sets disagree, and the boards keep it visible** (the index board, "Where the
    sets disagree"):
    - **Rhythm's right edge.** One module can touch it. The editor claims it (EdRack, BrStack),
-     and so do the sends (SdRack). The editor's channel passes no message on, so behind it the
+     and so do the sends (SdRack). *(Ruled 2026-12-07: the editor on Rhythm's left, consistently;
+     EdRack is being redrawn to the left. See the notes below.)* The editor's channel passes no message on, so behind it the
      sends get nothing; swapped, the editor fails its own check. The arrangement puts the editor on
      the left (G); the editor and breakout sets lean right, where `docs/ARCHITECTURE.md` puts
      expanders.
@@ -5238,7 +5239,7 @@ Ar1, Ar2 and Ar3 (`#artboard-Ar1` and so on); pictures in `design/expanders/` (d
 5. **Parked.** Issues 13, 14 and 18 are parked by D161 item 7, back when Rack 3's rework of
    expanders is known (R60) or Kenny asks. Whether this drawing counts as "Kenny asks" is
    Kenny's. The designer's recommendation: not until Kenny says so. Nothing is built while they
-   stay parked.
+   stay parked. *(Ruled later 2026-12-07: "Kenny asks" for 13 and 18, not 14; see below.)*
 
 ⚠ Every mm, px and HP above is arithmetic, not run through `make_panel.py --check`. Hop counts
 past the first assume the module between relays messages; in Rack 2 a message reaches only a
@@ -5253,8 +5254,12 @@ answer part of O53, and with it O54 (13), O55 (4) and O56 (1).
    and nothing is built now. This drawing does not choose what follows alpha.2: D161 item 3's
    choice is still to be made. It does not count as "Kenny asks" for issues 13, 14 and 18:
    they stay parked (D161 item 7), so item 5 above stands as the designer recommended.
+   *Superseded later the same day* ("Ruled 2026-12-07, later the same day", item 1, below):
+   "build none" meant that nothing should start by itself. The builds follow, issue 5 then
+   issue 13, each when Kenny says go; this drawing is "Kenny asks" for issues 13 and 18, not 14.
 2. **The editor sits on Rhythm's left edge** (option G), leaving the right edge for the sends.
    Answers O53 (1). The sends are not ruled by this (D179); only the edge is kept for them.
+   Made consistent later the same day: the left everywhere (item 2 below).
 3. **`design/expanders/` is dropped,** its 19 pictures in one commit. Why: D160 keeps
    `design/` for pictures of what was built, and the boards live on the canvas.
 
@@ -5264,8 +5269,38 @@ on a cable, (6) two-digit numbers at 2.6 mm or 3.2 mm. Option E, as a whole, is 
 Not chosen: the options Kenny passed over in the interview were not handed to the session that
 wrote this note, so they are not recorded.
 
+**Ruled 2026-12-07, later the same day (Kenny)**, in a second interview that clarified the
+first. The entry and the note above stand as written; where they differ, this note is right.
+
+1. **What follows alpha.2.** Kenny: "We do want to build the issues next. I just didn't want
+   anything to kick it off automatically." So this is D161 item 3's choice of what follows
+   alpha.2, and the note above's "build none" (its item 1) is superseded. The next builds, in
+   order: **issue 5**, the row and chain editor (D177), then **issue 13**, the voice breakout
+   (D178). **Issue 18**, the neighbour connection in Rack, comes back alongside issue 5: the
+   editor on Rhythm's left is an expander, a neighbour connection. **Issue 14** (Connect to
+   MixMaster) stays closed until the breakout exists. **Each build starts only when Kenny says
+   go:** merging this design starts nothing. This drawing now counts as "Kenny asks" (D161 item
+   7) for issues 13 and 18, not for 14. The effect sends (D179, O56) stay parked until Rack 3's
+   expander API is known (R60).
+2. **The editor on the left, consistently.** Kenny: "I think we want editor on left
+   consistently." Every text that places the editor on Rhythm's right now says left, or, in an
+   entry that is appended to and never rewritten, is annotated. The EdRack board, drawn on the
+   right, is being redrawn to the left on the canvas (2026-12-07).
+3. **The rest of O53, by the breakout's ruling** (D178, "Ruled 2026-12-07, later the same day"):
+   - (4) D33 on a cable is answered with O55 (2), one ruling: (b) a plain mirror, with (d) REST
+     cabled back as the opt-in.
+   - (6) Two-digit numbers on every extension face at **3.2 mm**, from O55 (6).
+   - (2) **Two kinds,** the editor and one breakout kind (E's count), and (3) the breakout
+     **cabled first**. ⚠ Inferred from the breakout ruling (direction C, a cabled splitter),
+     not asked on their own; Kenny to confirm on the pull request. The one breakout kind is
+     D178's C, 11 HP with outputs only, not E's 13 HP with inputs. A sends module, if ever
+     built, would be a third kind; it stays parked (item 1).
+
+So O53 is answered in full, (2) and (3) ⚠ pending Kenny's confirmation. Option E as a whole is
+not ruled: its count and its cabling are, its 13 HP face is not (D178's 11 HP is).
+
 ### D177 — The row and chain editor (issue 5): the whole pattern shown on every host, a row chosen on the editor, the steps set on the instrument's keys
-**2026-12-04 · proposed · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · issue 5 · extends D110 item 8 · would amend D155 item 3, D157 item 13 and D158 item 8 if ruled · opens O54 · nothing built by this entry · ruled in part 2026-12-07: direction A and the designer's recommendations in O54; the Rack read and the menu row stay open (below)**
+**2026-12-04 · proposed · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · issue 5 · extends D110 item 8 · would amend D155 item 3, D157 item 13 and D158 item 8 if ruled · opens O54 · nothing built by this entry · ruled in part 2026-12-07: direction A and the designer's recommendations in O54; the Rack read and the menu row stay open (below) · later the same day: the first of the next builds, when Kenny says go; on Rhythm's left (below)**
 
 D110 item 8 asked for a row and chain editor of our own, as an expander and on the page. The
 question: how sixteen rows of sixteen steps show on every host, keep the 48 px floor (D155
@@ -5292,7 +5327,7 @@ kept on the canvas: EdNotB, EdNotC.
    target** (a hollow corner). The chain and next chain strips are for seeing; a chain is built
    on the face, as today.
 4. **Rack: a 20 HP expander (101.6 mm) touching Rhythm.** Drawn on the right; the side is
-   D176's ruling. Cells 4.58 mm on a 5.08 mm pitch, 13.5 px at Rack's 100%, 27.1 at 200%.
+   D176's ruling. *(Ruled 2026-12-07: on Rhythm's left; EdRack is being redrawn to the left.)* Cells 4.58 mm on a 5.08 mm pitch, 13.5 px at Rack's 100%, 27.1 at 200%.
    Nothing to click below 116 mm, where cables from Rhythm's jack row (y 116.3) hang ⚠. Alone,
    its head reads "no Rhythm beside me" and a click does nothing. It sends by the UI path: the
    widget finds its neighbour, checks it is Rhythm and pushes `pi_cmd` into Rhythm's menu queue
@@ -5343,7 +5378,8 @@ stands as written. Nothing is built by this (D176, "Ruled 2026-12-07", item 1).
 
 1. **Direction A, "the grid is for seeing"** (O54 (1)).
 2. **On Rhythm's left edge in Rack** (D176's ruling, item 2), where item 4 draws it on the
-   right. ⚠ EdRack is not redrawn by this note.
+   right. ⚠ EdRack is not redrawn by this note. *(Later the same day: EdRack is being redrawn
+   to the left on the canvas.)*
 3. **Every recommendation of the designer's in O54's row, as listed there:**
    - (3) E1: no editing of a pattern that is not active in the first build; other patterns
      are shown, not edited.
@@ -5362,7 +5398,7 @@ stands as written. Nothing is built by this (D176, "Ruled 2026-12-07", item 1).
    - The smaller ones: no name in the editor's head; probability and keeps not shown (O10
      stays parked).
 4. **(13) is answered by D176's ruling, item 1:** this is not D161 item 3's choice of what
-   follows alpha.2.
+   follows alpha.2. *(Superseded later the same day: it is that choice; see below.)*
 
 Still open in O54: (2) how the Rack editor reads Rhythm, (a) a second `Latest`, (b) expander
 messages or (c) through Rhythm's widget only, for which the designer made no recommendation;
@@ -5370,8 +5406,16 @@ messages or (c) through Rhythm's widget only, for which the designer made no rec
 ones, a slot pressed while stopped, an empty pattern and the phone's seeing-only slots. Not put
 to Kenny: E4 (it waits on E1), E8 (a reading to check) and item 10's contributor rule.
 
+**Ruled 2026-12-07, later the same day (Kenny;** D176's note of that name). The editor is the
+first of the next builds, issue 5, with issue 18's neighbour connection reopened alongside it,
+and it starts only when Kenny says go. It sits on Rhythm's left on every board and in every
+text; EdRack is being redrawn to the left. Its numbers 10 to 16 are lettered at 3.2 mm, not
+the 2.6 mm EdRack draws (O53 (6), ruled with O55 (6)). O54 (13) is answered the other way from
+the note above: this is D161 item 3's choice. Still open in O54: (2) and (11) and the three
+smaller ones, as above.
+
 ### D178 — The voice breakout (issue 13): a plain cabled splitter, 11 HP, jack n level with key n; D33 against D86 item 4 stays open
-**2026-12-04 · proposed · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · issues 13 and 14 · extends D33, D70 and D86 item 4 · opens O55 · the core and Rhythm do not change · nothing built by this entry · not ruled; parked, 2026-12-07 (below)**
+**2026-12-04 · proposed · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · issues 13 and 14 · extends D33, D70 and D86 item 4 · opens O55 · the core and Rhythm do not change · nothing built by this entry · not ruled; parked, 2026-12-07 (below) · no longer parked: ruled later the same day, C as recommended, the second of the next builds, when Kenny says go; O55 (8) open (below)**
 
 D33 put a jack a sound on an expander, where a patched audio jack takes its sound out of the
 mix; D70 put a breakout after the effects; D86 item 4 recommended one small breakout with a
@@ -5437,10 +5481,33 @@ arithmetic only. R60 is forum posts.
 **Not ruled; parked, 2026-12-07.** Kenny ruled the designs only where D176's and D177's notes
 of that day say. Of this entry, only item 9's question is answered: this drawing is not "Kenny
 asks", and issues 13 and 14 stay parked (D176, "Ruled 2026-12-07", item 1; O55 (4)). The design
-stays on the canvas as proposed, and the rest of O55 stays open.
+stays on the canvas as proposed, and the rest of O55 stays open. *(Superseded later the same
+day: see below.)*
+
+**Ruled 2026-12-07, later the same day (Kenny**, in the interview recorded in D176's note of
+that name; each answer the designer's recommendation). The entry above stands as written.
+
+1. **Direction C,** a plain splitter on a cable, 11 HP (O55 (1)).
+2. **(b) a plain mirror now, with (d) REST cabled back as the opt-in** (O55 (2)): a patched
+   breakout jack leaves its sound in the mix; a player who wants it out cables REST into
+   SOUNDS IN. This also answers O53 (4), one ruling. ⚠ Whether REST is on the first build's
+   face, as C2 draws it beside IN, or follows it, was not put to Kenny; to confirm on the pull
+   request.
+3. **11 HP, outputs only,** the jacks level with the keys' rows (O55 (3) and (5)).
+4. **This drawing is "Kenny asks" for issue 13** (O55 (4); D176's later note, item 1): issue 13
+   is the second of the next builds, after issue 5, and starts when Kenny says go. Issue 14
+   stays closed until the breakout exists.
+5. **Numbers and words at 3.2 mm** (O55 (6)), which also answers O53 (6) for every extension
+   face.
+6. **The triggers kind dropped for now** (O55 (7)). Issue 13's title still asks for "a trigger
+   in for each sound"; the build follows this ruling.
+7. **The word POLY** over IN (O55 (9)).
+
+Still open: **O55 (8),** a mono cable into IN, output 1 only or copied to all sixteen. The
+designer made no recommendation; the build does not decide it (item 4 above, "Kenny's").
 
 ### D179 — An idea: the effect sends as an addressed splitter, an 11 HP expander, send n where key n stands
-**2026-12-04 · proposed, an idea · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · extends D86 and D87 · O20's open half stays parked (D161 item 7) · opens O56 · the core does not change · nothing built by this entry · not ruled; parked, 2026-12-07 (below)**
+**2026-12-04 · proposed, an idea · not ruled (drawn on the canvas's Expanders page for Kenny to rule) · extends D86 and D87 · O20's open half stays parked (D161 item 7) · opens O56 · the core does not change · nothing built by this entry · not ruled; parked, 2026-12-07 (below) · still parked later the same day, until Rack 3's expander API is known (below)**
 
 Kenny, 2026-11-24 (D86): "almost like an addressable sequential splitter". The splitter
 exists: FX SEND's sixteen channels on one cable (D87, built by D88). This idea only unspools
@@ -5504,6 +5571,11 @@ asks", and issue 13 and O20's open half stay parked (D176, "Ruled 2026-12-07", i
 D176's ruling keeps Rhythm's right edge for the sends (its item 2), which item 7 above asked
 for; whether they are built, and in what form, is not ruled. The rest of O56 stays open.
 
+**Later the same day, 2026-12-07 (Kenny;** D176's note "Ruled 2026-12-07, later the same day").
+Issue 13 is no longer parked, but as the voice breakout (D178), not as this idea: the effect
+sends stay parked until Rack 3's expander API is known (R60), and O20's open half with them.
+Rhythm's right edge stays kept for them.
+
 ## Open
 
 | ID | Question | Needs |
@@ -5560,7 +5632,7 @@ for; whether they are built, and in what form, is not ruled. The rest of O56 sta
 | O50 | What D172 fills in for effects 15 and 16, most consequential first: (1) 15 read by the step, five values, A by up to 6 semitones on the tones and B a quarter turn on (item 7), or a free wave, or other depths; (2) 16 no louder than dry, where the PO-12's is 8.7 dB louder (item 5); (3) 16's wave one step round, following the tempo, from the top (item 4); (4) 15 moving taps and leaving the slider outputs alone (item 8); (5) Rack's default ticks (item 11) | Kenny, by ear, once both are built; and the take of issue 12, which may retune either |
 | O51 | ~~Does the instrument's name, Rhythm, keep the charter's promise 2 (their names are never in ours; D174)? Teenage Engineering sell the PO-12 as "PO-12 rhythm" (R156), and VCV's ethics guidelines name a product's "model name" (R1). An everyday word, and their model's name. Their answer of 2026-12-04 was about the project under that name and raised nothing about it (R149): a fact, not a ruling~~ | **Answered 2026-12-04: D174, "Ruled 2026-12-04"** (the name stays; promise 2 names their brand and model names and says why Rhythm is kept). Was: Kenny: keep the name and say why, or rename. Recommended: keep it |
 | O52 | What D175 proposes for the manual, most consequential first: ~~(1) its path, `manual/rhythm.md`, a file an instrument, against `docs/MANUAL.md` (item 7); (2) where `manualUrl` points until the site page exists: the Markdown on GitHub's `main`, and whether the plugin's entry, the module's or both carry it; (3) whether the module's menu and tooltips take the panel's jack words in place of RETURN, A IN, B IN, Triggers and Voices (item 9);~~ (4) the manual's words, by reading it: the quick start, and what it says is ours and what is not built; (5) the one missing picture, the numbered panel (item 8); (6) added 2026-12-04, from the Rack section's timing: should a CLOCK edge inside the 1 ms after a RESET play step 1, where today step 1 waits for the next edge; (7) added the same day: with sounds ticked in the menu, should a one-channel cable into `SOUNDS` `IN`, `SLIDER A` `IN` or `SLIDER B` `IN` reach every ticked sound, where today every ticked sound but sound 1 reads 0 V | Kenny, by reading `manual/rhythm.md`. **(1) to (3) answered 2026-12-04, as recommended** (D175, "Ruled, 2026-12-04"). Recommended: (5) made by `rack/weave-shot.sh`'s kind of script in the build; (6) yes, as its own design issue: a clock that sends its reset with its first edge is common, and today Rhythm runs a step behind it; (7) yes, as its own design issue, for ticked sounds only: VCV's rule copies one channel to every channel (R157), and one LFO could then move several sounds; "As the cable carries" stays sound 1 alone, or a mono drum into `SOUNDS` `IN` would replace all sixteen |
-| O53 | What D176 proposes for the extensions beside Rhythm in Rack, most consequential first: ~~(1) which module touches Rhythm's right edge, and may anything sit on its left: the editor on the left and the sends on the right (G), or the editor on the right (F), where the sends then fail;~~ (2) how many kinds: two (the editor, one breakout kind), three (the editor, the 11 HP breakout and the sends) or one (a 39 HP module); (3) the breakout an expander that mirrors jacks (D86 item 4) or a cabled module (E); (4) D33 on a cable, one ruling with O55 (2); ~~(5) whether this drawing counts as "Kenny asks" for issues 13, 14 and 18 (D161 item 7);~~ (6) two-digit numbers on every extension face at 2.6 mm or 3.2 mm | Kenny, on the canvas's Expanders page (Ar1, Ar2, Ar3). **(1) and (5) answered 2026-12-07** (D176, "Ruled 2026-12-07"): the editor on Rhythm's left (G), the right edge left for the sends; this drawing is not "Kenny asks", so issues 13, 14 and 18 stay parked; designs ruled, none built. Left: (2), (3), (4), (6). Recommended (the designer's): (1) the editor on the left (G), though the editor's and the breakout's designers lean right; (2) two kinds (E); (3) cabled first; (4) no separate recommendation; (5) not until Kenny says so; (6) none: nothing is redrawn until Kenny rules |
-| O54 | What D177 proposes for the row and chain editor (issue 5), most consequential first: ~~(1) A, B or C;~~ (2) Rack: how the editor reads Rhythm, (a) a second `Latest`, (b) expander messages or (c) through Rhythm's widget only, ~~and its side (O53 (1))~~; ~~(3) E1, editing a pattern that is not active; (4) E2, the grid from the snapshot or a new view field; (5) E7, a tab sends a finger nobody pressed (D51), and choosing a row always chooses that sound; (6) E6, a Rack cell's edit `STEP` alone or `STEP` with `KEEP`; (7) E3, duplicate as COPY into the lowest unused slot, a host rule; (8) E5, chain editing; (9) the page's instrument off centre while the panel is open (D158 item 8); (10) the phone, A its own screen or B a sheet;~~ (11) a ninth menu row "Patterns", amending D155 item 3 and D157 item 13; ~~(12) the terminal's overlay from `: r`; (13) whether this task is D161 item 3's choice of what follows alpha.2;~~ and the smaller ones on EdStates: a slot pressed while stopped, an empty pattern, ~~the name in the head, probability and keeps,~~ the phone's seeing-only slots | Kenny, on EdRack, EdPage, EdPhone and EdStates. **Answered 2026-12-07, as recommended** (D177, "Ruled 2026-12-07"): (1) A; (3) to (10) and (12); the name and probability and keeps; the side by O53 (1), the left; (13) by D176's ruling, not the next build. Left: (2), (11), and a slot pressed while stopped, an empty pattern, the phone's seeing-only slots. Recommended (the designer's): (1) A; (2) no recommendation for the read; (3) none in the first build, other patterns shown, not edited; (4) the snapshot, a view field when issue 15 is built; (5) yes to both; (6) `STEP` with `KEEP`, as a finger in write mode; (7) yes, a used slot needing a second press; (8) append only, as today; (9) yes, only while open; (10) B; (11) and (13) for Kenny; (12) yes, after Rack and the page; no name in the head; probability and keeps not shown (O10 stays parked) |
-| O55 | What D178 proposes for the voice breakout (issue 13), most consequential first: (1) A, B or C; (2) D33 against D86 item 4: does a patched breakout jack leave the mix, and where: (b) a plain mirror, (d) REST cabled back, opt-in, or (e) zero sent back inside the breakout; one ruling with O53 (4); (3) ins as well (13 HP, D176's E) or outs only (11 HP); ~~(4) whether this drawing counts as "Kenny asks" for issues 13 and 14 (D161 item 7);~~ (5) 11 HP with jacks at the keys' rows, or a narrower face; (6) the numbers at 3.2 mm (O53 (6)); (7) a triggers kind (D86 item 5) dropped, or a 16-channel trigger input on Rhythm planned; (8) a mono cable into IN: output 1 only, or copied to all sixteen; (9) the word POLY | Kenny, on BrRack, BrPatch and BrStack. **(4) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; issues 13 and 14 stay parked. The rest is not ruled. Recommended (the designer's): (1) C; (2) (b) now with (d) opt-in; D176's designer makes no separate recommendation, though its E draws (e); (3) none over D176's; (4) not yet; (5) 11 HP; (7) drop it for now; (9) POLY |
-| O56 | What D179 offers as an idea for the effect sends, most consequential first: ~~(1) whether this drawing counts as "Kenny asks" for issue 13 (D161 item 7), or it waits for Rack 3;~~ (2) an expander or a cabled module (R60), and a third kind or D176's one kind placed on FX (O53 (2)); ~~(3) which module touches Rhythm's right edge (O53 (1));~~ (4) B, a fixed FX panel, or A, one kind with a menu; (5) returns on the face (11 HP) or sends only (7 HP); (6) reading (a), the dry bus addressed, or (b), each effect's wet sound; (7) whether a patched splitter sets ROUTE, and whether two patched returns are summed; (8) the plate twill; (9) port order, SEND 1-16 then RETURN 1-16; (10) rows by the keys' order or level with them | Kenny, on SdRack, SdStory and SdCabled. **(1) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; it stays parked. (3) is O53 (1)'s, answered: the right edge is left for the sends. The rest is not ruled. Recommended (the designer's): (1) keep it parked; (2) an expander, built only after Rack 3's API is known; (3) none here: O53's; (4) B; (5) keep the returns; (6) (a); (7) yes to both, by the expander API, as its own design issue; until then, a loop back into Rhythm's own FX RETURN, which sets ROUTE by being patched; (8) no; (9) yes; (10) none: both readings kept |
+| O53 | What D176 proposes for the extensions beside Rhythm in Rack, most consequential first: ~~(1) which module touches Rhythm's right edge, and may anything sit on its left: the editor on the left and the sends on the right (G), or the editor on the right (F), where the sends then fail;~~ (2) how many kinds: two (the editor, one breakout kind), three (the editor, the 11 HP breakout and the sends) or one (a 39 HP module); (3) the breakout an expander that mirrors jacks (D86 item 4) or a cabled module (E); (4) D33 on a cable, one ruling with O55 (2); ~~(5) whether this drawing counts as "Kenny asks" for issues 13, 14 and 18 (D161 item 7);~~ (6) two-digit numbers on every extension face at 2.6 mm or 3.2 mm | Kenny, on the canvas's Expanders page (Ar1, Ar2, Ar3). **(1) and (5) answered 2026-12-07** (D176, "Ruled 2026-12-07"): the editor on Rhythm's left (G), the right edge left for the sends; ~~this drawing is not "Kenny asks", so issues 13, 14 and 18 stay parked; designs ruled, none built~~. **(5) re-answered and (2), (3), (4), (6) answered later the same day** (D176, "Ruled 2026-12-07, later the same day"): (5) "Kenny asks" for issues 13 and 18, not 14, the builds (issue 5, then 13) each starting when Kenny says go; (4) by O55 (2), (b) with (d) opt-in; (6) 3.2 mm; (2) two kinds and (3) cabled first, ⚠ inferred from the breakout ruling, Kenny to confirm on the pull request. Nothing left but that confirmation. Recommended (the designer's): (1) the editor on the left (G), though the editor's and the breakout's designers lean right; (2) two kinds (E); (3) cabled first; (4) no separate recommendation; (5) not until Kenny says so; (6) none: nothing is redrawn until Kenny rules |
+| O54 | What D177 proposes for the row and chain editor (issue 5), most consequential first: ~~(1) A, B or C;~~ (2) Rack: how the editor reads Rhythm, (a) a second `Latest`, (b) expander messages or (c) through Rhythm's widget only, ~~and its side (O53 (1))~~; ~~(3) E1, editing a pattern that is not active; (4) E2, the grid from the snapshot or a new view field; (5) E7, a tab sends a finger nobody pressed (D51), and choosing a row always chooses that sound; (6) E6, a Rack cell's edit `STEP` alone or `STEP` with `KEEP`; (7) E3, duplicate as COPY into the lowest unused slot, a host rule; (8) E5, chain editing; (9) the page's instrument off centre while the panel is open (D158 item 8); (10) the phone, A its own screen or B a sheet;~~ (11) a ninth menu row "Patterns", amending D155 item 3 and D157 item 13; ~~(12) the terminal's overlay from `: r`; (13) whether this task is D161 item 3's choice of what follows alpha.2;~~ and the smaller ones on EdStates: a slot pressed while stopped, an empty pattern, ~~the name in the head, probability and keeps,~~ the phone's seeing-only slots | Kenny, on EdRack, EdPage, EdPhone and EdStates. **Answered 2026-12-07, as recommended** (D177, "Ruled 2026-12-07"): (1) A; (3) to (10) and (12); the name and probability and keeps; the side by O53 (1), the left; (13) by D176's ruling, ~~not the next build~~ **re-answered later the same day: it is D161 item 3's choice, issue 5 the first of the next builds, when Kenny says go** (D177, "Ruled 2026-12-07, later the same day"). Left: (2), (11), and a slot pressed while stopped, an empty pattern, the phone's seeing-only slots. Recommended (the designer's): (1) A; (2) no recommendation for the read; (3) none in the first build, other patterns shown, not edited; (4) the snapshot, a view field when issue 15 is built; (5) yes to both; (6) `STEP` with `KEEP`, as a finger in write mode; (7) yes, a used slot needing a second press; (8) append only, as today; (9) yes, only while open; (10) B; (11) and (13) for Kenny; (12) yes, after Rack and the page; no name in the head; probability and keeps not shown (O10 stays parked) |
+| O55 | What D178 proposes for the voice breakout (issue 13), most consequential first: ~~(1) A, B or C; (2) D33 against D86 item 4: does a patched breakout jack leave the mix, and where: (b) a plain mirror, (d) REST cabled back, opt-in, or (e) zero sent back inside the breakout; one ruling with O53 (4); (3) ins as well (13 HP, D176's E) or outs only (11 HP); (4) whether this drawing counts as "Kenny asks" for issues 13 and 14 (D161 item 7); (5) 11 HP with jacks at the keys' rows, or a narrower face; (6) the numbers at 3.2 mm (O53 (6)); (7) a triggers kind (D86 item 5) dropped, or a 16-channel trigger input on Rhythm planned;~~ (8) a mono cable into IN: output 1 only, or copied to all sixteen; ~~(9) the word POLY~~ | Kenny, on BrRack, BrPatch and BrStack. **(4) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): ~~not "Kenny asks"; issues 13 and 14 stay parked~~. **Answered later the same day, as recommended** (D178, "Ruled 2026-12-07, later the same day"): (1) C; (2) (b) now with (d) REST cabled back as the opt-in, also O53 (4) (⚠ whether REST is on the first face, to confirm); (3) and (5) 11 HP, outs only; (4) re-answered: "Kenny asks" for 13 (the second of the next builds, when Kenny says go), not 14; (6) 3.2 mm, also O53 (6); (7) dropped for now; (9) POLY. Left: (8), with no recommendation. Recommended (the designer's): (1) C; (2) (b) now with (d) opt-in; D176's designer makes no separate recommendation, though its E draws (e); (3) none over D176's; (4) not yet; (5) 11 HP; (7) drop it for now; (9) POLY |
+| O56 | What D179 offers as an idea for the effect sends, most consequential first: ~~(1) whether this drawing counts as "Kenny asks" for issue 13 (D161 item 7), or it waits for Rack 3;~~ (2) an expander or a cabled module (R60), and a third kind or D176's one kind placed on FX (O53 (2)); ~~(3) which module touches Rhythm's right edge (O53 (1));~~ (4) B, a fixed FX panel, or A, one kind with a menu; (5) returns on the face (11 HP) or sends only (7 HP); (6) reading (a), the dry bus addressed, or (b), each effect's wet sound; (7) whether a patched splitter sets ROUTE, and whether two patched returns are summed; (8) the plate twill; (9) port order, SEND 1-16 then RETURN 1-16; (10) rows by the keys' order or level with them | Kenny, on SdRack, SdStory and SdCabled. **(1) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; it stays parked (later the same day: issue 13 is unparked as the breakout, D178; the sends stay parked until Rack 3's expander API is known). (3) is O53 (1)'s, answered: the right edge is left for the sends. The rest is not ruled. Recommended (the designer's): (1) keep it parked; (2) an expander, built only after Rack 3's API is known; (3) none here: O53's; (4) B; (5) keep the returns; (6) (a); (7) yes to both, by the expander API, as its own design issue; until then, a loop back into Rhythm's own FX RETURN, which sets ROUTE by being patched; (8) no; (9) yes; (10) none: both readings kept |

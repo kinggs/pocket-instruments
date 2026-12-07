@@ -4189,7 +4189,7 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, below)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, and the breakout later that day, below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
@@ -4280,6 +4280,8 @@ the snapshot already; the designer recommends showing none in the first build (O
   there the sends get nothing; swapped, the editor fails its own check (Ar2 F). The editor on
   Rhythm's left lets both stand (Ar2 G, the arrangement's D). The editor and breakout sets lean
   right (ARCHITECTURE.md:102); the arrangement leans left. Kenny rules the side (O53).
+  *(Ruled 2026-12-07: the editor on Rhythm's left, consistently; EdRack is being redrawn to the
+  left. Below.)*
 - **The other conflicts, kept open** (O53): one kind with a menu (D86 item 4) against fixed
   faces (BrRack, SdRack); an expander against a cabled module (Ar2 E's 13 HP cabled breakout
   with ins, against BrRack's 11 HP outs only, against SdRack as an expander); two kinds, three
@@ -4331,3 +4333,23 @@ Each ruled answer is the engine as it is today, so no rule above changes: no com
 byte, snapshot byte, call, trace or fixture. The editor sits on Rhythm's left in Rack (D176,
 O53 (1)). Still open: how the Rack editor reads Rhythm, (a) to (c) under "Rack: two paths"
 (O54 (2)). The breakout and the sends are not ruled and stay parked (D178, D179).
+
+### §22, ruled 2026-12-07, later the same day: the builds to follow, the editor on the left, the breakout as recommended; nothing new in the core (D176 to D179)
+
+Kenny clarified the ruling above: the issues are built next, but nothing starts by itself
+(D176, "Ruled 2026-12-07, later the same day"). The paragraph above's "chose to build nothing
+now" is superseded: issue 5, the editor, then issue 13, the breakout, each when Kenny says go,
+with issue 18's neighbour connection alongside issue 5.
+
+- **The editor sits on Rhythm's left,** consistently. Where "Rack: two paths" above has EdRack
+  drawn on Rhythm's right, the board is being redrawn to the left (2026-12-07).
+- **The breakout is D178's C** (D178, "Ruled 2026-12-07, later the same day"): a plain splitter
+  on a cable, 11 HP, outputs only, the numbers at 3.2 mm. D33 on a cable is (b), a plain mirror:
+  a patched breakout jack leaves its sound in the mix; (d), its REST output cabled into SOUNDS
+  IN, is the opt-in. Both need nothing of the core: "The breakout and the sends" above holds as
+  written, and §10's core mute mask stays unbuilt. The triggers kind is dropped for now, so no
+  `FIRE` from a jack. Still open: a mono cable into IN, output 1 only or copied to all sixteen
+  (O55 (8)), a rule of the breakout's own, not the core's.
+- **The sends stay parked** until Rack 3's expander API is known (D179, O56).
+
+No command, view byte, snapshot byte, call, trace or fixture changes.
