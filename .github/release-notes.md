@@ -28,7 +28,7 @@
 5. Quit Rack and start it again. Rack unpacks the plugin as it starts.
 6. Choose **File > Open** and pick `Showcase.vcv`. Choose your sound card on the Audio module, then click HOLD on the button to the left of the LFO.
 
-⚠ The files are not signed. On an M1 Mac the plugin loaded with no warning, but that file was fetched with `curl`, not a browser. Whether macOS warns about a browser download is not yet known ([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)).
+⚠ The files are not signed. On an M1 Mac the plugin loaded with no warning, but that file was fetched with `curl`, not a browser. Whether macOS warns about a browser download is not yet known ([issue 39](https://github.com/kinggs/pocket-instruments/issues/39)).
 
 </details>
 
@@ -66,7 +66,7 @@
 
 ## Not yet tested
 
-An unsigned plugin on macOS when downloaded with a browser ([issue 83](https://github.com/kinggs/pocket-instruments/issues/83)). The plugin on an Intel Mac. The terminal program on any distribution but the one CI checks it on, and its sound and keys on any machine but the maintainer's. The terminal on macOS and Windows: not built.
+An unsigned plugin on macOS when downloaded with a browser ([issue 39](https://github.com/kinggs/pocket-instruments/issues/39)). The plugin on an Intel Mac. The terminal program on any distribution but the one CI checks it on, and its sound and keys on any machine but the maintainer's. The terminal on macOS and Windows: not built.
 
 ## Check a file
 
