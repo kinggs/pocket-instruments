@@ -4495,6 +4495,8 @@ up 2026-11-27 (issue 45): the names were free on the AUR, in Arch's repositories
 crates.io; not looked up since, and Debian never. The binary has `--version` (read in
 `term/src/main.rs` and `release.yml`; not run for this entry).
 
+*(2026-12-07: item 2's order, and its parking behind the gate, are amended for the terminal program by D181.)*
+
 ### D163 — The whole of the release preparation goes into the second test build; the first test build's archive is left as it is
 **2026-12-01 · ruled (Kenny, to the coordinating session, on the question D162 item 1 and issue 214 left him; both in his words, relayed; the three items were first the coordinating session's reading of his first sentence, and he confirmed them the same day) · widens D162 item 1 and issue 214 · moves four checks from issue 53's parked list into issue 214 · changes nothing of D110 item 1, D131 or D161 items 1 and 2 · nothing built**
 
@@ -5653,6 +5655,32 @@ separate branch for now until we are in the Rack store."
 Why: the alphas ship from main; a half-built expander there would ship with them or hold them
 back. Merging main in, rather than rebasing, keeps the branch's history and works with the
 one merge strategy.
+
+### D181 — The gate is passed for the terminal program; a `.deb` joins alpha.3, then crates.io; the terminal goes to WSL, Windows and macOS in that order
+**2026-12-07 · ruled (Kenny, in an interview after the AUR was found closed to new accounts) · amends D162 item 2's order and its parking behind the gate, for the terminal program only · changes nothing for the Rack plugin, which goes to VCV by its own process (#53) · nothing built by this entry**
+
+Kenny: "I think gate passed for terminal. I think add .deb to alpha 3." And on the ports: WSL,
+then Windows, then macOS, from the options put to him.
+
+1. **The gate (#53) is passed for the terminal program.** Teenage Engineering answered with a
+   green light, and the terminal program needs nothing from VCV. It may be published to the
+   channels below. The Rack plugin is not affected.
+2. **A `.deb` for Ubuntu and Debian, attached to the release, from alpha.3 if it is ready**
+   (#276, #273). It is built in CI and needs no account and nobody's approval. If it is not ready
+   when the rest of alpha.3 is, it waits for the next alpha and does not hold the tag.
+3. **crates.io after alpha.3, `cargo binstall` first** (#277): a crates.io page whose binstall
+   metadata fetches the attested release file. A source build through `cargo install` is its
+   own issue, done only if someone asks (D162's ⚠ on the core's static library stands).
+4. **The AUR when it lets new accounts register** (#274): `pocket-instruments-bin`, pushed by
+   hand. On 2026-12-07 registration was still closed, as it has been on and off since June
+   2026's malicious-package incident (#274 has the sources).
+5. **The terminal on other systems, in this order:** WSL, which may need only the Linux build
+   and the `.deb`; then a native Windows build for Windows Terminal and PowerShell; then macOS,
+   with a Homebrew tap. Kenny can test WSL and Windows on his Windows machine, and macOS on his
+   M1. Each is its own issue (#278, #279, #280), and each says what a player would do differently, in the manual.
+
+D162 item 2 ordered crates.io before the AUR and a `.deb` later, all behind the gate. This
+entry moves the `.deb` first because the AUR is closed and a `.deb` needs nobody's approval.
 
 ## Open
 
