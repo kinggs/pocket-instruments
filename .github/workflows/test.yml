@@ -28,10 +28,11 @@ jobs:
           node-version: lts/*
 
       # The formatters and Biome's linter at mise.toml's versions (issue 221), for make test's
-      # fmt-check and lint-js. Only these two: Rust comes from rustup, below.
+      # fmt-check and lint-js; cargo-deny and cargo-about for lint-deps (issue 214). mise-action
+      # keeps them in its cache between runs. Rust comes from rustup, below.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
-          install_args: biome clang-format
+          install_args: biome clang-format cargo-deny github:EmbarkStudios/cargo-about
 
       # rust-toolchain.toml is the pin and names the wasm32-unknown-unknown target. With no
       # arguments rustup installs what that file says. The target is added by name as well,

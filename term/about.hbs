@@ -1,0 +1,28 @@
+Third-party licences: the Pocket Instruments terminal program
+==============================================================
+
+The program `pocket-instruments` in this archive links the Rust packages below. Each is under
+the licence it is listed with; the full text of each licence follows. Pocket Instruments itself
+is under the MIT licence, in LICENSE beside this file.
+
+Written by cargo-about from term/Cargo.lock for x86_64-unknown-linux-gnu, the target this
+archive is built for, without the network: where a package ships no licence file, its licence's
+standard text is given (`make third-party`; issue 214). Not edited by hand.
+
+Licences
+--------
+{{#each overview}}
+- {{name}} ({{id}}): {{count}} package{{#if (gt count 1)}}s{{/if}}
+{{/each}}
+
+{{#each licenses}}
+------------------------------------------------------------------------------
+{{name}} ({{id}})
+Used by:
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}{{#if crate.repository}}, {{crate.repository}}{{/if}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}

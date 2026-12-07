@@ -8,3 +8,9 @@ rust = "1.100.0"
 # versions: another formatter version lays the code out differently and the check fails.
 biome = "2.6.9"
 clang-format = "23.1.6"
+# The terminal program's dependency licences (issue 214, D162, D163). `cargo deny check licenses`
+# holds term/Cargo.lock to deny.toml's allow-list in `make test` (lint-deps); cargo-about writes the
+# third-party licence file the release tarball carries (about.toml, about.hbs). cargo-about is not
+# in mise's registry: it comes from its GitHub releases, through mise's github backend.
+cargo-deny = "0.22.3"
+"github:EmbarkStudios/cargo-about" = "0.9.3"

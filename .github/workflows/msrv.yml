@@ -1,0 +1,74 @@
+# The minimum Rust version each crate writes as `rust-version` (issue 214; D162 item 2, D163 item 2),
+# proven by building and testing each crate on exactly that Rust (harness/msrv.sh). Beside the Test
+# workflow, not in `make verify`: it needs toolchains the development pin does not, and a change
+# that only touches the page, the docs or Rack cannot move it.
+#
+# The two toolchains and term/'s packages are kept in the cache, keyed on the versions and the lock
+# files, so a run asks the network only when one of those changes.
+name: Minimum Rust
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/msrv.yml
+      - harness/msrv.sh
+      - core/**
+      - beat/**
+      - term/**
+      - beats/**
+      - Cargo.*
+      - rust-toolchain.toml
+  pull_request:
+    paths:
+      - .github/workflows/msrv.yml
+      - harness/msrv.sh
+      - core/**
+      - beat/**
+      - term/**
+      - beats/**
+      - Cargo.*
+      - rust-toolchain.toml
+
+permissions:
+  contents: read
+
+jobs:
+  msrv:
+    name: rust-version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The versions
+        id: v
+        run: |
+          # As harness/msrv.sh names them: "1.88" is the toolchain 1.88.0.
+          for c in core beat term; do
+            v=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' $c/Cargo.toml)
+            case $v in *.*.*) ;; *) v=$v.0 ;; esac
+            echo "$c=$v"
+          done | tee -a "$GITHUB_OUTPUT"
+
+      - name: Toolchains and packages (from the cache)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ steps.v.outputs.core }}-x86_64-unknown-linux-gnu
+            ~/.rustup/toolchains/${{ steps.v.outputs.term }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ steps.v.outputs.core }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ steps.v.outputs.term }}-x86_64-unknown-linux-gnu
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: msrv-${{ steps.v.outputs.core }}-${{ steps.v.outputs.beat }}-${{ steps.v.outputs.term }}-${{ hashFiles('Cargo.lock', 'term/Cargo.lock') }}
+
+      # The terminal host's sound library (cpal) builds against ALSA's headers.
+      - name: ALSA headers, for the terminal host
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libasound2-dev pkg-config
+
+      - name: Each crate on its rust-version
+        run: |
+          set -o pipefail
+          sh harness/msrv.sh 2>&1 | tee msrv.log
+          { echo '```'; grep -E '^(== Rust|msrv:)' msrv.log; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

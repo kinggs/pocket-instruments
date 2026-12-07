@@ -98,7 +98,11 @@ Not affiliated with any of them.
 
 `pocket-instruments` (`term/`, `docs/TERMINAL.md`) is built with two libraries from crates.io. Neither is
 in the repository; `term/Cargo.lock` pins the versions. A binary someone distributes carries
-their notices, and cpal's Apache-2.0 licence.
+their notices, and cpal's Apache-2.0 licence. The release's tarball carries
+`THIRD-PARTY-LICENSES.txt`: every package linked into the Linux program, its licence and the
+licence's text, written by cargo-about from `term/Cargo.lock` (`make third-party`, issue 214),
+not by hand. `term/deny.toml` names the licences allowed, and `make test` checks every package
+against it.
 
 | Source | Author | Licence | What we take |
 |---|---|---|---|
@@ -108,7 +112,9 @@ their notices, and cpal's Apache-2.0 licence.
 Their own dependencies are listed by `cargo tree --manifest-path term/Cargo.toml`. On
 2026-11-26 every one was MIT, Apache-2.0, or either (`alsa`, `alsa-sys`, `bitflags`, `cfg-if`,
 `dasp_sample`, `document-features`, `libc`, `linux-raw-sys`, `litrs`, `lock_api`, `parking_lot`,
-`parking_lot_core`, `rustix`, `scopeguard`, `smallvec`).
+`parking_lot_core`, `rustix`, `scopeguard`, `smallvec`). On 2026-12-07 `cargo deny` found the
+same for the Linux target, with `pkg-config` (MIT or Apache-2.0), which only the build uses
+(issue 214).
 
 ## Admired, asked about, or being read
 
