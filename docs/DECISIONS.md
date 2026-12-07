@@ -5177,7 +5177,8 @@ kinds of module, which touch Rhythm, and on which side. Rack only: the page and 
 have no expanders and no jacks to break out. In D176 to D179 a sound's sixteen steps are a
 **row**, because "the lane" is the effect lane (D66); issue 5 says "lane". Boards: the
 index [Expanders](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), and
-Ar1, Ar2 and Ar3 (`#artboard-Ar1` and so on); pictures in `design/expanders/`.
+Ar1, Ar2 and Ar3 (`#artboard-Ar1` and so on); pictures in `design/expanders/` (dropped
+2026-12-07 by Kenny's ruling, "Ruled 2026-12-07" below: the boards are on the canvas alone).
 
 1. **The options drawn** (Ar1, Ar2; Ar3 at 200%). Each a row of modules, widths in HP:
    - **A.** Two kinds, all on the right: one menu breakout placed twice, then the editor
