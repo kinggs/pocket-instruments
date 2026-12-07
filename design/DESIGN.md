@@ -995,7 +995,7 @@ None has been seen under a real launcher's mask. `--check` decodes every PNG in 
 holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
-## Expanders (D176 to D179; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; nothing built)
+## Expanders (D176 to D180; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; nothing built)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
 ["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The index board,
@@ -1004,8 +1004,8 @@ decided so far, where the sets disagree, and the rulings in the order that unblo
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
 built.
 
-**Ruled 2026-12-07** (Kenny, in two interviews the same day; D176, D177 and D178, each "Ruled
-2026-12-07" and "Ruled 2026-12-07, later the same day"):
+**Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
+2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
 
 - **What follows alpha.2:** issue 5, the editor, then issue 13, the breakout, with issue 18's
   neighbour connection alongside issue 5. Each build starts only when Kenny says go; merging the
@@ -1016,12 +1016,17 @@ built.
   designer's recommendations in O54, as written below.
 - **The breakout, C as recommended:** a cabled splitter, 11 HP, outs only; a plain mirror with
   REST cabled back as the opt-in; numbers at 3.2 mm on every extension face; POLY; no triggers
-  kind for now. Two kinds (the editor, one breakout) and cabled first follow from it ⚠ (inferred,
-  for Kenny to confirm).
+  kind for now. Two kinds (the editor, one breakout) and cabled first, confirmed in the third
+  pass. REST is on the first face, beside IN; a mono cable into IN reaches output 1 only.
+- **The editor reads Rhythm through Rhythm's widget,** on the drawing thread (O54 (2), (c)) ⚠
+  outside Rack's documented API; a ninth menu row "Patterns" opens it on the page (O54 (11)); the
+  smaller states the build proposes and Kenny rules on its preview.
+- **Built on one branch, `expanders`,** merged into main only after Rhythm is in the VCV Library
+  (D180; `docs/EXPANDERS.md`). The designs stay on main.
 - **The sends** stay a parked idea until Rack 3's expander API is known (R60).
 
-Still open: O54 (2) and (11) and the editor's three smaller states, O55 (8) (a mono cable into
-IN), and the sends (O56). The boards are on the canvas only: `design/expanders/` was dropped (D160).
+Still open: the sends (O56), parked until Rack 3, and whether a terminal-store listing also gates
+the branch's merge (O57). O53 to O55 are closed. The boards are on the canvas only: `design/expanders/` was dropped (D160).
 
 ⚠ For the whole section: every mm and px is arithmetic, not run through `make_panel.py --check`.
 Nothing was tried in Rack or on a phone. R60 is forum posts. Every latency in samples is Rack 2's
@@ -1121,7 +1126,7 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 - **The read is unsafe as first drawn (a fact).** `viewOut` and `saved` are `pi::Latest`
   (`rack/src/handoff.hpp:18-48`), one reader by design; a second can read a buffer the audio thread
   is writing (P6's class of fault, D43). Options, none chosen: (a) a second `Latest`, its cost
-  measured; (b) expander messages; (c) read only through Rhythm's widget, on the drawing thread.
+  measured; (b) expander messages; (c) read only through Rhythm's widget, on the drawing thread. **Ruled 2026-12-07, third pass: (c)** (O54 (2)).
   Writes go by `pi_cmd` into Rhythm's menu queue, outside Rack's documented API ⚠. A cable carries
   voltages, not edits, so a cabled editor would not do.
 - An edit lands at the next block. The chosen row and the playhead are live each frame; the other
@@ -1163,7 +1168,8 @@ build: other patterns shown, not edited; the snapshot read; chains append only. 
 2026-12-07, as recommended** (D177; `ENGINE.md` "§22, ruled 2026-12-07"): A; E1, E2, E3, E5, E6
 and E7 as the designer recommended; the page off centre only while the panel is open; B, the sheet,
 on a phone; the terminal's overlay after Rack and the page; no name in the head; probability and
-keeps not shown. Open: how the Rack editor reads Rhythm, and the ninth menu row "Patterns".
+keeps not shown. Ruled in the third pass: the Rack editor reads through Rhythm's widget (c), and
+the page gains the ninth menu row "Patterns".
 
 ### The voice breakout (D178, O55; issue 13; D33, D70)
 
@@ -1175,8 +1181,8 @@ it splits any 16-channel cable (SOUNDS OUT, TRIG, SLIDER A OUT, SLIDER B OUT, FX
 The core and Rhythm do not change. **Ruled 2026-12-07, as recommended** (D178, "Ruled 2026-12-07,
 later the same day"): C, 11 HP, outs only, numbers and words at 3.2 mm, POLY, no triggers kind for
 now; (b) a plain mirror, with (d) REST cabled back as the opt-in. Issue 13, the second of the next
-builds, when Kenny says go. Open: a mono cable into IN (O55 (8)); ⚠ whether REST is on the first
-face.
+builds, when Kenny says go. Ruled in the third pass: a mono cable into IN reaches output 1 only
+(O55 (8)); REST is on the first face, beside IN.
 
 | What | mm |
 |---|---|
@@ -1192,7 +1198,8 @@ face.
   press, light or read: Loom rule 1 holds. Numbered, never named (#191).
 - Port order: output n is port n − 1, then IN. Only ever appended (`docs/RACK-RULES.md`).
 - What each output carries ⚠ (not ruled): IN unpatched, all 0 V; N channels in, outputs 1 to N carry
-  them, the rest 0 V. A mono cable to output 1 only, or to all sixteen: Kenny's.
+  them, the rest 0 V. A mono cable to output 1 only, or to all sixteen: Kenny's. **Ruled
+  2026-12-07, third pass: output 1 only,** as Fundamental's Split (O55 (8)).
 - Why 11 HP: two columns of eight cannot hold sixteen 14 mm plates and IN (8 × 14 + 14 > 117 ⚠).
 
 **D33 against D86 item 4: does a patched breakout jack leave the mix?** Readings on BrPatch:

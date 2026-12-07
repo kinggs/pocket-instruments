@@ -4189,7 +4189,7 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, and the breakout later that day, below)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass, below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
@@ -4351,5 +4351,21 @@ with issue 18's neighbour connection alongside issue 5.
   `FIRE` from a jack. Still open: a mono cable into IN, output 1 only or copied to all sixteen
   (O55 (8)), a rule of the breakout's own, not the core's.
 - **The sends stay parked** until Rack 3's expander API is known (D179, O56).
+
+No command, view byte, snapshot byte, call, trace or fixture changes.
+
+### §22, ruled 2026-12-07, third pass: the Rack read, the breakout's mono cable, the branch; nothing new in the core (D176 to D180)
+
+- **The Rack editor reads through Rhythm's widget, on the drawing thread** (O54 (2), option (c)
+  under "Rack: two paths"; D177, "Ruled 2026-12-07, third pass"). `viewOut` and `saved` keep
+  one reader each; Rhythm's `process` does no more work. ⚠ One widget finding another is
+  outside Rack's documented API, as the write path already is.
+- **The breakout:** REST is on its first face, beside IN; a mono cable into IN reaches output 1
+  only, the rest 0 V, as Fundamental's Split (O55 (8); D178, third pass; R158). Both are the
+  breakout's own rules, not the core's.
+- **Two kinds, confirmed** (O53 (2), (3)): the editor the only expander, the breakout cabled;
+  the sends a later third kind, parked until Rack 3 (D176, D179).
+- **The builds live on the `expanders` branch** until Rhythm is in the VCV Library (D180); this
+  section stays on main.
 
 No command, view byte, snapshot byte, call, trace or fixture changes.
