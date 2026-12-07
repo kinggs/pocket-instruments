@@ -995,6 +995,277 @@ None has been seen under a real launcher's mask. `--check` decodes every PNG in 
 holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
+## Expanders (D176 to D179; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; nothing built)
+
+Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
+["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The index board,
+[`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
+decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
+recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
+built.
+
+**Ruled 2026-12-07** (Kenny, in two interviews the same day; D176, D177 and D178, each "Ruled
+2026-12-07" and "Ruled 2026-12-07, later the same day"):
+
+- **What follows alpha.2:** issue 5, the editor, then issue 13, the breakout, with issue 18's
+  neighbour connection alongside issue 5. Each build starts only when Kenny says go; merging the
+  design starts nothing. Issue 14 (MixMaster) stays closed until the breakout exists. (The first
+  interview's "none built" meant only that nothing should start by itself.)
+- **The editor on Rhythm's left edge (G), consistently;** the right edge kept for the sends.
+  EdRack, drawn on the right, is being redrawn to the left (2026-12-07). Direction A and the
+  designer's recommendations in O54, as written below.
+- **The breakout, C as recommended:** a cabled splitter, 11 HP, outs only; a plain mirror with
+  REST cabled back as the opt-in; numbers at 3.2 mm on every extension face; POLY; no triggers
+  kind for now. Two kinds (the editor, one breakout) and cabled first follow from it ⚠ (inferred,
+  for Kenny to confirm).
+- **The sends** stay a parked idea until Rack 3's expander API is known (R60).
+
+Still open: O54 (2) and (11) and the editor's three smaller states, O55 (8) (a mono cable into
+IN), and the sends (O56). The boards are on the canvas only: `design/expanders/` was dropped (D160).
+
+⚠ For the whole section: every mm and px is arithmetic, not run through `make_panel.py --check`.
+Nothing was tried in Rack or on a phone. R60 is forum posts. Every latency in samples is Rack 2's
+(R18, R157); in Rack 3 a cabled loop takes a block, and an expander's cost is unknown.
+
+A sound's sixteen steps are a **row** here, because "the lane" is the effect lane (issue 5 says
+"lane"). **Scale, every board:** Rack's mm2px, 75 / 25.4 = 2.9528 px a mm, 15 px a HP at 100% and
+30 at 200%; a face 380 px tall (RACK_GRID_HEIGHT); 2.6 mm lettering 7.68 px at 100%, 3.2 mm 9.45 px.
+
+### Where the sets disagree (kept open for Kenny)
+
+- **Rhythm's right edge.** One module can touch it. The editor claims it (EdRack, BrStack), and so
+  does the sends idea (SdRack). The editor's UI path passes no message on, so behind it the sends
+  get nothing. The arrangement puts the editor on the left (Ar2 D, G), and both stand. The editor
+  and breakout sets lean right (ARCHITECTURE.md:102); the arrangement leans left. **Ruled
+  2026-12-07: the editor on the left (G), consistently** (D176).
+- **Expander or cabled module; one kind or fixed faces; D33 on a cable; the numerals.** Ruled
+  2026-12-07 by the breakout's ruling (D178): the breakout cabled, 11 HP, outs only, a plain
+  mirror with REST as the opt-in, numbers at 3.2 mm; two kinds ⚠ (inferred). The four bullets
+  below are what the sets drew before it.
+- **Expander or cabled module.** The breakout and the arrangement: cabled, no expander code, it
+  survives Rack 3. The sends: an expander, cabled only until Rack 3's API is known (SdCabled).
+- **One kind with a menu, or fixed faces.** D86 item 4: one kind, a menu. The breakout: numbered,
+  outs only, 11 HP. The sends: a fixed FX face, 11 HP. The arrangement: no kind named, outs and
+  ins, 13 HP.
+- **D33 on a cable.** A cabled module cannot tell Rhythm what is patched. The breakout: a plain
+  mirror, REST cabled back as the opt-in. The arrangement: 0 V sent back inside the breakout ⚠.
+- **Numerals 10 to 16 on every extension face.** 2.6 mm (the jack token) on EdRack, SdRack and the
+  arrangement; 3.2 mm on BrRack, whose specimen shows 10 reading as 18 at 2.6 mm. One ruling.
+
+### How many kinds, and which are expanders (D176, O53)
+
+Boards: [`Ar1`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar1) (A, B, C),
+[`Ar2`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar2) (D to G at 100%),
+[`Ar3`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar3) (the faces at 200%). A to E
+draw older stand-ins, labelled so; F and G the proposed faces. Rack only: the page and the terminal
+have no expanders and no jacks to break out.
+
+| | The row | Kinds | HP | Insert round trip, samples |
+|---|---|---|---|---|
+| A | Rhythm \| brk \| brk \| editor | 2 | 69 | SOUNDS 4, FX 6 ⚠ (a relay) |
+| B | Rhythm \| SOUNDS \| FX \| editor | 3 | 69 (65 with a 7 HP SOUNDS ⚠) | as A |
+| C | Rhythm \| one 39 HP module (37 at the tightest ⚠) | 1 | 66 | 4 |
+| D | editor \| Rhythm \| brk \| brk | 2 | 69 | as A |
+| E | editor \| Rhythm; two breakouts on cables, anywhere | 2 | 47 touching + 26 | 4 |
+| F | Rhythm \| EdRack \| SdRack; BrRack on a cable | 3 | 58 + 11 | sends get nothing ⚠ |
+| G | EdRack \| Rhythm \| SdRack; BrRack on a cable | 3 | 58 + 11 | FX 4 |
+
+**The designer recommends E:** the editor the only expander, on Rhythm's left; one breakout kind
+built first as a cabled 13 HP module (a 16-channel IN and OUT, sixteen mono outs and ins). With
+SOUNDS IN's menu at "As the cable carries" each routed channel replaces its sound
+(`rack/src/jacks.hpp:66-70`), so an empty mono IN passes its OUT through, or that sound is silent ⚠.
+Patching FX SEND alone routes nothing: Initialize sets every effect to Ours (D87). The other two
+sets' faces make three kinds (F, G). Kenny rules the count, the side and cabled or not. **Ruled
+2026-12-07:** the editor on the left; two kinds and cabled first ⚠ (inferred from the breakout's
+ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP.
+
+### The row and chain editor (D177, O54; issue 5)
+
+Boards: [`EdRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdRack),
+[`EdPage`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPage),
+[`EdPhone`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPhone),
+[`EdStates`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdStates). Recommended:
+**A, the grid is for seeing.** Every host shows the whole pattern, 16 rows of 16 steps, with the
+chain, the next chain and the sixteen slots. A row tab chooses that sound, and the instrument's keys
+light that row at once. The keys stay the lamps and do the editing; only in Rack, with a pointer,
+does a cell click also set a step. 256 cells seen on every host; pressable 256 in Rack, 0 elsewhere.
+
+**A cell's lights, outside in:** ochre frame, the playhead column; ecru field, set; white core with a
+ground line, set and sounding; madder bar, the chosen row; a hollow thread outline on table, past
+the length, with a thread mark where a step is kept ⚠. No stitch, twill, source mark or family colour
+(hue is the weave's alone, D155 item 2). Rows are numbered 1 to 16, never named.
+
+**A slot's lights** are the pattern key's (D121), plus two new ⚠: **shown**, a 3 px inner frame (a
+pattern shown that is not active), and **copy target**, a hollow corner on every slot but the active
+one while `copy to` is armed. The chain strip: up to 16 tile places, the one playing framed in ochre;
+the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
+
+**Rack: a 20 HP expander touching Rhythm's left edge** (101.6 × 128.5 mm; D176, ruled
+2026-12-07). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
+numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
+
+| What | mm |
+|---|---|
+| Cells | 4.58 square at a 5.08 (1 HP) pitch, 0.5 apart; 13.5 px at 100%, 27.1 at 200% |
+| Grid; number column | x 15.32 to 96.6; x 5.0 to 14.8 |
+| Head | y 7.0 to 12.0: "pattern 6 · 16 steps" left; `duplicate` (21.0 wide) and `copy to` (17.0) right, as keys |
+| Ruler | 1 5 9 13 at y 13.0 (2.6 mm numerals), ticks at 16.0 |
+| Rows; chain; next; slots | y 17.85 to 98.63; 100.0; 105.08; 110.16 to 114.74 |
+| Below 116 | nothing to click: cables from Rhythm's jack row (y 116.3) hang there ⚠ |
+
+- Clicks: a row number sends the finger sound + key n; a cell sets or clears its step; a slot shows
+  that pattern; `duplicate` copies the active pattern to the lowest unused slot; `copy to` then a
+  slot copies it there ("copy 6 to: choose a slot"; esc or a second click lets go).
+- Alone: "no Rhythm beside me", every key dark. Shown, not active: "showing 5 · 2 plays", no ochre
+  column, a dashed frame round the rows. Shorter than 16: ruler and ticks stop; past it, hollow.
+- **The read is unsafe as first drawn (a fact).** `viewOut` and `saved` are `pi::Latest`
+  (`rack/src/handoff.hpp:18-48`), one reader by design; a second can read a buffer the audio thread
+  is writing (P6's class of fault, D43). Options, none chosen: (a) a second `Latest`, its cost
+  measured; (b) expander messages; (c) read only through Rhythm's widget, on the drawing thread.
+  Writes go by `pi_cmd` into Rhythm's menu queue, outside Rack's documented API ⚠. A cable carries
+  voltages, not edits, so a cabled editor would not do.
+- An edit lands at the next block. The chosen row and the playhead are live each frame; the other
+  fifteen rows lag up to 250 ms (the snapshot, D133 item 9) ⚠.
+
+**The page: a panel beside the instrument,** in a window 1280 px wide or more: 8 + 884 + 6 + 374 + 8.
+The instrument, never grown, moves to the left edge while the panel is open, against D158 item 8's
+centring ⚠ (Kenny's). Panel 374 × 794: head 56 with esc 48 × 48; cells 14 × 21, rows 25 apart, never
+a target (D155 item 3); row tabs 48 × 48, odd rows left and even right; slots 4 × 4 keys 91 × 48;
+`duplicate` and `copy to` 185 × 48. A missed tab chooses the next sound and changes no step. Under
+1280 px (drawn at 1024 × 768) it becomes phone B's sheet ⚠. Opened by a ninth menu row, "Patterns" ⚠,
+amending D155 item 3 and D157 item 13.
+
+**The phone.** No cell is a target: 16 × 48 + 15 × 2 = 798 px fits neither 374 nor 828 ⚠.
+
+- **A, its own screen,** 374 × 826; the display hidden, the playhead and chosen row from the view.
+- **B, a sheet over the keys,** 374 × 692 at (8, 144), as the menu's sheet; the display and the weave
+  stay in sight, so the designer recommends B. Slots for seeing only: one joined strip, two rows of
+  eight at 45 × 24, no key fill ⚠ (under the 48 px floor). `copy to` shuts the sheet, the display
+  reads "copy 1 to: choose a slot" and the keys light as pattern keys (D121) for one press.
+- **C, beside, is never a phone's:** it needs the page's 1280 px. Touch never latches (D23).
+- **On its side, 844 × 390,** only where D158 item 5 offers the sideways layout; in a tab it opens
+  upright. A and B are one layout, over the instrument as the menu is: cells 20 × 18 at a 22 px
+  pitch; the sound chosen on sixteen 72 × 48 keys; `duplicate` 96 × 98, `copy to` 96 × 100. With
+  notch insets (47/47/21) the keys are 60 × 48, 2 apart, cells 19 × 17 ⚠.
+
+**The terminal** ⚠: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
+16 steps at a pitch of 4), 21 rows (head, ruler, 16 rows, slots, footer). Opened by a new colon row,
+`: r` (free in `MENU_ROWS`); the pocket screen has no row to spare. No key changes meaning inside:
+`7` + a grid key chooses the sound; with write on a grid key sets a step. `duplicate` has no key.
+Past the length blank, a kept step `▫▫▫`. `NO_COLOR`: set bold; playhead and chosen number reverse.
+
+**Not the weave.** The weave shows what fired, moves and has family hue; the editor what is set,
+stands still and has no hue ⚠.
+
+**What it does not decide:** the engine gaps E1 to E8 (`ENGINE.md` §22; `EdStates`; the index
+board says E1 to E7 ⚠). The designer's lean for a first
+build: other patterns shown, not edited; the snapshot read; chains append only. **Ruled
+2026-12-07, as recommended** (D177; `ENGINE.md` "§22, ruled 2026-12-07"): A; E1, E2, E3, E5, E6
+and E7 as the designer recommended; the page off centre only while the panel is open; B, the sheet,
+on a phone; the terminal's overlay after Rack and the page; no name in the head; probability and
+keeps not shown. Open: how the Rack editor reads Rhythm, and the ninth menu row "Patterns".
+
+### The voice breakout (D178, O55; issue 13; D33, D70)
+
+Boards: [`BrRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrRack),
+[`BrPatch`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrPatch),
+[`BrStack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrStack) (how any expander
+sits beside Rhythm). Recommended: **C1, a plain sixteen-jack splitter on a cable.** No expander API;
+it splits any 16-channel cable (SOUNDS OUT, TRIG, SLIDER A OUT, SLIDER B OUT, FX SEND). Rack only.
+The core and Rhythm do not change. **Ruled 2026-12-07, as recommended** (D178, "Ruled 2026-12-07,
+later the same day"): C, 11 HP, outs only, numbers and words at 3.2 mm, POLY, no triggers kind for
+now; (b) a plain mirror, with (d) REST cabled back as the opt-in. Issue 13, the second of the next
+builds, when Kenny says go. Open: a mono cable into IN (O55 (8)); ⚠ whether REST is on the first
+face.
+
+| What | mm |
+|---|---|
+| Width | 11 HP, 55.88 × 128.5; ground body, 5 mm margins, its own four screws, no wordmark |
+| OUT 1 to 16 | a 4 × 4 of mono outputs; x 11.14, 22.34, 33.54, 44.74 (11.2 pitch); y 51, 65, 79, 93, the centres of Rhythm's key rows |
+| Plates | 11.2 × 14, sharing edges: one ecru field 44.8 × 56, y 42.7 to 98.7; ground numbers, centre 6.6 over each socket; no stitches |
+| OUT word | over a thread rule at y 41.5 |
+| IN | one 16-channel input at (27.94, 116.3), on Rhythm's jack row; ecru ring, sixteen stitches; POLY at y 103.3 over the rule at 105.6, Rhythm's rule running on |
+| Sockets | 8, hole 3.5, as built |
+| Type | 3.2 for numbers and both words, against the 2.6 jack row (ruled 2026-12-07, O53 (6)) |
+
+- Beside Rhythm, jack n is level with key n's row. The band from 5 to 37 mm is empty. Nothing to
+  press, light or read: Loom rule 1 holds. Numbered, never named (#191).
+- Port order: output n is port n − 1, then IN. Only ever appended (`docs/RACK-RULES.md`).
+- What each output carries ⚠ (not ruled): IN unpatched, all 0 V; N channels in, outputs 1 to N carry
+  them, the rest 0 V. A mono cable to output 1 only, or to all sixteen: Kenny's.
+- Why 11 HP: two columns of eight cannot hold sixteen 14 mm plates and IN (8 × 14 + 14 > 117 ⚠).
+
+**D33 against D86 item 4: does a patched breakout jack leave the mix?** Readings on BrPatch:
+(a) normalled, an expander; (b) a plain mirror, C1 as drawn; (c) a menu tick, an expander;
+(d) C2's REST cabled back into SOUNDS IN, opt-in; (e) the arrangement's 0 V back inside the
+breakout, always. (a) and (c) need no core edit: Rhythm's host would OR the patched jacks into
+`route[PI_ROUTE_SOUNDS]` (`Rhythm.cpp:2044-2066`) ⚠ not run, cost unmeasured. The breakout set leans
+(b) now with (d) opt-in, and reads the arrangement as leaning (e); the arrangement draws (e) in its
+E and makes no separate recommendation. One ruling for both. **Ruled 2026-12-07: (b) now, with (d)
+as the opt-in** (O55 (2), O53 (4)).
+
+**C2, a reading:** IN at x 22.29 and REST at x 33.59 on y 116.3 under one POLY rule; REST, a
+16-channel output on an ecru plate with ground stitches, is the cable with every patched output's
+channel silent. **C3, a reading,** is the arrangement's E: C2 plus sixteen mono INs, 13 HP. Outs
+only or ins too is Kenny's: **ruled 2026-12-07, outs only** (O55 (3)).
+
+**Any expander beside an instrument:** touching it, on its row, each with its own screws. One sample a
+hop: 20.8 µs at 48 kHz, 22.7 at 44.1, 10.4 at 96. Out and back through hop k costs 2k + 2 samples;
+summed with a dry copy it combs, first notch 6 kHz at k = 1 ⚠. Draw each beside the 27 HP face at
+100% and 200%, and alone, captioned "N HP, X mm wide; 128.5 mm tall; one sample from Rhythm".
+
+### The effect sends, an idea (D179, O56; D86, O20)
+
+Boards: [`SdRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdRack),
+[`SdStory`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdStory),
+[`SdCabled`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdCabled). Kenny,
+2026-11-24: "almost like an addressable sequential splitter". That splitter is built on one cable,
+FX SEND's sixteen channels (D87, D88); this idea unspools it into jacks. O20's open half stays
+parked, and the idea with it until Rack 3's expander API is known (ruled 2026-12-07). The core does
+not change. **The idea, B:** an 11 HP expander touching Rhythm's right
+edge. FX over a thread rule, SEND 1 to 16 on ecru plates, RETURN 1 to 16 on the body beneath, each a 4 × 4 with n where key n stands. Numbers
+only, never an effect's name. Mono jacks, no stitches. Ecru and ground only.
+
+| What | mm |
+|---|---|
+| Columns | x 11.14, 22.34, 33.54, 44.74 |
+| FX, rule, SEND | y 6.3, 8.2 (0.5 thick), 10.35; lettering 2.6 |
+| Sends | y 20.45, 34.45, 48.45, 62.45; plates 11.2 × 14 from 12.15 to 68.15, each edge a 0.4 ground seam ⚠ |
+| RETURN; returns | y 70.0; y 80.2, 93.05, 105.9, 118.75 (12.85 apart) |
+| Screws | last ring's bottom 122.75, screw top 123.42 |
+
+- Send n is FX SEND's channel n as built: the dry bus while effect n is heard, ramped over about
+  2 ms (reading (a)). Returns 1 to 16 are one mono sum into FX RETURN's channel 17 (D87, D88 item
+  11). Port order: SEND 1 to 16, then RETURN 1 to 16.
+- Rows in the keys' order, not level with them as BrRack's are (levelled: returns at y 5 to 45 ⚠).
+- Latency beside the dry at 48 kHz: Rhythm's own jacks 2 samples (12 kHz notch); out and back
+  through the splitter 4 (6 kHz) ⚠; out by it, back into Rhythm's FX RETURN 3 (8 kHz) ⚠.
+- Rack 3: the two messages are rebuilt; the face and port order stand. A cabled version (SdCabled)
+  survives any rework but needs FX SEND in and a sum out, about 13 HP ⚠.
+- Open for Kenny: a plate wearing key n's twill while effect n is heard (12 HP, a light a plate,
+  against Loom rule 1; the designer says no); whether a patched splitter sets ROUTE, and whether
+  both returns sum (`SdStory`).
+
+### Not chosen, kept on the canvas
+
+- [`EdNotB`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdNotB): swatches, each row a 4 × 4, 16 HP; time no longer runs left to right.
+- [`EdNotC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdNotC): every cell a 48 px key in a moving window, 29 HP; 32 of 256 cells upright, and a missed thumb is an edit.
+- [`BrNotA`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrNotA): one mirroring expander with a menu (D86 item 4), 32 jacks and a lit kind word, a lamp off a key.
+- [`BrNotB`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrNotB): a fixed 7 HP SOUNDS expander where plugging jack n takes sound n out, so D33 is decided on the face.
+- [`SdNotChosenA`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenA): one neutral kind whose window reads FX or SOUNDS; it cannot print SEND and RETURN.
+- [`SdNotChosenC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenC): sends outputs only, no editor (not Ar1's C). The arrangement's A to D and F are on Ar1 and Ar2.
+
+### What each constrains later
+
+- **Sampler (#23).** The editor is not generic: Sampler takes its own row count and numbers. The
+  breakout is numbered and names nothing of Rhythm, so it splits Sampler's 16-channel cable too.
+- **Live record (#15).** On the editor a recorded step on the chosen row shows at once, elsewhere up
+  to 250 ms late until a view field carries the whole grid (E2); no editor press needs write held.
+  A triggers kind (D86 item 5) needs a 16-channel trigger in on Rhythm, whose jack row has no room,
+  and asks whether a jack trigger is a key live record writes. The breakout set recommends dropping
+  it for now; **ruled 2026-12-07: dropped for now** (O55 (7)).
+- **Any build** changes `manual/rhythm.md` and `CHANGELOG.md` in the same pull request (D175).
+
 ## Where this departs from the prompt
 
 | Departure | Why |
