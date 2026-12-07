@@ -39,6 +39,8 @@ on:
       - term/ci-linux-release.sh
       - term/build.rs
       - term/Cargo.*
+      - term/deny.toml
+      - term/about.*
       - rack/ci-linux*
   workflow_dispatch:
 
@@ -109,6 +111,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: echo "image=$(sh rack/ci-linux-image.sh)" >> "$GITHUB_OUTPUT"
+
+      # THIRD-PARTY-LICENSES.txt, on the runner (the image has no mise): cargo-about from
+      # term/Cargo.lock (issue 214). ci-linux-release.sh packs it and refuses to pack without it.
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install_args: cargo-deny github:EmbarkStudios/cargo-about
+
+      - name: The third-party licence file
+        run: |
+          rustup toolchain install
+          make third-party
 
       - name: Build (in Ubuntu 16.04)
         run: |
@@ -181,7 +194,11 @@ jobs:
           tar -xzf dist/*.tar.gz -C dist
           dir=$(find dist -mindepth 1 -maxdepth 1 -type d)
           ls -l "$dir"
-          for f in pocket-instruments LICENSE CREDITS.md cpal-LICENSE-Apache-2.0.txt; do
+          # The third-party licence file (issue 214) names the two packages term/Cargo.toml asks for.
+          for p in cpal crossterm; do
+            grep -q "^- $p " "$dir/THIRD-PARTY-LICENSES.txt" || { echo "THIRD-PARTY-LICENSES.txt does not name $p"; exit 1; }
+          done
+          for f in pocket-instruments LICENSE CREDITS.md cpal-LICENSE-Apache-2.0.txt THIRD-PARTY-LICENSES.txt; do
             [ -f "$dir/$f" ] || { echo "The tarball has no $f"; exit 1; }
           done
           bin="$dir/pocket-instruments"

@@ -9,6 +9,8 @@
 #                 `mise install` puts mise.toml's versions where only a shell that has activated
 #                 mise finds them. A script's shell, an agent's and CI's often has not, and then
 #                 finds the system's older clang-format or none.
+#   cargo-deny, cargo-about
+#                 the same, for the licence check (issue 214).
 #
 # A tool already on the PATH under its own name is left alone, except a formatter whose version
 # is not mise.toml's when mise has the pinned one. Nothing is installed and nothing fails here:
@@ -42,6 +44,14 @@ if command -v mise >/dev/null 2>&1; then
     got="$("$(outside "$t" || echo false)" --version 2>/dev/null | sed -n 's/^Version: //p; s/.*clang-format version \([0-9.]*\).*/\1/p')"
     rm -f "$dir/$t"
     if [ "$want" != "$got" ]; then
+      p="$(mise which "$t" 2>/dev/null)" && link "$t" "$p" || true
+    fi
+  done
+  # The licence check's tools (issue 214): any version mise.toml pins will do, so only a missing
+  # one is linked.
+  for t in cargo-deny cargo-about; do
+    rm -f "$dir/$t"
+    if ! outside "$t" >/dev/null; then
       p="$(mise which "$t" 2>/dev/null)" && link "$t" "$p" || true
     fi
   done

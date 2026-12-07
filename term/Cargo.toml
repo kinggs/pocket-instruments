@@ -5,9 +5,20 @@
 name = "pocket-instruments"
 version = "2.0.0"
 edition = "2024"
+# The minimum Rust version: the lowest Rust .github/workflows/msrv.yml builds and tests the
+# terminal program on, in its release profile (issue 214). 1.88 to 1.96 build the core but stop at
+# this crate's link with "failed to get bitcode from object file for LTO" (measured 2026-12-07;
+# the cause not looked into). The development pin is rust-toolchain.toml's, not this.
+rust-version = "1.97"
 license = "MIT"
 description = "Pocket Instruments: small instruments, played in a terminal."
 publish = false
+# What a crates.io package would hold, if one is ever made (issue 214; D163 item 2; publishing
+# is parked behind issue 53): the program's source and its build script. Not the tests, which
+# read ../fixtures, ../beats, ../docs and ../web, nor the release's and the licence check's files.
+# Cargo adds Cargo.toml and Cargo.lock itself. ⚠ Such a package would not build alone: build.rs
+# reaches ../core, ../beat and ../beats (D162), and LICENSE is at the repository's root.
+include = ["/src/**/*.rs", "/build.rs"]
 build = "build.rs"
 
 [[bin]]

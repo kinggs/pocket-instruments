@@ -1,0 +1,38 @@
+Third-party licences: the Pocket Instruments terminal program
+==============================================================
+
+The program `pocket-instruments` in this archive links the Rust packages below. Each is under
+the licence it is listed with; the full text of each licence follows. Pocket Instruments itself
+is under the MIT licence, in LICENSE beside this file.
+
+Written by cargo-about from term/Cargo.lock for x86_64-unknown-linux-gnu, the target this
+archive is built for, without the network: where a package ships no licence file, its licence's
+standard text is given, but for dasp_sample 0.11.0, whose MIT text is its repository's own
+LICENSE-MIT with its copyright line (`make third-party`; issue 214). Not edited by hand.
+
+Licences
+--------
+{{#each overview}}
+- {{name}} ({{id}}): {{count}} package{{#if (gt count 1)}}s{{/if}}
+{{/each}}
+
+{{#each licenses}}
+------------------------------------------------------------------------------
+{{name}} ({{id}})
+Used by:
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}{{#if crate.repository}}, {{crate.repository}}{{/if}}
+{{/each}}
+
+{{!-- dasp_sample 0.11.0 ships no licence file, so cargo-about gives MIT's standard text with its
+placeholder copyright line. Its repository's LICENSE-MIT, as it stood at 0.11.0, is copied byte for
+byte into dasp_sample_mit.hbs (docs/REFERENCES.md R165). A clarify entry in about.toml cannot carry
+it: clarify reads a file inside the crate, which has none, or fetches one from git, the network. The
+condition names the version, so a new dasp_sample falls back to what it ships. --}}
+{{#if (and (eq id "MIT") (eq (len used_by) 1) (eq used_by.[0].crate.name "dasp_sample") (eq used_by.[0].crate.version "0.11.0"))}}
+{{> dasp_sample_mit}}
+{{else}}
+{{{text}}}
+{{/if}}
+
+{{/each}}

@@ -22,7 +22,7 @@ include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
 .PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
-  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
+  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install tools
 
@@ -97,7 +97,7 @@ SYNC := --no-print-directory -j$(JOBS) --output-sync=target
 # beat cases, so it runs after the Rust tests and the rest do not wait.
 NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
 # Every step of `make test`. The comparisons (cmp-*) need what they compare.
-TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
+TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
   test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
 
 test:
@@ -126,7 +126,7 @@ verify:
 # test-core, which takes longer, so they cost no wall time.
 FAST_core    := lint-core lint-js check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
 FAST_beat    := lint-beat lint-js check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
-FAST_term    := lint-term term-test
+FAST_term    := lint-term lint-deps term-test
 FAST_web     := lint-js check-web test-wasm
 FAST_release := check-release
 FAST_jacks   := test-jacks
@@ -215,6 +215,37 @@ lint-term: build
 	$(STEP) start $@
 	CARGO_TARGET_DIR=$(CURDIR)/target/clippy/term $(TERM_CARGO) clippy --locked --all-targets --manifest-path term/Cargo.toml -q -- -D warnings || $(CLIPPY_FAIL)
 	$(STEP) done $@
+
+# The terminal program's dependency licences (issue 214; D162 item 1, D163 item 2). Every package
+# term/Cargo.lock links on the release's target (x86_64-unknown-linux-gnu) is under a licence
+# term/deny.toml allows by name, or this fails; then cargo-about writes the third-party licence
+# file the release tarball carries, which fails on a licence term/about.toml does not accept. Both
+# read only what is on disk (--frozen): the network is used by `cargo fetch` alone, and only on a
+# machine that has not yet downloaded term/'s packages, which the terminal's build downloads anyway.
+# Under a second once fetched.
+check-deps-tools: tools
+	@for t in cargo-deny cargo-about; do command -v $$t >/dev/null || { echo "mise.toml pins $$t but it is not on the PATH (run: mise install)"; exit 1; }; done
+
+THIRD_PARTY := $(CURDIR)/target/THIRD-PARTY-LICENSES.txt
+lint-deps: check-deps-tools
+	$(STEP) start $@
+	@cargo fetch --locked --manifest-path term/Cargo.toml -q
+	cargo deny --manifest-path term/Cargo.toml --config term/deny.toml --frozen check licenses || { echo "$@: a package above is under a licence term/deny.toml does not allow. Allowing one is a ruling (term/deny.toml says whose): never add one to pass"; exit 1; }
+	@$(WRITE_THIRD_PARTY)
+	$(STEP) done $@
+
+# THIRD-PARTY-LICENSES.txt for the release tarball (term/ci-linux-release.sh packs it): written by
+# cargo-about from term/Cargo.lock, with term/about.toml and the templates in term/about/ (about.hbs,
+# and dasp_sample_mit.hbs, which it includes). Never edited by hand, and not kept in the repository.
+# lint-deps runs the same lines, not `$(MAKE) third-party`: a second make would run `tools` again,
+# which relinks the formatters while fmt-check runs beside it (pull request 275's first CI run).
+WRITE_THIRD_PARTY = mkdir -p $(dir $(THIRD_PARTY)) && \
+  cargo fetch --locked --manifest-path term/Cargo.toml -q && \
+  cargo about generate --frozen --fail -m term/Cargo.toml -c term/about.toml --name about term/about -o $(THIRD_PARTY) && \
+  { [ -s $(THIRD_PARTY) ] || { echo "third-party: cargo-about wrote nothing"; exit 1; }; } && \
+  echo "third-party: $(THIRD_PARTY:$(CURDIR)/%=%), $$(grep -c '^- ' $(THIRD_PARTY)) lines naming a licence or a package"
+third-party: check-deps-tools
+	@$(WRITE_THIRD_PARTY)
 
 # The core's own tests write the Rust report, the weave's cells, the beat's results and the cases
 # every host runs again (target/beat-cases.txt).

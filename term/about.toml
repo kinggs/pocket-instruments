@@ -1,0 +1,15 @@
+# cargo-about's settings for THIRD-PARTY-LICENSES.txt, the licence file the release tarball
+# carries (issue 214; D162 item 1). `make third-party` writes it from term/Cargo.lock with the
+# templates in about/; nothing in it is written by hand. term/deny.toml is the allow-list the gate
+# holds; this list says the same, in the order a choice is taken: a package offering MIT or
+# Apache-2.0 is listed under MIT.
+#
+# SPDX-License-Identifier: MIT
+accepted = ["MIT", "Apache-2.0"]
+# The one target the release builds (term/ci-linux-release.sh), as deny.toml.
+targets = ["x86_64-unknown-linux-gnu"]
+# What is linked into the binary: a build script's or a test's dependency is not.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# Our own crate: its licence is LICENSE, beside this file in the tarball.
+private = { ignore = true }
