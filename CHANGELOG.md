@@ -11,6 +11,11 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Changed
+
+- The install steps, in the README and on each release, are now one short list for each
+  computer (Windows, Mac, Linux): which file to download and which folder to drag it into.
+
 ## [2.0.0-alpha.2] - 2026-12-04
 
 ### Added
