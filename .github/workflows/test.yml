@@ -25,7 +25,7 @@ jobs:
 
       # The harness is run with `node --test`. No version is pinned in the repository yet, so
       # this takes the current LTS.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
 
@@ -33,7 +33,7 @@ jobs:
       # fmt-check and lint-js; cargo-deny and cargo-about for lint-deps (issue 214); actionlint,
       # zizmor and shellcheck for lint-workflows (issue 291). mise-action keeps them in its cache
       # between runs. Rust comes from rustup, below.
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: biome clang-format cargo-deny github:EmbarkStudios/cargo-about actionlint zizmor shellcheck
 
