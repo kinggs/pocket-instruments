@@ -88,9 +88,8 @@ jobs:
       run:
         shell: bash
     steps:
-      # Windows: keep LF endings, or make and sh read a stray \r.
-      - run: git config --global core.autocrlf false
-
+      # Windows keeps LF endings, or make and sh would read a stray \r: .gitattributes says so
+      # for every text file (issue 291), in place of `git config --global core.autocrlf false`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # git pushes nothing here (the image goes by docker): issue 291
