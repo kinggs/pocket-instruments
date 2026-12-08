@@ -289,7 +289,14 @@ three-line form "really cryptic" (it lost him on the folder, the file to pick, a
 once) and asked for "simple 'download here, drag in here' kind of instructions", platform by
 platform. The three-line form it replaced is in git history. That macOS may refuse a browser
 download is said and not tried (issue 39, which took in issue 83): Kenny's M1 loaded a file fetched with `curl`, which
-carries no quarantine mark.
+carries no quarantine mark. So the Mac list also gives that route, for when macOS refuses a
+browser's file: the file's link copied from the release page and fetched with `cd ~/Downloads;
+curl -LO <link>`. Why: Kenny, 2026-12-08, deciding not to try a browser download before
+alpha.3: "we do know that console commands downloads it successfully. Perhaps just offer those
+as well." The command names no version, so the shared words never go stale; it is a link the
+player copies because the release's files carry the version in their names and a test build is
+never GitHub's "latest" release. It says nothing of what macOS shows, which nobody has seen.
+Windows is offered no command: how its file was fetched for P5 is not recorded.
 
 ## The page
 
@@ -300,7 +307,8 @@ clone has none, and shows no line). ⚠ Where the line sits is for Kenny's eye.
 
 ## What a release says it has not tested
 
-The notes keep these until each is tried: an unsigned plugin on macOS downloaded with a browser
-(issue 39, which took in issue 83); the plugin on an Intel Mac; the terminal
+The notes keep these until each is tried: an unsigned plugin downloaded with a browser, on
+macOS or on Windows (issue 39, which took in issue 83; Kenny, 2026-12-08: not tried before
+alpha.3, and it does not hold it); the plugin on an Intel Mac; the terminal
 program on any distribution but the CI's and on any machine but the maintainer's; the terminal
 on macOS and Windows (not built, `docs/TERMINAL.md`).
