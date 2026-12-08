@@ -62,6 +62,143 @@ export function launch(command, args, options = {}) {
   return child;
 }
 
+// The page's Content Security Policy (D185 item 7): a check fails on anything a browser reports
+// about it, the reports made while the HTML is parsed included. The harness reads each browser,
+// so the page ships nothing for the test. What each browser was found to report, 2026-12-08
+// (Chromium 158, Firefox 161; the build of D185, its pull request):
+//   - Chromium's console (on stderr with CHROMIUM_CONSOLE) says a refused style attribute, a
+//     refused load, and an error the page does not catch; but WebAssembly refused, where the page
+//     catches the error, it says nothing. DevTools' issues (Audits.issueAdded, a
+//     ContentSecurityPolicyIssue) carry every refusal, that one included. Both are read.
+//   - Firefox's console reaches stdout only for console.log and the like
+//     (devtools.console.stdout.content), never a refusal, so it is read through WebDriver BiDi's
+//     log.entryAdded, which carries every refusal seen, a caught WebAssembly one included.
+// Both browsers word a refusal, and a warning about the policy itself, with the policy's name.
+const POLICY = /Content[- ]Security[- ]Policy/i;
+
+// A browser's DevTools or BiDi socket, from the address it prints on stderr, and a call on it.
+async function socket(child, name, address, url, onEvent) {
+  let err = "",
+    timer;
+  const at = await new Promise((res, rej) => {
+    const no = (why) =>
+      rej(new Error(`${name} ${why}; it said:\n${err.trim().slice(-2000) || "(nothing)"}`));
+    child.stderr.on("data", (d) => {
+      if (err.length < 100000) err += d;
+      const m = err.match(address);
+      if (m) res(m[1]);
+    });
+    child.on("exit", () => no("stopped before it could be read"));
+    timer = setTimeout(() => no("did not offer its DevTools within 30 seconds"), 30000);
+  });
+  clearTimeout(timer);
+  const ws = new WebSocket(await url(at));
+  await new Promise((r, j) => {
+    ws.addEventListener("open", r);
+    ws.addEventListener("error", () => j(new Error(`${name}'s socket at ${at} refused`)));
+  });
+  let id = 0;
+  const pending = new Map();
+  ws.addEventListener("message", (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pending.has(d.id)) {
+      pending.get(d.id)(d);
+      pending.delete(d.id);
+    } else onEvent(d);
+  });
+  ws.addEventListener("error", () => {});
+  return (method, params = {}) =>
+    new Promise((res, rej) => {
+      pending.set(++id, (d) =>
+        d.error ? rej(new Error(`${method}: ${JSON.stringify(d.error)}`)) : res(d.result),
+      );
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+}
+
+// Chromium's console: give it CHROMIUM_CONSOLE among its arguments and a piped stderr; the array
+// returned fills as it runs. Messages from a browser extension (a machine's Chromium may come
+// with one installed by policy) are not the page's; the address's query is dropped, so one
+// refusal met on each of a page's reloads is listed once.
+export const CHROMIUM_CONSOLE = ["--enable-logging=stderr", "--v=0"];
+export function chromiumPolicy(child, found = []) {
+  let rest = "";
+  child.stderr.on("data", (d) => {
+    const lines = (rest + d).split("\n");
+    rest = lines.pop();
+    for (const l of lines)
+      if (/:CONSOLE[:(\]]/.test(l) && POLICY.test(l) && !/source: chrome-extension:/.test(l))
+        found.push(
+          `console: ${l.replace(/^\[[^\]]*\]\s*/, "").replace(/(source: [^?#\s]*)[?#]\S*/, "$1")}`,
+        );
+  });
+  return found;
+}
+
+// DevTools' issues: a script that drives Chromium itself sends ISSUES once, before it navigates,
+// and passes every event to chromiumIssue, which returns the refusal in words, or null.
+export const ISSUES = "Audits.enable";
+export function chromiumIssue(d) {
+  const i = d.method === "Audits.issueAdded" && d.params?.issue;
+  if (i?.code !== "ContentSecurityPolicyIssue") return null;
+  const c = i.details?.contentSecurityPolicyIssueDetails || {};
+  const s = c.sourceCodeLocation;
+  return (
+    `issue: ${c.violatedDirective} refused ${c.contentSecurityPolicyViolationType}` +
+    (c.blockedURL ? ` ${c.blockedURL}` : "") +
+    (s ? ` at ${s.url?.replace(/[?#].*/, "")} ${s.lineNumber + 1}` : "")
+  );
+}
+
+// Both, for a Chromium started with CHROMIUM_CONSOLE, CHROMIUM_DEVTOOLS, a piped stderr and
+// about:blank: navigate() goes to the page once the issues are being read.
+export const CHROMIUM_DEVTOOLS = ["--remote-debugging-port=0"];
+export async function chromiumPage(child) {
+  const found = chromiumPolicy(child);
+  const call = await socket(
+    child,
+    "chromium",
+    /DevTools listening on (ws:\/\/\S+)/,
+    async (at) =>
+      (await (await fetch(`http://${new URL(at).host}/json/list`)).json()).find(
+        (t) => t.type === "page",
+      ).webSocketDebuggerUrl,
+    (d) => {
+      const i = chromiumIssue(d);
+      if (i) found.push(i);
+    },
+  );
+  await call(ISSUES);
+  await call("Page.enable");
+  return { found, navigate: (url) => call("Page.navigate", { url }) };
+}
+
+// Firefox, started with FIREFOX_CONSOLE among its arguments, a piped stderr and about:blank, its
+// profile's user.js carrying FIREFOX_CONSOLE_PREFS (so the remote agent changes none of the
+// browser's own preferences): navigate() goes to the page once the console is being read.
+export const FIREFOX_CONSOLE = ["--remote-debugging-port=0"];
+export const FIREFOX_CONSOLE_PREFS = 'user_pref("remote.prefs.recommended", false);\n';
+export async function firefoxPolicy(child) {
+  const found = [];
+  const call = await socket(
+    child,
+    "firefox",
+    /WebDriver BiDi listening on (ws:\/\/\S+)/,
+    (at) => `${at}/session`,
+    (d) => {
+      if (d.method === "log.entryAdded" && POLICY.test(d.params?.text ?? ""))
+        found.push(`console: ${d.params.text.replace(/\s+/g, " ").trim()}`);
+    },
+  );
+  await call("session.new", { capabilities: {} });
+  await call("session.subscribe", { events: ["log.entryAdded"] });
+  const context = (await call("browsingContext.getTree")).contexts[0].context;
+  return {
+    found,
+    navigate: (url) => call("browsingContext.navigate", { context, url, wait: "none" }),
+  };
+}
+
 // Synchronous, so it can run in an "exit" handler.
 function closeAll() {
   for (const c of children) {

@@ -521,9 +521,7 @@ const RIGHT_MAX = 442,
 const upKey = (s, l) =>
   Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
 const insetProbe = document.createElement("div");
-insetProbe.style.cssText =
-  "position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; " +
-  "padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+insetProbe.className = "inset-probe"; // its rule in rhythm.css: no cssText under the page's policy (D185)
 document.body.append(insetProbe);
 const insets = () => {
   const cs = getComputedStyle(insetProbe);

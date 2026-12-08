@@ -24,11 +24,22 @@
 //      own cache, and neither cache holds the other's files.
 //   6. No request from the page leaves the origin, from first load to last (every request the
 //      page's network saw; Chromium also resolves no other host).
+//   7. (D185 item 7) Chromium reports nothing of the page's Content Security Policy (its console
+//      and DevTools' issues, web/browsers.mjs), from first load to last: online, offline, and
+//      as the preview under pr-1/.
 // Chromium only: Firefox has no installing and no DevTools Protocol here.
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import {
+  profileDir,
+  launch as startBrowser,
+  RETRY,
+  CHROMIUM_CONSOLE,
+  chromiumPolicy,
+  ISSUES,
+  chromiumIssue,
+} from "./browsers.mjs"; // closes them on every way out (issue 211); reads the console (D185)
 import { readFileSync, rmSync, existsSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,12 +101,14 @@ const chrome = startBrowser(
     "--no-first-run",
     "--disable-gpu",
     "--remote-debugging-port=0",
+    ...CHROMIUM_CONSOLE,
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
     `--user-data-dir=${profile}`,
     "about:blank",
   ],
   { stdio: ["ignore", "ignore", "pipe"] },
 );
+const policy = chromiumPolicy(chrome); // what its console says of the page's Content Security Policy (D185)
 chrome.on("error", () => {
   console.log("install: no chromium on the PATH");
   process.exit(2);
@@ -126,6 +139,8 @@ const pending = new Map(),
   asked = [];
 ws.addEventListener("message", (m) => {
   const d = JSON.parse(m.data);
+  const issue = chromiumIssue(d); // the page's Content Security Policy (D185)
+  if (issue) policy.push(issue);
   if (pending.has(d.id)) {
     pending.get(d.id)(d);
     pending.delete(d.id);
@@ -196,6 +211,7 @@ await cdp("Emulation.setDeviceMetricsOverride", {
   deviceScaleFactor: 3,
   mobile: true,
 });
+await cdp(ISSUES); // before the first page, so its parse is read (D185)
 await cdp("Page.enable");
 await cdp("Network.enable");
 
@@ -427,6 +443,10 @@ const away = asked.filter(
 );
 hold(`the page asked another host: ${[...new Set(away)].join(", ")}`, away.length === 0);
 hold(`the page made ${asked.length} requests`, asked.length > 50);
+// D185 item 7: nothing the page did, online, offline or as the preview, met its Content Security
+// Policy.
+await new Promise((r) => setTimeout(r, 300)); // a last message still on its way from the console
+hold(`the Content Security Policy (D185): ${[...new Set(policy)].join("; ")}`, policy.length === 0);
 
 ws.close();
 chrome.kill();
