@@ -5699,6 +5699,64 @@ entry moves the `.deb` first because the AUR is closed and a `.deb` needs nobody
    reuses one. RELEASING.md keeps the last such version a channel, updated in the pull request
    that sends it. Issue 286 makes the release refuse a version that does not go up.
 
+### D183 — A release is a draft first: the workflow checks the files it uploaded, then publishes; a dry run by hand does the same and deletes its draft
+**2026-12-08 · ruled (Kenny, on issue 291) · supersedes D132's "not chosen: a draft left for Kenny to publish", for the reason below · `docs/RELEASING.md` · R169 · records the same day's four other rulings on issue 291 (below) · nothing built by this entry; the release workflow's part is issue 291's third pull request**
+
+Issue 291 compared this repository with good practice in similar open-source projects. Kenny
+ruled on its items the same day.
+
+1. **Draft, verify, then publish.** On a tag, the release workflow creates the pre-release as a
+   draft with every file attached, downloads the files from the draft, and checks their SHA-256
+   sums against the `SHA256SUMS` the run wrote. Only then does it publish the draft, by itself:
+   nobody presses a button. A file that does not match stops the run with the draft
+   unpublished. The checks and attestations before the draft stay as they are (D150, D182).
+2. **A dry run started by hand proves the new path.** Actions, Release, "Run workflow" makes a
+   draft under the dry run's tag (`v<version>-dry-run`), downloads and checks its files the same
+   way, and deletes the draft. It never publishes: the workflow already refuses to publish a tag
+   ending `-dry-run` (D182, issue 286). **A pull request's dry run does not make a draft;** it
+   stops before attesting, as today, so a pull request's token never needs to write a release.
+
+**Why this supersedes D132.** D132 did not choose a draft because the tag is already Kenny's act,
+and a draft would be one more step for him. Issue 291 asks for immutable releases (R169): once a
+release is published, its files cannot be changed or deleted and its tag cannot be moved, and a
+deleted release's tag name cannot be used again. A file that went up wrong could then never be
+put right under that tag. So the check has to come before publication, and the draft is where it
+can. The extra step is the workflow's, not Kenny's: the tag stays his only act, as D132 wanted.
+
+**Immutable releases are turned on by Kenny after this is built,** in the repository's settings;
+`gh api repos/kinggs/pocket-instruments/immutable-releases` then gives `enabled: true`. Until
+then the draft and the check still run; they matter most once the setting is on.
+
+**Kenny's other rulings on issue 291, the same day,** recorded here so their builds can cite
+them:
+
+3. **Supported versions:** `SECURITY.md` supports the newest release, test builds included, and
+   `main`.
+4. **Outside work is credited as issue 291 words it:** the author's commits keep their
+   authorship through the squash (`Co-authored-by`), and the changelog and the release notes
+   name them (`CONTRIBUTING.md`).
+5. **The workflow files are linted,** by actionlint and zizmor, both pinned in `mise.toml`, in
+   `make verify` and in CI. A finding is fixed in the workflow, or ignored once, with its reason,
+   and listed for Kenny.
+6. **A `.gitattributes`,** as issue 291's comment says: `* text=auto eol=lf` first, narrower
+   rules below it. No tracked file's bytes may change.
+
+⚠ Not ruled, and built round until Kenny says (the release workflow's build lists its readings):
+
+- whether a dry run by hand attests its files. Today only a tag attests, and an attestation is
+  kept by GitHub once made; the reading here is that a dry run still does not attest, and its
+  draft is checked without one;
+- whether a failed check on a tag deletes the draft or leaves it unpublished for Kenny to look
+  at. Either way nothing is published; `docs/RELEASING.md` tells him to delete it before tagging
+  again;
+- that a draft's files can be replaced and a draft deleted with immutable releases on. R169's
+  page does not say; the build tries it on a dry run.
+
+Not chosen: publishing first and checking after (with immutable releases on, a wrong file could
+not be replaced); a draft left for Kenny to publish by hand (D132's objection holds: one more
+step, when the workflow can check the files better than an eye can); a draft on every pull
+request's dry run (a pull request's token would need to write releases, and a fork's cannot).
+
 ## Open
 
 | ID | Question | Needs |
