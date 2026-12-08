@@ -22,7 +22,7 @@ include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
 .PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
-  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
+  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-lint-tools third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install tools
 
@@ -97,7 +97,7 @@ SYNC := --no-print-directory -j$(JOBS) --output-sync=target
 # beat cases, so it runs after the Rust tests and the rest do not wait.
 NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
 # Every step of `make test`. The comparisons (cmp-*) need what they compare.
-TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
+TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
   test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
 
 test:
@@ -130,7 +130,9 @@ FAST_term    := lint-term lint-deps term-test
 FAST_web     := lint-js check-web test-wasm
 FAST_release := check-release
 FAST_jacks   := test-jacks
-FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_jacks))
+# The workflow lint (issue 291): harness/changed.sh puts a workflow or dependabot.yml in "all".
+FAST_workflows := lint-workflows
+FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_jacks) $(FAST_workflows))
 verify-and-fix:
 	$(STEP) reset
 	@$(MAKE) --no-print-directory check-toolchain fmt fix
@@ -192,6 +194,23 @@ fmt-check: check-formatters
 lint-js: check-formatters
 	$(STEP) start $@
 	biome lint --colors=off --error-on-warnings --diagnostic-level=warn . || { echo "$@: Biome's finding above. Fix it; where the fix would change what the page does or measures, allow the rule there with its reason (CONTRIBUTING.md)"; exit 1; }
+	$(STEP) done $@
+
+# The workflow files and Dependabot's (.github/), linted by actionlint (with shellcheck on each
+# `run:` script) and zizmor, each at its defaults and mise.toml's version, any finding failing
+# (issue 291). zizmor runs offline: no token, no network. A finding is fixed in the workflow, or
+# ignored once where it is, with its reason (CONTRIBUTING.md). About a second.
+LINT_TOOLS := actionlint zizmor shellcheck
+check-lint-tools: tools
+	@for t in $(LINT_TOOLS); do want="$$(sed -n "s/^$$t = \"\(.*\)\"/\1/p" mise.toml)"; \
+	  got="$$($$t --version 2>/dev/null | sed -n '1s/^\([0-9][0-9.]*\)$$/\1/p; s/^zizmor //p; s/^version: //p')"; \
+	  [ "$$want" = "$$got" ] || { echo "mise.toml pins $$t $$want but $$t is $${got:-missing} (run: mise install)"; exit 1; }; done
+
+LINT_WORKFLOWS_FAIL = { echo "$@: $$tool's finding above. Fix it in the workflow; where the fix is not a hardening, ignore it there once with its reason (CONTRIBUTING.md)"; exit 1; }
+lint-workflows: check-lint-tools
+	$(STEP) start $@
+	@tool=actionlint; actionlint -no-color || $(LINT_WORKFLOWS_FAIL)
+	@tool=zizmor; zizmor --offline --no-progress --color=never --quiet . || $(LINT_WORKFLOWS_FAIL)
 	$(STEP) done $@
 
 # Linted by Clippy, its default lints with warnings denied, one package a step (issue 219). The

@@ -11,9 +11,11 @@
 #                 finds the system's older clang-format or none.
 #   cargo-deny, cargo-about
 #                 the same, for the licence check (issue 214).
+#   actionlint, zizmor, shellcheck
+#                 the same, for the workflow lint (issue 291).
 #
 # A tool already on the PATH under its own name is left alone, except a formatter whose version
-# is not mise.toml's when mise has the pinned one. Nothing is installed and nothing fails here:
+# is not mise.toml's when mise has the pinned one (a workflow linter likewise). Nothing is installed and nothing fails here:
 # a tool still missing is reported by the step that needs it (check-formatters, play-all).
 #
 # SPDX-License-Identifier: MIT
@@ -42,6 +44,16 @@ if command -v mise >/dev/null 2>&1; then
   for t in biome clang-format; do
     want="$(sed -n "s/^$t = \"\(.*\)\"/\1/p" mise.toml)"
     got="$("$(outside "$t" || echo false)" --version 2>/dev/null | sed -n 's/^Version: //p; s/.*clang-format version \([0-9.]*\).*/\1/p')"
+    rm -f "$dir/$t"
+    if [ "$want" != "$got" ]; then
+      p="$(mise which "$t" 2>/dev/null)" && link "$t" "$p" || true
+    fi
+  done
+  # The workflow linters and the shellcheck actionlint calls (issue 291), as the formatters: the
+  # runner has its own, older shellcheck.
+  for t in actionlint zizmor shellcheck; do
+    want="$(sed -n "s/^$t = \"\(.*\)\"/\1/p" mise.toml)"
+    got="$("$(outside "$t" || echo false)" --version 2>/dev/null | sed -n '1s/^\([0-9][0-9.]*\)$/\1/p; s/^zizmor //p; s/^version: //p')"
     rm -f "$dir/$t"
     if [ "$want" != "$got" ]; then
       p="$(mise which "$t" 2>/dev/null)" && link "$t" "$p" || true

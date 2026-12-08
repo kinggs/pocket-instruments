@@ -1,0 +1,26 @@
+# Line endings (issue 291). Every text file is LF in the repository and LF on checkout, on every
+# machine: Git for Windows' default `core.autocrlf = true` checked the .beat files and
+# beats/bank.txt out with CRLF, and nine tests failed on the byte comparison while the engine was
+# fine (docs/REFERENCES.md R168). Git decides what is text; the lines below it decide for it.
+* text=auto eol=lf
+
+# Byte for byte: files a test, a harness or a gate compares as bytes, and binary data. Git never
+# converts them, whatever a machine's settings say: what is committed is what is checked out.
+# Last match wins, so these are below the line above.
+fixtures/** -text
+beat/expected/** -text
+beats/** -text
+*.beat -text
+design/term/*.ans -text
+design/term-*.svg -text
+*.wasm -text
+*.s16 -text
+*.f32 -text
+*.wav -text
+*.flac -text
+*.png -text
+*.ico -text
+*.ttf -text
+*.woff2 -text
+
+# No .bat or .cmd script is tracked; one would need `text eol=crlf` here.

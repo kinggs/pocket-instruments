@@ -18,3 +18,10 @@ clang-format = "23.1.7"
 # in mise's registry: it comes from its GitHub releases, through mise's github backend.
 cargo-deny = "0.22.3"
 "github:EmbarkStudios/cargo-about" = "0.9.3"
+# The workflow files' linters (issue 291): `make test`'s lint-workflows runs actionlint and zizmor
+# on .github/, and holds all three to these versions (check-lint-tools): another version finds
+# other things. actionlint runs shellcheck on each `run:` script when one is on the PATH, so it
+# is pinned too, or a machine without it would pass what CI's runner, which has one, fails.
+actionlint = "1.7.12"
+zizmor = "1.33.1"
+shellcheck = "0.12.0"
