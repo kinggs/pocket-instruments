@@ -17,8 +17,11 @@
 #                    Version is the tag's in Debian's form (issue 285) and sorts as it should;
 #                    installed with apt on a fresh Ubuntu runner and in clean Debian stable and
 #                    Ubuntu containers, then --version, and the installed binary is the tarball's
-#   release          exactly the release's files, SHA256SUMS, the notes made from CHANGELOG.md;
-#                    then, on a tag only, an attestation for every file and the pre-release
+#   release          exactly the release's files, SHA256SUMS, the notes made from CHANGELOG.md
+#   attest           on a tag only: an attestation for every file
+#   pre-release      on a tag, and on a dry run by hand: the release as a draft, its files
+#                    downloaded back from it and held to SHA256SUMS (`release.sh drafted`, D183);
+#                    then a tag's is published, by this job, and a dry run's deleted
 #
 # Only Kenny pushes a tag, an annotated one on main:
 #   git tag -a v2.0.0-alpha.1 -m "Pocket Instruments 2.0.0-alpha.1 (test build)"
@@ -28,7 +31,8 @@
 # and checks everything as a tag would, with the tag v<version>-dry-run and the notes from
 # CHANGELOG.md's Unreleased if it has a line, otherwise from the newest released section, so a
 # dry run just after a release rehearses that release's notes (`release.sh dry-section`). It
-# shows every refusal and stops before attesting. Nothing is published.
+# shows every refusal and attests nothing. A pull request's stops there; a run by hand goes on to
+# make a draft, check it and delete it (D183 item 2). Nothing is published.
 # No secret but the run's own token; a fork's pull request gets a read-only one.
 name: Release
 
@@ -361,16 +365,15 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # The release's files and notes, on every run, with a token that writes nothing to GitHub: a
+  # pull request's dry run ends here (D183 item 2). They go on to the next jobs as one artifact.
   release:
-    name: pre-release
+    name: files and notes
     needs: [check, build, terminal-check, deb-check]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # create the release
-      id-token: write # attest: the signing certificate (R89, R124)
-      attestations: write # attest: keep the attestation
-      artifact-metadata: write # attest: the storage record
+      contents: read
     env:
       PUBLISH: ${{ needs.check.outputs.publish }}
       TAG: ${{ needs.check.outputs.tag }}
@@ -412,17 +415,150 @@ jobs:
           } >> notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Attest
-        if: env.PUBLISH == 'true'
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          subject-path: dist/*
+          name: release-files
+          path: |
+            dist/
+            notes.md
+          if-no-files-found: error
 
-      - name: Create the pre-release
-        if: env.PUBLISH == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+  # On a tag only, as before the draft (D183 item 1: the attestations before the draft stay as
+  # they are): every file, SHA256SUMS among them. A dry run attests nothing (D184 item 1).
+  attest:
+    needs: [check, release]
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # the signing certificate (R89, R124)
+      attestations: write # keep the attestation
+      artifact-metadata: write # the storage record
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/dist/*
+
+  # Draft, check, publish (D183; docs/RELEASING.md). On a tag: the pre-release as a draft with
+  # every file, the files downloaded back from the draft into an empty folder and held to the
+  # SHA256SUMS this run wrote (`release.sh drafted`), and only then published, by this job. A
+  # check that fails leaves the draft unpublished for the maintainer to look at, and nothing is
+  # published (D184 item 2). On a dry run
+  # by hand: the same draft under v<version>-dry-run, which pushes no tag, the same check, and
+  # the draft deleted whatever happened. Never on a pull request: its token may not write.
+  pre-release:
+    needs: [check, release, attest]
+    if: >-
+      !cancelled() && needs.release.result == 'success' &&
+      ((needs.check.outputs.publish == 'true' && needs.attest.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && needs.attest.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the draft: create, check, then publish it (a tag) or delete it (a dry run)
+    # One draft under a tag at a time: two dry runs by hand share v<version>-dry-run.
+    concurrency:
+      group: release-draft-${{ needs.check.outputs.tag }}
+      cancel-in-progress: false
+    env:
+      PUBLISH: ${{ needs.check.outputs.publish }}
+      TAG: ${{ needs.check.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release
+
+      # Every release under the tag, drafts included: there must be none, or a download by the
+      # tag's name could fetch another draft's files.
+      - name: No release under the tag yet
         run: |
-          gh release create "$TAG" dist/* --verify-tag --prerelease \
-            --title "Pocket Instruments ${TAG#v} (test build)" --notes-file notes.md
+          set -o pipefail
+          gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.tag_name == env.TAG) | "\(.id) draft=\(.draft)"' > there.txt
+          if [ -s there.txt ]; then
+            { echo "A release under $TAG is already there, so no draft was made:"; echo '```'; cat there.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "No release under $TAG, drafts included."
+
+      - name: The draft
+        run: |
+          set -o pipefail
+          if [ "$PUBLISH" = true ]; then
+            # The tag is already on GitHub, pushed by the maintainer (--verify-tag).
+            gh release create "$TAG" release/dist/* --draft --verify-tag --prerelease \
+              --title "Pocket Instruments ${TAG#v} (test build)" --notes-file release/notes.md | tee created.txt
+          else
+            # No tag is pushed for a dry run; a draft makes none until it is published, which a
+            # dry run never is (--target names the commit it would take).
+            gh release create "$TAG" release/dist/* --draft --prerelease --target "$GITHUB_SHA" \
+              --title "Pocket Instruments ${TAG#v} (a dry run's draft, deleted by its run)" --notes-file release/notes.md | tee created.txt
+          fi
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,assets --jq '"Made a draft: \(.tagName), draft \(.isDraft), pre-release \(.isPrerelease), \(.assets | length) files"' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Through GitHub, never the files on this runner: the point is what the draft holds.
+      - name: The draft's files, downloaded and checked
+        run: |
+          set -o pipefail
+          gh release download "$TAG" --dir got
+          echo "Downloaded from the draft: $(find got -mindepth 1 -printf '%f\n' | sort | xargs)"
+          if sh .github/release.sh drafted release/dist got 2>refused.txt | tee checked.txt; then
+            { echo "The draft's files, downloaded from it and checked against this run's SHA256SUMS:"; echo '```'; cat checked.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            cat refused.txt
+            if [ "$PUBLISH" = true ]; then left="The draft is left unpublished for the maintainer to look at (docs/RELEASING.md, \"If it refuses\"); nothing was published."; else left="The draft is deleted by the next step; nothing was published."; fi
+            { echo "**The draft's files are not the ones this run uploaded.**"; echo '```'; cat refused.txt; echo '```'; echo "$left"; } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      # Only once the check has passed. Kept a pre-release.
+      - name: Publish the draft
+        if: env.PUBLISH == 'true'
+        run: |
+          gh release edit "$TAG" --draft=false --prerelease
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,url --jq '"Published: \(.tagName), draft \(.isDraft), pre-release \(.isPrerelease), \(.url)"' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A measurement, never a gate: whether a draft's file can be replaced (D183's question, R169's
+      # page silent), under whatever the setting is today. The run's token may not read the
+      # setting (403 on 2026-12-08): `gh api repos/kinggs/pocket-instruments/immutable-releases`,
+      # by hand, says which it was.
+      - name: Can a draft's file be replaced (dry run by hand)
+        if: env.PUBLISH != 'true'
+        run: |
+          asset() { gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "SHA256SUMS") | .apiUrl'; }
+          before=$(asset)
+          if gh release upload "$TAG" release/dist/SHA256SUMS --clobber && after=$(asset) && [ -n "$after" ] && [ "$after" != "$before" ] &&
+            gh release download "$TAG" --pattern SHA256SUMS --dir again && cmp release/dist/SHA256SUMS again/SHA256SUMS; then
+            said="replaced: SHA256SUMS uploaded again with --clobber, a new asset ($before, then $after), the same bytes downloaded"
+          else
+            said="not replaced (above)"
+          fi
+          echo "A draft's file, on $(date -u +%F): $said." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Whatever happened above: a dry run leaves no draft and no tag.
+      - name: Delete the draft (dry run)
+        if: always() && env.PUBLISH != 'true'
+        run: |
+          set -o pipefail
+          case $TAG in *-dry-run) ;; *) echo "$TAG is not a dry run's tag: nothing deleted"; exit 1 ;; esac
+          for id in $(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.tag_name == env.TAG and .draft) | .id'); do
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
+            echo "Deleted the draft $id under $TAG." | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          left=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.tag_name == env.TAG) | .id' | xargs)
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref' | xargs)
+          [ -z "$left" ] || { echo "A release under $TAG is still there: $left" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [ -z "$tags" ] || { echo "A dry run left a tag: $tags" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          echo "Afterwards: no release under $TAG, drafts included, and no tag $TAG." | tee -a "$GITHUB_STEP_SUMMARY"

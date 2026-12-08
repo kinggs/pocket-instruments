@@ -3,13 +3,13 @@
 **Status: decided (D150, accepted in D152) and built.** A `v*` tag pushed by the maintainer runs
 `.github/workflows/release.yml`, which builds, checks and attests every file and makes a
 GitHub pre-release. Two have been made that way: `v2.0.0-alpha.1` (2026-11-30) and
-`v2.0.0-alpha.2` (2026-12-04), so the publishing half (attesting, `gh release create`) has run;
-every step before it runs on each dry run.
+`v2.0.0-alpha.2` (2026-12-04), so attesting and publishing have run, though before the draft was
+built; every step before attesting runs on each dry run.
 
-**Designed, not built: a draft first (D183, ruled 2026-12-08).** The workflow will make the
-release as a draft, check the files it uploaded, and only then publish it ("Draft, check,
-publish", below). Until issue 291's third pull request builds it, the workflow publishes
-directly as described in this document's other sections.
+**Built: a draft first (D183, ruled 2026-12-08; issue 291's third pull request).** The workflow
+makes the release as a draft, checks the files it uploaded, and only then publishes it ("Draft,
+check, publish", below). A dry run by hand has run the draft, its check and its deletion; ⚠ the
+publishing of a draft has not run, and will first run on the next tag.
 
 Only the maintainer pushes a release tag.
 
@@ -21,7 +21,7 @@ Only the maintainer pushes a release tag.
 | `Showcase.vcv` | `make -C rack showcase`, from `rack/patch/showcase.json` at the tag | its generator's `--check` against `ported.json` |
 | `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `cpal-LICENSE-Apache-2.0.txt`, `THIRD-PARTY-LICENSES.txt` (since `alpha.3`; issue 214) | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23); `THIRD-PARTY-LICENSES.txt` before it, on the runner, by `make third-party` (below) | on `ubuntu-latest`, with a real Node (D154: not in the image, by Kenny's choice): `make term-test`, which builds its own test binaries from the same commit; then the shipped binary from the tarball: it asks glibc for nothing past 2.23 (`GLIBC_2.18` measured), `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, `--help` runs, `--version` names the tag's version and the commit, and it starts in an 80 by 24 pseudo-terminal with `--audio none`, opens on the bank's Amen Break, quits on Ctrl+Q with exit 0 and has saved that beat byte for byte. Not covered by CI: sound, held keys, a real terminal's drawing |
 | `pocket-instruments_<version>_amd64.deb` (since `alpha.3`; D181 item 2, issue 276): `/usr/bin/pocket-instruments`, and in `/usr/share/doc/pocket-instruments/` the tarball's four other files and Debian's `copyright` (its machine-readable form: MIT, pointing at the others). `Depends: libasound2t64 \| libasound2`, ALSA's library under its names after and before the 64-bit time rename. Its `Version` is the tag's in Debian's form (`release.sh debversion`; Kenny's ruling on issue 285): `v2.0.0-alpha.3` gives `2.0.0~alpha.3` and `v2.0.0` gives `2.0.0`, so apt installs a newer test build over an older one and the release over both; another hyphen in the suffix becomes a dot (a dry run's `v2.0.0-dry-run` gives `2.0.0~dry.run`). The file name keeps the version without the suffix, as the other files do: apt reads the version inside | `term/deb.sh`, in the `terminal` job, from the tarball just packed: `dpkg-deb` on the runner, so it holds the same binary and compiles nothing | `deb-check`, on a runner of its own: the package's `Version` is the one `release.sh debversion` gives for the tag, and `dpkg --compare-versions` sorts `~alpha.2` before `~alpha.3` before the release; `sudo apt install ./<deb>`, then `pocket-instruments --version` names the tag's version and the commit, `/usr/bin/pocket-instruments` is byte for byte the tarball's binary, and the five documents are there; then the same install and `--version` in clean `debian:stable` and `ubuntu:latest` containers, where apt brings ALSA's library for the `.deb`. Tried by hand on 2026-12-07, not in CI: Debian 12 and Ubuntu 22.04, where `libasound2` answers. An upgrade from `~alpha.2` to `~alpha.3` tried by hand in `debian:stable` on 2026-12-07. Not covered: sound, keys |
-| `SHA256SUMS` | `.github/release.sh files`, over the seven files above | `sha256sum -c` as it is written |
+| `SHA256SUMS` | `.github/release.sh files`, over the seven files above | `sha256sum -c` as it is written; then every file downloaded back from the draft against it, and the draft's copy byte for byte (`release.sh drafted`, D183) |
 
 Every file has an attestation (`actions/attest@v4`, R89, R124). `<version>` is the one version,
 without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 item 1).
@@ -41,35 +41,58 @@ without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 ite
 - a tag with no section in `CHANGELOG.md`, an empty one, or one with a line still marked
   `NOT YET MERGED`;
 - any set of files but the seven above;
-- `README.md`'s install words differing from `.github/release-notes.md`'s.
+- `README.md`'s install words differing from `.github/release-notes.md`'s;
+- a draft whose files, downloaded back from it, are not the ones the run uploaded
+  (`release.sh drafted`, D183): a file missing or one too many, a `SHA256SUMS` that is not byte
+  for byte the run's, or a file that does not match its sum.
 
 The first three stop the run before anything is built.
 
 **A dry run** is any pull request that touches the release's files (the workflow, its notes and
 scripts, the terminal's build, the Linux image), or a run by hand (Actions, Release, "Run
-workflow"). It runs every job with the tag `v<version>-dry-run`, shows every refusal, and stops
-before attesting: it publishes nothing. (Designed, not built: a run by hand will also make a
-draft, check it and delete it; "Draft, check, publish", below.) Its notes come from `CHANGELOG.md`'s Unreleased if it has
+workflow"). It runs every job with the tag `v<version>-dry-run`, shows every refusal, and attests
+nothing: it publishes nothing. A pull request's stops after the files and the notes; a run by
+hand also makes a draft, checks it and deletes it ("Draft, check, publish", below). Its notes come from `CHANGELOG.md`'s Unreleased if it has
 a line, and otherwise from the newest released section (`release.sh dry-section`): between
 releases a dry run shows what the next one will say; just after the commit of step 2 below, it
 rehearses the notes the tag will publish. A changelog with neither is refused.
 
 ## Draft, check, publish
 
-**Designed, not built (D183, D184; Kenny's rulings on issue 291, 2026-12-08).** What the release job
-will do once issue 291's third pull request is merged; today it attests and then runs
-`gh release create … --verify-tag --prerelease` in one step.
+**Built (D183, D184; Kenny's rulings on issue 291, 2026-12-08).** The workflow's last three jobs:
+`release` makes the files, `SHA256SUMS` and the notes with a token that writes nothing;
+`attest`, on a tag only, attests every file, before the draft as before; `pre-release` makes the
+draft, downloads its files back through GitHub (`gh release download`) into an empty folder,
+holds them to what the run uploaded (`release.sh drafted`: exactly the seven files and
+`SHA256SUMS`, that `SHA256SUMS` byte for byte the run's, every file matching its sum), and then
+publishes or deletes. Only `pre-release` may write to the repository's releases.
 
 | Run | Attests | Makes a draft | Downloads and checks the draft's files | Then |
 |---|---|---|---|---|
-| A tag | Yes | Yes, the pre-release with every file and its notes | Yes: every file against the `SHA256SUMS` the run wrote | Publishes the draft, by itself |
-| A dry run by hand (Actions, Release, "Run workflow") | No (D184 item 1: an attestation is kept for good once made) | Yes, under `v<version>-dry-run` | Yes, the same way | Deletes the draft, whether its check passed or failed. Publishes nothing |
-| A pull request's dry run | No | No | No | Stops before attesting, as today |
+| A tag | Yes | Yes, the pre-release with every file and its notes (`--verify-tag`) | Yes: every file against the `SHA256SUMS` the run wrote | Publishes the draft, by itself, still a pre-release |
+| A dry run by hand (Actions, Release, "Run workflow") | No (D184 item 1: an attestation is kept for good once made) | Yes, under `v<version>-dry-run`, at the run's commit; no tag is made | Yes, the same way | Deletes the draft, whether its check passed or failed, and fails if a release or a tag of that name is left. Publishes nothing |
+| A pull request's dry run | No | No | No | Stops after the files and the notes, as before |
 
-A file that does not match its sum stops the run and nothing is published. On a tag, the
-workflow leaves the draft on the release page, unpublished, and does not delete it: it is the
-evidence of what went wrong, for the maintainer to look at (D184 item 2). "If it refuses" (step
-3) says what to do with it.
+Before the draft, `pre-release` refuses if any release of the tag's name is already there,
+drafts included. A file that does not match its sum stops the run and nothing is published; the
+run's summary says what differed. On a tag, the workflow leaves the draft on the release page,
+unpublished, and does not delete it: it is the evidence of what went wrong, for the maintainer to
+look at (D184 item 2). "If it refuses" (step 3) says what to do with it. On a dry run it is
+deleted.
+
+**What a dry run by hand showed** ([run 48022384117](https://github.com/kinggs/pocket-instruments/actions/runs/48022384117), 2026-12-08, the branch of issue 291's third
+pull request, green): no release under `v2.0.0-dry-run` before; a draft made at the run's
+commit, a pre-release with eight files; the eight downloaded from it, each "OK" against the
+run's `SHA256SUMS`; the draft deleted, and afterwards no release of that name, drafts included,
+and no tag `v2.0.0-dry-run` (checked again by hand with `git ls-remote --tags origin` and the
+releases API). A draft made with `gh release create --draft --target` and no tag makes no tag:
+shown. With one downloaded file corrupted on purpose, on a
+throwaway branch never merged ([run 48017201917](https://github.com/kinggs/pocket-instruments/actions/runs/48017201917)): the check
+said "a file in the draft does not match its sum in this run's SHA256SUMS (D183 item 1):
+Showcase.vcv", the run failed, and the draft was still deleted, with no release and no tag left.
+⚠ A tag's path, `--verify-tag`
+on a draft and the publishing of it (`gh release edit --draft=false`), has not run: it first
+runs on the next tag.
 
 **Why the check comes before publication:** with immutable releases on, a published release's
 files cannot be changed or deleted, its tag cannot move, and a deleted release's tag name can
@@ -84,8 +107,13 @@ check:
 gh api repos/kinggs/pocket-instruments/immutable-releases   # expect "enabled": true
 ```
 
-⚠ Untried until the build: that a draft's files can be replaced, and a draft deleted, with
-immutable releases on (R169's page does not say).
+Whether a draft's file can be replaced, and a draft deleted (R169's page does not say): every
+dry run by hand tries both and says in its summary what the setting was. A replacement is a
+measurement and never fails the run; a draft that cannot be deleted fails it. With immutable
+releases off, on 2026-12-08 (run 48022384117, above): `SHA256SUMS` uploaded again with
+`--clobber` became a new asset with the same bytes, and the draft was deleted. The run's token
+cannot read the setting (403), so which it was is read by hand with the command above. ⚠ Not yet
+tried with them on: the first dry run by hand after Kenny turns them on answers it.
 
 ## Cutting `v2.0.0-alpha.1`
 
@@ -99,9 +127,9 @@ In order. Each step is a command or a click.
       the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
 - [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must
       end green; its summary lists the seven files with their checksums, the terminal's glibc
-      floor and the notes as they will read. Once the draft is built (D183; designed, not
-      built), it must also have made a draft, checked its files and deleted it, and the release
-      page must show no draft left behind.
+      floor and the notes as they will read. It must also have made a draft, checked its files
+      and deleted it (D183): its summary ends "Afterwards: no release under v<version>-dry-run,
+      drafts included, and no tag v<version>-dry-run."
 - [ ] Play that commit:
       - the page, on a phone: <https://kinggs.github.io/pocket-instruments/web/rhythm.html>;
         the line under the credits names the commit;
@@ -154,9 +182,9 @@ Then watch the run: Actions, Release, the run named for the tag. About 20 minute
 If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
 and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again.
 
-Once the draft is built (D183, D184; designed, not built): a run that fails after making the
-draft leaves it on the release page, unpublished, seen only by those who can push (D184 item 2).
-Look at it first: which file did not match, and how. Then delete it before
+A run that fails after making the draft (D183, D184) leaves it on the release page, unpublished,
+seen only by those who can push (D184 item 2); when the draft's check failed, the run's summary
+says what differed. Look at it first: which file did not match, and how. Then delete it before
 tagging again (`gh release delete v2.0.0-alpha.1 --yes`, which leaves the tag), then delete the
 tag as above. With immutable releases on, a release that was **published** and is wrong cannot
 be mended or tagged again under the same name (R169): the fix goes out as the next test build
@@ -175,8 +203,8 @@ be mended or tagged again under the same name (R169): the fix goes out as the ne
       sha256sum -c --ignore-missing SHA256SUMS
       ```
 
-- [ ] Once the draft is built (D183; designed, not built): the run's summary says the draft's
-      files matched `SHA256SUMS` before it was published, and the release page shows no draft.
+- [ ] The run's summary says the draft's files matched `SHA256SUMS` before it was published
+      (D183), and the release page shows no draft.
       Once immutable releases are on, `gh api repos/kinggs/pocket-instruments/immutable-releases`
       gives `"enabled": true`.
 - [ ] The Linux x64 plugin installed in Rack from the release itself (not the run's artifact),

@@ -15,7 +15,7 @@ trap 'rm -rf -- "${scratch:?}"' EXIT
 n=0
 
 fresh() {
-    rm -rf -- "${scratch:?}/root" "${scratch:?}/dist"
+    rm -rf -- "${scratch:?}/root" "${scratch:?}/dist" "${scratch:?}/got"
     mkdir -p "$scratch/root/rack" "$scratch/root/term" "$scratch/root/.github" "$scratch/root/docs" "$scratch/dist"
     tags=
     # The table of docs/RELEASING.md's Versions, its own for the same reason as the changelog
@@ -55,6 +55,13 @@ setversion() {
 released() {
     awk '/^## \[Unreleased\]/ { print; print ""; skip = 1; next } /^## \[/ { skip = 0 } !skip { print }' \
         "$scratch/root/CHANGELOG.md" > "$scratch/c" && mv "$scratch/c" "$scratch/root/CHANGELOG.md"
+}
+# What a draft gives back (D183 item 1): the release's files and their SHA256SUMS, written by
+# `release.sh files`, copied to $scratch/got as if downloaded from the draft.
+drafted() {
+    run files "$scratch/dist" > /dev/null
+    rm -rf -- "${scratch:?}/got"
+    cp -R "$scratch/dist" "$scratch/got"
 }
 # $tags stands for the repository's tags, so no check here reads the real ones.
 run() { RELEASE_ROOT="$scratch/root" RELEASE_TAGS="$tags" sh "$here/release.sh" "$@"; }
@@ -105,6 +112,8 @@ pass "a dry run's section, Unreleased with a line" run dry-section
 pass "the release's files" run files "$scratch/dist"
 [ "$(wc -l < "$scratch/dist/SHA256SUMS")" -eq 7 ] || { echo "release-test: SHA256SUMS does not hold seven files"; exit 1; }
 pass "the install words" run words
+drafted
+pass "the files downloaded from the draft" run drafted "$scratch/dist" "$scratch/got"
 
 echo "release-test: just after a release (Unreleased empty, the version below it)"
 fresh
@@ -195,6 +204,32 @@ refused "a .deb not in Debian's form of name" "the files are not the release's" 
 fresh
 echo x > "$scratch/dist/stray.txt"
 refused "a file too many" "the files are not the release's" run files "$scratch/dist"
+# The draft, checked before it is published (D183 item 1): what GitHub gives back must be what
+# the run uploaded, file for file and byte for byte.
+fresh
+drafted
+rm "$scratch/got/pocket-instruments-$v-win-x64.vcvplugin"
+refused "a file missing from the draft" "the draft lacks a file the run uploaded" run drafted "$scratch/dist" "$scratch/got"
+drafted
+rm "$scratch/got/SHA256SUMS"
+refused "SHA256SUMS missing from the draft" "the draft lacks a file the run uploaded" run drafted "$scratch/dist" "$scratch/got"
+drafted
+echo x > "$scratch/got/stray.txt"
+refused "a file too many in the draft" "the draft holds a file that is not the release's" run drafted "$scratch/dist" "$scratch/got"
+drafted
+echo x > "$scratch/got/.hidden"
+refused "a hidden file too many in the draft" "the draft holds a file that is not the release's" run drafted "$scratch/dist" "$scratch/got"
+drafted
+echo "planted" >> "$scratch/got/Showcase.vcv"
+refused "a file in the draft that differs from its sum" "does not match its sum in this run's SHA256SUMS" run drafted "$scratch/dist" "$scratch/got"
+drafted
+# The same sums in another order: every file still matches, but it is not the file uploaded.
+tac "$scratch/dist/SHA256SUMS" > "$scratch/got/SHA256SUMS"
+refused "a SHA256SUMS in the draft that differs, its sums all true" "SHA256SUMS is not byte for byte the one this run wrote" run drafted "$scratch/dist" "$scratch/got"
+drafted
+echo "planted" >> "$scratch/got/pocket-instruments-$v-lin-x64.tar.gz"
+echo "planted" >> "$scratch/got/SHA256SUMS"
+refused "a changed file whose SHA256SUMS changed with it" "SHA256SUMS is not byte for byte the one this run wrote" run drafted "$scratch/dist" "$scratch/got"
 fresh
 sed -i '0,/^1\. /s/^1\. /1.  /' "$scratch/root/README.md"
 refused "README.md's install words changed" "differ from .github/release-notes.md's" run words
