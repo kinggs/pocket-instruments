@@ -25,6 +25,10 @@
 #                                     release, that release's); refused if neither
 #   release.sh files <dir>            exactly the release's files in <dir> (D150 item 3, and the
 #                                     .deb of D181 item 2); writes SHA256SUMS
+#   release.sh drafted <dir> <got>    the files downloaded from the draft into <got> are the ones
+#                                     the run uploaded from <dir> (D183 item 1): exactly the
+#                                     release's files and SHA256SUMS, none missing, none more; the
+#                                     SHA256SUMS byte for byte <dir>'s; every file matching its sum
 #   release.sh words                  README.md's install words are .github/release-notes.md's
 #
 # A refusal exits 1 and says why; misuse exits 2. RELEASE_ROOT names another tree to read
@@ -36,7 +40,7 @@ set -eu
 root=${RELEASE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 
 refuse() { echo "release: $*" >&2; exit 1; }
-usage() { echo "usage: release.sh versions | tag <tag> | listed | debversion <tag> | notes <section> <out> | dry-section | files <dir> | words" >&2; exit 2; }
+usage() { echo "usage: release.sh versions | tag <tag> | listed | debversion <tag> | notes <section> <out> | dry-section | files <dir> | drafted <dir> <got> | words" >&2; exit 2; }
 
 versions() {
     plugin=$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$root/rack/plugin.json")
@@ -87,6 +91,15 @@ tags() {
     else
         git -C "$root" tag --list 2>/dev/null || true
     fi
+}
+
+# The release's files for the one version, sorted, on one line (D150 item 3, D181 item 2).
+wanted() {
+    v=$(versions)
+    w="Showcase.vcv pocket-instruments-$v-lin-x64.tar.gz pocket-instruments_${v}_amd64.deb"
+    for p in lin-x64 win-x64 mac-x64 mac-arm64; do w="$w pocket-instruments-$v-$p.vcvplugin"; done
+    # shellcheck disable=SC2086 # a list of words
+    printf '%s\n' $w | sort | xargs
 }
 
 case ${1:-} in
@@ -177,16 +190,34 @@ dry-section)
 files)
     [ $# -eq 2 ] || usage
     dir=$2
-    v=$(versions)
-    want="Showcase.vcv pocket-instruments-$v-lin-x64.tar.gz pocket-instruments_${v}_amd64.deb"
-    for p in lin-x64 win-x64 mac-x64 mac-arm64; do want="$want pocket-instruments-$v-$p.vcvplugin"; done
-    want=$(printf '%s\n' $want | sort | xargs)
+    want=$(wanted)
     have=$(cd "$dir" && for f in *; do [ -e "$f" ] && printf '%s\n' "$f"; done | grep -vx SHA256SUMS | sort | xargs)
     [ "$have" = "$want" ] || refuse "the files are not the release's (D150 item 3, D181 item 2).
   Expected: $want
   Found:    $have"
     (cd "$dir" && sha256sum -- $want > SHA256SUMS && sha256sum -c --quiet SHA256SUMS)
     cat "$dir/SHA256SUMS"
+    ;;
+drafted)
+    [ $# -eq 3 ] || usage
+    dir=$2 got=$3
+    # What GitHub holds, checked before the draft is published (D183 item 1): with immutable
+    # releases on, a published release's files can never be put right (R169). <got> is the
+    # folder the draft's files were downloaded into, and nothing else.
+    want="$(wanted) SHA256SUMS"
+    missing='' extra=''
+    for f in $want; do [ -f "$got/$f" ] || missing="$missing $f"; done
+    for h in $(cd "$got" && for g in * .[!.]*; do [ -e "$g" ] && printf '%s\n' "$g"; done | sort); do
+        case " $want " in *" $h "*) ;; *) extra="$extra $h" ;; esac
+    done
+    [ -z "$missing" ] || refuse "the draft lacks a file the run uploaded (D183 item 1):$missing"
+    [ -z "$extra" ] || refuse "the draft holds a file that is not the release's (D183 item 1):$extra"
+    cmp -s "$dir/SHA256SUMS" "$got/SHA256SUMS" || refuse "the draft's SHA256SUMS is not byte for byte the one this run wrote (D183 item 1)"
+    # Every file against the sums this run wrote before the upload, not the downloaded copy's.
+    sums=$(cd "$dir" && pwd)/SHA256SUMS
+    bad=$(cd "$got" && sha256sum -c "$sums" 2>/dev/null | sed -n 's/: FAILED.*$//p' | xargs)
+    [ -z "$bad" ] || refuse "a file in the draft does not match its sum in this run's SHA256SUMS (D183 item 1): $bad"
+    (cd "$got" && sha256sum -c --strict "$sums") || refuse "the draft's files could not all be checked against this run's SHA256SUMS"
     ;;
 words)
     [ $# -eq 1 ] || usage
