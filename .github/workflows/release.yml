@@ -105,7 +105,9 @@ jobs:
 
   build:
     needs: check
-    uses: ./.github/workflows/rack.yml
+    # zizmor's self-repository asks for GitHub's newer `$/...` form. Ignored: whether a release
+    # calls rack.yml by a new syntax is not a hardening to make in passing (issue 291, for Kenny).
+    uses: ./.github/workflows/rack.yml # zizmor: ignore[self-repository]
     permissions:
       contents: read
       packages: write # the Linux job keeps its build image in GitHub's container registry
@@ -136,6 +138,9 @@ jobs:
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           install_args: cargo-deny github:EmbarkStudios/cargo-about
+          # A release's tools are fetched fresh, never from a cache a pull request's run could
+          # have written (zizmor's cache-poisoning, issue 291).
+          cache: false
 
       - name: The third-party licence file
         run: |
@@ -143,9 +148,11 @@ jobs:
           make third-party
 
       - name: Build (in Ubuntu 16.04)
+        env:
+          IMAGE: ${{ steps.image.outputs.image }} # by the environment, never pasted into the script (zizmor, issue 291)
         run: |
           set -o pipefail
-          docker run --rm -v "$PWD":/w "${{ steps.image.outputs.image }}" sh /w/term/ci-linux-release.sh "$TAG" "$GITHUB_SHA" 2>&1 | tee build.log
+          docker run --rm -v "$PWD":/w "$IMAGE" sh /w/term/ci-linux-release.sh "$TAG" "$GITHUB_SHA" 2>&1 | tee build.log
           sudo chown -R "$(id -u):$(id -g)" .
           {
             echo "Terminal program, built in Ubuntu 16.04:"
@@ -192,6 +199,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
+          package-manager-cache: false # no cache in a release's run (zizmor's cache-poisoning, issue 291)
 
       - name: Rust (from rust-toolchain.toml), ALSA headers
         run: |
@@ -255,7 +263,7 @@ jobs:
           home=$(mktemp -d)
           (sleep 3; printf '\021') | timeout 30 env -i PATH=/usr/bin:/bin HOME="$home" TERM=xterm-256color \
             script -qec "stty cols 80 rows 24; $PWD/$bin rhythm --audio none" start.typescript > /dev/null
-          tr -cd '[:print:]' < start.typescript | grep -q 'Amen Break, from the bank' || { echo "The screen did not say it opened on the Amen Break"; exit 1; }
+          grep -q 'Amen Break, from the bank' < <(tr -cd '[:print:]' < start.typescript) || { echo "The screen did not say it opened on the Amen Break"; exit 1; }
           cmp "$home/.local/share/pocket-instruments/rhythm.beat" beats/amen-break.beat
           start="started in a pseudo-terminal (--audio none): opened on the bank's Amen Break, quit on Ctrl+Q with exit 0, saved it byte for byte"
           echo "$start"
@@ -390,7 +398,7 @@ jobs:
       - name: A missing file is refused (dry run)
         if: env.PUBLISH != 'true'
         run: |
-          cp -r dist missing
+          cp -R dist missing
           rm missing/Showcase.vcv missing/SHA256SUMS
           if sh .github/release.sh files missing; then echo "A release without Showcase.vcv was not refused"; exit 1; fi
           echo "Refused, as it should be: this run's files without Showcase.vcv." | tee -a "$GITHUB_STEP_SUMMARY"
