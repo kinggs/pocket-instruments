@@ -80,7 +80,7 @@ unpublished, and does not delete it: it is the evidence of what went wrong, for 
 look at (D184 item 2). "If it refuses" (step 3) says what to do with it. On a dry run it is
 deleted.
 
-**What a dry run by hand showed** ([run 48019329246](https://github.com/kinggs/pocket-instruments/actions/runs/48019329246), 2026-12-08, the branch of issue 291's third
+**What a dry run by hand showed** ([run 48022384117](https://github.com/kinggs/pocket-instruments/actions/runs/48022384117), 2026-12-08, the branch of issue 291's third
 pull request, green): no release under `v2.0.0-dry-run` before; a draft made at the run's
 commit, a pre-release with eight files; the eight downloaded from it, each "OK" against the
 run's `SHA256SUMS`; the draft deleted, and afterwards no release of that name, drafts included,
@@ -110,7 +110,7 @@ gh api repos/kinggs/pocket-instruments/immutable-releases   # expect "enabled": 
 Whether a draft's file can be replaced, and a draft deleted (R169's page does not say): every
 dry run by hand tries both and says in its summary what the setting was. A replacement is a
 measurement and never fails the run; a draft that cannot be deleted fails it. With immutable
-releases off, on 2026-12-08 (run 48019329246, above): `SHA256SUMS` uploaded again with
+releases off, on 2026-12-08 (run 48022384117, above): `SHA256SUMS` uploaded again with
 `--clobber` became a new asset with the same bytes, and the draft was deleted. The run's token
 cannot read the setting (403), so which it was is read by hand with the command above. ⚠ Not yet
 tried with them on: the first dry run by hand after Kenny turns them on answers it.
