@@ -88,10 +88,11 @@ jobs:
       run:
         shell: bash
     steps:
-      # Windows: keep LF endings, or make and sh read a stray \r.
-      - run: git config --global core.autocrlf false
-
+      # Windows keeps LF endings, or make and sh would read a stray \r: .gitattributes says so
+      # for every text file (issue 291), in place of `git config --global core.autocrlf false`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # git pushes nothing here (the image goes by docker): issue 291
 
       - name: Rack SDK
         run: |
@@ -119,10 +120,12 @@ jobs:
 
       - name: Build (Linux, in Ubuntu 16.04)
         if: runner.os == 'Linux'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }} # by the environment, never pasted into the script (zizmor, issue 291)
         run: |
           start=$(date +%s)
           # PI_COMMIT: git cannot be asked in the container, and the stamp said "unknown" (issue 288).
-          docker run --rm -e PI_COMMIT="$GITHUB_SHA" -v "$PWD":/w "${{ steps.image.outputs.image }}" sh /w/rack/ci-linux.sh /w/sdk/Rack-SDK
+          docker run --rm -e PI_COMMIT="$GITHUB_SHA" -v "$PWD":/w "$IMAGE" sh /w/rack/ci-linux.sh /w/sdk/Rack-SDK
           sudo chown -R "$(id -u):$(id -g)" .
           echo "Linux build in the container: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -150,7 +153,7 @@ jobs:
       - name: Build (macOS)
         if: runner.os == 'macOS'
         run: |
-          command -v zstd >/dev/null && command -v jq >/dev/null || brew install zstd jq
+          if ! command -v zstd >/dev/null || ! command -v jq >/dev/null; then brew install zstd jq; fi
           make -C rack -j4 dist RACK_DIR="$PWD/sdk/Rack-SDK" ${{ matrix.cross && format('CROSS_COMPILE={0}', matrix.cross) || '' }} 2>&1 | tee build.log
           test "${PIPESTATUS[0]}" -eq 0
           # docs/PROOFS.md P5, item 2: what the linker says about the core's 10.12 stamp (Rack asks for 10.9).
@@ -222,7 +225,7 @@ jobs:
         run: |
           pkgutil --expand-full "rack-free/download/${{ matrix.rack_file }}" rack-free/pkg
           mv "rack-free/pkg/Component.pkg/Payload/VCV Rack 2 Free.app" rack-free/Rack.app
-          ls rack-free/Rack.app/Contents/Resources | grep -i vcvplugin
+          find rack-free/Rack.app/Contents/Resources -maxdepth 1 -iname '*vcvplugin*' | grep .
           lipo -archs rack-free/Rack.app/Contents/MacOS/Rack
           codesign --verify --deep rack-free/Rack.app && echo "Rack's signature holds after unpacking"
           # mac-x64 only: the Intel half needs Rosetta.

@@ -1,18 +1,21 @@
 version: 2
+# zizmor's dependabot-cooldown asks each entry to wait some days before it offers a new release.
+# Ignored on each entry: how soon an update is offered is Kenny's ruling, not a hardening to make
+# in passing (issue 291).
 updates:
   # The actions are pinned to commits with the version in a comment (issue 218); Dependabot
   # moves the hash and the comment together.
-  - package-ecosystem: "github-actions"
+  - package-ecosystem: "github-actions" # zizmor: ignore[dependabot-cooldown]
     directory: "/"
     schedule:
       interval: "monthly"
   # One entry for each folder with its own Cargo.lock (issue 218). The root workspace (core,
   # beat) has no dependencies today, so its entry is quiet until one is added.
-  - package-ecosystem: "cargo"
+  - package-ecosystem: "cargo" # zizmor: ignore[dependabot-cooldown]
     directory: "/"
     schedule:
       interval: "monthly"
-  - package-ecosystem: "cargo"
+  - package-ecosystem: "cargo" # zizmor: ignore[dependabot-cooldown]
     directory: "/term"
     schedule:
       interval: "monthly"
