@@ -539,6 +539,8 @@ hear:
 # at 390 by 844 in Chromium, every key, function key and slider pressed by position (D139).
 # Then web/install.mjs (issue 7, D158): installable by Chromium's own checks, network first,
 # and after one visit, with the network off, the page loads and plays.
+# D185: each of the four fails on any refusal of the page's Content Security Policy that its
+# browser reports, read from the browser (web/browsers.mjs), the page shipping nothing for it.
 # Issue 211: the four run side by side, each its own server on its own port and its own throwaway
 # profile (as each script always made them), nothing muted and no check changed. A browser that
 # is not installed is skipped and says so; none at all is exit 2, as web/play.mjs's own rule.

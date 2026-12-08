@@ -2202,3 +2202,13 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   (726 runs), `test-cpp-beat`, `test-jacks`, `lint-core`, `lint-beat`, `lint-term`, `term`,
   and all 112 non-Node `term/` tests with byte-for-byte matching Rust, C++ and terminal
   reports; even reading `/mnt/c` during the initial clone triggered Windows' WSL I/O warning.
+
+## 2026-12-08 — the page's Content Security Policy, built (D185, R174)
+
+- **A browser's console is not where every refusal goes.** D185 recommended reading each
+  browser's console. Chromium's console on stderr named a style attribute put back, and named
+  WebAssembly refused only because the page left that error uncaught; in `web/install.mjs`,
+  where the page catches it, the console said nothing: the script failed on the engine, but its
+  policy check did not name the policy without `'wasm-unsafe-eval'`. DevTools' issues named it. Firefox's console reaches stdout only for
+  `console.log`; its refusals came only through WebDriver BiDi. Lesson: plant the fault in every
+  script that carries the check, not one; a plant that fails one script proves that script.

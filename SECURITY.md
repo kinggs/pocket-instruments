@@ -50,11 +50,16 @@ format does not allow (`docs/BEAT.md`).
   player's beat. Text from a beat (its name) is put on the page as text, never as HTML.
 - Risk that remains: the page shares its address, `kinggs.github.io`, and so its browser
   storage, with every other page published there, including each pull request's preview
-  (pull requests from a fork get none). The page sets no Content Security Policy yet ⚠ (decided,
-  not built: D185 gives the instrument page a small one, in a `<meta>` element, and says where it
-  stops; a `<meta>` policy cannot stop another site framing the page, or report a violation). An
-  address with `?auto=` runs the page's own
-  test script, `web/play-auto.js`, and no other.
+  (pull requests from a fork get none). The instrument page, `web/rhythm.html`, sets a small
+  Content Security Policy in a `<meta>` element (D185): scripts, styles, fonts, images and
+  fetches from its own address only, WebAssembly compiled by the page, no plugin, no `<base>`,
+  and no inline script or style. `make play` fails on any refusal of it that Chromium or Firefox
+  reports for the page, while the HTML is parsed included. What it does not cover: a `<meta>`
+  policy cannot stop another site framing the page, or report a violation from a player's
+  browser; it does not reach the service worker's own scope; the site's other pages
+  (`index.html`, `web/index.html`, `web/listen.html`, `web/p4.html`) set none, and share the
+  origin and its storage; ⚠ Safari has not been tried. An address with `?auto=` runs the page's
+  own test script, `web/play-auto.js`, and no other.
 
 **The terminal program**
 
