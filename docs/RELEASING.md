@@ -2,14 +2,17 @@
 
 **Status: decided (D150, accepted in D152) and built.** A `v*` tag pushed by the maintainer runs
 `.github/workflows/release.yml`, which builds, checks and attests every file and makes a
-GitHub pre-release. Two have been made that way: `v2.0.0-alpha.1` (2026-11-30) and
-`v2.0.0-alpha.2` (2026-12-04), so attesting and publishing have run, though before the draft was
-built; every step before attesting runs on each dry run.
+GitHub pre-release. Three have been made that way: `v2.0.0-alpha.1` (2026-11-30) and
+`v2.0.0-alpha.2` (2026-12-04), before the draft was built, and `v2.0.0-alpha.3` (2026-12-08),
+the first made as a draft and the first with immutable releases on. Every step before attesting
+runs on each dry run. What was checked after each release is in issue 74.
 
 **Built: a draft first (D183, ruled 2026-12-08; issue 291's third pull request).** The workflow
 makes the release as a draft, checks the files it uploaded, and only then publishes it ("Draft,
-check, publish", below). A dry run by hand has run the draft, its check and its deletion; ⚠ the
-publishing of a draft has not run, and will first run on the next tag.
+check, publish", below). A dry run by hand has run the draft, its check and its deletion, and the
+tag `v2.0.0-alpha.3` has run the draft, its check and its publishing. ⚠ A tag's draft whose check
+fails, left unpublished, has not happened: a failed check has been shown only on a dry run, where
+the draft is deleted.
 
 Only the maintainer pushes a release tag.
 
@@ -90,18 +93,24 @@ shown. With one downloaded file corrupted on purpose, on a
 throwaway branch never merged ([run 48017201917](https://github.com/kinggs/pocket-instruments/actions/runs/48017201917)): the check
 said "a file in the draft does not match its sum in this run's SHA256SUMS (D183 item 1):
 Showcase.vcv", the run failed, and the draft was still deleted, with no release and no tag left.
-⚠ A tag's path, `--verify-tag`
-on a draft and the publishing of it (`gh release edit --draft=false`), has not run: it first
-runs on the next tag.
+
+**What the first tag showed** ([run 48035017689](https://github.com/kinggs/pocket-instruments/actions/runs/48035017689), 2026-12-08, `v2.0.0-alpha.3` at
+`7dfa67d`, green on every job, `attest` and `pre-release` included): the draft made with
+`--verify-tag`, its files downloaded back and checked against the run's `SHA256SUMS`, and the
+draft published by the workflow. `gh release view v2.0.0-alpha.3 --json
+isImmutable,isDraft,isPrerelease` gives immutable true, draft false, pre-release true; the
+release holds eight files. ⚠ Still not run: a tag whose draft fails its check, which leaves the
+draft unpublished (D184 item 2). A failed check has been shown only on a dry run, where the draft
+is deleted.
 
 **Why the check comes before publication:** with immutable releases on, a published release's
 files cannot be changed or deleted, its tag cannot move, and a deleted release's tag name can
 never be used again (R169). A wrong file found after publishing could not be put right under
 that tag.
 
-**Immutable releases** are off today (`enabled: false`, 2026-12-08). Kenny means to turn them on
-in the repository's settings once the draft is built and a dry run by hand has shown it. The
-check:
+**Immutable releases** are on since 2026-12-08: Kenny turned them on in the repository's
+settings once the draft was built and a dry run by hand had shown it. They were off before
+(`enabled: false`, read on 2026-12-08). The check:
 
 ```
 gh api repos/kinggs/pocket-instruments/immutable-releases   # expect "enabled": true
@@ -112,12 +121,17 @@ dry run by hand tries both and says in its summary what the setting was. A repla
 measurement and never fails the run; a draft that cannot be deleted fails it. With immutable
 releases off, on 2026-12-08 (run 48022384117, above): `SHA256SUMS` uploaded again with
 `--clobber` became a new asset with the same bytes, and the draft was deleted. The run's token
-cannot read the setting (403), so which it was is read by hand with the command above. ⚠ Not yet
-tried with them on: the first dry run by hand after Kenny turns them on answers it.
+cannot read the setting (403), so which it was is read by hand with the command above. With
+immutable releases on, on 2026-12-08 ([run 48028802345](https://github.com/kinggs/pocket-instruments/actions/runs/48028802345), the branch of the alpha.3 changelog pull
+request; again in [run 48032549341](https://github.com/kinggs/pocket-instruments/actions/runs/48032549341), on `main` at `7dfa67d`): the same, a draft's
+`SHA256SUMS` replaced with `--clobber` (a new asset id, the same bytes downloaded) and the draft
+deleted. So immutability starts at publication, as D183 assumed: a draft's files can be
+replaced and a draft deleted.
 
 ## Cutting `v2.0.0-alpha.1`
 
-In order. Each step is a command or a click.
+In order. Each step is a command or a click. Written for the first release; `alpha.2` and
+`alpha.3` were cut by the same steps, with their own tag in place of `v2.0.0-alpha.1`.
 
 ### 1. Before the tag
 
@@ -205,8 +219,16 @@ be mended or tagged again under the same name (R169): the fix goes out as the ne
 
 - [ ] The run's summary says the draft's files matched `SHA256SUMS` before it was published
       (D183), and the release page shows no draft.
-      Once immutable releases are on, `gh api repos/kinggs/pocket-instruments/immutable-releases`
-      gives `"enabled": true`.
+      Immutable releases are on: `gh api repos/kinggs/pocket-instruments/immutable-releases`
+      gives `"enabled": true`, and `gh release view v2.0.0-alpha.1 --json isImmutable` gives
+      `true`.
+- [ ] The page's deploy run again, so its line names the tag: Actions, Pages, the newest run on
+      `main`, "Re-run all jobs" (or `gh run rerun <id> -R kinggs/pocket-instruments`). Then the
+      line under the page's credits (<https://kinggs.github.io/pocket-instruments/web/rhythm.html>)
+      reads `main, v2.0.0-alpha.1, <commit>`. Why: the line is written at deploy from `git
+      describe`, and a tag's push does not deploy the page. For `alpha.3` the page deployed before
+      the tag read `main, v2.0.0-alpha.2 + 23, 7dfa67d`; after its Pages run was run again
+      ([run 48032529497](https://github.com/kinggs/pocket-instruments/actions/runs/48032529497), second attempt), `main, v2.0.0-alpha.3, 7dfa67d`.
 - [ ] The Linux x64 plugin installed in Rack from the release itself (not the run's artifact),
       and the terminal program unpacked and started.
 - [ ] A line in issue 74 with the release's link.
@@ -331,7 +353,9 @@ Windows is offered no command: how its file was fetched for P5 is not recorded.
 The page is not part of a release. It deploys from `main` on every push (`pages.yml`) and says
 under its credits which commit it is and the last tag it follows, from `git describe`:
 `This page: main, v2.0.0-alpha.1 + 12, 1a2b3c4.` (`web/version.txt`, written at deploy; a
-clone has none, and shows no line). ⚠ Where the line sits is for Kenny's eye.
+clone has none, and shows no line). A tag's push does not deploy it, so after a release the line
+still names the tag before until Pages is run again ("4. After", above). ⚠ Where the line sits
+is for Kenny's eye.
 
 ## What a release says it has not tested
 
