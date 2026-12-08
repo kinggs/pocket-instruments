@@ -417,9 +417,13 @@ is Loom in cells and draws nothing of anyone else's.
   the Unix byte reader; holds would work there with no fallback ⚠ (read, not tried). cpal
   reaches WASAPI with no change. Windows Terminal draws truecolour and half blocks. The beat's
   folder would be `%APPDATA%`.
-- **WSL** draws as Linux does. Its sound goes through WSLg's PulseAudio server, which cpal's
-  ALSA host reaches only through the PulseAudio ALSA plugin ⚠; whether the terminal passes
-  key-up into WSL depends on the terminal, untested ⚠.
+- **WSL** draws as Linux does. Tried 2026-12-07 on WSL2 (Ubuntu 26.04, Windows Terminal;
+  R166, R167): Windows Terminal reports real key-up into WSL (`hold` mode, held `fx` works)
+  and draws truecolour and half blocks cleanly, though it leaves `COLORTERM` unset so
+  `--color` (or `colour = true` in `config.toml`) is needed. Sound goes through WSLg's
+  PulseAudio server via cpal's ALSA host once `libasound2-plugins` is installed and ALSA's
+  `default` PCM is routed to `pulse` (`~/.asoundrc` or `ALSA_CONFIG_PATH`); without that
+  mapping Ubuntu WSL fails with `cannot find card '0'`. ⚠ Five-minute xrun test not run.
 - **macOS:** cpal reaches CoreAudio; kitty, Ghostty, WezTerm and iTerm2 speak the keyboard
   protocol, Terminal.app does not and would tap ⚠ (read, not tried).
 - What would be needed for either: a machine to build and play on, the reader above for
