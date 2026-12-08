@@ -532,17 +532,21 @@ jobs:
           gh release view "$TAG" --json tagName,isDraft,isPrerelease,url --jq '"Published: \(.tagName), draft \(.isDraft), pre-release \(.isPrerelease), \(.url)"' | tee -a "$GITHUB_STEP_SUMMARY"
 
       # A measurement, never a gate: whether a draft's file can be replaced (D183's question, R169's
-      # page silent). Shows today's setting, immutable releases on or off.
+      # page silent), under whatever the setting is today. The run's token may not read the
+      # setting (403 on 2026-12-08): `gh api repos/kinggs/pocket-instruments/immutable-releases`,
+      # by hand, says which it was.
       - name: Can a draft's file be replaced (dry run by hand)
         if: env.PUBLISH != 'true'
         run: |
-          immutable=$(gh api "repos/$GH_REPO/immutable-releases" --jq .enabled 2>/dev/null || echo unknown)
-          if gh release upload "$TAG" release/dist/SHA256SUMS --clobber && gh release download "$TAG" --pattern SHA256SUMS --dir again && cmp release/dist/SHA256SUMS again/SHA256SUMS; then
-            said="replaced (SHA256SUMS uploaded again with --clobber, downloaded, the same bytes)"
+          asset() { gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "SHA256SUMS") | .apiUrl'; }
+          before=$(asset)
+          if gh release upload "$TAG" release/dist/SHA256SUMS --clobber && after=$(asset) && [ -n "$after" ] && [ "$after" != "$before" ] &&
+            gh release download "$TAG" --pattern SHA256SUMS --dir again && cmp release/dist/SHA256SUMS again/SHA256SUMS; then
+            said="replaced: SHA256SUMS uploaded again with --clobber, a new asset ($before, then $after), the same bytes downloaded"
           else
             said="not replaced (above)"
           fi
-          echo "With immutable releases enabled: $immutable, a draft's file was $said." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "A draft's file, on $(date -u +%F): $said." | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Whatever happened above: a dry run leaves no draft and no tag.
       - name: Delete the draft (dry run)
