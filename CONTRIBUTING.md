@@ -169,6 +169,10 @@ what you heard. No test here can hear it for you.
   opens, so a change without it leaves a player reading what the instrument used to do.
   `AGENTS.md`, "Rules, and how to keep them", has the method.
 - List anything you could not verify, marked ⚠.
+- **Outside work is credited** (Kenny's ruling on issue 291, D183). When the maintainer squashes
+  a contributor's pull request, the contributor's commits keep their authorship in the squash
+  commit, as `Co-authored-by` trailers, and the changelog line and the release notes name them.
+  ⚠ How the changelog line names a contributor is not yet ruled.
 - The whole-tree reformat (issue 219) is in `.git-blame-ignore-revs`. GitHub's blame skips it by
   itself; for `git blame` to skip it too, run once in your clone:
   `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
