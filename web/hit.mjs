@@ -63,11 +63,21 @@
 //     every sheet, is at least 48 by 48 and no menu word is cut; nothing scrolls; no text under
 //     16 px in the ask. ⚠ Chromium 158 may not emulate display-mode: the run says whether it did,
 //     and no layout depends on it.
+//   - (D185 item 7) Chromium reports nothing of the page's Content Security Policy (its console
+//     and DevTools' issues, web/browsers.mjs), at any size, upright, on its side or with a notch.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
-import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import {
+  profileDir,
+  launch as startBrowser,
+  RETRY,
+  CHROMIUM_CONSOLE,
+  chromiumPolicy,
+  ISSUES,
+  chromiumIssue,
+} from "./browsers.mjs"; // closes them on every way out (issue 211); reads the console (D185)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,11 +116,13 @@ const chrome = startBrowser(
     "--no-first-run",
     "--disable-gpu",
     "--remote-debugging-port=0",
+    ...CHROMIUM_CONSOLE,
     `--user-data-dir=${profile}`,
     "about:blank",
   ],
   { stdio: ["ignore", "ignore", "pipe"] },
 );
+const policy = chromiumPolicy(chrome); // what its console says of the page's Content Security Policy (D185)
 chrome.on("error", () => {
   console.log("hit: no chromium on the PATH");
   process.exit(2);
@@ -140,6 +152,8 @@ let id = 0;
 const pending = new Map();
 ws.addEventListener("message", (m) => {
   const d = JSON.parse(m.data);
+  const issue = chromiumIssue(d); // the page's Content Security Policy (D185)
+  if (issue) policy.push(issue);
   if (pending.has(d.id)) {
     pending.get(d.id)(d);
     pending.delete(d.id);
@@ -166,6 +180,7 @@ await cdp("Emulation.setDeviceMetricsOverride", {
   mobile: true,
 });
 await cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+await cdp(ISSUES); // before the first page, so its parse is read (D185)
 await cdp("Page.enable");
 await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/web/rhythm.html` });
 await new Promise((r) => setTimeout(r, 1500));
@@ -769,6 +784,9 @@ if (process.argv[2]) {
   const { result } = await cdp("Page.captureScreenshot", { format: "png" });
   writeFileSync(process.argv[2], Buffer.from(result.data, "base64"));
 }
+// D185 item 7: nothing the page did, at any size or inset, met its Content Security Policy.
+await new Promise((r) => setTimeout(r, 300)); // a last message still on its way from the console
+hold(`the Content Security Policy (D185): ${[...new Set(policy)].join("; ")}`, policy.length === 0);
 ws.close();
 chrome.kill();
 server.close();

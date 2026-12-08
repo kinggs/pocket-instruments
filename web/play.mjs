@@ -157,12 +157,25 @@
 //     beat has played is already open; and each designed refusal (damaged, cut, newer form,
 //     newer beat, another instrument, too long, a bomb) says why, changes nothing and stays in
 //     the address.
+//   - (D185 item 7) in each launch, each browser reports nothing of the page's Content
+//     Security Policy, from the first parse of the HTML to the last phase. Planted: a style=""
+//     attribute put back, and the policy without 'wasm-unsafe-eval'; each failed in both.
 // Each line fails once on a planted fault (PLAN.md, Session 12's Handover).
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
-import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import {
+  profileDir,
+  launch as startBrowser,
+  RETRY,
+  CHROMIUM_CONSOLE,
+  CHROMIUM_DEVTOOLS,
+  chromiumPage,
+  FIREFOX_CONSOLE,
+  FIREFOX_CONSOLE_PREFS,
+  firefoxPolicy,
+} from "./browsers.mjs"; // closes them on every way out (issue 211); reads their consoles (D185)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -232,29 +245,48 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = `http://127.0.0.1:${server.address().port}/web/rhythm.html?auto=1`;
 
 const REDUCED = !!process.env.PI_REDUCED; // the browser's own prefers-reduced-motion, on
-function launch(name, profile, at = url) {
-  if (name === "chromium")
-    return startBrowser(
+// Each browser is read for the page's Content Security Policy (D185 item 7): what it reports lands
+// in `policy`, and any one report fails the browser. Chromium's console comes on its stderr and
+// its issues through DevTools; Firefox's console through WebDriver BiDi. So each opens
+// about:blank and is sent to the page once it is being read (web/browsers.mjs).
+let policy = [];
+async function launch(name, profile, at = url) {
+  if (name === "chromium") {
+    const child = startBrowser(
       "chromium",
       [
         "--headless=new",
         "--autoplay-policy=no-user-gesture-required",
         "--no-first-run",
         "--disable-gpu",
+        ...CHROMIUM_CONSOLE,
+        ...CHROMIUM_DEVTOOLS,
         ...(REDUCED ? ["--force-prefers-reduced-motion"] : []),
         `--user-data-dir=${profile}`,
-        at,
+        "about:blank",
       ],
-      { stdio: "ignore" },
+      { stdio: ["ignore", "ignore", "pipe"] },
     );
+    const devtools = await chromiumPage(child);
+    policy = devtools.found;
+    await devtools.navigate(at);
+    return child;
+  }
   writeFileSync(
     join(profile, "user.js"),
     'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n' +
+      FIREFOX_CONSOLE_PREFS +
       (REDUCED ? 'user_pref("ui.prefersReducedMotion", 1);\n' : ""),
   );
-  return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, at], {
-    stdio: "ignore",
-  });
+  const child = startBrowser(
+    "firefox",
+    ["--headless", "--no-remote", ...FIREFOX_CONSOLE, "--profile", profile, "about:blank"],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  const bidi = await firefoxPolicy(child);
+  policy = bidi.found;
+  await bidi.navigate(at);
+  return child;
 }
 
 function judge(phases) {
@@ -867,17 +899,21 @@ function judge(phases) {
 }
 
 // One launch in a throwaway profile, at `at`, until the page says it is done: its phases in
-// `results`, and whether it finished within two minutes.
+// `results`, and whether it finished within two minutes. What its console said of the page's
+// Content Security Policy is added to `policyMet`.
+const policyMet = [];
 async function runIn(name, at) {
   results = [];
   const profile = profileDir(`pi-play-${name}-`);
   const done = new Promise((r) => (finished = r));
-  const child = launch(name, profile, at);
+  const child = await launch(name, profile, at);
   const ok = await Promise.race([
     done.then(() => true),
     new Promise((r) => setTimeout(() => r(false), 120000)),
   ]);
   finished = null;
+  await new Promise((r) => setTimeout(r, 300)); // a last message still on its way from the console
+  policyMet.push(...policy);
   child.kill();
   await new Promise((r) => setTimeout(r, 500));
   rmSync(profile, { recursive: true, force: true, ...RETRY });
@@ -1030,6 +1066,10 @@ for (const name of browsers) {
       );
     results = main;
   }
+  // D185 item 7: nothing the page did, in either launch, met its Content Security Policy.
+  for (const m of new Set(policyMet)) bad.push(`the Content Security Policy (D185): ${m}`);
+  const policySeen = policyMet.length;
+  policyMet.length = 0;
   if (bad.length) failed++;
   if (process.env.PI_DEBUG)
     console.log(
@@ -1047,7 +1087,8 @@ for (const name of browsers) {
       `the weave held to pi_weave in ${woven} drawings${REDUCED ? " (the browser asking for reduced motion)" : ""}: moving, ${S.moving?.glides} gliding and ${S.moving?.travel} drawings in a step; ` +
       `reduced, ${S.reduced?.glides} and ${S.reduced?.travel}; stopped, ${S.stoppedPaints} paints; ` +
       `patterns: the flicker ${D?.flickerPlaying?.inner?.join("/") ?? "-"} ms, held while playing ${D?.hidden?.framesHidden ?? 0} drawings with no frame; ` +
-      `a drag of ${D?.throttle?.params ?? 0} changes in ${D?.throttle?.dragMs ?? 0} ms saved ${D?.throttle?.saves ?? 0} times`,
+      `a drag of ${D?.throttle?.params ?? 0} changes in ${D?.throttle?.dragMs ?? 0} ms saved ${D?.throttle?.saves ?? 0} times; ` +
+      `the Content Security Policy: ${policySeen} reports from the browser`,
   );
   for (const b of bad) console.log(`  ${b}`);
 }
