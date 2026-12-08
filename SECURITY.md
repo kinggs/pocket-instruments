@@ -58,7 +58,10 @@ format does not allow (`docs/BEAT.md`).
   policy cannot stop another site framing the page, or report a violation from a player's
   browser; it does not reach the service worker's own scope; the site's other pages
   (`index.html`, `web/index.html`, `web/listen.html`, `web/p4.html`) set none, and share the
-  origin and its storage; ⚠ Safari has not been tried. An address with `?auto=` runs the page's
+  origin and its storage; ⚠ Safari has not been tried. A browser extension that puts its own script
+  into the page is held to the policy too: one that uses `eval` is refused, and the browser's
+  tools then show a refusal that is not the page's (seen in Chrome with wallet extensions on
+  2026-12-08, and gone in a window without them). The policy is not loosened for it. An address with `?auto=` runs the page's
   own test script, `web/play-auto.js`, and no other.
 
 **The terminal program**
