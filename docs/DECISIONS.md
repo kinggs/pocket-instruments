@@ -5757,6 +5757,148 @@ not be replaced); a draft left for Kenny to publish by hand (D132's objection ho
 step, when the workflow can check the files better than an eye can); a draft on every pull
 request's dry run (a pull request's token would need to write releases, and a fork's cannot).
 
+### D184 — A dry run by hand attests nothing; a draft whose check failed stays, unpublished; a changelog line credits a contributor with ", thanks @login"
+**2026-12-08 · ruled (Kenny, answering what D183's pull request left open; item 3's form chosen by the session at his word, "just choose a basic, simple structure", and his to overrule) · completes D183 items 2 and 4 · `docs/RELEASING.md`, `CONTRIBUTING.md`, `CHANGELOG.md`'s head · nothing built by this entry; items 1 and 2 are the release workflow's build (issue 291's third pull request)**
+
+1. **A dry run started by hand does not attest its files,** as today. Only a tag attests. Why:
+   GitHub keeps an attestation for good once it is made, so a dry run that attested would leave a
+   lasting record for files that are never released. The dry run's draft is checked against its
+   `SHA256SUMS` without one. This answers D183's first ⚠.
+2. **When the check of a draft fails on a real tag, the workflow leaves the draft unpublished**
+   and does not delete it: the draft is the evidence of what went wrong, for the maintainer to look
+   at. Nothing is published either way. `docs/RELEASING.md` ("If it refuses") already tells the
+   maintainer to delete a leftover draft before tagging again. A dry run's draft is still deleted at
+   the end of the run, whether its check passed or failed (D183 item 2): a dry run proves the path,
+   and its run log holds what failed. This answers D183's second ⚠.
+3. **How a changelog line names an outside contributor.** The line ends as every line does, with
+   its decision and pull request, and then `, thanks @login` inside the same brackets:
+
+   ```
+   - In Rack, the module's menu has a link to the manual (D175; #265, thanks @login).
+   - The page no longer drops a key when two are pressed at once (#301, thanks @login).
+   - The terminal draws its face on a 16-colour terminal (D170; #302, thanks @login and @other).
+   ```
+
+   `@login` is the contributor's GitHub login, so the release notes, which copy the lines as they
+   stand (`.github/release.sh notes`), link it, and the release page lists them among its
+   contributors. Two contributors are joined by "and"; three or more by commas and a final "and".
+   The maintainer and an agent working for the maintainer are not thanked: the line credits work
+   from outside. The `Co-authored-by` trailers of D183 item 4 stay as they are.
+
+   Chosen by this session at Kenny's word "just choose a basic, simple structure", and his to
+   overrule. Read against `.github/release.sh` this day: `notes` copies every line between the
+   section's head and the next `## [` or link definition, and only a line that *starts* with
+   `[` and has `]: ` is read as a link definition, so a line ending `thanks @login)` is copied
+   whole. ⚠ That GitHub links an `@login` in release notes and lists the contributor is GitHub's
+   behaviour, not tried here; in `CHANGELOG.md` itself, as a file, the login is plain text.
+
+D183's third ⚠ (whether a draft's files can be replaced and a draft deleted with immutable
+releases on) is not answered here: the build tries it on a dry run, as D183 says.
+
+Not chosen: a dry run that attests (it would leave attestations for files never released, kept for
+good); deleting a failed tag's draft (the evidence would go with it, and a failed release is rare
+enough that one manual delete costs little); for item 3, a separate "Thanks" list at the foot of a
+version's section (the credit would sit apart from the change it is for), a name in place of the
+login (a login is unique and GitHub links it), and "by @login" (it reads as if the contributor
+alone made a change the maintainer also reviewed and merged).
+
+### D185 — The instrument page gets a start of a Content Security Policy, in a `<meta>` element, and stops there
+**2026-12-08 · ruled in principle (Kenny: "I guess so? Let's add a start. I've fallen into deep CSP rabbit-holes in the past."); the policy below designed by the session, for Kenny to overrule · answers `SECURITY.md`'s ⚠ "whether one is wanted is not decided" · R21, R170 to R173 · nothing built by this entry; the build is its own pull request**
+
+1. **Where it is set: a `<meta http-equiv="Content-Security-Policy">` in the page's `<head>`**,
+   the first element after `<meta charset="utf-8">`. GitHub Pages cannot set response headers
+   (R21), so a header is not open to us. A policy in a `<meta>` covers only what comes after it
+   in the document (R170), which is why it goes first.
+2. **What a `<meta>` policy cannot do, and we accept** (R170): `frame-ancestors` (another site may
+   still frame the page), `report-uri` and reporting (a violation is seen only in the browser that
+   met it), `sandbox`, and a report-only policy. None of them is worked round.
+3. **The policy, exactly:**
+
+   ```
+   default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'
+   ```
+
+   Worked out from the code on `main` at `230abae`, not from a template:
+
+   | Directive | Value | What needs it (file and line on `main`, 2026-12-08) |
+   |---|---|---|
+   | `default-src` | `'self'` | Every fetch the page makes is to its own folder or the repository's: `pi_core.wasm` (`web/rhythm.mjs` 185), `pi_beat.wasm` (1051), `../samples/tracks.txt` and `../samples/raw/*.s16` (156, 160), `../beats/` (1271, 1286), `version.txt` (1615); the stylesheet and the typeface (`web/rhythm.html` 41 and 42, `web/rhythm.css` 10); the icons and the manifest (`web/rhythm.html` 18 to 25). With no `connect-src`, `style-src`, `font-src`, `img-src`, `manifest-src`, `worker-src` or `media-src` of its own, each falls back to this. The page asks no third party for anything (`web/rhythm.html` 22 to 24) |
+   | `script-src` | `'self'` | The module script (`web/rhythm.html` 275); the AudioWorklet's module, `ctx.audioWorklet.addModule("worklet.js")` (`web/rhythm.mjs` 189); `import("./play-auto.js")` under `?auto` (1627); the service worker, `navigator.serviceWorker.register("sw.js")` (1631; `worker-src` falls back to `script-src`). The page has no inline script and no `on…=` attribute |
+   | `script-src` | `'wasm-unsafe-eval'` | The page compiles WebAssembly itself: `WebAssembly.instantiate` of `pi_core.wasm` for the weave (`web/rhythm.mjs` 746) and of `pi_beat.wasm` (1050); and the worklet, `new WebAssembly.Module(o.wasm)` (`web/worklet.js` 60). Without it WebAssembly is blocked (R171). Not `'unsafe-eval'`, which would also allow JavaScript's `eval` |
+   | `object-src` | `'none'` | Nothing: the page has no `<object>` or `<embed>`. Stricter than `default-src`, so a plugin can never be loaded |
+   | `base-uri` | `'self'` | Nothing: the page has no `<base>`. `default-src` does not cover it, and an injected `<base>` would move every relative address above |
+
+   Not in it, and why: `'unsafe-inline'` for scripts (none is inline) or for styles (item 4);
+   `blob:` (the one `blob:` address, the saved beat's download link, `web/rhythm.mjs` 1198, is a
+   navigation, which no fetch directive governs; ⚠ item 6); `data:` (no `data:` address in the
+   page or its stylesheet); `form-action` (the page has no form; the file picker,
+   `<input type="file">`, submits nothing); `connect-src` for any other origin (the page fetches
+   none; Share's link and the video links are navigations, by the player's tap).
+4. **The four `style` attributes move out; the policy does not allow them.** The Keys sheet's
+   function keys carry `style="--band: var(--madder)"` and three like it (`web/rhythm.html` 154
+   and 155). Under `default-src 'self'` a style attribute is refused (R172), and the bands lose
+   their colour, silently: tried, item 6. The build gives each a class in `web/rhythm.css` that
+   sets `--band`, and removes the attributes. Why move, not allow: four attributes are a few lines
+   of CSS, and `style-src 'unsafe-inline'` would allow every inline style an injection could add.
+   **And `insetProbe.style.cssText = …`** (`web/rhythm.mjs` 524) becomes a class in `web/rhythm.css`
+   too: MDN says a policy without `'unsafe-inline'` refuses `cssText` (R172), though neither
+   Chromium nor Firefox did when tried (item 6), and the probe exists for the notched phones, so
+   Safari, where it matters most and nothing here can try it, must not be the one that refuses.
+   The other style changes in `web/rhythm.mjs` set a property through the element's `style` (`setProperty`
+   at 118, 119 and 571; `.style.top`, `.width`, `.height` at 690, 698, 792 and 793), which no
+   policy refuses (R172) and none did when tried.
+5. **Which pages.** `web/rhythm.html` first and alone in this start. ⚠ The build's first
+   question, with a recommended answer: leave the other pages without one for now. `index.html` (the
+   site's front page) and `web/index.html` (a redirect) each have an inline `<style>`, and
+   `web/index.html` an inline script; `web/listen.html` and `web/p4.html` are the listening and
+   test pages, each with an inline module script, an inline `<style>` and a `style` attribute. Each
+   would need its own policy or its inline parts moved out, for pages a player does not keep a beat
+   on. A policy guards only its own page: these pages share the origin and its storage with the
+   instrument (`SECURITY.md`), and a later decision may give them one. **A pull request's preview**,
+   `https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html`, is the same origin as
+   `main`'s page, so `'self'` covers it and it keeps working unchanged (tried as `/pr-1/`: item 6).
+6. **What was tried for this design, outside the commit,** on 2026-12-08 in a scratch copy of
+   `main` at `230abae` (`git archive`), with Chromium 158 and Firefox 161 headless (R173): the
+   policy of item 3 in the copy's `web/rhythm.html`, a small classic script after it that sent each
+   `securitypolicyviolation` event to the test server, and the copy's `web/play.mjs`, `web/hit.mjs`
+   and `web/install.mjs` taught to print them. All three passed in every browser they run in: play's
+   25 phases in each browser, hit's 1116 checks and 575 presses with a notch, install's 45 checks
+   (the service worker, the manifest, offline play, and a `/pr-1/` copy). The only violations were
+   the four `style` attributes of item 4, in every load, in both browsers (`style-src-attr`). None
+   for the worklet, either `.wasm`, the service worker, the manifest, the typeface, the samples, the
+   bank or `cssText`. **Planted:** the same policy without `'wasm-unsafe-eval'` built, loaded, and
+   both browsers reported `script-src` `wasm-eval` refused at `web/rhythm.mjs` 746; play failed
+   ("the page did not finish within two minutes", and its phases empty). ⚠ Not tried: the Save
+   button's `blob:` download, which `?auto` does not press; whether the worklet's own compile is
+   held to the page's policy (the page's compile failed first, so the plant did not reach it); any
+   Safari.
+7. **How the build proves it.** `make verify` runs the page in headless Chromium and Firefox
+   (`make play`); the build adds a check that fails on any Content Security Policy violation in
+   either browser, the ones met while the HTML is parsed included, and plants one (a `style`
+   attribute put back, or `'wasm-unsafe-eval'` taken out) to show the check names it. ⚠ How the
+   check sees violations is the build's choice, with a recommended answer: the test harness
+   reads each browser's console (Chromium's `--enable-logging=stderr`; Firefox's
+   `devtools.console.stdout.content`), so the page ships nothing for the test. A listener in
+   `web/play-auto.js` would miss those reported before it loads. Neither way was tried here. The
+   Save button's download is pressed once by hand in each browser before the pull request.
+8. **Where this start stops.** Deliberately left out, so nobody widens it without a new decision:
+   nonces and hashes (there is no inline script or style to allow); Trusted Types
+   (`require-trusted-types-for`; the page writes `innerHTML` from its own constants, `web/rhythm.mjs`
+   99, 116 and 127, and a beat's name only as text); reporting (a `<meta>` cannot, item 2);
+   a header-based policy, a proxy or a CDN in front of Pages; `frame-ancestors` and clickjacking
+   defences; `upgrade-insecure-requests` (Pages serves HTTPS and the page fetches nothing else);
+   the other pages (item 5); and a policy for the service worker's own scope (`web/sw.js` is served
+   with no header and a `<meta>` cannot reach it). A change to the policy string is a new decision.
+   A new fetch, script or asset that needs a wider policy says so in its own design.
+
+Not chosen: no policy (Kenny asked for a start); `style-src 'self' 'unsafe-inline'` to keep the
+four `style` attributes (simpler by four lines, and it allows every injected style); a strict
+nonce-based policy (a nonce needs a server to make one for each response, and Pages serves the
+same bytes to everyone); `'unsafe-eval'` in place of `'wasm-unsafe-eval'` (it also allows
+JavaScript's `eval`); listing each directive by hand (`img-src 'self'; font-src 'self'; …`):
+longer, says the same as `default-src 'self'`, and a new kind of file would fail in a way the
+fallback does not.
+
 ## Open
 
 | ID | Question | Needs |

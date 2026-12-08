@@ -56,19 +56,20 @@ rehearses the notes the tag will publish. A changelog with neither is refused.
 
 ## Draft, check, publish
 
-**Designed, not built (D183; Kenny's ruling on issue 291, 2026-12-08).** What the release job
+**Designed, not built (D183, D184; Kenny's rulings on issue 291, 2026-12-08).** What the release job
 will do once issue 291's third pull request is merged; today it attests and then runs
 `gh release create … --verify-tag --prerelease` in one step.
 
 | Run | Attests | Makes a draft | Downloads and checks the draft's files | Then |
 |---|---|---|---|---|
 | A tag | Yes | Yes, the pre-release with every file and its notes | Yes: every file against the `SHA256SUMS` the run wrote | Publishes the draft, by itself |
-| A dry run by hand (Actions, Release, "Run workflow") | No ⚠ (not ruled; D183) | Yes, under `v<version>-dry-run` | Yes, the same way | Deletes the draft. Publishes nothing |
+| A dry run by hand (Actions, Release, "Run workflow") | No (D184 item 1: an attestation is kept for good once made) | Yes, under `v<version>-dry-run` | Yes, the same way | Deletes the draft, whether its check passed or failed. Publishes nothing |
 | A pull request's dry run | No | No | No | Stops before attesting, as today |
 
-A file that does not match its sum stops the run and nothing is published. ⚠ Whether the
-workflow then deletes the draft or leaves it unpublished for Kenny to look at is not ruled
-(D183); either way, "If it refuses" (step 3) says what to do.
+A file that does not match its sum stops the run and nothing is published. On a tag, the
+workflow leaves the draft on the release page, unpublished, and does not delete it: it is the
+evidence of what went wrong, for the maintainer to look at (D184 item 2). "If it refuses" (step
+3) says what to do with it.
 
 **Why the check comes before publication:** with immutable releases on, a published release's
 files cannot be changed or deleted, its tag cannot move, and a deleted release's tag name can
@@ -153,8 +154,9 @@ Then watch the run: Actions, Release, the run named for the tag. About 20 minute
 If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
 and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again.
 
-Once the draft is built (D183; designed, not built): a run that fails after making the draft
-may leave it on the release page, unpublished, seen only by those who can push. Delete it before
+Once the draft is built (D183, D184; designed, not built): a run that fails after making the
+draft leaves it on the release page, unpublished, seen only by those who can push (D184 item 2).
+Look at it first: which file did not match, and how. Then delete it before
 tagging again (`gh release delete v2.0.0-alpha.1 --yes`, which leaves the tag), then delete the
 tag as above. With immutable releases on, a release that was **published** and is wrong cannot
 be mended or tagged again under the same name (R169): the fix goes out as the next test build
@@ -269,7 +271,8 @@ The "Released without a suffix" row is still held by reading: the tags are what 
 `CHANGELOG.md` at the root, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)'s form
 (R122): Unreleased at the top, one section a version, newest first; the groups Added, Changed,
 Removed and Fixed, with Deprecated and Security when needed. Each line is a player's sentence and
-ends with its decision and pull request. **A pull request that changes what a player hears,
+ends with its decision and pull request; outside work adds `, thanks @login` inside the same
+brackets, `(D175; #265, thanks @login)` (D184 item 3). **A pull request that changes what a player hears,
 sees or does adds its line to Unreleased** (`CONTRIBUTING.md`; the template asks). The release
 notes are the tag's section, after the fixed words of `.github/release-notes.md` and before
 the line naming the commit and the run.

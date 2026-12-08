@@ -50,8 +50,10 @@ format does not allow (`docs/BEAT.md`).
   player's beat. Text from a beat (its name) is put on the page as text, never as HTML.
 - Risk that remains: the page shares its address, `kinggs.github.io`, and so its browser
   storage, with every other page published there, including each pull request's preview
-  (pull requests from a fork get none). The page sets no Content Security Policy ⚠ (none found
-  in `web/`; whether one is wanted is not decided). An address with `?auto=` runs the page's own
+  (pull requests from a fork get none). The page sets no Content Security Policy yet ⚠ (decided,
+  not built: D185 gives the instrument page a small one, in a `<meta>` element, and says where it
+  stops; a `<meta>` policy cannot stop another site framing the page, or report a violation). An
+  address with `?auto=` runs the page's own
   test script, `web/play-auto.js`, and no other.
 
 **The terminal program**
