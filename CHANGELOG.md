@@ -33,6 +33,8 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 - In Rack on Linux, a module's menu now starts with the build it came from (`Build <commit>`),
   as on Windows and Mac. It said `Build unknown` (#289).
+- The terminal program no longer shows control characters from a beat's name, or from anything
+  else it shows from a file: they are left out, as they are from what you type (#299).
 
 ## [2.0.0-alpha.2] - 2026-12-04
 
