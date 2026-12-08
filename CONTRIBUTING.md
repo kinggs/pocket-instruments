@@ -91,6 +91,14 @@ what the page does, shows or measures, leave the code, allow the rule in that fi
 HTML (`biome.jsonc`: Biome's HTML formatter is experimental) and the two C contracts
 (`.clang-format-ignore`).
 
+**The workflow files are linted by actionlint and zizmor** (issue 291): actionlint for what
+GitHub would reject or misread, with shellcheck on each `run:` script, and zizmor for what an
+attacker could use. Both run at their defaults and at `mise.toml`'s versions, and any finding
+fails the gate. Fix it in the workflow. Where the fix would change what a workflow does, not
+only harden it, or is a choice between designs, leave it, ignore it once where it is
+(`# zizmor: ignore[<audit>]`) with its reason in a comment, and list it in the pull request for
+the maintainer.
+
 clang-tidy is an occasional audit, never a gate: it is slow, and much of what it reports is a
 judgement, not a fault. Run it on our files with the analyzer and the bugprone checks:
 
@@ -134,9 +142,9 @@ build a framework for the next one yet.
 | Command | What it does | When |
 |---|---|---|
 | `make build` | Builds the core as a static library and as WebAssembly | Any time |
-| `make verify-and-fix` | Formats the Rust, the JavaScript and CSS and the C++, then runs only what your change touches, asked of git, Clippy and Biome's lint for those areas included: no browser, no sound. Prints each step's time. Also the repair for a failed format check | After every edit |
+| `make verify-and-fix` | Formats the Rust, the JavaScript and CSS and the C++, then runs only what your change touches, asked of git, Clippy and Biome's lint for those areas included, and the workflow lint when a workflow changed: no browser, no sound. Prints each step's time. Also the repair for a failed format check | After every edit |
 | `make verify` | Everything `make test` and `make play` run, nothing fixed, ending in a banner | Once, before you say the work is done or open a pull request; never after each edit |
-| `make test` | Checks the format, Clippy and Biome's lint, runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
+| `make test` | Checks the format, Clippy and Biome's lint, lints the workflow files (actionlint and zizmor, issue 291), runs every fixture through Rust, C++ and Node and compares the reports | Part of `make verify` |
 | `make web` | Copies the built `.wasm` beside the page. `make test` fails if the committed copy is stale | When the core changed |
 | `make bench` | Prints what a frame costs, in nanoseconds | Before and after an audio path change |
 | `make fuzz OLD=<an older libpi_core.a>` | Checks that this build and an older one give the same output on random input | When a change must move no byte |

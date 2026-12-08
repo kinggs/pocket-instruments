@@ -186,8 +186,9 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 - `make verify-and-fix` asks git what changed against
   `origin/main` (`harness/changed.sh`; `BASE=<ref>` for another) and runs only that area's
   steps: no browser, no sound, no network. About 20 to 25 seconds for a change to `core/`,
-  `beat/` or `term/`; under a second for `web/`, which it only parses. Its banner says "fast
-  path".
+  `beat/` or `term/`; under a second for `web/`, which it only parses. A change to a workflow
+  or `.github/dependabot.yml` runs every area, the workflow lint (`lint-workflows`) among them.
+  Its banner says "fast path".
 - `make verify` runs everything `make test` and `make play` run, nothing fixed, about two
   minutes. A banner that names a skipped step says what did not run.
 - Both print each step's time and the wall time. Wait for either to finish before going on.
@@ -198,7 +199,7 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make verify-and-fix` | The daily loop: the toolchain check, `fmt` (`cargo fmt` on both workspaces, `biome format` and `clang-format`), `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, Clippy for those areas among it, each step timed |
 | `make verify` | The full gate: `make test`'s steps, then `make play`'s, each timed, ending in the banner a pull request pastes |
 | `make build` | The static library and the `.wasm`, the core's and the beat file's (`libpi_beat.a`, `pi_beat.wasm`) |
-| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`), runs Clippy on each package (`lint-core`, `lint-beat`, `lint-term`) and Biome's lint (`lint-js`), warnings denied; checks the terminal's dependency licences against `term/deny.toml` (`lint-deps`, issue 214). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
+| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`), runs Clippy on each package (`lint-core`, `lint-beat`, `lint-term`) and Biome's lint (`lint-js`), warnings denied; checks the terminal's dependency licences against `term/deny.toml` (`lint-deps`, issue 214); lints `.github/` with actionlint (shellcheck on each `run:` script) and zizmor, offline, at `mise.toml`'s versions, any finding failing (`lint-workflows`, issue 291: a finding is fixed, or ignored once where it is with its reason and listed for the maintainer, as `CONTRIBUTING.md` says). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
 | `make web` | Copies the new `.wasm` files to `web/pi_core.wasm` and `web/pi_beat.wasm`. `make test` fails if a committed copy is stale |
 | `make bench` | Nanoseconds a frame of `pi_process`. Pinned to one CPU: `BENCH_CPU=<n>` |
 | `make pairs OLD=<a bench>` | This build beside another, ten interleaved rounds |
