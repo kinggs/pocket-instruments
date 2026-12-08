@@ -2179,3 +2179,26 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
 - **A diagnostic matrix can starve a release.** Five macOS jobs at once held up Kenny's
   release pull request: GitHub runs few macOS jobs at a time for an account. One macOS job a
   run, looping inside it, does the same work without blocking anyone.
+
+## 2026-12-07 — first try on Windows and WSL2 (R166 to R168)
+
+- **Windows Terminal into WSL2 plays the terminal host cleanly, with two snags (R166, R167).**
+  Real key-up worked (`hold` mode, held `fx` punched in effects) and truecolour half blocks
+  rendered cleanly. The two snags: (1) Ubuntu 26.04 in WSL ships `libasound2-plugins`'s
+  `50-pulseaudio.conf` without routing ALSA's `default` PCM to `pulse`, so cpal's ALSA host
+  fails out of the box with `cannot find card '0'` until `~/.asoundrc` (or `ALSA_CONFIG_PATH`)
+  sets `pcm.!default { type pulse }`; (2) Windows Terminal leaves `COLORTERM` unset
+  (`TERM=xterm-256color`), so D166 starts monochrome unless `--color` or `colour = true` in
+  `config.toml` is given.
+- **Git for Windows' default `core.autocrlf = true` breaks `.beat` and `bank.txt` tests
+  natively (R168).** Every engine, DSP, clock and fixture test in `pi-core` (436 of 439)
+  passed natively on Windows MSVC (`vcvars64.bat`, `rustc 1.100.1`). All 9 failures across
+  `pi-core` (3) and `pi-beat` (6) were `\r\n` vs `\n` byte comparisons against checked-out
+  `.beat` files and `beats/bank.txt` (there is no `.gitattributes` pinning LF; `rack.yml`
+  avoids this in CI with `core.autocrlf false`). `pib_read` itself parsed CRLF cleanly.
+- **Keep WSL builds on WSL's own filesystem, not `/mnt/c`.** Cloning into
+  `~/source/pocket-instruments` built and passed `build`, `check-p1`, `check-beat`,
+  `check-release`, `test-wasm`, `test-core` (439/439), `test-beat-crate` (32/32), `test-cpp`
+  (726 runs), `test-cpp-beat`, `test-jacks`, `lint-core`, `lint-beat`, `lint-term`, `term`,
+  and all 112 non-Node `term/` tests with byte-for-byte matching Rust, C++ and terminal
+  reports; even reading `/mnt/c` during the initial clone triggered Windows' WSL I/O warning.
