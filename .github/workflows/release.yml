@@ -69,6 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
       # A tag that is not v<version> or v<version>-<suffix> stops here, before any build, and
       # so does one with no section in CHANGELOG.md (D150 items 2 and 5), and one whose version
@@ -121,6 +122,8 @@ jobs:
       TAG: ${{ needs.check.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
       - name: Linux image (pulled, or built for this run)
         id: image
@@ -183,6 +186,8 @@ jobs:
       TAG: ${{ needs.check.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -288,6 +293,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: src
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
       # Kenny's ruling on issue 285: the package's Version is the tag's, with Debian's ~ before a
       # test build's suffix, so apt takes alpha.3 over alpha.2 and the release over both.
@@ -363,6 +369,8 @@ jobs:
       SECTION: ${{ needs.check.outputs.section }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

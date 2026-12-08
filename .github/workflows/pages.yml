@@ -46,6 +46,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: src
           fetch-depth: 0
+          # src is only read (and fetched from, which a public repository allows unasked); the push
+          # to gh-pages is from site/, a clone made below with the token in its own URL (issue 291).
+          persist-credentials: false
 
       - name: The gh-pages branch, or a new one
         run: |
