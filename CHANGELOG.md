@@ -2,7 +2,8 @@
 
 Every change a player would notice: what they hear, see or do. Newest first, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each line ends with its decision
-(`docs/DECISIONS.md`) and pull request.
+(`docs/DECISIONS.md`) and pull request, and outside work with its contributor:
+`(D175; #265, thanks @login)` (D184).
 
 The version is the Rack plugin's, `2.MINOR.REVISION`, and the terminal program carries the
 same number. MAJOR is Rack's (2), so this is not Semantic Versioning in full: MINOR goes up for

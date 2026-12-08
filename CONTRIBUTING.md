@@ -162,7 +162,8 @@ what you heard. No test here can hear it for you.
   request. CI runs `make verify` too, browsers included (since 2026-12-02).
 - A change a player would notice (what they hear, see or do) adds its line to `CHANGELOG.md`,
   under Unreleased: one sentence in a player's words, in Added, Changed, Removed or Fixed,
-  ending with its decision and pull request (D150 item 4). The release notes are made from
+  ending with its decision and pull request (D150 item 4), and a contributor's credit for
+  outside work (below). The release notes are made from
   those lines, so a change without one is missing from the release that carries it.
 - The same change also changes the manual, `manual/rhythm.md`, in the same pull request: the
   section it touches, checked against the code (D175). The manual is what Rack's manual link
@@ -172,7 +173,10 @@ what you heard. No test here can hear it for you.
 - **Outside work is credited** (Kenny's ruling on issue 291, D183). When the maintainer squashes
   a contributor's pull request, the contributor's commits keep their authorship in the squash
   commit, as `Co-authored-by` trailers, and the changelog line and the release notes name them.
-  ⚠ How the changelog line names a contributor is not yet ruled.
+  The line ends as any line does, then `, thanks @login` inside the same brackets, with the
+  contributor's GitHub login: `(D175; #265, thanks @login)`, or `(#301, thanks @login and
+  @other)` (D184 item 3). The release notes copy the line, so the credit reaches them too. The
+  maintainer, and an agent working for the maintainer, are not thanked.
 - The whole-tree reformat (issue 219) is in `.git-blame-ignore-revs`. GitHub's blame skips it by
   itself; for `git blame` to skip it too, run once in your clone:
   `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
