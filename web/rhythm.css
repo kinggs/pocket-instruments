@@ -740,6 +740,20 @@ button {
 .helper .hsl b {
   --band: var(--lilac);
 }
+/* The Keys sheet's function keys, banded as the face's. Classes, not style attributes, which the
+   page's Content Security Policy refuses (D185 item 4). */
+.helper .hfn .band-madder {
+  --band: var(--madder);
+}
+.helper .hfn .band-ochre {
+  --band: var(--ochre);
+}
+.helper .hfn .band-sky {
+  --band: var(--sky);
+}
+.helper .hfn .band-fern {
+  --band: var(--fern);
+}
 .helper .hfn {
   display: grid;
   gap: 4px;
@@ -834,6 +848,19 @@ button {
   .f {
     font-size: 16px;
   }
+}
+
+/* The inset probe (web/rhythm.mjs, insets()): an element nobody sees, whose padding is the four
+     safe-area insets, read back by the layout. A class, not cssText, which a Content Security
+     Policy may refuse (D185 item 4). */
+.inset-probe {
+  position: fixed;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 /* On its side (D155 item 4; D158 items 5 to 9; issue 205; the board "on its side"). The script's
