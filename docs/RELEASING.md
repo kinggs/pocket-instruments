@@ -2,8 +2,14 @@
 
 **Status: decided (D150, accepted in D152) and built.** A `v*` tag pushed by the maintainer runs
 `.github/workflows/release.yml`, which builds, checks and attests every file and makes a
-GitHub pre-release. No release has been cut yet. ⚠ Untried until the first tag: the publishing
-half (attesting, `gh release create`); every step before it runs on each dry run.
+GitHub pre-release. Two have been made that way: `v2.0.0-alpha.1` (2026-11-30) and
+`v2.0.0-alpha.2` (2026-12-04), so the publishing half (attesting, `gh release create`) has run;
+every step before it runs on each dry run.
+
+**Designed, not built: a draft first (D183, ruled 2026-12-08).** The workflow will make the
+release as a draft, check the files it uploaded, and only then publish it ("Draft, check,
+publish", below). Until issue 291's third pull request builds it, the workflow publishes
+directly as described in this document's other sections.
 
 Only the maintainer pushes a release tag.
 
@@ -42,10 +48,43 @@ The first three stop the run before anything is built.
 **A dry run** is any pull request that touches the release's files (the workflow, its notes and
 scripts, the terminal's build, the Linux image), or a run by hand (Actions, Release, "Run
 workflow"). It runs every job with the tag `v<version>-dry-run`, shows every refusal, and stops
-before attesting: it publishes nothing. Its notes come from `CHANGELOG.md`'s Unreleased if it has
+before attesting: it publishes nothing. (Designed, not built: a run by hand will also make a
+draft, check it and delete it; "Draft, check, publish", below.) Its notes come from `CHANGELOG.md`'s Unreleased if it has
 a line, and otherwise from the newest released section (`release.sh dry-section`): between
 releases a dry run shows what the next one will say; just after the commit of step 2 below, it
 rehearses the notes the tag will publish. A changelog with neither is refused.
+
+## Draft, check, publish
+
+**Designed, not built (D183; Kenny's ruling on issue 291, 2026-12-08).** What the release job
+will do once issue 291's third pull request is merged; today it attests and then runs
+`gh release create … --verify-tag --prerelease` in one step.
+
+| Run | Attests | Makes a draft | Downloads and checks the draft's files | Then |
+|---|---|---|---|---|
+| A tag | Yes | Yes, the pre-release with every file and its notes | Yes: every file against the `SHA256SUMS` the run wrote | Publishes the draft, by itself |
+| A dry run by hand (Actions, Release, "Run workflow") | No ⚠ (not ruled; D183) | Yes, under `v<version>-dry-run` | Yes, the same way | Deletes the draft. Publishes nothing |
+| A pull request's dry run | No | No | No | Stops before attesting, as today |
+
+A file that does not match its sum stops the run and nothing is published. ⚠ Whether the
+workflow then deletes the draft or leaves it unpublished for Kenny to look at is not ruled
+(D183); either way, "If it refuses" (step 3) says what to do.
+
+**Why the check comes before publication:** with immutable releases on, a published release's
+files cannot be changed or deleted, its tag cannot move, and a deleted release's tag name can
+never be used again (R169). A wrong file found after publishing could not be put right under
+that tag.
+
+**Immutable releases** are off today (`enabled: false`, 2026-12-08). Kenny means to turn them on
+in the repository's settings once the draft is built and a dry run by hand has shown it. The
+check:
+
+```
+gh api repos/kinggs/pocket-instruments/immutable-releases   # expect "enabled": true
+```
+
+⚠ Untried until the build: that a draft's files can be replaced, and a draft deleted, with
+immutable releases on (R169's page does not say).
 
 ## Cutting `v2.0.0-alpha.1`
 
@@ -59,7 +98,9 @@ In order. Each step is a command or a click.
       the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
 - [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must
       end green; its summary lists the seven files with their checksums, the terminal's glibc
-      floor and the notes as they will read.
+      floor and the notes as they will read. Once the draft is built (D183; designed, not
+      built), it must also have made a draft, checked its files and deleted it, and the release
+      page must show no draft left behind.
 - [ ] Play that commit:
       - the page, on a phone: <https://kinggs.github.io/pocket-instruments/web/rhythm.html>;
         the line under the credits names the commit;
@@ -112,6 +153,13 @@ Then watch the run: Actions, Release, the run named for the tag. About 20 minute
 If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
 and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again.
 
+Once the draft is built (D183; designed, not built): a run that fails after making the draft
+may leave it on the release page, unpublished, seen only by those who can push. Delete it before
+tagging again (`gh release delete v2.0.0-alpha.1 --yes`, which leaves the tag), then delete the
+tag as above. With immutable releases on, a release that was **published** and is wrong cannot
+be mended or tagged again under the same name (R169): the fix goes out as the next test build
+(`-alpha.<n+1>`) or the next version.
+
 ### 4. After
 
 - [ ] The release page (<https://github.com/kinggs/pocket-instruments/releases>) holds, as a
@@ -125,6 +173,10 @@ and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again
       sha256sum -c --ignore-missing SHA256SUMS
       ```
 
+- [ ] Once the draft is built (D183; designed, not built): the run's summary says the draft's
+      files matched `SHA256SUMS` before it was published, and the release page shows no draft.
+      Once immutable releases are on, `gh api repos/kinggs/pocket-instruments/immutable-releases`
+      gives `"enabled": true`.
 - [ ] The Linux x64 plugin installed in Rack from the release itself (not the run's artifact),
       and the terminal program unpacked and started.
 - [ ] A line in issue 74 with the release's link.

@@ -3,6 +3,8 @@
 Read this before you work. The rules are in `CONTRIBUTING.md` and hold for people and agents
 alike; this file adds the map, the commands and how to work an issue.
 
+Profile: released (for settings audits: public, with published releases; issue 291).
+
 ## When to run which
 
 | The moment | What to run |
