@@ -59,9 +59,7 @@ rehearses the notes the tag will publish. A changelog with neither is refused.
 
 ## Draft, check, publish
 
-**Built (D183; Kenny's rulings on issue 291, 2026-12-08, and his answers the same day to the
-two questions D183 left, recorded in the decision after D183, pull request
-[#300](https://github.com/kinggs/pocket-instruments/pull/300)).** The workflow's last three jobs:
+**Built (D183, D184; Kenny's rulings on issue 291, 2026-12-08).** The workflow's last three jobs:
 `release` makes the files, `SHA256SUMS` and the notes with a token that writes nothing;
 `attest`, on a tag only, attests every file, before the draft as before; `pre-release` makes the
 draft, downloads its files back through GitHub (`gh release download`) into an empty folder,
@@ -72,13 +70,15 @@ publishes or deletes. Only `pre-release` may write to the repository's releases.
 | Run | Attests | Makes a draft | Downloads and checks the draft's files | Then |
 |---|---|---|---|---|
 | A tag | Yes | Yes, the pre-release with every file and its notes (`--verify-tag`) | Yes: every file against the `SHA256SUMS` the run wrote | Publishes the draft, by itself, still a pre-release |
-| A dry run by hand (Actions, Release, "Run workflow") | No (Kenny's ruling of 2026-12-08) | Yes, under `v<version>-dry-run`, at the run's commit; no tag is made | Yes, the same way | Deletes the draft, whatever happened before, and fails if a release or a tag of that name is left. Publishes nothing |
+| A dry run by hand (Actions, Release, "Run workflow") | No (D184 item 1: an attestation is kept for good once made) | Yes, under `v<version>-dry-run`, at the run's commit; no tag is made | Yes, the same way | Deletes the draft, whether its check passed or failed, and fails if a release or a tag of that name is left. Publishes nothing |
 | A pull request's dry run | No | No | No | Stops after the files and the notes, as before |
 
 Before the draft, `pre-release` refuses if any release of the tag's name is already there,
-drafts included. A check that fails stops the run, and nothing is published; the run's summary
-says what differed. On a tag the draft is then **left unpublished** for Kenny to look at (Kenny's
-ruling of 2026-12-08); "If it refuses" (step 3) says what to do. On a dry run it is deleted.
+drafts included. A file that does not match its sum stops the run and nothing is published; the
+run's summary says what differed. On a tag, the workflow leaves the draft on the release page,
+unpublished, and does not delete it: it is the evidence of what went wrong, for the maintainer to
+look at (D184 item 2). "If it refuses" (step 3) says what to do with it. On a dry run it is
+deleted.
 
 **What a dry run by hand showed** ([run 48019329246](https://github.com/kinggs/pocket-instruments/actions/runs/48019329246), 2026-12-08, the branch of issue 291's third
 pull request, green): no release under `v2.0.0-dry-run` before; a draft made at the run's
@@ -182,9 +182,10 @@ Then watch the run: Actions, Release, the run named for the tag. About 20 minute
 If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
 and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again.
 
-A run that fails after making the draft (D183) leaves it on the release page, unpublished, seen
-only by those who can push; when the draft's check failed, the run's summary says what differed
-(Kenny's ruling of 2026-12-08: the draft is left to look at). Delete it before tagging again (`gh release delete v2.0.0-alpha.1 --yes`, which leaves the tag), then delete the
+A run that fails after making the draft (D183, D184) leaves it on the release page, unpublished,
+seen only by those who can push (D184 item 2); when the draft's check failed, the run's summary
+says what differed. Look at it first: which file did not match, and how. Then delete it before
+tagging again (`gh release delete v2.0.0-alpha.1 --yes`, which leaves the tag), then delete the
 tag as above. With immutable releases on, a release that was **published** and is wrong cannot
 be mended or tagged again under the same name (R169): the fix goes out as the next test build
 (`-alpha.<n+1>`) or the next version.
@@ -298,7 +299,8 @@ The "Released without a suffix" row is still held by reading: the tags are what 
 `CHANGELOG.md` at the root, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)'s form
 (R122): Unreleased at the top, one section a version, newest first; the groups Added, Changed,
 Removed and Fixed, with Deprecated and Security when needed. Each line is a player's sentence and
-ends with its decision and pull request. **A pull request that changes what a player hears,
+ends with its decision and pull request; outside work adds `, thanks @login` inside the same
+brackets, `(D175; #265, thanks @login)` (D184 item 3). **A pull request that changes what a player hears,
 sees or does adds its line to Unreleased** (`CONTRIBUTING.md`; the template asks). The release
 notes are the tag's section, after the fixed words of `.github/release-notes.md` and before
 the line naming the commit and the run.
@@ -315,7 +317,14 @@ three-line form "really cryptic" (it lost him on the folder, the file to pick, a
 once) and asked for "simple 'download here, drag in here' kind of instructions", platform by
 platform. The three-line form it replaced is in git history. That macOS may refuse a browser
 download is said and not tried (issue 39, which took in issue 83): Kenny's M1 loaded a file fetched with `curl`, which
-carries no quarantine mark.
+carries no quarantine mark. So the Mac list also gives that route, for when macOS refuses a
+browser's file: the file's link copied from the release page and fetched with `cd ~/Downloads;
+curl -LO <link>`. Why: Kenny, 2026-12-08, deciding not to try a browser download before
+alpha.3: "we do know that console commands downloads it successfully. Perhaps just offer those
+as well." The command names no version, so the shared words never go stale; it is a link the
+player copies because the release's files carry the version in their names and a test build is
+never GitHub's "latest" release. It says nothing of what macOS shows, which nobody has seen.
+Windows is offered no command: how its file was fetched for P5 is not recorded.
 
 ## The page
 
@@ -326,7 +335,8 @@ clone has none, and shows no line). ⚠ Where the line sits is for Kenny's eye.
 
 ## What a release says it has not tested
 
-The notes keep these until each is tried: an unsigned plugin on macOS downloaded with a browser
-(issue 39, which took in issue 83); the plugin on an Intel Mac; the terminal
+The notes keep these until each is tried: an unsigned plugin downloaded with a browser, on
+macOS or on Windows (issue 39, which took in issue 83; Kenny, 2026-12-08: not tried before
+alpha.3, and it does not hold it); the plugin on an Intel Mac; the terminal
 program on any distribution but the CI's and on any machine but the maintainer's; the terminal
 on macOS and Windows (not built, `docs/TERMINAL.md`).

@@ -139,7 +139,7 @@ jobs:
 
       # THIRD-PARTY-LICENSES.txt, on the runner (the image has no mise): cargo-about from
       # term/Cargo.lock (issue 214). ci-linux-release.sh packs it and refuses to pack without it.
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: cargo-deny github:EmbarkStudios/cargo-about
           # A release's tools are fetched fresh, never from a cache a pull request's run could
@@ -200,7 +200,7 @@ jobs:
         with:
           persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           package-manager-cache: false # no cache in a release's run (zizmor's cache-poisoning, issue 291)
@@ -424,8 +424,7 @@ jobs:
           if-no-files-found: error
 
   # On a tag only, as before the draft (D183 item 1: the attestations before the draft stay as
-  # they are): every file, SHA256SUMS among them. A dry run attests nothing (Kenny's ruling of
-  # 2026-12-08, recorded in the decision after D183).
+  # they are): every file, SHA256SUMS among them. A dry run attests nothing (D184 item 1).
   attest:
     needs: [check, release]
     if: needs.check.outputs.publish == 'true'
@@ -450,7 +449,7 @@ jobs:
   # every file, the files downloaded back from the draft into an empty folder and held to the
   # SHA256SUMS this run wrote (`release.sh drafted`), and only then published, by this job. A
   # check that fails leaves the draft unpublished for the maintainer to look at, and nothing is
-  # published (Kenny's ruling of 2026-12-08, recorded in the decision after D183). On a dry run
+  # published (D184 item 2). On a dry run
   # by hand: the same draft under v<version>-dry-run, which pushes no tag, the same check, and
   # the draft deleted whatever happened. Never on a pull request: its token may not write.
   pre-release:

@@ -58,7 +58,7 @@ fn restore() {
 }
 
 fn fail(e: impl std::fmt::Display, code: i32) -> ! {
-    eprintln!("pocket-instruments: {e}");
+    eprintln!("pocket-instruments: {}", screen::printable(&e.to_string()));
     std::process::exit(code);
 }
 
@@ -221,8 +221,10 @@ fn main() {
         }
     }
     restore();
+    // Said on the terminal itself, outside the grid, and a beat's name or a path may be among
+    // them: printable only, as the grid draws them.
     for line in report {
-        eprintln!("pocket-instruments: {line}");
+        eprintln!("pocket-instruments: {}", screen::printable(&line));
     }
 }
 

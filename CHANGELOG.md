@@ -2,7 +2,8 @@
 
 Every change a player would notice: what they hear, see or do. Newest first, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each line ends with its decision
-(`docs/DECISIONS.md`) and pull request.
+(`docs/DECISIONS.md`) and pull request, and outside work with its contributor:
+`(D175; #265, thanks @login)` (D184).
 
 The version is the Rack plugin's, `2.MINOR.REVISION`, and the terminal program carries the
 same number. MAJOR is Rack's (2), so this is not Semantic Versioning in full: MINOR goes up for
@@ -24,11 +25,16 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 - The install steps, in the README and on each release, are now one short list for each
   computer (Windows, Mac, Linux): which file to download and which folder to drag it into.
+- On a Mac, the install steps now say that a download with a browser is untested, and give a
+  download in Terminal with `curl`, the way known to load, if macOS refuses the file (Kenny's
+  ruling on issue 39; #297).
 
 ### Fixed
 
 - In Rack on Linux, a module's menu now starts with the build it came from (`Build <commit>`),
   as on Windows and Mac. It said `Build unknown` (#289).
+- The terminal program no longer shows control characters from a beat's name, or from anything
+  else it shows from a file: they are left out, as they are from what you type (#299).
 
 ## [2.0.0-alpha.2] - 2026-12-04
 
