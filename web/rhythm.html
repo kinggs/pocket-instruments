@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- The page's Content Security Policy (D185): first, because a policy in a <meta> covers only
+     what comes after it. Its own address only, WebAssembly compiled by the page, no plugin, no
+     <base>; no inline script or style, so the page has no style="" attribute. A change to this
+     string is a new decision. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07060C">
 <title>Rhythm</title>
@@ -151,8 +156,8 @@
           <div class="hgrid"><span>1</span><span>2</span><span>3</span><span>4</span><span>q</span><span>w</span><span>e</span><span>r</span><span>a</span><span>s</span><span>d</span><span>f</span><span>z</span><span>x</span><span>c</span><span>v</span></div>
           <div class="hsl"><span>A</span><span>B</span><b>t</b><b>y</b><b>g</b><b>h</b></div>
         </div>
-        <div class="hfn three"><b style="--band: var(--madder)"><i>7</i>sound</b><b style="--band: var(--ochre)"><i>8</i>pattern</b><b style="--band: var(--sky)"><i>9</i>bpm</b></div>
-        <div class="hfn four"><b><i>u</i>function</b><b style="--band: var(--fern)"><i>i</i>fx</b><b><i>o</i>play</b><b><i>p</i>write</b></div>
+        <div class="hfn three"><b class="band-madder"><i>7</i>sound</b><b class="band-ochre"><i>8</i>pattern</b><b class="band-sky"><i>9</i>bpm</b></div>
+        <div class="hfn four"><b><i>u</i>function</b><b class="band-fern"><i>i</i>fx</b><b><i>o</i>play</b><b><i>p</i>write</b></div>
         <h3>Two keys at once</h3>
         <p>Hold the first, press the second: <b>7 q</b> chooses sound 5.</p>
         <p><b>Shift + key</b> or <b>Shift + click</b> latches it, so one hand or a mouse can do it. fx stays latched until you do it again; the others let go after the next key.</p>
