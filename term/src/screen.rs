@@ -233,6 +233,14 @@ pub struct Attr {
     pub underline: bool,
 }
 
+/// Text from outside the program (a beat's name, a file's path, a message that quotes either)
+/// as the terminal may show it: its control characters dropped, as typed text's are (host.rs,
+/// input.rs), so none reaches the player's terminal as a command to it. C1 controls (U+0080 to
+/// U+009F) are dropped too: some terminals act on them.
+pub fn printable(s: &str) -> String {
+    s.chars().filter(|c| !c.is_control()).collect()
+}
+
 pub struct Grid {
     pub w: usize,
     pub h: usize,
@@ -262,10 +270,11 @@ impl Grid {
             }
         }
     }
-    /// Text from (x, y), clipped at `max` cells. Returns where it ended.
+    /// Text from (x, y), clipped at `max` cells. Returns where it ended. A control character is
+    /// dropped (`printable`): much of what is drawn comes from outside, a beat's name among it.
     pub fn text(&mut self, x: usize, y: usize, s: &str, fg: Tok, bg: Tok) -> usize {
         let mut xx = x;
-        for ch in s.chars() {
+        for ch in s.chars().filter(|c| !c.is_control()) {
             self.put(xx, y, Cell::text(ch, fg, bg));
             xx += 1;
         }
@@ -1774,7 +1783,9 @@ impl Painter {
                     out.push_str(&sgr);
                     style = Some(sgr);
                 }
-                out.push(ch);
+                // Every cell is a character the terminal shows, never a command to it: a
+                // control character put in a cell other than by `text` is written as a space.
+                out.push(if ch.is_control() { ' ' } else { ch });
             }
         }
         out.push_str("\x1b[0m");
