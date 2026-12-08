@@ -24,6 +24,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 - The install steps, in the README and on each release, are now one short list for each
   computer (Windows, Mac, Linux): which file to download and which folder to drag it into.
+- On a Mac, the install steps now say that a download with a browser is untested, and give a
+  download in Terminal with `curl`, the way known to load, if macOS refuses the file (Kenny's
+  ruling on issue 39; #297).
 
 ### Fixed
 
