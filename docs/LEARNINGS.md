@@ -2202,3 +2202,12 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   (726 runs), `test-cpp-beat`, `test-jacks`, `lint-core`, `lint-beat`, `lint-term`, `term`,
   and all 112 non-Node `term/` tests with byte-for-byte matching Rust, C++ and terminal
   reports; even reading `/mnt/c` during the initial clone triggered Windows' WSL I/O warning.
+
+## 2026-12-08 — the page's version line lagged the release (`v2.0.0-alpha.3`)
+
+- **A tag's push does not deploy the page, so its line still named the tag before.** The line
+  under the page's credits is written at deploy from `git describe` (`pages.yml`), and the page
+  deploys on a push to `main`, not on a tag. Deployed from `7dfa67d` before the tag existed, it
+  read `main, v2.0.0-alpha.2 + 23, 7dfa67d` after `v2.0.0-alpha.3` was published at that same
+  commit. Running that Pages run again (run 48032529497, second attempt) made it read
+  `main, v2.0.0-alpha.3, 7dfa67d`. `docs/RELEASING.md`'s "4. After" now has that step.
