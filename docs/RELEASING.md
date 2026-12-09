@@ -143,8 +143,17 @@ commit ([run 48032549341](https://github.com/kinggs/pocket-instruments/actions/r
 
 - [ ] No line under Unreleased is still marked `⚠ NOT YET MERGED` (for alpha.1, the lines of
       #194 and #198, both merged). The workflow refuses a release whose section still holds one.
-- [ ] `main` is green: open <https://github.com/kinggs/pocket-instruments/actions> and check
-      the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
+- [ ] `main` is green, read at <https://github.com/kinggs/pocket-instruments/actions>:
+      - Test's newest run on `main` is green, for `main`'s newest commit;
+      - Rack plugin's newest run on `main` is green. It runs only when a Rack path changes, so
+        it may name an earlier commit;
+      - the live page's line under the credits names `main`'s newest commit. A Pages run may
+        show as cancelled when a newer one replaced it; every Pages run deploys `main` as it
+        is, so the line is what tells.
+
+      Until `alpha.4` this asked for all three runs green "for the same commit", which often
+      cannot be: at `alpha.4`, Rack plugin's newest run was two commits back and the newest
+      commit's Pages run had been cancelled, with the page itself up to date.
 
 No dry run here: the release's one dry run by hand is in step 2, and the files played are that
 run's (D186).
@@ -153,19 +162,25 @@ run's (D186).
 
 Branch from `main` at the commit step 1 found green.
 
-
-- [ ] The version: `2.MINOR.REVISION`, MINOR up for anything a player hears, sees or does
-      differently, REVISION for fixes only. The first is `2.0.0`, which `rack/plugin.json`,
-      `term/Cargo.toml` and `term/Cargo.lock` already carry; a later one changes all three
-      (`make term` updates the lock).
-- [ ] `CHANGELOG.md`: a new line `## [2.0.0-alpha.1] - <the day's date, YYYY-MM-DD>` under
-      `## [Unreleased]`, so that the lines move under it and Unreleased is left empty; drop
-      Unreleased's sentence "Nothing has been released yet…"; at the foot, the two links:
+- [ ] The version, by "Versions" below (D182). A test build keeps it: only the tag's suffix
+      changes (rule 3), and nothing is edited. When it does move (rules 2 and 4),
+      `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` change together (`make term`
+      updates the lock).
+- [ ] `CHANGELOG.md`: a new line `## [<version>] - <the day's date, YYYY-MM-DD>` under
+      `## [Unreleased]` (for a test build `<version>` is the tag without its `v`, as
+      `2.0.0-alpha.4`), so that the lines move under it and Unreleased is left empty; at the
+      foot, the two links:
 
       ```
-      [Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v2.0.0-alpha.1...HEAD
-      [2.0.0-alpha.1]: https://github.com/kinggs/pocket-instruments/releases/tag/v2.0.0-alpha.1
+      [Unreleased]: https://github.com/kinggs/pocket-instruments/compare/v<version>...HEAD
+      [<version>]: https://github.com/kinggs/pocket-instruments/releases/tag/v<version>
       ```
+
+- [ ] The notes' fixed words are still true today: read `.github/release-notes.md` outside its
+      install steps, the opening paragraph above all, and "What a release says it has not
+      tested" below. No gate reads them, and a published release cannot be mended. Why: at
+      `alpha.4` the opening still said the plugin "has not been submitted" to the VCV Library,
+      a day after its packages were sent; an agent caught it before the tag.
 
 - [ ] `make test` passes (it checks the versions, the install words and the refusals, with
       Unreleased empty), and CI is green.
@@ -175,9 +190,10 @@ Branch from `main` at the commit step 1 found green.
       to be up to date before it merges, so only then is the merged commit the tree played below.
 - [ ] The release's one dry run by hand (D186): Actions, Release, "Run workflow", this branch. It
       must end green; its summary lists the seven files with their checksums, the terminal's
-      glibc floor and the notes. With Unreleased empty it reads `[2.0.0-alpha.1]`, so the notes
+      glibc floor and the notes. With Unreleased empty it reads the new section, so the notes
       are exactly as the tag will publish them, but for their last line, which names the commit
-      and the run. Read them. It must also have made a draft, checked its files and deleted it
+      and the run. Read them, the fixed words too: on the run's page, or as `notes.md` from
+      `gh run download <run> -n release-files`. It must also have made a draft, checked its files and deleted it
       (D183): its summary ends "Afterwards: no release under v<version>-dry-run, drafts
       included, and no tag v<version>-dry-run."
 - [ ] Play this branch's commit, from that run:
