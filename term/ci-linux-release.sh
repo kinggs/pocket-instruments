@@ -10,9 +10,9 @@
 # THIRD-PARTY-LICENSES.txt; nothing more. The last is written before this runs, on the runner, by
 # `make third-party` (cargo-about from term/Cargo.lock; issue 214): the image has no mise, and the
 # file depends on the lock file alone, not on where it is written. Its tests run on a current Ubuntu with a real Node, by Kenny's choice
-# (D154, departing from D150's "in the same image"): the workflow's terminal-check job runs
-# `make term-test` there, then checks this very binary from the tarball (glibc floor, ldd,
-# --help, --version, and a start in a pseudo-terminal).
+# (D154, departing from D150's "in the same image"): the workflow's terminal-test job runs
+# `make term-test` there, and its terminal-check job checks this very binary from the tarball
+# (glibc floor, ldd, --help, --version, and a start in a pseudo-terminal).
 #
 # SPDX-License-Identifier: MIT
 set -eu

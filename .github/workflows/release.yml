@@ -9,10 +9,11 @@
 #                    .vcvplugin files, each checked on its own platform, and Showcase.vcv
 #   terminal         the terminal program for Linux x64, built in the Ubuntu 16.04 image the
 #                    Rack job uses (term/ci-linux-release.sh), so it runs on old distributions
-#   terminal-check   on a current Ubuntu with a real Node (D154, Kenny's choice over D150's "in
-#                    the same image"): `make term-test`, then the shipped binary from the
-#                    tarball: its glibc floor, ldd, --help, --version and a start in a
-#                    pseudo-terminal
+#   terminal-test    on a current Ubuntu with a real Node (D154, Kenny's choice over D150's "in
+#                    the same image"): `make term-test`, beside the builds (issue 304)
+#   terminal-check   on a current Ubuntu, once `terminal` has packed it: the shipped binary
+#                    from the tarball: its glibc floor, ldd, --help, --version and a start in
+#                    a pseudo-terminal
 #   deb-check        the .deb (D181 item 2), made in `terminal` from the tarball's binary: its
 #                    Version is the tag's in Debian's form (issue 285) and sorts as it should;
 #                    installed with apt on a fresh Ubuntu runner and in clean Debian stable and
@@ -182,19 +183,18 @@ jobs:
             target/release-term/*.deb
           if-no-files-found: error
 
-  # On GitHub's current Ubuntu, with a real Node (D154): the terminal's tests, then the program
-  # as a player gets it. `make term-test` builds its own test binaries from the same commit and
-  # the same libraries; it does not run the shipped binary. That binary, from the tarball, is
-  # checked after: its glibc floor, what it links, --help, --version, and a start in a
-  # pseudo-terminal.
-  terminal-check:
-    needs: [check, terminal]
+  # On GitHub's current Ubuntu, with a real Node (D154): the terminal's tests. `make term-test`
+  # builds its own test binaries from the same commit and the same libraries; it does not run
+  # the shipped binary (terminal-check does), so it needs no tarball and runs beside the
+  # builds, not after them (issue 304: after them, it was 7 to 9 minutes of a 12 to 14 minute
+  # run, and the core's 439 tests ran twice in it, once by hand and once as term-test's own
+  # test-core; now once).
+  terminal-test:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-    env:
-      TAG: ${{ needs.check.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,16 +213,32 @@ jobs:
           node --version
           sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libasound2-dev pkg-config
 
-      # The fixtures through the terminal's own key path against the core's report (which
-      # `make test` writes; here the core's tests write it alone), every key and light, the
-      # bank, the beat file, and the links against the page's, with Node.
+      # The fixtures through the terminal's own key path against the core's report (term-test's
+      # test-core writes it, as in `make test`), every key and light, the bank, the beat file,
+      # and the links against the page's, with Node. Two jobs, as `make test` runs them: the
+      # terminal's tests beside the core's.
       - name: make term-test
         run: |
           set -o pipefail
-          make build
-          PI_REPORT="$PWD/target/report-rust.txt" cargo test -p pi-core --locked -q
-          make term-test 2>&1 | tee term-test.log
+          make -j2 --output-sync=target term-test 2>&1 | tee term-test.log
           { echo "make term-test on $(. /etc/os-release && echo "$PRETTY_NAME"), Node $(node --version):"; echo '```'; grep '^The terminal host:' term-test.log; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The program as a player gets it, from the tarball, on GitHub's current Ubuntu: its glibc
+  # floor, what it links, --help, --version, and a start in a pseudo-terminal. No toolchain:
+  # nothing here is built.
+  terminal-check:
+    needs: [check, terminal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      # For beats/amen-break.beat, which the start must have saved byte for byte.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # nothing here pushes with git: the release is made by gh with GH_TOKEN (issue 291)
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -369,7 +385,7 @@ jobs:
   # pull request's dry run ends here (D183 item 2). They go on to the next jobs as one artifact.
   release:
     name: files and notes
-    needs: [check, build, terminal-check, deb-check]
+    needs: [check, build, terminal-test, terminal-check, deb-check]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
