@@ -133,29 +133,26 @@ replaced and a draft deleted.
 In order. Each step is a command or a click. Written for the first release; `alpha.2` and
 `alpha.3` were cut by the same steps, with their own tag in place of `v2.0.0-alpha.1`.
 
+**One dry run by hand a release** (D186; Kenny, 2026-12-08: "one per release is fine"): the one
+on the changelog branch, in step 2, and its files are the ones played. Until then there were two,
+one in step 1 on the commit played and one in step 2; for `alpha.3` a third ran on the merged
+commit ([run 48032549341](https://github.com/kinggs/pocket-instruments/actions/runs/48032549341)), whose tree was the changelog branch's to the byte
+(`git diff --stat 8a1351a 7dfa67d` names no file).
+
 ### 1. Before the tag
 
 - [ ] No line under Unreleased is still marked `⚠ NOT YET MERGED` (for alpha.1, the lines of
       #194 and #198, both merged). The workflow refuses a release whose section still holds one.
 - [ ] `main` is green: open <https://github.com/kinggs/pocket-instruments/actions> and check
       the newest runs of Test, Rack plugin and Pages on `main` are all green, for the same commit.
-- [ ] Run a dry run on that commit: Actions, Release, "Run workflow", branch `main`. It must
-      end green; its summary lists the seven files with their checksums, the terminal's glibc
-      floor and the notes as they will read. It must also have made a draft, checked its files
-      and deleted it (D183): its summary ends "Afterwards: no release under v<version>-dry-run,
-      drafts included, and no tag v<version>-dry-run."
-- [ ] Play that commit:
-      - the page, on a phone: <https://kinggs.github.io/pocket-instruments/web/rhythm.html>;
-        the line under the credits names the commit;
-      - the plugin in Rack, from the Linux file of that dry run (its page, "Artifacts",
-        `pocket-instruments-lin-x64`), put in Rack's `plugins-lin-x64` folder; restart Rack;
-        the module's menu starts `Build <commit>`; open `Showcase.vcv` from the same run;
-      - the terminal program from the same run (`pocket-instruments-terminal`): unpack it,
-        run `./pocket-instruments --version` and play.
-- [ ] Every line under Unreleased is true of what you played; any decision it describes that
-      is not ruled carries its ⚠ in the line.
+
+No dry run here: the release's one dry run by hand is in step 2, and the files played are that
+run's (D186).
 
 ### 2. The commit before the tag (a pull request like any other)
+
+Branch from `main` at the commit step 1 found green.
+
 
 - [ ] The version: `2.MINOR.REVISION`, MINOR up for anything a player hears, sees or does
       differently, REVISION for fixes only. The first is `2.0.0`, which `rack/plugin.json`,
@@ -172,12 +169,38 @@ In order. Each step is a command or a click. Written for the first release; `alp
 
 - [ ] `make test` passes (it checks the versions, the install words and the refusals, with
       Unreleased empty), and CI is green.
-- [ ] A dry run of this branch (Actions, Release, "Run workflow", the branch): with Unreleased
-      empty it reads `[2.0.0-alpha.1]`, so its summary shows the notes exactly as the tag will
-      publish them. Read them.
-- [ ] Merge the pull request only when ready to tag. The merged commit differs from the one
-      played in step 1 by `CHANGELOG.md` alone: `git diff --stat <played commit> origin/main`
-      names no other file.
+- [ ] The branch is up to date with `main`: after `git fetch origin`,
+      `git merge-base --is-ancestor origin/main HEAD` exits 0. Why: a squash merge puts the
+      branch's change on `main` as `main` then is, and the repository does not require a branch
+      to be up to date before it merges, so only then is the merged commit the tree played below.
+- [ ] The release's one dry run by hand (D186): Actions, Release, "Run workflow", this branch. It
+      must end green; its summary lists the seven files with their checksums, the terminal's
+      glibc floor and the notes. With Unreleased empty it reads `[2.0.0-alpha.1]`, so the notes
+      are exactly as the tag will publish them, but for their last line, which names the commit
+      and the run. Read them. It must also have made a draft, checked its files and deleted it
+      (D183): its summary ends "Afterwards: no release under v<version>-dry-run, drafts
+      included, and no tag v<version>-dry-run."
+- [ ] Play this branch's commit, from that run:
+      - the page, on a phone: this pull request's preview,
+        `https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html`; the line under the
+        credits reads `pull request <n>, …, <commit>`;
+      - the plugin in Rack, from the Linux file of that dry run (its page, "Artifacts",
+        `pocket-instruments-lin-x64`), put in Rack's `plugins-lin-x64` folder; restart Rack;
+        the module's menu starts `Build <commit>`; open `Showcase.vcv` from the same run;
+      - the terminal program from the same run (`pocket-instruments-terminal`): unpack it,
+        run `./pocket-instruments --version` and play.
+- [ ] Every line of the new section is true of what you played; any decision it describes that
+      is not ruled carries its ⚠ in the line.
+- [ ] Merge the pull request only when ready to tag, and only if `main` has not moved since the
+      dry run (the branch still up to date, as above). If it has, update the branch, run the dry
+      run again and play its files: the run before it is no longer the tree that merges.
+- [ ] After the merge, the merged commit is the tree played: `git diff --stat <the dry run's
+      commit> origin/main` names no file. A dry run on it would show nothing new; for `alpha.3`
+      one did not. What holds the merged commit itself: `main`'s own Test and Pages runs, green
+      for that commit. The Rack plugin workflow runs on `main` only when a Rack path changes, so
+      a test build's changelog commit gets none (`alpha.3`'s `7dfa67d` had none) and a new
+      version's `rack/plugin.json` gets one, which must be green too. The tag's own run builds
+      and checks every file again from that commit before it publishes (D183).
 
 ### 3. The tag
 
