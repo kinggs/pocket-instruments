@@ -214,7 +214,10 @@ git tag -a v2.0.0-alpha.1 -m "Pocket Instruments 2.0.0-alpha.1 (test build)"
 git push origin v2.0.0-alpha.1
 ```
 
-Then watch the run: Actions, Release, the run named for the tag. About 20 minutes.
+Then watch the run: Actions, Release, the run named for the tag. About 7 minutes: a dry run by
+hand took 6 min 14 s once the terminal's tests ran beside the builds ([run 48252860014](https://github.com/kinggs/pocket-instruments/actions/runs/48252860014),
+2026-12-09; issue 304), where it had taken about 13; a tag's run also attests every file. Until
+issue 304 this line said about 20 minutes.
 
 If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
 and `git tag -d v2.0.0-alpha.1`), fix the cause in a pull request, and tag again.
