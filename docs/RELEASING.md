@@ -2,9 +2,11 @@
 
 **Status: decided (D150, accepted in D152) and built.** A `v*` tag pushed by the maintainer runs
 `.github/workflows/release.yml`, which builds, checks and attests every file and makes a
-GitHub pre-release. Three have been made that way: `v2.0.0-alpha.1` (2026-11-30) and
-`v2.0.0-alpha.2` (2026-12-04), before the draft was built, and `v2.0.0-alpha.3` (2026-12-08),
-the first made as a draft and the first with immutable releases on. Every step before attesting
+GitHub pre-release. Four have been made that way: `v2.0.0-alpha.1` (2026-11-30) and
+`v2.0.0-alpha.2` (2026-12-04), before the draft was built; `v2.0.0-alpha.3` (2026-12-08),
+the first made as a draft and the first with immutable releases on; and `v2.0.0-alpha.4`
+(2026-12-09), the first cut with one dry run by hand (D186) and on the faster run (issue
+304). Every step before attesting
 runs on each dry run. What was checked after each release is in issue 74.
 
 **Built: a draft first (D183, ruled 2026-12-08; issue 291's third pull request).** The workflow
@@ -232,7 +234,8 @@ git push origin v2.0.0-alpha.1
 
 Then watch the run: Actions, Release, the run named for the tag. About 7 minutes: a dry run by
 hand took 6 min 14 s once the terminal's tests ran beside the builds ([run 48252860014](https://github.com/kinggs/pocket-instruments/actions/runs/48252860014),
-2026-12-09; issue 304), where it had taken about 13; a tag's run also attests every file. Until
+2026-12-09; issue 304), where it had taken about 13; a tag's run also attests every file, and `v2.0.0-alpha.4`'s took
+7 min 1 s ([run 48274993475](https://github.com/kinggs/pocket-instruments/actions/runs/48274993475)), where `v2.0.0-alpha.3`'s had taken 14 min 15 s. Until
 issue 304 this line said about 20 minutes.
 
 If it refuses, nothing is published. Delete the tag (`git push origin :refs/tags/v2.0.0-alpha.1`
