@@ -12,6 +12,12 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Changed
+
+- In Rack, the module browser no longer shows Probe, the plugin's test module: it is not an
+  instrument, and its panel is blank on purpose. A patch that already holds one still opens it
+  (D175; #310).
+
 ## [2.0.0-alpha.3] - 2026-12-08
 
 ### Added
