@@ -498,7 +498,7 @@ the link and the page opens with that beat.
 ## In VCV Rack
 
 Rhythm is a 27 HP module in the Pocket Instruments plugin. A second module, Probe, is in the
-plugin for testing. It is not an instrument.
+plugin for testing. It is not an instrument, and the module browser does not show it.
 
 ### Playing it with a mouse
 
