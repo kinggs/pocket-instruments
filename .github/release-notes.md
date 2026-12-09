@@ -1,4 +1,4 @@
-**A test build, for loading by hand.** The files are not signed. Pocket Instruments is not in the VCV Library and has not been submitted to it. One instrument so far: Rhythm, a sixteen-step drum machine. The page is not part of a release: it is the page as it is today, built from `main`.
+**A test build, for loading by hand.** The files are not signed. Pocket Instruments is not in the VCV Library yet. Its packages have been sent to VCV for review. One instrument so far: Rhythm, a sixteen-step drum machine. The page is not part of a release: it is the page as it is today, built from `main`.
 
 ## Install it
 
