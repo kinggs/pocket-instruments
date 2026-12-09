@@ -5899,6 +5899,54 @@ JavaScript's `eval`); listing each directive by hand (`img-src 'self'; font-src 
 longer, says the same as `default-src 'self'`, and a new kind of file would fail in a way the
 fallback does not.
 
+### D186 — One release dry run by hand a release, not two; the one on the changelog branch stays, and its files are the ones played
+**2026-12-09 · ruled in part (Kenny, 2026-12-08, while cutting alpha.3: "one per release is fine") and proposed in the rest (O58): which run stays, recommended by the session that wrote this entry, for Kenny to rule by merging its pull request or to amend · issue 305 · changes `docs/RELEASING.md`'s checklist (D150, accepted in D152), steps 1 and 2 · changes nothing of D183 or D184 and nothing in the workflow, which allows any number of dry runs by hand · nothing built by this entry**
+
+Until this entry the checklist asked for two dry runs by hand a release, about 13 minutes each
+(issue 305): step 1's on the commit that is played, before the changelog commit, and step 2's on
+the changelog branch, which shows the notes as the tag will publish them. For alpha.3 a third ran
+on the merged commit, `7dfa67d` (run 48032549341), whose tree was the changelog branch's:
+`git diff --stat 8a1351a 7dfa67d` names no file.
+
+1. **Ruled: one dry run by hand a release.** A pull request's own dry run (one that touches the
+   release's files, D183 item 2) is not counted: it runs by itself and makes no draft.
+2. **Proposed: the one that stays is step 2's, on the changelog branch,** run while the branch is
+   up to date with `main`. Step 1's goes, and the step that plays the files moves into step 2 and
+   plays that run's. Why, each read against the workflow and the document on 2026-12-09:
+   - **Its notes are the tag's.** With Unreleased empty, `release.sh dry-section` gives the new
+     version's section and `release.sh notes` makes the notes from it as on the tag. Only the last
+     line differs, which `release.yml` adds and which names the commit and the run, and the
+     draft's title.
+   - **Its files are the ones played:** the plugin and `Showcase.vcv` from its artifacts, the
+     terminal program from its `pocket-instruments-terminal`, and the page from the pull request's
+     preview, whose line under the credits names the branch's commit (`pages.yml` makes one for
+     every pull request not from a fork). A change of version is in the files played, where step
+     1's run came before it.
+   - **The merged commit is the same tree, but only when the branch is up to date with `main`.** A
+     squash merge puts the branch's change on `main` as `main` then is. The repository's ruleset
+     does not require a branch to be up to date before it merges (its required check is not
+     strict; `gh ruleset check main`, read 2026-12-09), so if `main` moved after the dry run the
+     merged tree holds that move too. So the checklist asks for the branch up to date before the
+     dry run and again before the merge; if `main` has moved, the branch is updated and the dry run
+     runs again. After the merge `git diff --stat <the run's commit> origin/main` names no file,
+     and a run on the merged commit would show nothing new, as alpha.3's third showed.
+   - The tree is the same, not the bytes: the tag's files carry the tag's version and the merged
+     commit's hash (`--version`, Rack's `Build <commit>`), the dry run's carry `-dry-run` and the
+     branch's commit.
+3. **What still holds the merged commit:** `main`'s own Test and Pages runs, green for that
+   commit. The Rack plugin workflow runs on a push to `main` only when a Rack path changes
+   (`rack.yml`'s `paths`): a test build's changelog commit changes none, and none ran on
+   alpha.3's `7dfa67d` (read 2026-12-09); a new version's `rack/plugin.json` does run it, and it
+   must be green too. Either way the tag's own run builds and checks every file again from the
+   merged commit before it publishes (`build` calls `rack.yml`; then `terminal-check`,
+   `deb-check` and the draft's check, D183), so a fault there is refused, not published.
+
+Not chosen: keeping step 1's run, on the played commit (it comes before the changelog commit, so
+its notes are Unreleased's under "unreleased: a dry run", and a change of version comes after
+it); a run on the merged commit in place of the branch's (a fault in the notes would be found
+after the merge, when only another pull request can mend it, and the branch's run already gives
+the same tree); keeping two (Kenny's ruling).
+
 ## Open
 
 | ID | Question | Needs |
@@ -5960,3 +6008,4 @@ fallback does not.
 | O55 | ~~What D178 proposes for the voice breakout (issue 13), most consequential first: (1) A, B or C; (2) D33 against D86 item 4: does a patched breakout jack leave the mix, and where: (b) a plain mirror, (d) REST cabled back, opt-in, or (e) zero sent back inside the breakout; one ruling with O53 (4); (3) ins as well (13 HP, D176's E) or outs only (11 HP); (4) whether this drawing counts as "Kenny asks" for issues 13 and 14 (D161 item 7); (5) 11 HP with jacks at the keys' rows, or a narrower face; (6) the numbers at 3.2 mm (O53 (6)); (7) a triggers kind (D86 item 5) dropped, or a 16-channel trigger input on Rhythm planned; (8) a mono cable into IN: output 1 only, or copied to all sixteen; (9) the word POLY~~ | Kenny, on BrRack, BrPatch and BrStack. **(4) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): ~~not "Kenny asks"; issues 13 and 14 stay parked~~. **Answered later the same day, as recommended** (D178, "Ruled 2026-12-07, later the same day"): (1) C; (2) (b) now with (d) REST cabled back as the opt-in, also O53 (4) (⚠ whether REST is on the first face, to confirm); (3) and (5) 11 HP, outs only; (4) re-answered: "Kenny asks" for 13 (the second of the next builds, when Kenny says go), not 14; (6) 3.2 mm, also O53 (6); (7) dropped for now; (9) POLY. Left: (8), with no recommendation. **Answered in a third pass the same day** (D178, "Ruled 2026-12-07, third pass"): (8) output 1 only, as Fundamental's Split (R158); and the ⚠ on (2) answered, REST on the first face beside IN, 11 HP. **Nothing open.** Recommended (the designer's): (1) C; (2) (b) now with (d) opt-in; D176's designer makes no separate recommendation, though its E draws (e); (3) none over D176's; (4) not yet; (5) 11 HP; (7) drop it for now; (9) POLY |
 | O56 | What D179 offers as an idea for the effect sends, most consequential first: ~~(1) whether this drawing counts as "Kenny asks" for issue 13 (D161 item 7), or it waits for Rack 3;~~ (2) an expander or a cabled module (R60), and a third kind or D176's one kind placed on FX (O53 (2)); ~~(3) which module touches Rhythm's right edge (O53 (1));~~ (4) B, a fixed FX panel, or A, one kind with a menu; (5) returns on the face (11 HP) or sends only (7 HP); (6) reading (a), the dry bus addressed, or (b), each effect's wet sound; (7) whether a patched splitter sets ROUTE, and whether two patched returns are summed; (8) the plate twill; (9) port order, SEND 1-16 then RETURN 1-16; (10) rows by the keys' order or level with them | Kenny, on SdRack, SdStory and SdCabled. **(1) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; it stays parked (later the same day: issue 13 is unparked as the breakout, D178; the sends stay parked until Rack 3's expander API is known). (3) is O53 (1)'s, answered: the right edge is left for the sends. Third pass the same day (D179): confirmed a later third kind, parked until Rack 3. The rest is not ruled. Recommended (the designer's): (1) keep it parked; (2) an expander, built only after Rack 3's API is known; (3) none here: O53's; (4) B; (5) keep the returns; (6) (a); (7) yes to both, by the expander API, as its own design issue; until then, a loop back into Rhythm's own FX RETURN, which sets ROUTE by being patched; (8) no; (9) yes; (10) none: both readings kept |
 | O57 | Should a listing in a terminal store also be a condition for merging the `expanders` branch into main, beside Rhythm's listing in the VCV Library (D180 item 3)? | Kenny. Raised by him 2026-12-07 and left open; until ruled, the VCV Library listing is the only condition |
+| O58 | Which release dry run by hand stays, now that one a release is enough (D186 item 2): the one on the changelog branch, with its files the ones played, or the one on the played commit before the changelog commit, or one on the merged commit | Kenny. Recommended: the changelog branch's. Merging the pull request that adds D186 rules it as recommended; amending it rules otherwise |
