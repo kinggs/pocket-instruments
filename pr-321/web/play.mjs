@@ -38,6 +38,10 @@
 //     takes its own A and leaves its B, write mode is as it was, and the next bar plays it with
 //     the hand elsewhere; write latched by Shift+click, `t` and a drag let nothing go and a bar
 //     at rest flattens the steps; esc lets write go;
+//   - D191, D195 (issue 322): stopped, with write on, a grid key fires the chosen sound once,
+//     whether it turns the step on or off; playing, neither fires:
+//     writes-are-heard-stopped (format 4) by touch, its eleven views and its trace, then the two
+//     presses alone by the engine's own events;
 //   - the effects (added in Session 19; D69, D78, D81): every drawing's effect block, lane
 //     ticks and "through fx" switches are held to the view's bytes 55 to 59, as the rest is;
 //     fx-repeat-punch (format 3) played on the page, fx and key 11 by touch and fx alone by
@@ -95,7 +99,7 @@
 //   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
 //   - D192: with a mouse over it, each key's hint names the computer key that sends it (pressed,
 //     that key goes down first), each slider's the two that move it up and down, the menu target's
-//     the two sheets, the Keys row's `?` and the close buttons' esc, the patterns panel's too; no button or slider of the
+//     the two sheets, the Keys row's `?` and the close buttons' esc, the patterns panel's too, and the display's the backquote; no button or slider of the
 //     face is without one; none is there before a mouse comes, nor under a finger.
 // Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
 //   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
@@ -129,10 +133,34 @@
 //     sixteen used duplicate sends nothing and the head says why;
 //   - ⚠ (the build's readings, for Kenny) a slot pressed while stopped sends PATTERN and is active
 //     at once; esc lets `copy to` go, then goes back to the active pattern, then shuts the panel;
-//   - beside, space with a tab focused is play; as a sheet it is a modal dialog whose slots are no
-//     targets and which a computer key does not pass; a tab there shuts it; `copy to` there shuts
-//     it and the next grid key is one COPY and no finger, the display saying so; esc or a function
-//     key lets it go.
+//   - beside, space with a tab focused is play.
+// Changed for issue 322 (D190 items 1 to 3 and 8; written before the page's code): the sheet over
+//   the keys is gone, with its modal dialog, its tabs that shut it and `copy to` handed to the keys
+//   (D177's ruling, item 3 (10), which D190 replaced). In its place, under 1280 px, the pattern in
+//   the keys' square:
+//   - every drawing of it is held as the panel's rows are, and the display says `sound n`, the chosen
+//     row, but while an effect is heard, whose word has that place;
+//   - the menu's row, a press on the display and the backquote key each swap it and the keys, either
+//     way, and send nothing; it is no dialog; a cell sends nothing (until CELL, D198);
+//   - the computer keys and the function keys are themselves while it is up;
+//   - esc lets the latches go, then brings the keys back;
+//   - a window made narrower with `copy to` on or another pattern shown: both are let go.
+// Changed the same day for D200 (Kenny's ruling on issue 322; written before its code). Two bars of the
+//   list above went: "pattern held leaves it as it is" and "a finger on a grid key when the keys go is
+//   let go"; the first is now the opposite, by item 3, and so is the second ("a finger keeps the meaning
+//   it had when it went down"). In a window under 1280 px:
+//   - sound, pattern, bpm and fx, held or latched, bring the keys back, and the pattern returns when
+//     they are let go; function, play and write leave it up;
+//   - a finger on a key when the pattern returns, or when the display swaps, sends its release when it
+//     lifts and not before;
+//   - while pattern is held or latched, the pattern up or not, the display holds the chain, or a
+//     next chain that waits (both, as the board draws them, where they are five places or fewer), and
+//     `duplicate` and `copy to`, which act on the press: a second finger brings no click;
+//   - duplicate is one COPY into the lowest unused slot, on an empty pattern too; after `copy to` the
+//     keys stay slots with pattern let go, lit as pattern keys; an unused one is one COPY and no
+//     finger, a used one wants a second press, its key framed and the display asking; then the keys
+//     or the pattern are as before; esc, a function key or the menu lets it go, and the function key
+//     is itself; a latched pattern lets go after the slot, as after any key.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -329,6 +357,7 @@ function judge(phases) {
     "punch",
     "shuffle",
     "written",
+    "heard",
     "fxlatch",
     "keys",
     "still",
@@ -628,22 +657,27 @@ function judge(phases) {
         HN.keep === "esc",
       [HN.row, HN.close, HN.notice, HN.keep],
     ],
-    "hints: esc on the patterns panel's close, beside and as a sheet, and it shuts it; no other control there has one":
-      [
-        HN.panel?.length === 2 &&
-          HN.panel.every(
-            (x, i) =>
-              x.at === ["beside", "sheet"][i] &&
-              x.open &&
-              x.latched === 0 &&
-              x.spoken === spoken(x.hint) &&
-              x.touch === null &&
-              x.others === 0 &&
-              x.shut,
-          ),
-        HN.panel,
-      ],
-    "hints: every button and slider of the face has one": [HN.bare?.length === 0, HN.bare],
+    "hints: esc on the patterns panel's close, and it shuts it; no other control there has one": [
+      HN.panel?.at === "beside" &&
+        HN.panel.open &&
+        HN.panel.latched === 0 &&
+        HN.panel.spoken === spoken(HN.panel.hint) &&
+        HN.panel.touch === null &&
+        HN.panel.others === 0 &&
+        HN.panel.shut,
+      HN.panel,
+    ],
+    "hints: the display's key, and the Patterns row's, swaps the keys and the pattern": [
+      HN.swap?.hint === "`" &&
+        HN.swap.spoken === "`" &&
+        HN.swap.row === "`" &&
+        HN.swap.sent === 0 &&
+        HN.swap.opened === "square" &&
+        HN.swap.shut,
+      HN.swap,
+    ],
+    "hints: every button and slider of the face has one, but duplicate and copy to, which no key presses":
+      [HN.bare?.length === 0, HN.bare],
     "hints: none before a mouse comes, none under a finger": [
       HN.before === 0 && HN.touch === 0,
       [HN.before, HN.touch],
@@ -794,23 +828,87 @@ function judge(phases) {
       viewed(PT.stopped, / pat=4 pos=0 chain=4 next=- /) &&
       eq(PT.stoppedOwn?.sent, []),
     "a long next chain is counted in the head": PT.long?.[1] === "chain 1 of 12, next 16 wait",
-    "over the keys it is a modal dialog, its slots no targets, and no key passes it":
-      eq(PT.sheet, { role: "dialog", modal: "true", slots: 16 }) && eq(PT.sheetKeys, []),
-    "over the keys a tab chooses the sound and shuts it":
-      eq(PT.sheetTab?.sent, ["32 16 0 0", "32 9 0 0", "33 9 0 0", "33 16 0 0"]) &&
-      viewed(PT.sheetTab, / sel=9 /) &&
-      PT.sheetTab.open === false,
-    "over the keys copy to shuts it and the display asks":
-      eq([PT.handed?.sent, PT.handed?.open], [[], false]) &&
-      PT.handed.line === "copy 1 to: choose a slot",
-    "then an unused key is one COPY and no finger":
-      eq(PT.handedUnused?.slice(0, 2), [["29 0 0 6"], false]) &&
-      PT.handedUnused[2] === "pattern 1 1/12 → 5",
-    "then a used key needs a second press":
-      eq(PT.handedUsed, [[], 6, "7 is used: press again"]) &&
-      eq(PT.handedAgain, [["29 0 0 6"], false]),
-    "then esc lets it go, and a function key lets it go and is itself":
-      eq(PT.handedEsc, [[], false]) && eq(PT.handedFn, [["32 16 0 0", "33 16 0 0"], false]),
+    "in the keys' place: from its row, no dialog, the keys gone and the panel shut": eq(PT.square, {
+      open: true,
+      place: "square",
+      menu: false,
+      role: "img",
+      label: "pattern 1: every sound's steps",
+      keys: 0,
+      panel: true,
+    }),
+    "the display and the backquote swap them, either way, and send nothing": eq(PT.swaps, [
+      ["swap", false, []],
+      ["swap", true, []],
+      ["Backquote", false, []],
+      ["Backquote", true, []],
+    ]),
+    "in the keys' place a cell sends nothing": eq(PT.squareCells, []),
+    "in the keys' place the computer keys and the function keys are themselves": eq(PT.squareKeys, [
+      "32 4 0 0",
+      "33 4 0 0",
+      "32 16 0 0",
+      "33 16 0 0",
+    ]),
+    "a finger on a key stays the key's when the pattern returns, and when the display swaps": eq(
+      PT.fingers,
+      [
+        [["32 16 0 0", "32 2 0 0"], false],
+        [["33 16 0 0"], true],
+        [["33 2 0 0"], true],
+        [["32 5 0 0"], false],
+        [[], true],
+        [["33 5 0 0"], true],
+      ],
+    ),
+    "sound, pattern, bpm and fx bring the keys back while held; function, play and write do not":
+      eq(
+        PT.holds,
+        [16, 17, 18, 19, 20, 21, 22].map((k) => {
+          const back = [16, 17, 18, 20].includes(k);
+          return [k, !back, back ? 16 : 0, k === 17, true];
+        }),
+      ),
+    "a latched key keeps them back until it lets go": eq(PT.latchedBack, [false, false, true]),
+    "under a held pattern duplicate is one COPY into the lowest unused slot": eq(PT.heldDuplicate, [
+      "29 0 0 6",
+    ]),
+    "the held display is drawn in the frame it comes up in": eq(PT.heldAtOnce, 1),
+    "after copy to the keys stay slots, and an unused one is one COPY and no finger": eq(
+      PT.heldCopy,
+      [
+        ["32 17 0 0"],
+        [[], "copy pattern 1 to a slot", ""],
+        [["33 17 0 0"], 16, true],
+        [["29 0 0 9"], false, true, false],
+      ],
+    ),
+    "a used slot wants a second press, its key framed and the display asking": eq(PT.heldUsed, [
+      [[], 9, "10 is used: press it again", 1 << 9],
+      [["29 0 0 9"], false],
+    ]),
+    "esc lets copy to go, the menu too, and a function key, which is itself": eq(PT.heldGone, [
+      [[], false],
+      [[], false],
+      [["32 19 0 0", "33 19 0 0"], false],
+    ]),
+    "a latched pattern lets go after the slot, as after any key": eq(PT.heldLatched, [
+      [[], 9, 0, ["33 17 0 0"]],
+      [["29 0 0 9"], false],
+    ]),
+    "duplicate is live on an empty pattern, with the keys up": eq(PT.heldEmpty, [["29 0 0 1"], 0]),
+    "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
+      [true, 0],
+      [false, 0],
+    ]),
+    "a window made narrower lets copy to and the pattern shown go": eq(PT.narrowed, [
+      [true, "beside", 8, true],
+      [true, "square", null, false],
+    ]),
+    "its drawings in the keys' place were held to the view, an effect heard among them":
+      PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
+    "and the display under a held pattern to the chain, one alone, both, and a long next one":
+      PD.helds > 10 && PD.heldBoth > 0 && PD.heldNexts > 0,
     "with all sixteen used duplicate sends nothing and the head says why":
       eq(PT.full?.sent, []) && PT.full.says[1] === "all 16 slots used" && PT.shut === false,
     "its drawings were held to the view, the playhead, a core and another pattern among them":
@@ -853,11 +951,25 @@ function judge(phases) {
   }
   // Issue 141 (ENGINE.md §21; D133, D135, D136), written before the page's code changed.
   // The four patterns-* fixtures by touch: their views, as text (format 5), and their traces.
+  const heard = p.heard?.heard || {};
+  if (
+    !(
+      heard.on?.playing === 0 &&
+      heard.on.fired?.join() === "trig 2" &&
+      heard.off?.playing === 0 &&
+      heard.off.fired?.join() === "trig 2"
+    )
+  )
+    bad.push(
+      `D191, D195: stopped, write on: step 3 on fired ${JSON.stringify(heard.on)}, not sound 3 once; off fired ${JSON.stringify(heard.off)}, not sound 3 once`,
+    );
   for (const [name, key] of [
     ["patterns-choose-and-play", "pchoose"],
     ["patterns-chain", "pchain"],
     ["patterns-copy-and-clear", "pcopy"],
     ["patterns-change-playing", "pchange"],
+    // Issue 322 (§13, D191, D195): a step written while stopped is heard, by the same player.
+    ["writes-are-heard-stopped", "heard"],
   ]) {
     const F = p[key]?.[key] || {};
     if (!F.want?.length || F.got?.join("\n") !== F.want.join("\n"))
