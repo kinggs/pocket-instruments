@@ -12,6 +12,11 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Added
+
+- Two more beats in the bank, which now has nine: Psy Roller, a rolling bass at 145, and Slow
+  Bloom, a slow build at 124, each eight patterns chained into sixteen bars (D189; #320).
+
 ## [2.0.0-alpha.4] - 2026-12-09
 
 ### Changed

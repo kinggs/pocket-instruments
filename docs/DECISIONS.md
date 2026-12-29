@@ -6056,6 +6056,34 @@ holds write (proposed: Shift+`p` latches it).
 ⚠ Not built and not run. The build works its fixture by hand first (`ENGINE.md` §20, "Proven
 when built by").
 
+### D189 — The bank has nine beats: Kenny's Psy Roller and Slow Bloom, after the seven
+**2026-12-29 · ruled (Kenny, asking for the decision and the files in one pull request; item 3 the same day, on the measured peak) · item 4 accepted for now, a stand-in ⚠ · changes D141 item 1's count and its "not chosen: more beats"; the rest of D141, and D142's default, stand · `docs/BANK.md` · issue 318 · built in the same pull request; no file of the engine changes**
+
+1. **Two beats are added after the seven, in this order: Psy Roller** (145 bpm, eight patterns)
+   **and Slow Bloom** (124 bpm, swing 6, eight patterns), each chained into sixteen bars. Kenny
+   wrote both on the page on 2026-12-10. They are the project's own patterns, and their credit is
+   the bank's: `Pocket Instruments contributors, 2026; CC0`. The files are Kenny's links written
+   out by `beat/beat.mjs pack`, with that credit put in and no step, slider, tempo or swing
+   changed; the one other change is item 3's.
+2. **What this changes in D141, and why.** Item 1 there has seven beats and its "not chosen" says
+   seven already cover the feels issue 134 lists, "Kenny's ear decides whether any goes or
+   comes". Kenny's ear has: two come and none goes. The order of the seven and the first line
+   of `bank.txt`, the beat a new player opens on, do not move. Nine is one over the "four to
+   eight" of D131 item 3, which this ruling widens.
+3. **Slow Bloom ships at `volume 11`.** Kenny, 2026-12-29: "yes, let's do volume eleven in the
+   file." As its link carried it, at `volume 12`, its mix peaked at 1.028 (48 kHz; 1.007 at
+   44.1 kHz, 1.022 at 96 kHz), on step 13 of bar 11 alone, and the bank's test holds every
+   file's peak under 1. At 11 it peaks at 0.864 (0.846, 0.859), about 1.5 dB quieter throughout,
+   and fires the same steps. D168 item 3 is the precedent: the Amen's level was set by its
+   `volume` line too. ⚠ Nobody had heard it at 11 when this was ruled.
+4. **The terminal's list of the bank runs on into a second column** where it has more beats than
+   rows: `:bank` in the pocket size, and the colon's `b` at both sizes (`docs/TERMINAL.md`).
+   Kenny, 2026-12-29: "whatever you recommend, I'm happy with for now." So ⚠ it is a stand-in,
+   not a ruled look.
+
+Not chosen: a bank test that lets a peak pass 1, since the hosts bend what does (the bar would
+move for one step of one beat); Psy Roller alone, a bank of eight.
+
 ## Open
 
 | ID | Question | Needs |

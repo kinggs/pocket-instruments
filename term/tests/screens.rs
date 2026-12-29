@@ -627,6 +627,40 @@ fn the_bank_s_list_opens_over_the_instrument_at_both_sizes() {
     }
 }
 
+/// Nine beats, and where each row falls, worked by hand from the sizes: the pocket's list has
+/// seven rows under its heading and the colon's `b` seven there and eight at 80 by 24, so the
+/// list runs on into a second column; `:bank` at 80 by 24 has 21 rows and keeps one. ⚠ The
+/// second column is the build's stand-in (issue 164's list had seven beats and one column).
+#[test]
+fn a_bank_longer_than_the_display_runs_on_into_a_second_column() {
+    let names = ["A", "B", "C", "D", "E", "F", "Backbeat and Fill", "H", "I"];
+    let menu: Vec<String> = (1..).zip(names).map(|(n, l)| format!("{n}  {l}")).collect();
+    let at = |g: &Grid, y: usize| rows_of(g)[y].trim_end().to_string();
+
+    let mut h = host();
+    h.overlay = Overlay::Bank(menu.clone());
+    let d = draw(&blank(), 0, &h);
+    assert_eq!(at(&d.main, 2), "  1  A");
+    assert_eq!(at(&d.main, 10), "  9  I", "one column where they fit");
+    // Two columns of 22 from cell 2: the second begins at cell 24.
+    let second = |a: &str, b: &str| format!("{a:<24}{b}");
+    assert_eq!(at(&d.pocket, 2), second("  1  A", "8  H"));
+    assert_eq!(at(&d.pocket, 3), second("  2  B", "9  I"));
+    assert_eq!(at(&d.pocket, 8), "  7  Backbeat and Fill");
+
+    let mut h = colon("b", true);
+    h.menu.bank = menu;
+    let d = draw(&blank(), 0, &h);
+    // 80 by 24: the row of words, then eight rows; columns of 38 from cell 2, a space before each.
+    let first = format!("{:<41}{}", "   1  A", "9  I");
+    assert_eq!(at(&d.main, 3), first);
+    assert_eq!(at(&d.main, 10), "   8  H");
+    // 48 by 10: seven rows; columns of 23 from cell 1.
+    let first = format!("{:<25}{}", "  1  A", "8  H");
+    assert_eq!(at(&d.pocket, 2), first);
+    assert_eq!(at(&d.pocket, 8), "  7  Backbeat and Fill");
+}
+
 #[test]
 fn colour_is_truecolour_and_no_colour_sends_no_colour() {
     let d = draw(&blank(), 0, &host());
