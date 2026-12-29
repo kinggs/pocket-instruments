@@ -6,7 +6,8 @@ body:
     attributes:
       value: |
         Design comes before build here. The answer to this issue lands as a change to
-        docs/ENGINE.md and a decision in docs/DECISIONS.md, in its own pull request.
+        docs/ENGINE.md and a decision in docs/DECISIONS.md, in its own pull request
+        unless it is under the cutoff in CONTRIBUTING.md.
         One person maintains this project, so a ruling may be slow.
   - type: textarea
     id: question

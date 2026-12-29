@@ -1,6 +1,7 @@
 # The documents
 
-Design comes before a build: a change to `ENGINE.md` and a decision in `DECISIONS.md` first.
+Design comes before a build: a change to `ENGINE.md` and a decision in `DECISIONS.md` first,
+in their own pull request unless the change is under the cutoff in `CONTRIBUTING.md`.
 Builds decide nothing. The live backlog is the repository's issues, not a file here.
 
 | File | What it holds | How it changes |

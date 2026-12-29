@@ -14,6 +14,7 @@ Profile: released (for settings audits: public, with published releases; issue 2
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
 | A player would do, see or hear something differently, in any host | Change `manual/rhythm.md` in the same pull request: the section the change touches, each statement checked against the code, not against a document. Why: the manual is what Rack's manual link opens, and a player trusts it over the code (D175) |
+| The maintainer, trying a preview, asks for a small change | Check it against the cutoff (`CONTRIBUTING.md`, "The cutoff"). Under it: build it on the open pull request, the decision's commit before the code. Over it, or unsure: a design pull request first |
 | The terminal changed visibly (a screen, the helper's words, the weave's cells) | `make term-pictures`, then read the pictures it wrote and commit `design/`. Both gates fail on a stale one and name it. Never edit a `design/term/*.ans` or `design/term-*.svg` by hand: `term/tests/pictures.rs` writes them (D165 item 4) |
 | `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay code out by hand |
 | `lint-deps` found a licence `term/deny.toml` does not allow | Stop. Allowing a licence is a ruling, and one that is not plainly permissive is the maintainer's: list the package and its licence for the maintainer, never add it to pass |
@@ -119,7 +120,7 @@ the repository keeps no copy of its boards (D160). A session whose user cannot o
 
 Design comes before a build. A design change edits `docs/ENGINE.md` and adds a decision to
 `docs/DECISIONS.md`. A build decides nothing. They are two pull requests: the design one
-merges first.
+merges first. A small change of rule is one: `CONTRIBUTING.md`, "The cutoff", has the four tests.
 
 - **Decide nothing in a build.** `docs/ENGINE.md` and the decisions the issue cites are the
   brief. Where the documents are silent or wrong, do not decide. Open a design issue with
@@ -234,7 +235,7 @@ The rest of the first machine's notes are in `docs/history/PLAN.md`, "Machine st
 ## The pull request flow
 
 1. Branch from `main` (from a fork, if you cannot push here). Never commit to `main`
-   directly. A design change and its build are two pull requests.
+   directly. A design change and its build are two pull requests, unless under the cutoff.
 2. Make the change, running `make verify-and-fix` as you go. When it is done, run `make verify`
    once. For the Rack module, also `make -C rack selftest`.
 3. Open a pull request and fill in the template, pasting `make verify`'s closing banner under
