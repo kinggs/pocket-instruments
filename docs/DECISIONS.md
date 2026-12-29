@@ -6,6 +6,8 @@ the owner) · `open` · `superseded by Dn`.
 
 **Since D124 (2026-11-26):** "the owner" in an entry written before D124 means Kenny, the maintainer. Those entries are not rewritten.
 
+**D197 on: a file each, in [`decisions/`](decisions/README.md), with its open questions and answers. A pull request opened after 2026-12-29 adds nothing here (D197).**
+
 Evidence lives in `REVIEW.md` (F-numbers) and `REFERENCES.md` (R-numbers).
 
 ## From the brief (v0.1), and where each stands
@@ -1184,6 +1186,7 @@ the chosen sound's; that was a guess, marked as one, and it is not the hardware.
 
 1. **Two positions, the hand's.** Moving A or B sets it for all sixteen sounds. A tap
    plays its sound at those positions. Choosing a sound no longer moves a cap.
+   *(Superseded 2026-12-29 by D194: each sound keeps its own positions. Not built yet.)*
 2. **A step keeps the positions it was written with.** Turning a step on in write mode
    stores A and B as they are at that moment; the sequencer plays the step with those, and
    moving the sliders afterwards does not change it. Turning a step off forgets them;
@@ -1194,7 +1197,8 @@ the chosen sound's; that was a guess, marked as one, and it is not the hardware.
    the hardware's own behaviour here confusing ("it feels like it ignores me ... when I
    re-select the sound ... it records it in the new way"), and they come later, as their
    own design, once the simple rule has been played.
-4. **Each slider shows two things:** the cap, which is the hand and never moves by itself;
+4. **Each slider shows two things:** the cap, which is the hand and never moves by itself
+   *(amended 2026-12-29 by D194: it moves when a sound is chosen; not built yet)*;
    and a second, thinner mark at the value the chosen sound was last hit with. With steps
    written at different positions the mark steps along as the beat plays. The idea is the
    Surge XT Rack modules' way of showing a modulated value on a control (D40); no code or
@@ -4128,6 +4132,7 @@ weave's cells are the board's own drawing, not the engine's.
    still opens the keys at once on both. Rack is not changed.
    *(Amended 2026-12-07: a ninth row, "Patterns", opens the row and chain editor on the page;
    D177, "Ruled 2026-12-07, third pass", item 2.)*
+   *(Amended 2026-12-29: the pattern's cells on a phone are under 48 px; D190.)*
 4. **On its side** (issue 7). The sideways layout (the grid left; the display, the sliders
    and the function keys right; the keys 92 px as D139) is for the installed, full-screen
    app and for a wide desktop window. In a browser tab on its side the page asks to be
@@ -5452,6 +5457,8 @@ and the notes above stand as written; where they differ, this note is right.
 *(2026-12-29: D187 says how item 1's read gets the whole grid, and that issue 18 is no part of this
 build.)*
 
+*(Amended 2026-12-29 by D190: direction A, the ruling's item 3 (10), and items 6 and 8.)*
+
 O54 has nothing open.
 
 ### D178 — The voice breakout (issue 13): a plain cabled splitter, 11 HP, jack n level with key n; D33 against D86 item 4 stays open
@@ -6024,6 +6031,8 @@ side is `ENGINE.md` §20, "designed 2026-12-29".
    write held with no knob touched changes nothing). ⚠ The second half is a reading: a slider
    that has moved and then rests goes on writing its resting value to the steps that arrive.
    It is what makes item 6 work with one nudge and a held key; the PO-12 was not watched for it.
+   *(Amended 2026-12-29 by D193: a slider that is dragged stops being recorded when it is let
+   go.)*
 8. **Written at the step boundary, as the lane is** (D66): the step that arrives takes the
    value and is heard with it on that pass. ⚠ So the step already playing when the slider first
    moves is not rewritten. True of the hardware's effects; not looked at for its knobs.
@@ -6084,6 +6093,121 @@ when built by").
 Not chosen: a bank test that lets a peak pass 1, since the hosts bend what does (the bar would
 move for one step of one beat); Psy Roller alone, a bank of eight.
 
+### D190 — The pattern editor on every host: beside the instrument where there is room, in the keys' place where there is not; its cells are pressed; a step turned on while stopped is heard
+**2026-12-29 · ruled (Kenny, on the design canvas: boards RuledEd and PropEdE) · issue 322, part of issue 5 · amends D177 (direction A; the ruling's item 3 (10); items 6 and 8) and D155 item 3 · builds on D75 and D188 · opens O60, what the ruling leaves to be designed · nothing built by this entry**
+
+Kenny looked again at the editor's phone and terminal (D177), was shown four options (PropEdA to
+PropEdD), and set two rules: it is the pattern or the keys, never both, and the sliders stay. The
+board drawn from them, E, was ruled the same day. The record is
+[RuledEd](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd), the drawing
+[PropEdE](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1, on the
+canvas's page [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor).
+Issue 322 carries the same eight items; where the two differ, both are given and marked ⚠.
+
+1. **Its name is pattern.** The keys show one sound; the pattern shows all sixteen.
+2. **Where there is room, the pattern sits beside the whole instrument,** as in Rack, so both are
+   used at once: a desktop page's window, and a terminal large enough.
+3. **Where there is not, it is the pattern or the keys, never both.** On a phone the pattern takes
+   the sixteen keys' square. The display, both sliders and all seven function keys stay where they
+   are.
+4. **On the phone, layout 1:** all 256 cells in that square, a cell 21 px (3.5 mm ⚠). If thumbs miss
+   too often in use, layout 2 is the fallback: 8 sounds by 8 steps at 45 px, the whole pattern small
+   in the display. It is not built now.
+5. **The sliders are always in reach where a step is written.** A step keeps A and B as they stand
+   (D75). In Rack, Rhythm's own sliders govern what the expander writes.
+6. **A cell is pressed:** a tap on the phone, a mouse click on the page, a click in Rack. It sets or
+   clears the step, and its row becomes the chosen sound (E7, `ENGINE.md` §22).
+7. **A step you can hear.** With the beat stopped, a step turned on plays its sound once at the
+   sliders' positions: by a cell, and by a grid key with write on. Playing, it is silent. Turning a
+   step off is silent. *(Amended the same day by D195: stopped, turning a step off is heard too.)*
+8. **The swap on the phone is one tap on the display.** The canvas adds that this is "accepted as a
+   first answer". ⚠ **The backquote key** (left of `1`) as the swap on a keyboard: the canvas records
+   it as "not answered"; issue 322 says "build it, Kenny tests it". Both are recorded here and
+   neither is chosen (O60 (7)).
+
+**What this amends.** The older entries stand as written, each with a pointer here.
+
+- **D177, direction A, "the grid is for seeing"** (its ruling's item 1): cells are pressed on the
+  phone and on the page, not in Rack alone.
+- **D177's ruling, item 3 (10),** the phone's sheet over the keys: replaced by items 3 and 4 above.
+- **D177 item 6:** the page's cells are targets under a mouse.
+- **D177 item 8:** a terminal large enough shows the pattern beside the instrument, not over it.
+- **D155 item 3:** the pattern's cells on a phone are under its 48 px floor. Every other target
+  keeps it.
+
+**What does not change:** the Rack expander, on Rhythm's left, and how it reads and writes (D176,
+D177, D187); the page's panel in a window 1280 px wide or more, and its Patterns menu row; another
+pattern is shown, not edited (E1); chains are appended on the instrument (E5); a cell's lights
+(D177 item 3).
+
+**Not ruled here:** how item 7 is made in the engine, the terminal's sizes and its swap, where
+duplicate, copy to, the chain and the slots go on a phone, and the rest of O60. Issue 322's step 1
+proposes, Kenny rules, and a design entry of its own follows before any build. Until then the
+engine does what `ENGINE.md` says today: a grid key with write on makes no sound (§13). *(The same
+day: item 7's engine half is designed, D191; not built.)*
+
+Not chosen: A, the display turns over; B, the sheet with the chosen row in the hand; C, the pattern
+under the keys, where the sliders and function keys are; D, turn the phone (PropEdA to PropEdD);
+and of E, layout 3, the pattern with the phone on its side.
+
+⚠ Every size is arithmetic from the drawing; nothing was tried on a phone. ⚠ Item 7 is believed to
+depart from the PO-12, whose write presses are thought to be silent; nobody has checked it on the
+unit.
+
+### D191 — A step written while stopped is heard: the key's rule in the core, on main; a cell's three commands; what stopped means
+**2026-12-29 · items 1 and 2 decided (Kenny, on the canvas, D190 item 7, and answering the coordinating session's questions on issue 322 the same day) · item 3 Kenny's answer as that session read it ⚠ · items 4 to 9 the design session's readings, proposed, Kenny's to overrule (O61) · changes §13's row "write is on" · issue 322 · nothing built by this entry**
+
+D190 item 7 asks that a step turned on while the beat is stopped be heard. Today a grid key with
+write on is silent (§13). The engine's side is `ENGINE.md` §13, "designed 2026-12-29".
+
+1. **The rule goes ahead:** stopped, with write on, a grid key that turns a step on also plays the
+   chosen sound once. ~~Turning a step off is silent;~~ *(superseded the same day by D195: it is
+   heard too)* playing, both are silent.
+2. **It may depart from the PO-12, and that is accepted.** Kenny: "we understand this may depart from"
+   the PO-12, and "we are bringing in a whole grid, which is obviously not in there", so "deviating
+   from the workflow a little bit, so be it". ⚠ What the unit does is not checked: the guides say a
+   key in write mode enters or removes a step and not whether it sounds (R26, R28).
+3. **The key's rule is built on main, the cells on `expanders`.** The rule is Rhythm's own on every
+   host, not an expander's, so D180's branch is not its place. ⚠ Asked where to build it, Kenny
+   answered "Sure, go for it. I'm happy with"; the coordinating session read that as yes to its
+   recommendation, main. Kenny can correct it on the pull request that adds this entry.
+4. **The hit is a `FIRE`,** sent through the function every press already uses: one trigger, at the
+   sound's own A and B, after the step is written and keeps those values. In Rack it therefore goes
+   out of SOUNDS TRIG and takes a patched A IN or B IN, as a tap does.
+5. **A cell sends what the key does:** `STEP` 1, `KEEP`, and stopped, `FIRE`; to clear, `STEP` 0
+   alone. This is enough for a cell on the row already chosen.
+6. **⚠ It is not enough for a cell on another row,** whose sound must become the chosen one (D190
+   item 6). The only way to choose a sound is sound + its key (E7), and that plays the sound, playing
+   or stopped, and also when the cell clears a step. D190 item 7 says those are silent. Not decided
+   here: O61 (1). Nothing in items 1 to 5 waits on it.
+7. **Stopped means not playing:** the play flag (the view's flag 0) is off. In Rack on an external
+   clock, a module whose play is on and whose clock has stopped counts as playing, and a written step
+   is silent.
+8. **⚠ No new ABI number** for the key's rule: no command, layout or field moves, as with D120, D168
+   and D188 item 11.
+9. **Three existing fixtures move,** because they write steps while stopped:
+   `keeps-what-it-was-written-with`, `patterns-choose-and-play` and `patterns-copy-and-clear`. Their
+   new lines are worked by hand in §13. No render file should move.
+
+**The order of the builds,** the coordinating session's, accepted by Kenny ("I'm happy with your
+sequencing"), all three hosts wanted: the page and the phone, then the terminal, then Rack, with
+something to try after each. Rack's part first needs issue 5's module (20 HP, on Rhythm's left: D177,
+D187), which does not exist yet; it is built on `expanders`.
+
+**Where the departures from the PO-12 are kept.** Kenny asked for them in one place. D22 already keeps
+a list, `docs/WORKFLOW.md`, "Deliberate differences from the hardware"; it now opens with a short
+list of the departures in how Rhythm is played, each with its decision, and the README links to it.
+One list, so two copies cannot disagree. ⚠ Kenny named the README first and a third place that the
+dictation lost, read as the manual. The manual says only what the instrument does today, so a
+departure goes there when it is built.
+
+Not chosen: the host sends the `FIRE` for a grid key too (four hosts would each hold the rule, and D51
+puts what a press means in the core); a step heard while playing as well (D190 item 7 rules it out);
+stopped read from the clock's edges (`ext` is also 0 before the first edge and in a pause, so a step
+would be heard or silent by the clock's luck).
+
+⚠ Not built. The rule was tried in a scratch copy, which is not kept, to check the hand-worked lines.
+
 ### D192 — On the page, resting the mouse on a control shows its computer key, in the browser's own hint
 **2026-12-29 · ruled (Kenny: "can we have the keyboard shortcut show when I hover over a button? It'll help me a lot."); items 2 to 4 are the build's readings, for Kenny to overrule · item 1's look is a stand-in ⚠ · builds on D28, D116 and D119 · issue 328 · R180 · built in the same pull request; no file of the engine, Rack or the terminal changes**
 
@@ -6106,6 +6230,223 @@ move for one step of one beat); Psy Roller alone, a bank of eight.
 Not chosen: a drawn hint, or the letter printed on each key (each is a look); hints always there
 (a long press could then bring one up on a phone); a list of hints beside the key map (the two
 would drift apart). Rack and the terminal are not changed.
+
+### D193 — A dragged slider is recorded until it is let go; write stays down, and the next drag records again
+**2026-12-29 · items 1 and 2 decided (Kenny, after playing pull request 319's build with a mouse) · items 3 to 9 the design session's readings, proposed, Kenny's to overrule (O62) · amends D188 item 7 and O59 (2) for a dragged slider; the rest of D188 stands · issue 324 · nothing built by this entry**
+
+How we got here: Kenny latched `write` with a mouse and dragged a slider over a four-on-the-floor
+pattern. The first pass responded "almost like when I'm loading in effects". But the slider went
+on being recorded after it was let go, until the same pointer had travelled to `write`: "it just
+gets a bit chaotic", and "this latch click makes it feel broken". D188 item 7 says a slider that
+has moved goes on writing until write comes up. Two fingers end both at once; one pointer cannot.
+The engine's side is `ENGINE.md` §20, "designed 2026-12-29 (later the same day)".
+
+1. **Recorded while it is dragged.** Kenny: "we should just record the automation while the slider
+   is being dragged. So the minute I stop dragging the slider, it should leave it".
+2. **Write is left as it was.** Kenny: "but leave [write] still on if it was on" ("[write]" was
+   unclear in the dictation and is a reading). Both meanings hold: a latched write stays latched,
+   so the next drag records with no second click; and write mode is what it was before write went
+   down, which D188 item 9 already does at the first move.
+3. ⚠ **One rule for every drag:** a mouse or a finger, on the page or in Rack, write held or
+   latched. Kenny spoke of a mouse. On a phone it means that lifting the finger from the slider
+   ends the recording though the other finger still holds write.
+4. ⚠ **The computer keys keep the built rule:** a slider moved by `t`, `g`, `y` or `h` is recorded
+   until write comes up, on every host, so the terminal does not change. Kenny: "it's a lot easier
+   with the keyboard shortcuts as there are today". A tap is also too short to be a drag: it often
+   falls between two steps. The same goes in Rack for a value that no hand is holding (typed, the
+   wheel, MIDI-Map, undo).
+5. ⚠ **"Stop dragging" is letting go, not holding still.** A slider held still goes on being
+   recorded at its resting value.
+6. ⚠ **A recording is flattened by nudging the slider and keeping hold of it for the bar.** One
+   nudge and a held write no longer does it with a mouse or a finger; it still does with the keys.
+7. ⚠ **A drag that ends before the next step arrives records nothing.** It is what "the minute I
+   stop" says; a quick flick between two kicks is lost.
+8. ⚠ **The display is as built:** the `write` key stays lit while it is latched, and the word
+   `write` goes at the first move if write mode was off.
+9. ⚠ **The engine is told, by one new command, `PARAM_END`,** and the ABI number becomes the next
+   free one. No fixture, trace or render file moves, since none holds the command.
+
+**A departure from the PO-12, probably.** There Kenny held write and a "tiny nudge" of the knob
+wrote over a recording, and "when I let go of write, they save that movement" (R178). That reads as
+a recording that ends with write and not with the knob, and a knob cannot tell that it has been let
+go. ⚠ Nobody has watched whether a resting knob goes on being recorded there; O59's look at the
+PO-12 would settle it. Kenny accepts small departures and wants them in one list. Pull request 323
+makes that list, in `docs/WORKFLOW.md`, "Deliberate differences from the hardware": this one belongs
+on it, and is added once both are merged.
+
+Not chosen: the latch letting go when the drag ends (issue 324's option 1: Kenny asked for write to
+stay); Shift+drag as its own gesture (option 2: nothing is left for it to solve); the manual alone
+(option 3); the host sending write up and down again at a drag's end, with no new command (each
+press of write flips write mode, so the word would flash on after every drag and write mode would be
+left flipped if no drag followed); a slider armed only by a move since the last step, with no new
+command (a slow drag would skip the steps in which the hand paused, and a held slider could not
+flatten a bar); the keys ending at their release (item 4); the end applying only to a latched write
+(two rules for one drag, told apart by how write is down).
+
+For Kenny (O62): items 3 to 9 as read.
+
+⚠ Not built and not run. The worked table in `ENGINE.md` §20 is the build's first fixture.
+
+### D194 — Each sound keeps its own slider positions: where the hand last left them while it was chosen
+**2026-12-29 · items 1 and 2 decided (Kenny, on issue 337, after playing the main page and checking the PO-12) · items 3 to 9 the design session's readings, proposed, Kenny's to overrule (O63) · supersedes D75 item 1 and amends its item 4; amends what D188 does when a sound is chosen during a recording; D54's caps come back · a deliberate departure from the PO-12 (R181) · issue 337 · nothing built by this entry**
+
+How we got here: Kenny recorded a slider's movement on the main page and heard it "to all sounds
+instead of just the currently dialed in sound". The recording itself was the chosen sound's alone;
+the other sounds followed the slider, because a move set it for all sixteen (D75). Kenny then tried
+the PO-12 twice. Two sounds keep "completely different patterns of automation", and the knob is one
+hand across the sounds: a new kick came out short because the knob had been turned for the hats
+(R181). Kenny chose to differ on the second. The engine's side is `ENGINE.md` §20, "designed
+2026-12-29 (later still)".
+
+1. **A recorded movement belongs to one sound.** Kenny: "we need to save this automation per channel
+   and not applied across them all."
+2. **A sound remembers its own slider positions, the ones the hand last left while it was chosen.**
+   Kenny: the PO-12 "can't remember knob positions ... it can't actually move them. Whereas we could
+   remember our positions"; "I think it's more intuitive ... that it has a slider position per
+   sound basically"; and, asked whether that is where the hand last left it and not what the sound was
+   last written or recorded with: "yes, remember where my hand last left it. Lets go with this." So
+   a move sets the chosen sound's slider and no other's, and item 1 follows from it.
+3. ⚠ **Choosing a sound moves the caps to its positions,** on every host, unless a hand is on the
+   slider. A sound never touched is at the middle, or where the beat put it.
+4. ⚠ **A tap of a sound that is not chosen plays at that sound's own positions,** and still chooses
+   nothing. This brings back what D75 was made to end: Kenny once "dragged a slider in Rack, tapped
+   the kick and heard no change". Now the caps move on choosing, so what the slider belongs to can be
+   seen.
+5. ⚠ **A step that keeps no positions plays at its own sound's.** No beat sounds different when it is
+   loaded. In a beat of the bank, a slider moved after the load now changes one sound.
+6. ⚠ **Choosing another sound ends the recording until a slider is moved again,** though write stays
+   down. Otherwise the new sound's steps would be written over by a slider nobody had moved.
+7. ⚠ **Nothing new is saved and no number moves:** the snapshot and the beat file have held an A and
+   a B for each sound all along, and there is no new command or view field, so no new ABI number.
+8. ⚠ **In Rack, a value that only puts a slider back to where it was before the module moved it is not
+   a move,** because MIDI-Map writes the controller's position again every 32 frames (R182). A IN and
+   B IN are as they were.
+9. ⚠ **No way to move a slider for all sixteen sounds at once.** Kenny: "Maybe there should be a way
+   for making this work for all sounds, but I'm pretty sure we want it per sound." Left out until asked
+   for.
+
+**What stands of D75:** items 2 (a step keeps the positions it was written with: now the chosen
+sound's), 3, 5, 6 and 7. Item 4's second mark stands; its cap now moves when a sound is chosen. D74
+items 6 and 7, D76, D188 and D193 stand but for item 6 above.
+
+Considered and not taken: **the narrower rule,** D75 as it is, with only a recording kept from the
+other sounds: their steps would keep the position from before it, while taps and new steps took the
+hand's. It is nearer the PO-12, and it was tried in a scratch copy and works, but one slider would
+then stand for two positions, and Kenny ruled for a position a sound. Also not taken: remembering what
+the sound was last written or recorded with (Kenny's answer in item 2; a rise recorded into sixteen
+steps would leave the cap at whichever step came last); a tap that also chooses its sound (a player
+tapping a beat would move the caps at every hit); the recording going on into the sound just chosen
+(item 6).
+
+For Kenny: O63, items 3 to 9 as read; O64, what the feature is called.
+
+⚠ Not built. The rule was tried in a scratch copy, which is not kept, to check the hand-worked table
+and to find which fixtures move.
+
+### D195 — A step turned off while stopped is heard too: stopped, with write on, a grid key plays its sound
+**2026-12-29 · item 1 decided (Kenny, after trying pull request 338's preview) · items 2 to 5 the design session's readings, proposed, Kenny's to overrule (O65) · supersedes "turning a step off is silent" in D191 item 1, and in D190 item 7, from which it came; the rest of D191 stands · issue 322 · built in the same pull request, 338**
+
+Kenny tried D191's rule and said "Thanks, that works", and then: "similarly when we write, also make
+the sound when I switch off the sound. So if I [press] one to start a kick, and I [press] one again to
+put it off, it should sound again ... This is only while [write] is on and while we're not playing."
+The words in brackets are the coordinating session's reading of the dictation.
+
+**One pull request, not two.** A design change and its build were two pull requests by our rule
+(D196, the same day, makes this case the rule). Kenny ruled that this one goes in with its build: "This is such a small change, the last one that I don't
+think we need to design pull request first, please. Just like merge it into three three eight
+directly." The order inside it is kept: this entry, then the lines worked by hand, then the code.
+
+1. **Stopped, with write on, a grid key sounds whether it turns the step on or off.** Playing, it is
+   silent both ways, as before. So it is one rule, not two: with write on, a grid key flips its step
+   of the chosen sound, and while stopped it also plays that sound, as the sound's own key does with
+   write off.
+2. ⚠ **It sounds where the sliders are** (the sound's own A and B), as a tap and as the on-press do, not at the ones the
+   step kept. The two differ only when a slider has moved since the step was written. Where the
+   sliders are: you hear what the step would be if you pressed again. What the step kept: you hear what
+   you are taking away. The first keeps the one rule, and taking a step off and putting it back is how its values are
+   changed (D75 item 3), so the press says where the sliders are now.
+3. ⚠ **In Rack the off-press is the on-press:** it goes out of SOUNDS TRIG and takes A IN and B IN. Play
+   on with a dead clock still counts as playing, so it is silent (D191 items 4 and 7).
+4. ⚠ **A cell turned off while stopped should be heard too.** Kenny spoke of the keys. The cell's
+   command (O61 (1)) has a design of its own, which takes this up.
+5. **One hand-worked fixture moves again,** `writes-are-heard-stopped`: 14 trace lines and 10 views
+   become 17 and 11, one press added so that it can tell item 2's two answers apart. The three
+   existing fixtures stay as D191 works them. ⚠ No new ABI number, as D191 item 8.
+
+⚠ **A departure from the PO-12, perhaps.** What the unit does is not checked. The check D191 asks for now
+has a second half: stopped, write on, press an empty step and listen, then press it again.
+
+Not chosen: the kept values (item 2: a second way to be hit, for one press); a softer or shorter sound
+for off, to tell it from on (the light says which; Kenny asked for the sound).
+
+For Kenny (O65): items 2 to 4 as read. Merging pull request 338 accepts them.
+
+### D196 — A small change of rule is one pull request with its build, and a build may start on a draft before its design merges
+**2026-12-29 · asked for (Kenny, while trying the day's previews); the four tests and part 2's terms are the coordinating session's proposal: merging the pull request that adds this entry rules them, amending it rules otherwise · narrows "design before build, as two pull requests" (`CONTRIBUTING.md`), which stands for everything over the cutoff, the design still merging first · `AGENTS.md`, `docs/README.md`, the pull request template and the design issue form point to it · no code changes**
+
+One decision in two parts: how fast a ruled change reaches a preview.
+
+**Part 1. The cutoff: a small change of rule is one pull request with its build**
+
+Kenny, dictated: "This is such a small change, the last one that I don't think we need to design
+pull request first, please. Just like merge it into three three eight directly. I think overall we
+should have some kind of a cutoff of complexity where we don't need a design pull request, please.
+So maybe we need an update on our AGENTS.md, I'm not sure what's causing that to happen every time."
+
+**What caused it:** the rule itself. `CONTRIBUTING.md` and `AGENTS.md` said two pull requests for
+any change of behaviour, whatever its size.
+
+**What it cost this day:** Kenny, trying a preview, asked that turning a step off while stopped
+sound too. That reverses one line of D191 item 1. The coordinating session sent it to a design pull
+request of its own first, so Kenny had to write a second time for a change already ruled.
+
+A change of rule goes in the same pull request as its build when all four hold:
+
+1. **Ruled in Kenny's words,** and the decision quotes them. An agent's reading of a silence is not
+   a ruling.
+2. **It amends a rule already designed,** and adds no feature, no command and no control.
+3. **It moves no saved format and no contract:** no snapshot version, no beat file version, no ABI
+   number, nothing in `core/include/pi_engine.h` or `beat/include/pi_beat.h`.
+4. **The pull request names every fixture, view, pass bar and page check it moves,** with why.
+
+Anything else, or anything in doubt, is two pull requests, and part 2 applies.
+
+**What the cutoff still protects.** The saved formats and the contracts: players' beats and the
+hosts depend on them, and a mistake there outlives the pull request. And that no agent decides
+anything: with the ruling already given, a design pull request had nothing left to ask Kenny. The
+record is as full as before, because the decision and the `docs/ENGINE.md` change are still written,
+in their own commit before the code, and expected output is still worked by hand before the core
+runs it.
+
+**Read against this day's cases:** the step turned off that sounds (D195, in pull request 338) is
+under it. D193's `PARAM_END` is over it, by tests 2 and 3: a new command and an ABI number.
+
+**Part 2. Over the cutoff: a build may start on a draft while its design is open**
+
+Kenny, dictated, on waiting for a design to merge and then for a build before there was a preview:
+"This is onerous to go through the steps so slowly, and it uses up a lot of credits and a lot of my
+time." Asked whether to add this part: "And yes, just add whatever you need to 340. I need to move a
+little bit faster. So add it, fix the conflict, and let's move forward, please."
+
+**Why:** nearly every reading Kenny ruled that day was one best judged by playing a preview. Waiting
+for a design to merge before any build began put a merge and a wait between Kenny and each preview.
+
+1. **The build's pull request stays a draft,** and is not merged, until its design is merged.
+2. **It follows the design as written in the open design pull request, and decides nothing.** If
+   Kenny changes the design after trying the preview, the design pull request changes first, or in
+   the same sitting, and the build follows it.
+3. **Expected output is still worked by hand** and committed before the code, and no trace or pass
+   bar is edited to pass.
+4. **The draft's description** puts the preview link first, and says which design pull request it
+   builds.
+5. **The build's branch is cut from `main`, not from the design's.** Merges are squashed, so a stacked
+   branch conflicts with itself. The build carries no copy of the design's document changes, and
+   merges `main` in once the design has merged.
+
+Not chosen: a cutoff by size, in lines or files (a one-line change can move a saved format, and a
+long one can move nothing); leaving "small" to the agent's judgement (it would be argued each time);
+dropping the design pull request altogether (a new feature's readings are cheaper to overrule before
+they are built).
 
 ## Open
 
@@ -6169,4 +6510,10 @@ would drift apart). Rack and the terminal are not changed.
 | O56 | What D179 offers as an idea for the effect sends, most consequential first: ~~(1) whether this drawing counts as "Kenny asks" for issue 13 (D161 item 7), or it waits for Rack 3;~~ (2) an expander or a cabled module (R60), and a third kind or D176's one kind placed on FX (O53 (2)); ~~(3) which module touches Rhythm's right edge (O53 (1));~~ (4) B, a fixed FX panel, or A, one kind with a menu; (5) returns on the face (11 HP) or sends only (7 HP); (6) reading (a), the dry bus addressed, or (b), each effect's wet sound; (7) whether a patched splitter sets ROUTE, and whether two patched returns are summed; (8) the plate twill; (9) port order, SEND 1-16 then RETURN 1-16; (10) rows by the keys' order or level with them | Kenny, on SdRack, SdStory and SdCabled. **(1) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; it stays parked (later the same day: issue 13 is unparked as the breakout, D178; the sends stay parked until Rack 3's expander API is known). (3) is O53 (1)'s, answered: the right edge is left for the sends. Third pass the same day (D179): confirmed a later third kind, parked until Rack 3. The rest is not ruled. Recommended (the designer's): (1) keep it parked; (2) an expander, built only after Rack 3's API is known; (3) none here: O53's; (4) B; (5) keep the returns; (6) (a); (7) yes to both, by the expander API, as its own design issue; until then, a loop back into Rhythm's own FX RETURN, which sets ROUTE by being patched; (8) no; (9) yes; (10) none: both readings kept |
 | O57 | Should a listing in a terminal store also be a condition for merging the `expanders` branch into main, beside Rhythm's listing in the VCV Library (D180 item 3)? | Kenny. Raised by him 2026-12-07 and left open; until ruled, the VCV Library listing is the only condition |
 | O58 | ~~Which release dry run by hand stays, now that one a release is enough (D186 item 2): the one on the changelog branch, with its files the ones played, or the one on the played commit before the changelog commit, or one on the merged commit~~ | **Answered 2026-12-09: Kenny merged pull request 310** (D186 item 2 as recommended: the changelog branch's run stays, and its files are the ones played). Was: Kenny. Recommended: the changelog branch's. Merging the pull request that adds D186 rules it as recommended; amending it rules otherwise |
-| O59 | What D188 reads for a recorded slider (issue 315), most consequential first: (1) write mode flips on the press and goes back at the first recorded move, not a write key that waits for its release (item 9); (2) a slider that has moved goes on writing its resting value until write is let go, so one nudge and a held key flattens a bar (item 7); (3) the step playing when the slider first moves is not rewritten (item 8); (4) nothing is recorded while stopped (item 10); (5) should the display say a slider is being recorded? It needs a view field and an ABI number; proposed: no, the second mark shows it as it plays back (item 11); (6) a terminal with no key-up: Shift+`p` latches write | Kenny. Recommended: accept (1) to (4) and (6), and judge (5) once it is built and played. A look at the PO-12 would settle (2) and (3): hold write, nudge A once at the start of a bar and rest; and start turning A in the middle of a long note. Merging the pull request that adds D188 rules them as read; amending it rules otherwise |
+| O59 | What D188 reads for a recorded slider (issue 315), most consequential first: (1) write mode flips on the press and goes back at the first recorded move, not a write key that waits for its release (item 9); (2) a slider that has moved goes on writing its resting value until write is let go, so one nudge and a held key flattens a bar (item 7) *(amended 2026-12-29 for a dragged slider: D193, O62)*; (3) the step playing when the slider first moves is not rewritten (item 8); (4) nothing is recorded while stopped (item 10); (5) should the display say a slider is being recorded? It needs a view field and an ABI number; proposed: no, the second mark shows it as it plays back (item 11); (6) a terminal with no key-up: Shift+`p` latches write | Kenny. Recommended: accept (1) to (4) and (6), and judge (5) once it is built and played. A look at the PO-12 would settle (2) and (3): hold write, nudge A once at the start of a bar and rest; and start turning A in the middle of a long note. Merging the pull request that adds D188 rules them as read; amending it rules otherwise |
+| O60 | What D190 leaves to be designed (issue 322, step 1), what blocks the build first: (1) ~~how a written step is heard while stopped, its commands, fixtures, ABI number and branch~~ designed the same day: D191, O61; (2) ~~how a cell on another row chooses that sound in silence~~ now O61 (1); (3) ~~what counts as stopped on an external clock in Rack~~ designed: D191 item 7, O61 (3); (4) the terminal: at what size the pattern sits beside, and under it whether the pattern takes the keys' place or the display's rows; (5) where duplicate, copy to, the chain and the slots go on a phone; (6) what the phone's square shows while pattern is held; (7) the backquote as the swap on a keyboard: the canvas says "not answered", issue 322 "build it, Kenny tests it"; if it is built, the page's hover hint names it, from the same key map as the others (D192); (8) the page's width where beside becomes the swap: issue 322 says any window under 1280 px, the canvas leaves it to the design; and a tablet either way up, not tried | Kenny. (4) from two pictures of the terminal, prepared for issue 322; (5), (6) and the tablet from the canvas, whose design session has been asked to draw them (2026-12-29); (7) by trying it; (8) on issue 322's proposal |
+| O61 | What D191 reads for a step heard while stopped (issue 322), most consequential first: (1) **not answered by merging:** how a cell on another row chooses its sound in silence. Recommended: one new command, a cell's press (track and step), that chooses the sound without playing it and then does what the write key does; it is an addition to the contract, so the next ABI number: 20 if it is built before D193's `PARAM_END`, which then takes 21; 21 if after, `PARAM_END` having taken 20 (which is first is not decided). The other way: sound + the key as today, and the choice is heard even while playing and when a step is cleared, which amends D190 item 7; (2) the key's rule is built on main, the cells on `expanders` (item 3); (3) in Rack, play on with a dead clock counts as playing, so a written step is silent (item 7); (4) no new ABI number for the key's rule (item 8); (5) the hit goes out of SOUNDS TRIG and takes A IN and B IN, as a tap does (item 4); (6) the departures' list is in `docs/WORKFLOW.md`, linked from the README; (7) **not answered by merging:** whether pressing a cell lets a latched `write` go, as a press of any other key does. Recommended: no, so that a player can drag, press cells and drag again under one write (D193 item 2) | Kenny. Recommended: accept (2) to (6), and rule (1) and (7) before the cells are built; the key's rule does not wait for them. Merging the pull request that adds D191 rules (2) to (6) as read; amending it rules otherwise. ⚠ One check on the PO-12 would say whether the rule departs from it: stopped, write on, press an empty step and listen |
+| O62 | What D193 reads for a slider that is dragged (issue 324), most consequential first: (1) the computer keys `t` `g` `y` `h` keep the built rule, recorded until write comes up, and so does the terminal (item 4); (2) one rule for every drag, so on a phone lifting the finger from the slider ends its recording though write is still held (item 3); (3) a bar is flattened by nudging the slider and keeping hold of it, no longer by one nudge and a held write (items 5 and 6); (4) a drag that ends before the next step arrives records nothing (item 7); (5) with write mode off before, the word `write` leaves the display at the first move while the latched key stays lit (item 8); (6) one new command and the next ABI number (item 9) | Kenny. Recommended: accept all six, and judge (4) and (5) on the preview once built. Merging the pull request that adds D193 rules them as read; amending it rules otherwise |
+| O63 | What D194 reads for a slider position a sound (issue 337), most consequential first: (1) a tap of a sound that is not chosen plays at its own positions and not at the caps', so with the snare chosen, moving a slider and tapping the kick changes nothing (item 4); (2) choosing another sound ends a recording until a slider is moved again, though write is still down (item 6); (3) a slider moved after opening a beat changes only the chosen sound, where today a beat whose steps keep nothing changes as a whole (item 5), and there is no gesture for all sixteen at once (item 9); (4) in Rack a mapped MIDI controller does not pull a sound to its own position when the sound is chosen, only when it is next turned (item 8); (5) no new ABI number (item 7); (6) the pattern editor (D190) does not show each row's positions: the caps show the chosen row's | Kenny. Recommended: accept all six, and judge (1) and (3) on the preview once built. Merging the pull request that adds D194 rules them as read; amending it rules otherwise. The other answer to (1) is a tap that takes the caps' positions, as on the PO-12; it can be added later without changing what is saved |
+| O64 | **Not answered by merging:** what a player is told recording a slider's movement is called (issue 337). Kenny: "our CV changes, our modulation, maybe our automated modulation, our real time modulation. I think real time modulation might be the right thing" | Kenny. Nothing waits on it and nothing is renamed; the documents go on saying "recording a slider's movement". Recommended: keep that plain name for a player, since it says what the hand does, and ⚠ in synthesizers "modulation" usually means a movement the machine makes by itself (general knowledge, no source looked up) |
+| O65 | What D195 reads for a step turned off while stopped (issue 322), most consequential first: (1) it sounds where the sliders are, as a tap does, not at the ones the step kept (item 2); (2) a cell turned off while stopped is heard too, for the cell command's own design to take up (item 4; O61 (1)); (3) in Rack the off-press goes out of SOUNDS TRIG, takes A IN and B IN, and is silent while play is on with a dead clock (item 3) | Kenny. Recommended: accept all three. Merging pull request 338, which builds D195, rules them as read; amending it rules otherwise. (1) can be heard on its preview: write a step, move slider B a long way, press the step again |

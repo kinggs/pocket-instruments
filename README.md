@@ -43,7 +43,8 @@ At the same time, I love the freedom of modular synths. So I wanted both. Then s
   the same combinations, the same order of doing things. What you learn here carries straight
   over to the real thing. Rhythm follows the workflow of Teenage Engineering's PO-12, as
   [its guide](https://teenage.engineering/guides/po-12) describes it, told again in our own
-  words in [docs/WORKFLOW.md](docs/WORKFLOW.md) with every place we differ listed there. The
+  words in [docs/WORKFLOW.md](docs/WORKFLOW.md), with every place we differ
+  [listed there](docs/WORKFLOW.md#deliberate-differences-from-the-hardware). The
   sounds are our own, synthesised from scratch; a key can play a sample instead, and every
   sample we ship is public domain (CC0). Nothing of the guide is in this repository.
 
@@ -279,7 +280,7 @@ second instrument needs it.
 | `fixtures/` | Test inputs and the exact output (the trace) each must produce |
 | `samples/` | The starter drum pack and its origins |
 | `design/` | The look: tokens, the panel, the font. The drawings themselves are on [the canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK) |
-| `docs/` | The design documents: `ENGINE.md` (the contract), `DECISIONS.md`, `REFERENCES.md`, `PROOFS.md`, `WORKFLOW.md`, `VOICES.md`, `LEARNINGS.md`, `RACK-RULES.md`. [docs/README.md](docs/README.md) maps them and explains the words and codes they use |
+| `docs/` | The design documents: `ENGINE.md` (the contract), `DECISIONS.md` and `decisions/`, `REFERENCES.md`, `PROOFS.md`, `WORKFLOW.md`, `VOICES.md`, `LEARNINGS.md`, `RACK-RULES.md`. [docs/README.md](docs/README.md) maps them and explains the words and codes they use |
 | `docs/history/` | `PLAN.md` and `PLAN-HISTORY.md`, frozen as they stood on 2026-11-26. The live backlog is the [issues](https://github.com/kinggs/pocket-instruments/issues) |
 
 The root `index.html` is a small landing page. GitHub Pages serves the `main` branch as it is.
@@ -364,7 +365,7 @@ too.
 
 Work goes through pull requests: CI must pass, and merges are squashed.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules. The short version: design comes before a build
-(a change to `docs/ENGINE.md` and a decision in `docs/DECISIONS.md`), and a build decides
+(a change to `docs/ENGINE.md` and a decision in `docs/decisions/`), and a build decides
 nothing. Agents are welcome contributors. [AGENTS.md](AGENTS.md) has the map, the commands and
 how to work an issue, for people and agents alike. The
 backlog is the [issues](https://github.com/kinggs/pocket-instruments/issues). The reasons behind

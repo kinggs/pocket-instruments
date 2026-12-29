@@ -14,6 +14,7 @@ Profile: released (for settings audits: public, with published releases; issue 2
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
 | A player would do, see or hear something differently, in any host | Change `manual/rhythm.md` in the same pull request: the section the change touches, each statement checked against the code, not against a document. Why: the manual is what Rack's manual link opens, and a player trusts it over the code (D175) |
+| The maintainer, trying a preview, asks for a small change | Check it against the cutoff (`CONTRIBUTING.md`, "The cutoff"). Under it: build it on the open pull request, the decision's commit before the code. Over it, or unsure: a design pull request, and the build may start beside it as a draft, cut from `main` ("Over the cutoff") |
 | The terminal changed visibly (a screen, the helper's words, the weave's cells) | `make term-pictures`, then read the pictures it wrote and commit `design/`. Both gates fail on a stale one and name it. Never edit a `design/term/*.ans` or `design/term-*.svg` by hand: `term/tests/pictures.rs` writes them (D165 item 4) |
 | `fmt-check` failed | `make verify-and-fix`, which formats it; then commit. Never lay code out by hand |
 | `lint-deps` found a licence `term/deny.toml` does not allow | Stop. Allowing a licence is a ruling, and one that is not plainly permissive is the maintainer's: list the package and its licence for the maintainer, never add it to pass |
@@ -76,9 +77,9 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/EXPANDERS.md` | The modules beside Rhythm in Rack: the ruled arrangement, how the editor talks to Rhythm, Rack 2's expander mechanics, what Rack 3 changes and how sure we are, and the `expanders` branch the builds live on (D176 to D180, D187) | With the decisions it points to |
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/OUTPUT-CAP.md` | Whether the core should cap its own output, four options measured (issue 235; D169, ruled: no cap in the core). `node harness/cap-compare.mjs` writes the files to hear | A proposal, kept as written; a build is its own issue |
-| `docs/RELEASING.md`, `CHANGELOG.md` | How a release is cut (D150, D152; only the maintainer pushes a tag), and what the version means and when it moves (D182), and every change a player would notice | A pull request a player would notice adds its line to `CHANGELOG.md` |
+| `docs/RELEASING.md`, `CHANGELOG.md`, `changes/` | How a release is cut (D150, D152; only the maintainer pushes a tag), and what the version means and when it moves (D182), and every change a player would notice | A pull request a player would notice adds a file to `changes/` (`changes/README.md`), never a line to `CHANGELOG.md` |
 | `CHARTER.md` | What we promise about Teenage Engineering's names, look and material, what we do if someone objects, and what we ask of a fork (D174). Every pull request is held to it | By a decision |
-| `docs/DECISIONS.md` | Every decision and why. The Open table is at its end | Append only. A decision is superseded, not rewritten |
+| `docs/decisions/`, `docs/DECISIONS.md` | Every decision and why: a file each from D197, the earlier ones in `DECISIONS.md` (D197). Open questions are in both: `make open-questions` | A new file, as `docs/decisions/README.md` says; add nothing to `DECISIONS.md`. Append only. A decision is superseded, not rewritten |
 | `docs/PROOFS.md` | What must be proven, the pass bar, the result | Bar before the run, result after |
 | `docs/REFERENCES.md` | Outside facts, with source and date | Re-check an old entry before leaning on it |
 | `docs/LEARNINGS.md` | Dated notebook of what surprised us | Append only |
@@ -97,8 +98,9 @@ whole.
 2. This file, and `CONTRIBUTING.md` for the rules. `docs/README.md` explains the words and
    the codes (D66, O30, R60, P6, §16).
 3. `docs/ENGINE.md`: the sections the issue names, and §3 and §8 if you are new to the engine.
-4. `docs/DECISIONS.md`: the decisions the issue and those sections cite, and the **Open**
-   table at its end. From D66 onwards for anything about effects, sliders or Rack's jacks.
+4. The decisions the issue and those sections cite (`docs/decisions/` from D197, `docs/DECISIONS.md`
+   before), and what `make open-questions` prints. From D66 onwards for anything about effects,
+   sliders or Rack's jacks.
 5. `docs/PROOFS.md`: the ladder table at its top, and the proof you run, if you run one.
 
 Open the rest only when a line sends you there: `docs/LEARNINGS.md` before repeating a kind
@@ -111,15 +113,16 @@ read Loom's brand book, the design system's `project/README.md` ([Loom](https://
 Artifact tool, action `read`, `path` `project/README.md`), and the page of [the design
 canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK) for the instrument. Why: the canvas is where the maintainer rules a look, and
 the repository keeps no copy of its boards (D160). A session whose user cannot open them says so and works from
-`design/DESIGN.md`. Where they differ, `design/DESIGN.md` and `docs/DECISIONS.md` are right.
+`design/DESIGN.md`. Where they differ, `design/DESIGN.md` and the decisions are right.
 
 ## Rules, and how to keep them
 
 `CONTRIBUTING.md` has the rules. These are the ones with a method:
 
-Design comes before a build. A design change edits `docs/ENGINE.md` and adds a decision to
-`docs/DECISIONS.md`. A build decides nothing. They are two pull requests: the design one
-merges first.
+Design comes before a build. A design change edits `docs/ENGINE.md` and adds a decision, a
+file in `docs/decisions/`. A build decides nothing. They are two pull requests: the design one
+merges first. A small change of rule is one: `CONTRIBUTING.md`, "The cutoff", has the four tests.
+Over it, a build may start as a draft before its design merges ("Over the cutoff", there).
 
 - **Decide nothing in a build.** `docs/ENGINE.md` and the decisions the issue cites are the
   brief. Where the documents are silent or wrong, do not decide. Open a design issue with
@@ -161,7 +164,7 @@ merges first.
   the section the change touches (a key combination is in two places, "How it plays" and
   "Every key combination"); write what the code now does, in the manual's own style (for a
   player, the control named as the face letters it, no decision numbers); check each number
-  and name against the code. It fires on the same moment as the `CHANGELOG.md` line. A
+  and name against the code. It fires on the same moment as the `changes/` file. A
   picture the manual uses that no longer shows the face is retaken by its script, never
   edited. No gate holds this yet: a gate that names a stale manual picture is issue 254's
   build.
@@ -202,6 +205,7 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make verify` | The full gate: `make test`'s steps, then `make play`'s, each timed, ending in the banner a pull request pastes |
 | `make build` | The static library and the `.wasm`, the core's and the beat file's (`libpi_beat.a`, `pi_beat.wasm`) |
 | `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`), runs Clippy on each package (`lint-core`, `lint-beat`, `lint-term`) and Biome's lint (`lint-js`), warnings denied; checks the terminal's dependency licences against `term/deny.toml` (`lint-deps`, issue 214); lints `.github/` with actionlint (shellcheck on each `run:` script) and zizmor, offline, at `mise.toml`'s versions, any finding failing (`lint-workflows`, issue 291: a finding is fixed, or ignored once where it is with its reason and listed for the maintainer, as `CONTRIBUTING.md` says). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
+| `make open-questions` | Every open question, a line each (tab-separated: ID, where, question, needs, what is answered), then the next free decision number. Reads only. `make check-records`, in both gates, names a number taken twice (D197) |
 | `make web` | Copies the new `.wasm` files to `web/pi_core.wasm` and `web/pi_beat.wasm`. `make test` fails if a committed copy is stale |
 | `make bench` | Nanoseconds a frame of `pi_process`. Pinned to one CPU: `BENCH_CPU=<n>` |
 | `make pairs OLD=<a bench>` | This build beside another, ten interleaved rounds |
@@ -234,7 +238,7 @@ The rest of the first machine's notes are in `docs/history/PLAN.md`, "Machine st
 ## The pull request flow
 
 1. Branch from `main` (from a fork, if you cannot push here). Never commit to `main`
-   directly. A design change and its build are two pull requests.
+   directly. A design change and its build are two pull requests, unless under the cutoff.
 2. Make the change, running `make verify-and-fix` as you go. When it is done, run `make verify`
    once. For the Rack module, also `make -C rack selftest`.
 3. Open a pull request and fill in the template, pasting `make verify`'s closing banner under
@@ -253,7 +257,7 @@ Issues labelled `maintainer` are not an agent's to close. They need:
 - **Looks:** the panel, the page, the weave. Every look is a stand-in until the maintainer rules.
 - **Recordings of the hardware (takes):** recordings and measurements of the maintainer's own
   unit. None of them enters the repository.
-- **Rulings:** any open row of the Open table, and any ⚠ reading a build left.
+- **Rulings:** anything `make open-questions` prints, and any ⚠ reading a build left.
 
 An agent may prepare the material for these: a patch to open, a page to hear, a short list
 of what to check.

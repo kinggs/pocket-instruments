@@ -564,6 +564,57 @@ and `make race`'s six planted faults are all still caught. A run now also says h
 rounds needed the hold: three in a typical unloaded run. The failing rounds' differing bytes
 and messages are summarised on issue 169.
 
+**2026-12-29 (issue 325): the check was narrowed in pull request 319, and is restored here.**
+Pull request 319 built D188 (hold write, move a slider, the steps that arrive take it). Its first
+full gate failed in `make race`, because the model runs one frame a message and cannot know which
+steps arrived in the audio thread. The build let write go before each slider move in
+`harness/race.cpp`, so from c67a9fc until this entry no slider was ever recorded under a race.
+No bar was edited, but what the harness tried was made smaller to pass, and Kenny had not ruled
+on it. Kenny, the same day: "Yes, we should probably fix it ... I don't want to miss this."
+
+**Pass bar for the recording, written before its first run.** With the beat playing, write held
+and sliders moved from the second thread, among the edits, keys and loads it already sends:
+
+1. ThreadSanitizer is clean, flat out and with an idle audio thread.
+2. The path runs. In each run the audio thread counts at least 100 blocks in which a step
+   arriving, and no message, changed what is kept; and the second thread judges at least 100
+   recorded values. Fewer fails the run.
+3. After every round, each step of the active pattern keeps either what the messages alone leave
+   there, or what §20's rule could have written there at some moment since the last round: the
+   step on and inside the length (D188 item 4; §5), of the sound chosen at that moment (item 2),
+   each slider that had moved in that hold at the value it had at that moment (item 7), the other
+   slider as the step kept it, or the sound's own if it kept nothing (§20's pseudo-code).
+4. Every other byte of the snapshot is the model's: other sounds, other patterns, steps, the
+   lane, the sliders, tempo, swing, volume (D188 items 2, 3 and 11).
+5. Write mode, the keys held, playing, the chosen sound and the caps in the audio thread's view
+   are what the messages make them. Write mode flips on the press and goes back at the first
+   recorded move (item 9); nothing is recorded while stopped (item 10) or with bpm held (§20).
+6. The snapshot loads into another engine and saves as the same bytes (item 11: nothing new in it).
+7. 20 runs of each kind in a row pass. The faults planted for this path are each caught by a
+   named check or by ThreadSanitizer.
+
+**Result: passed, 2026-12-29, on the core as pull request 319 merged it.** Nothing in `core/` or
+`rack/` changed. On Kenny's laptop (32 cores):
+
+| Bar | Measured |
+|---|---|
+| 1, 3 to 6, 7's runs | 25 of 25 runs flat out and 25 of 25 with an idle audio thread: the first 20 of each run twelve at a time, the last 5 with 28 cores kept busy. 0 sanitizer reports, 0 steps with a pair they may not keep, 0 rounds where another byte, the keys, the caps or write mode were not the model's, 0 snapshots that saved as other bytes. Then `make race` whole, 5 of 5 |
+| 2, the path runs | Flat out, 9 679 to 11 474 blocks a run in which a step took a slider with no message in the block, and 2 745 to 3 631 recorded steps judged; idle, 231 to 397 and 336 to 529 |
+| 7, two faults kept in `make race` | A slider's value in a plain variable beside the queue (`bare-slider`): ThreadSanitizer, exit 66. The same in an atomic, read later than its message (`loose-slider`): 25 of 25 runs exit 1, 2 to 149 steps keeping a value moved after write came up, with no data race to report |
+| 7, faults planted once and removed | Each built, the unplanted copy passing first, each run flat out and idle. A step written from the second thread: ThreadSanitizer. Steps that are off recorded too: the model's bytes. Both sliders recorded when one moved: the steps' pairs. A recording that outlives write: the pairs and the bytes. The next sound's steps written: the bytes. Write mode left flipped: write mode |
+
+`loose-slider` was first caught in only 17 of 25 runs, by whether the audio thread happened to be
+behind; the fault now makes it so. `split-load` had a fault of its own, older than this: in 5 of 10
+runs on main it ended on the harness's 20 s limit and not on its check. Each load is now taken
+before the next is sent, and 10 of 10 end on the check. `make race` took 6.5 s on main in a run
+without that wait and takes 14.0 to 14.4 s now.
+
+What it does not prove. ⚠ Each step is judged alone: a set of steps that could not have arrived in
+that order would pass. ⚠ A recording that never happened passes check 3 in any one round; only the
+counts say that it does happen. That a step is heard with its value, on its boundary, is
+`core/src/tests/record.rs`'s and the fixture's. It is the harness's audio thread, not Rack's and
+not a browser's. The fx key is still left out, for the reason the recording was.
+
 **To finish it:** listen on a phone while editing: play a beat, enter steps, move sliders,
 for a few minutes, and hear no dropout. Kenny's, with P8's first sitting. (To repeat the Rack row:
 `node rack/check-patch.mjs ~/.local/share/Rack2/autosave/patch.json target/report-node.txt`

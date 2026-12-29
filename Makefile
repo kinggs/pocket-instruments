@@ -21,7 +21,7 @@ export PATH := $(TOOLS):$(PATH)
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
+.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release check-records open-questions changelog clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
   verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-lint-tools third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install tools
@@ -97,7 +97,7 @@ SYNC := --no-print-directory -j$(JOBS) --output-sync=target
 # beat cases, so it runs after the Rust tests and the rest do not wait.
 NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
 # Every step of `make test`. The comparisons (cmp-*) need what they compare.
-TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-p1 check-beat check-release test-core test-beat-crate test-cpp test-cpp-beat \
+TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-p1 check-beat check-release check-records test-core test-beat-crate test-cpp test-cpp-beat \
   test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
 
 test:
@@ -129,10 +129,11 @@ FAST_beat    := lint-beat lint-js check-beat test-beat-crate test-beat-cmd test-
 FAST_term    := lint-term lint-deps term-test
 FAST_web     := lint-js check-web test-wasm
 FAST_release := check-release
+FAST_records := check-records lint-js
 FAST_jacks   := test-jacks
 # The workflow lint (issue 291): harness/changed.sh puts a workflow or dependabot.yml in "all".
 FAST_workflows := lint-workflows
-FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_jacks) $(FAST_workflows))
+FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_records) $(FAST_jacks) $(FAST_workflows))
 verify-and-fix:
 	$(STEP) reset
 	@$(MAKE) --no-print-directory check-toolchain fmt fix
@@ -140,7 +141,7 @@ verify-and-fix:
 	echo "The change against $(BASE) touches: $$areas"; \
 	steps=""; for a in $$areas; do case $$a in \
 	  core) steps="$$steps $(FAST_core)";; beat) steps="$$steps $(FAST_beat)";; term) steps="$$steps $(FAST_term)";; \
-	  web) steps="$$steps $(FAST_web)";; release) steps="$$steps $(FAST_release)";; jacks) steps="$$steps $(FAST_jacks)";; \
+	  web) steps="$$steps $(FAST_web)";; release) steps="$$steps $(FAST_release)";; records) steps="$$steps $(FAST_records)";; jacks) steps="$$steps $(FAST_jacks)";; \
 	  all) steps="$(FAST_all)";; none) ;; esac; done; \
 	if [ -n "$$steps" ]; then $(MAKE) $(SYNC) $$steps || { echo "❌ make verify-and-fix: a step failed (above). Fix it, then run make verify-and-fix again."; exit 1; }; fi; \
 	sh harness/step.sh table; \
@@ -498,13 +499,29 @@ check-beat: build
 # How releases are made (D150, D152; docs/RELEASING.md), checked on every run: rack/plugin.json
 # and term/Cargo.toml carry one version; README.md's install words are .github/release-notes.md's;
 # and every refusal of the release workflow, planted one at a time in a scratch copy, is refused
-# for its reason by the same script the workflow runs (.github/release-test.sh). Needs only sh.
+# for its reason by the same script the workflow runs (.github/release-test.sh). Needs sh and Node.
 check-release:
 	$(STEP) start $@
 	@echo "One version for the plugin and the terminal: $$(sh .github/release.sh versions)"
 	@sh .github/release.sh words && echo "The install words: README.md holds .github/release-notes.md's."
 	@sh .github/release-test.sh
 	$(STEP) done $@
+
+# The record files, a decision or a pull request's changelog lines each (D197; issue 341): their
+# form, and no decision number twice. Then the script's own tests.
+check-records:
+	$(STEP) start $@
+	node harness/records.mjs check
+	node --test harness/records.test.mjs
+	$(STEP) done $@
+
+# Every open question, and the next free decision number. Reads only.
+open-questions:
+	@node harness/records.mjs open
+
+# At a release (docs/RELEASING.md, step 2): changes/ gathered into CHANGELOG.md's Unreleased.
+changelog:
+	@node harness/records.mjs gather
 
 clean:
 	cargo clean

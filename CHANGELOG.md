@@ -3,7 +3,7 @@
 Every change a player would notice: what they hear, see or do. Newest first, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each line ends with its decision
 (`docs/DECISIONS.md`) and pull request, and outside work with its contributor:
-`(D175; #265, thanks @login)` (D184).
+`(D175; #265, thanks @login)` (D184). Changes not yet gathered here are in [`changes/`](changes/README.md).
 
 The version is the Rack plugin's, `2.MINOR.REVISION`, and the terminal program carries the
 same number. MAJOR is Rack's (2), so this is not Semantic Versioning in full: MINOR goes up for
@@ -24,6 +24,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Changed
 
+- With the beat stopped and write mode on, pressing a step plays the chosen sound once, where the
+  sliders are, whether the step turns on or off. While the beat plays, writing a step stays silent.
+  In Rack, on the page and in the terminal (D191, D195; #338).
 - The terminal program's download and `.deb` no longer carry a separate
   `cpal-LICENSE-Apache-2.0.txt`: cpal's Apache-2.0 licence, with its full text, is in
   `THIRD-PARTY-LICENSES.txt`, as before (D162; #331, thanks @mbogdanov).

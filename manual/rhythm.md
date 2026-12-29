@@ -41,7 +41,7 @@ you have one finger, a mouse or a terminal, read [One finger, a mouse or a keybo
    enter. The grid goes dark.
 2. **Press `write`.** The display shows `write`. The sixteen keys are now the sixteen steps of
    the chosen sound, which is sound 1, the bass drum.
-3. **Press keys 1, 5, 9 and 13.** Each one lights. That is a bass drum on every beat.
+3. **Press keys 1, 5, 9 and 13.** Each one lights, and you hear it. That is a bass drum on every beat.
 4. **Press `play`.** You hear four bass drums a bar. A frame moves along the keys to show the
    step that is playing.
 5. **Hold `sound` and press key 2.** You hear the snare drum, and it is now the chosen sound.
@@ -125,8 +125,11 @@ write mode edits.
 ### Steps
 
 Press `write` to turn write mode on. The display shows `write`. Now a grid key is a step of the
-chosen sound. Press a key to put the sound on that step. Press it again to take it off. Writing
-a step makes no sound by itself.
+chosen sound. Press a key to put the sound on that step. Press it again to take it off.
+
+While the beat is stopped, you hear the chosen sound at each press, on or off, where the sliders
+are. While it plays, a press is silent: you hear the step when the beat reaches it. In Rack, a
+module whose play is on counts as playing even if its clock has stopped.
 
 Press `write` again to turn write mode off. The steps of the chosen sound stay lit in both
 modes.
@@ -279,7 +282,7 @@ in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
 | Play a sound | A grid key, write mode off | The key's sound plays. The chosen sound does not change |
 | Choose a sound | Hold `sound` + a grid key | That sound plays and becomes the chosen sound |
 | Turn write mode on or off | `write` | The display shows `write` while it is on |
-| Write or remove a step | A grid key, write mode on | The chosen sound's step turns on, keeping the sliders as they are now, or turns off |
+| Write or remove a step | A grid key, write mode on | The chosen sound's step turns on, keeping the sliders as they are now, or turns off. Stopped: you hear the sound, on or off. Playing: silent |
 | Start and stop | `play` | Starts from step 1 of the chain's first pattern. Stops at once |
 | Shape the sounds | Move slider A or B | Sets that slider for every sound, from the next hit |
 | Record a slider's movement | Playing, hold `write` + move slider A or B | Each step of the chosen sound that arrives, if it is on, keeps that slider's position. Write mode goes back to what it was |

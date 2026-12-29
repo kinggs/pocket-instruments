@@ -44,7 +44,7 @@ without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 ite
   a version, is refused too. A dry run is not held to the order, and a pushed tag ending
   `-dry-run` is refused;
 - a tag with no section in `CHANGELOG.md`, an empty one, or one with a line still marked
-  `NOT YET MERGED`;
+  `NOT YET MERGED`, and a tag with a file still in `changes/` (D197);
 - any set of files but the seven above;
 - `README.md`'s install words differing from `.github/release-notes.md`'s;
 - a draft whose files, downloaded back from it, are not the ones the run uploaded
@@ -168,6 +168,9 @@ Branch from `main` at the commit step 1 found green.
       changes (rule 3), and nothing is edited. When it does move (rules 2 and 4),
       `rack/plugin.json`, `term/Cargo.toml` and `term/Cargo.lock` change together (`make term`
       updates the lock).
+- [ ] `make changelog`: it gathers the files of `changes/` into `CHANGELOG.md`'s Unreleased, under
+      the lines already there, and deletes them (D197). It refuses a line with no pull request
+      number. Read the result.
 - [ ] `CHANGELOG.md`: a new line `## [<version>] - <the day's date, YYYY-MM-DD>` under
       `## [Unreleased]` (for a test build `<version>` is the tag without its `v`, as
       `2.0.0-alpha.4`), so that the lines move under it and Unreleased is left empty; at the
@@ -368,7 +371,9 @@ The "Released without a suffix" row is still held by reading: the tags are what 
 Removed and Fixed, with Deprecated and Security when needed. Each line is a player's sentence and
 ends with its decision and pull request; outside work adds `, thanks @login` inside the same
 brackets, `(D175; #265, thanks @login)` (D184 item 3). **A pull request that changes what a player hears,
-sees or does adds its line to Unreleased** (`CONTRIBUTING.md`; the template asks). The release
+sees or does adds a file to `changes/`** (`changes/README.md`; the template asks), and `make
+changelog` gathers those into Unreleased in the commit before the tag (D197). A dry run before that
+reads Unreleased as if they were gathered. The release
 notes are the tag's section, after the fixed words of `.github/release-notes.md` and before
 the line naming the commit and the run.
 
