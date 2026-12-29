@@ -47,13 +47,30 @@ A change of rule goes in the same pull request as its build when all four hold (
    number, nothing in `core/include/pi_engine.h` or `beat/include/pi_beat.h`.
 4. The pull request names every fixture, view, pass bar and page check it moves, with why.
 
-Anything else, or anything you are unsure of, is two pull requests.
+Anything else, or anything you are unsure of, is two pull requests (a build may start before its
+design merges: below).
 
 Inside the one pull request the order stays: the decision and the `docs/ENGINE.md` change are
 their own commit, first; then the expected output, worked by hand and committed; then the code.
 Every rule below still holds: no trace or pass bar is edited to make a build pass. A reading the
 maintainer has not ruled goes in the Open table of `docs/DECISIONS.md` and under Unverified,
 marked ⚠.
+
+### Over the cutoff: a build may start on a draft
+
+A build may start on a draft pull request while its design pull request is still open, so that
+the maintainer has a preview to judge the design by (D196). What holds:
+
+- The build stays a draft, and is not merged, until its design is merged.
+- The build follows the design as written in the open design pull request, and decides nothing.
+  If the maintainer changes the design after trying the preview, the design pull request changes
+  first, or in the same sitting, and the build follows it.
+- Expected output is still worked by hand and committed before the code, and no trace or pass bar
+  is edited to make a build pass.
+- The draft's description puts the preview link first, and says which design pull request it builds.
+- **Cut the build's branch from `main`, never from the design's branch.** Merges are squashed, so
+  a stacked branch conflicts with itself. The build carries no copy of the design's document
+  changes, and merges `main` in once the design has merged.
 
 ### A look
 
