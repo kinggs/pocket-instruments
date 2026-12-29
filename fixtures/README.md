@@ -552,11 +552,12 @@ chosen sound's steps in every view whatever D71 does to the write-off row.
   A, 32768 then 20000 for B.
 - Key 1 lands after A is 10000: step 1 keeps (10000, 32768). Key 5 lands after A is 50000:
   step 5 keeps (50000, 32768). B moves to 20000 after both, so neither step keeps it.
-- A key in write mode makes no sound: `fires` is all zero until play, and with no hit yet
-  `ea` and `eb` are the sound's own values, which are the hand's.
+- ~~A key in write mode makes no sound: `fires` is all zero until play, and with no hit yet
+  `ea` and `eb` are the sound's own values, which are the hand's.~~ *(Since D191 each of the two
+  keys is heard, the beat being stopped: "Worked again for D191", at the end.)*
 - The play edit lands on run step 4, so tick 384 is `step 0`. Step 1 fires there with what
   it kept: `a=50000 b=20000` beside `ea=10000 eb=32768`. Step 5 fires at tick 768:
-  `ea=50000 eb=32768`. Eight lines of trace, two of them hits.
+  `ea=50000 eb=32768`. Eight lines of trace, two of them hits. *(Ten and four since D191.)*
 
 ## `weave-views.txt` (Session 14: the weave, `ENGINE.md` §16)
 
@@ -718,7 +719,8 @@ snapshot from the ABI 15 core, committed first, never regenerated.
 ### `patterns-choose-and-play`
 
 - Write on at 0. At 1, keys 1 and 9 put the kick (the chosen sound) on steps 1 and 9 of
-  pattern 1: field `0101`. A key in write mode makes no sound: no trace line.
+  pattern 1: field `0101`. ~~A key in write mode makes no sound: no trace line.~~ *(Since D191
+  each is heard, stopped, and so are the two keys at 3: "Worked again for D191", at the end.)*
 - At 2, pattern + key 2, stopped: pattern 2 is active at once (§21: "Stopped, a choice lands
   at once"); the field shows its kick steps, none. `used=0001`: pattern 1 only.
 - At 3, keys 5 and 13 in pattern 2: field `1010`, `used=0003`. At 4, pattern + key 1: back
@@ -730,7 +732,7 @@ snapshot from the ABI 15 core, committed first, never regenerated.
 - The play edit at 6 lands before tick 576: pattern 1 from its step 0 (§5). Kick at 576 and
   1344. The stop at 22 lands before tick 2112. Pattern 2 chosen at 23, stopped: at once. Play
   at 24: tick 2304 is its step 0; kick at 2688 (step 4) and 3456 (step 12). 32 step lines
-  and 4 hits: 36. `fires=2` at 21, `4` at 39.
+  and 4 hits: 36. `fires=2` at 21, `4` at 39. *(Forty lines, 6 and 8, since D191.)*
 
 ### `patterns-chain`
 
@@ -754,7 +756,7 @@ snapshot from the ABI 15 core, committed first, never regenerated.
 - At 0, an `fx` edit puts effect 2 on pattern 1's step 3 (`fxsteps=0004`), and write goes on.
   At 1, keys 1 and 7 (keeping 32768, 32768), A to 20000 for every sound, key 11 (keeping
   20000, 32768): field `0441`. No sound has been hit, so `ea` is the kick's own A, the hand's
-  20000.
+  20000. *(Since D191 the three keys are heard, the last at A 20000, so `ea` is the same.)*
 - At 2, write goes down (write mode off, and remembered on), pattern goes down, key 4: the
   copy (§21's row "pattern and write are held"). Pattern 1, its lane and its kept values go
   to pattern 4 (R90: "Yes, effects copy"), and write mode goes back to on. `used=0009`.
@@ -766,6 +768,7 @@ snapshot from the ABI 15 core, committed first, never regenerated.
 - At 6, pattern + key 4, and write off: `sounds=1`. The play edit at 7: pattern 4 from tick
   672: kick at 672, 1248, 1632, 1824. Effect 2 is heard on step 3 and changes no trace. The
   last hit (step 13) kept (20000, 32768): `ea=20000 eb=32768`. 16 step lines and 4 hits: 20.
+  *(Twenty-four lines since D191, which also has the key at 4 heard.)*
 
 ### `patterns-change-playing`
 
@@ -1246,3 +1249,57 @@ commit of its own, and it passed at the first run. Numbers are the trace's: trac
 Not in this fixture, and held by rule tests in `core/src/tests/record.rs`: slider B, both sliders
 at once, a stopped engine, bpm held, a change of sound or pattern while write is held, swing, and
 a sound's own B that is not the middle when a step first keeps.
+
+## Worked again for D191 (2026-12-29; issue 322): a step written while stopped is heard
+
+Three fixtures change by Kenny's decision (D190 item 7, D191), and one is new. All four were worked
+by hand from `ENGINE.md` §13, "designed 2026-12-29", against main at 4fff42e, and committed in
+`designed/` before the core had the rule.
+
+The rule: stopped, with write on, a grid key that turns a step on also fires the chosen sound, after
+the step has kept the sliders. Every fixture's keys were read for that. Only these three have one.
+In each the chosen sound is sound 1 and the beat has not played yet, so the playhead's step is 0 and
+every new line is `<tick> trig 0 0`. A key lands a frame after its run step's boundary, so its tick
+is 96 times the run step.
+
+| Fixture | Keys that write while stopped | New lines, before the first `step` line |
+|---|---|---|
+| `keeps-what-it-was-written-with` | key 1 at 0, key 5 at 1 | `0 trig 0 0`, `96 trig 0 0` |
+| `patterns-choose-and-play` | keys 1 and 9 at 1, keys 5 and 13 at 3 | `96 trig 0 0` twice, `288 trig 0 0` twice |
+| `patterns-copy-and-clear` | keys 1, 7 and 11 at 1, key 13 at 4 | `96 trig 0 0` three times, `384 trig 0 0` |
+
+In the views only sound 1's count moves, by the keys heard so far, and one second mark:
+
+| Fixture | Views `at` | Sound 1's `fires`, was | Now |
+|---|---|---|---|
+| `keeps-what-it-was-written-with` | 0, 1, 2, 4, 8 | 0, 0, 0, 1, 2 | 1, 2, 2, 3, 4 |
+| `patterns-choose-and-play` | 1, 2, 3, 4, 5, 21, 39 | 0, 0, 0, 0, 0, 2, 4 | 2, 2, 4, 4, 4, 6, 8 |
+| `patterns-copy-and-clear` | 1, 2, 3, 4, 5, 6, 22 | 0, 0, 0, 0, 0, 0, 4 | 3, 3, 3, 4, 4, 4, 8 |
+
+- `keeps-what-it-was-written-with` at 2 reads `eb=32768` for `eb=20000`. The sound was last hit by
+  key 5, at B 32768, before the slider moved to 20000. Until now it had not been hit, and the mark
+  showed the sound's own value. At 0 and 1 the hit used the values the hand had just set, so `ea`
+  and `eb` are as before.
+- In `patterns-copy-and-clear` the last key at 1 is heard after A moved to 20000, so `ea=20000` as
+  before. The key at 2 with write and pattern held is a copy, and silent.
+- Nothing else on any line moves, and no line is taken away. `keys-write-a-beat` writes only while
+  it plays, and `records-a-slider` writes by edits: neither moves.
+
+### `writes-are-heard-stopped`, worked by hand
+
+Format 4, 120 bpm, 14 run steps, sound 3 chosen (track 2).
+
+- At 0: write on, then sound + key 3 chooses sound 3 and plays it, as it always has: `0 trig 2 0`.
+- At 1: key 5 turns step 5 on, heard at the middles: `96 trig 2 0`. At 2 the same key turns it off:
+  no line, `fires` stays at 2, field `0000`.
+- At 3: A to 10000, B to 50000, key 1: `288 trig 2 0`, and step 1 keeps (10000, 50000). A goes on to
+  60000 after it: `a=60000 ea=10000`. The mark is the hit's.
+- At 4: write off, and key 1 is a tap: `384 trig 0 0`, sound 1's one firing. Field stays `0001`.
+- At 5: the play edit, so tick 480 is step 0 and step 1's own hit, at what it kept. Then write on
+  and key 9: step 9 on, playing, silent: field `0101`. At 6 key 5: step 5 on, keeping
+  (60000, 50000), silent. At 7 key 9: step 9 off, silent: field `0011`.
+- At 9, tick 864, step 5 plays: `864 trig 2 4`, `ea=60000`.
+- The stop at 12 lands before tick 1152, so step 7 (`1056 step 6`) was the last. Key 13, a frame
+  later, is stopped: `1152 trig 2 6`. The third number is the playhead's step, where it stopped, not
+  the step written (§6, `FIRE`). Field `1011`. At 13 key 13 turns it off: silent.
+- 14 lines: 7 steps and 7 hits.
