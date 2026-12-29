@@ -1031,7 +1031,7 @@ all). A new press of bpm starts unused.
 | bpm is held | `volume` becomes *n* + 1. Uses bpm |
 | sound is held | the chosen sound becomes track *n*, and it fires as `FIRE` does ⚠ |
 | pattern, fx or function is held | nothing (later rows of `WORKFLOW.md`). Designed, not built: fx held punches an effect (§17). **Designed 2026-11-27 (§21):** pattern held chooses or chains, pattern and write held copies |
-| write is on | step *n* of the chosen sound flips, as `STEP` would. No sound |
+| write is on | step *n* of the chosen sound flips, as `STEP` would. No sound. **Designed 2026-12-29, not built (below, D191):** stopped, a step turned on is heard |
 | otherwise | track *n* fires, as `FIRE` does. The chosen sound does not change |
 
 **`KEY_DOWN` on a function key.**
@@ -1091,6 +1091,98 @@ Each is one line in `core/src/keys.rs` and one row in `WORKFLOW.md`.
 a host's edit, so "as `STEP` would" and "as `FIRE` does" are literally that. Proven by
 `fixtures/keys-*.json` (worked by hand before the code; all three passed at the first run,
 on all three harnesses) and `core/src/tests/keys.rs`, a test for each row above.
+
+### §13, designed 2026-12-29: a step written while stopped is heard (D191; issue 322; not built)
+
+D190 item 7: with the beat stopped, a step turned on plays its sound once at the sliders'
+positions, by a grid key with write on and by a cell of the pattern. Turning a step off is silent,
+and playing, both are. The key's rule is the core's and is built on main; the cells are the hosts'
+and are built on `expanders` (D191 item 3).
+
+#### The key (the table above, one row changed)
+
+| When | It does |
+|---|---|
+| write is on | step *n* of the chosen sound flips, as `STEP` would, and a step turned on keeps the sound's own A and B, as `KEEP` would (§20). **Then, if the step was turned on and the engine is not playing, the chosen sound fires, as `FIRE` does** |
+
+- **The order is step, kept values, hit,** on the press's own frame. The hit uses the sound's own A
+  and B, which are the values the step has just kept.
+- **It is a `FIRE` like any other** (command 21): one `TRIG`, `fires` counts it, the second mark shows
+  its values. In Rack it goes out of SOUNDS TRIG, and a patched A IN or B IN takes the slider's
+  place, as on a tap (§19), while the step keeps the sound's own.
+- **The rows above it still come first:** with bpm, sound, fx, pattern or function held, a grid key
+  does what it does today.
+- **Not playing** is the play flag, the view's flag 0. ⚠ On edges that is whether play is on, not
+  whether edges arrive: play on with a stopped clock is playing, and the press is silent.
+- **A `STEP` or a `KEEP` a host sends is silent,** as today. Only the key has the rule.
+- **A recorded slider (§20; D188, D193) does not meet it:** a slider records only while playing, and
+  this rule acts only while stopped.
+
+#### A cell, on every host
+
+A cell is a track *t* and a step *s*. All of a press's commands go in one batch, for one frame:
+
+| The cell | Sends |
+|---|---|
+| is off, and *t* is the chosen sound | `STEP` *t*, *s*, 1; `KEEP` *t*, *s*, A and B; and if the view's flag 0 is off, `FIRE` *t* |
+| is on, and *t* is the chosen sound | `STEP` *t*, *s*, 0 |
+| is on another row | ⚠ **not settled:** the row must become the chosen sound (E7) and the contract has no silent way to do it. O61 (1) |
+
+A and B are the chosen sound's own: the view's bytes 20 to 23, except while bpm is held, when those
+show swing and tempo (§14). ⚠ The host decides from the last view it read, so a press within a block
+of play starting may sound once or miss its sound. The command that O61 (1) recommends has neither
+fault, since the core would decide.
+
+**⚠ The number that command would take.** The ABI is 19 today, and D193's `PARAM_END` (§20) is also a
+new command. Whichever is built first has 20 and the other has 21, and the command numbers go the
+same way, 35 and then 36. Which is first is not decided here.
+
+**A cell pressed while a slider is being recorded** (playing, write down). The recording follows the
+chosen sound (§20), so a cell on another row moves it to that row from the next step.
+
+- **D193 settles it for a mouse,** on the page and in Rack, once it is built: the pointer must let
+  the slider go before it can press a cell, and that ends the recording though `write` is still down.
+  A finger on a phone does the same when it lifts from the slider.
+- **What it leaves:** a slider moved by `t`, `g`, `y` or `h`, or in Rack by a value no hand is holding
+  (typed, the wheel, MIDI-Map, undo), which is recorded until write comes up; and a phone with one finger on write, one still on the slider and a third on a cell. In both the
+  recording moves to the pressed cell's row, by §20's own rule. ⚠ Not tried.
+- ⚠ **Not settled: whether a cell lets a latched `write` go,** as a press of any other key does: O61 (7).
+
+#### What does not change
+
+For the key's rule, no command, event, view field, snapshot field or beat-file field is new, and
+nothing sounds differently while playing. ⚠ The ABI number is read as unchanged (D191 item 8). The
+generation moves for the step, as now; a `FIRE` does not move it.
+
+#### What moves: three fixtures, worked by hand
+
+Only these write a step with a key while stopped. In all three the chosen sound is sound 1, so every
+new line is `<frame> trig 0 0`, and `fires` below is that sound's.
+
+| Fixture | New trace lines | `fires` in its views, was → is |
+|---|---|---|
+| `keeps-what-it-was-written-with` | `0 trig 0 0`, `96 trig 0 0` | at 0, 1, 2, 4, 8: 0, 0, 0, 1, 2 → 1, 2, 2, 3, 4 |
+| `patterns-choose-and-play` | `96 trig 0 0` twice, `288 trig 0 0` twice | at 1, 2, 3, 4, 5, 21, 39: 0, 0, 0, 0, 0, 2, 4 → 2, 2, 4, 4, 4, 6, 8 |
+| `patterns-copy-and-clear` | `96 trig 0 0` three times, `384 trig 0 0` | at 1, 2, 3, 4, 5, 6, 22: 0, 0, 0, 0, 0, 0, 4 → 3, 3, 3, 4, 4, 4, 8 |
+
+One more value moves: in the first, the view at 2 has `eb=32768`, was 20000. The sound has now been
+hit, at B 32768, so the second mark stays at that hit when the slider moves on (§20).
+
+`keys-write-a-beat` writes only while playing and does not move. Neither does any other trace. The
+render scenario `render-keep` writes two steps while stopped, on a frame whose later commands decide
+what is heard, and its files should not move.
+
+**Proven when built by:** the three fixtures changed to the lines above, before the code, with
+`fixtures/README.md` saying which and why; a new fixture worked by hand first, in
+`fixtures/designed/` until the core can run it: stopped, write on, a sound other than the first
+chosen; a step turned on (one `TRIG`, at that sound's own A and B); the same step turned off (none); a
+step turned on after a slider has moved (one, and `ea` and `eb` show the new values); write off and a
+tap (one, as today); then play, a step on and a step off (none but the beat's own); then stop, and a
+step on (one); and on edges, play on with no edge arriving, a step on (none); a rule test for each
+row and bullet above, the old rule's test
+(`write_on_a_grid_key_flips_that_step_of_the_chosen_sound_in_silence`) rewritten to hold it only
+while playing; every other trace the same lines and every render file the same bytes; and the
+page's play and hit tests, which write steps while stopped.
 
 ## 14. The view (ABI 4; designed in Session 9: D51; built in Session 10; the write-off row changed in Session 20, D82)
 
@@ -4484,9 +4576,10 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass, below)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
-Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders):
+Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
+(the editor's boards are now on [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor)):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
 13; D178, BrRack to BrStack) and the effect sends, an idea (D86, O20; D179, SdRack to SdCabled).
 D176 asks how many kinds there are and which are expanders (Ar1 to Ar3). All four are proposed
@@ -4666,3 +4759,22 @@ No command, view byte, snapshot byte, call, trace or fixture changes.
   section stays on main.
 
 No command, view byte, snapshot byte, call, trace or fixture changes.
+
+### §22, ruled 2026-12-29: the pattern on every host, its cells pressed, a written step heard while stopped (D190; the engine's half designed the same day, §13; not built)
+
+Kenny ruled the editor for the phone, the page and the terminal as well as Rack (D190; issue 322).
+What it asks of the engine:
+
+- **A cell is pressed on the phone and on the page,** as E6 above has it in Rack: it sets or clears
+  the step, and its row becomes the chosen sound (E7). E6 and E7 now hold for those hosts too.
+- **With the beat stopped, a step turned on plays its sound once at the sliders' positions,** by a
+  cell and by a grid key with write on. Playing, it is silent; turning a step off is silent.
+
+**The second is a change to the engine: §13, "designed 2026-12-29" (D191), not built.** It holds the
+key's rule, what a cell sends, and what counts as stopped on an external clock. ⚠ One thing there is
+open: choosing a row with the fingers E7 names (sound + a key) is heard, playing or stopped, which
+the ruling's silences do not allow for. O61 (1) settles it before the cells are built.
+
+E1 (another pattern is shown, not edited), E5 (chains append only) and the Rack read (D187) do not
+change. The ruling alone moves no command, view byte, snapshot byte, call, trace or fixture; §13's
+rule moves three fixtures when it is built.
