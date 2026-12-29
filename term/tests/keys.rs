@@ -297,20 +297,18 @@ fn choosing_a_sound_moves_the_caps_to_its_own_and_its_keys_go_from_there() {
     assert_eq!(l.t.host.cap(0), mid - 1024, "and its key goes from there");
     choose(&mut l, first);
     assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1 as it was left");
-    // Two quick presses, and between them a view that shows the choice and not yet the first press:
-    // the second goes on from the first.
-    choose(&mut l, third);
-    l.t.host.see(l.e.view(), true);
-    let mut c = l.t.bytes(b"t");
+    // Two presses quick on the heels of a choice: the first view back holds the choice and not the
+    // presses. The hand is not dropped until a view holds everything, so the second goes on from
+    // the first.
+    let mut chosen = l.t.bytes(&kitty_bytes('7', false, Kind::Press));
+    chosen.extend(l.t.bytes(&kitty_bytes(third, false, Kind::Press)));
+    let first = l.t.bytes(b"t");
+    let mut ev = [Event::default(); 8];
+    l.e.process(1, &chosen, &mut ev, None, PI_AUDIO_NONE);
     l.t.host.see(l.e.view(), false);
-    c.extend(l.t.bytes(b"t"));
-    assert_eq!(
-        c,
-        vec![
-            Cmd::new(PI_CMD_PARAM, 0, 0, mid as u32),
-            Cmd::new(PI_CMD_PARAM, 0, 0, mid as u32 + 1024)
-        ]
-    );
+    assert_eq!(l.t.host.view[PI_VIEW_SEL], 2);
+    let second = l.t.bytes(b"t");
+    assert_eq!(second[0].value, first[0].value + 1024, "they add up");
 }
 
 #[test]
