@@ -892,6 +892,10 @@ The keyboard reads left to right as the panel does: the grid, the sliders, the f
 keys. ~~The proposed keys are not ruled one by one (O36).~~ Kenny ruled all of them but
 the terminal's two, which the ruling as reported does not name (D119 item 3).
 
+**The hint under a mouse (D192, issue 328), on the page:** resting the mouse on a control shows
+its computer key in the browser's own hint (`title`), `keyboard: q`. ⚠ A stand-in: nothing of
+ours is drawn, and a hint in Loom is Kenny's to rule. A finger brings up none.
+
 **The helper** is one sheet with three parts: the map; "two keys at once" (hold the first
 and press the second, or Shift to latch; fx stays latched until Shift-pressed again, the
 others let go after the next key; `esc` lets everything go); and the one-key shortcuts. It

@@ -504,6 +504,12 @@ engine ABI 19).
 |---|---|---|
 | R179 | **`unzip` left the `windows-2025-vs2026` image (`windows-latest`) in December 2026.** It was Git for Windows' own, `C:\Program Files\Git\usr\bin\unzip.exe`: there on image 20261129.326.1 (Git 2.56.1.windows.1), gone since 20261207.335.1 (Git 2.56.1.windows.2). The image's software list names neither the tool nor its removal. A Git for Windows maintainer, 2026-12-16: it is put back, and 2.98.0 will have it. Our last green Windows job ran on the first image (2026-12-09) and the first red one on 20261213.340.1 (2026-12-29). ⚠ Whether an image with 2.98.0 is out was not checked | <https://github.com/actions/runner-images/issues/15504> · the "Included Software" page of each image, linked from the job's log · runs 48256003734 and 52514658204 of this repository |
 
+## A page's computer keys told to assistive technology, read 2026-12-29
+
+| # | Fact | Source |
+|---|---|---|
+| R180 | **`aria-keyshortcuts`** "indicates keyboard shortcuts that an author has implemented to activate or give focus to an element". It is a space-separated list of alternatives. The keys written are the ones pressed, not the character they make: `@` on a US keyboard is `Shift+2`. Space and Escape are written `Space` and `Escape`. It changes nothing the page does. ⚠ Read in MDN, not in the W3C specification | <https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts> |
+
 ## Not yet checked
 
 - EUIPO and UK registered designs and trade marks for Teenage Engineering AB.
