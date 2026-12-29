@@ -6024,6 +6024,8 @@ side is `ENGINE.md` §20, "designed 2026-12-29".
    write held with no knob touched changes nothing). ⚠ The second half is a reading: a slider
    that has moved and then rests goes on writing its resting value to the steps that arrive.
    It is what makes item 6 work with one nudge and a held key; the PO-12 was not watched for it.
+   *(Amended 2026-12-29 by D193: a slider that is dragged stops being recorded when it is let
+   go.)*
 8. **Written at the step boundary, as the lane is** (D66): the step that arrives takes the
    value and is heard with it on that pass. ⚠ So the step already playing when the slider first
    moves is not rewritten. True of the hardware's effects; not looked at for its knobs.
@@ -6107,6 +6109,62 @@ Not chosen: a drawn hint, or the letter printed on each key (each is a look); hi
 (a long press could then bring one up on a phone); a list of hints beside the key map (the two
 would drift apart). Rack and the terminal are not changed.
 
+### D193 — A dragged slider is recorded until it is let go; write stays down, and the next drag records again
+**2026-12-29 · items 1 and 2 decided (Kenny, after playing pull request 319's build with a mouse) · items 3 to 9 the design session's readings, proposed, Kenny's to overrule (O62) · amends D188 item 7 and O59 (2) for a dragged slider; the rest of D188 stands · issue 324 · nothing built by this entry**
+
+How we got here: Kenny latched `write` with a mouse and dragged a slider over a four-on-the-floor
+pattern. The first pass responded "almost like when I'm loading in effects". But the slider went
+on being recorded after it was let go, until the same pointer had travelled to `write`: "it just
+gets a bit chaotic", and "this latch click makes it feel broken". D188 item 7 says a slider that
+has moved goes on writing until write comes up. Two fingers end both at once; one pointer cannot.
+The engine's side is `ENGINE.md` §20, "designed 2026-12-29 (later the same day)".
+
+1. **Recorded while it is dragged.** Kenny: "we should just record the automation while the slider
+   is being dragged. So the minute I stop dragging the slider, it should leave it".
+2. **Write is left as it was.** Kenny: "but leave [write] still on if it was on" ("[write]" was
+   unclear in the dictation and is a reading). Both meanings hold: a latched write stays latched,
+   so the next drag records with no second click; and write mode is what it was before write went
+   down, which D188 item 9 already does at the first move.
+3. ⚠ **One rule for every drag:** a mouse or a finger, on the page or in Rack, write held or
+   latched. Kenny spoke of a mouse. On a phone it means that lifting the finger from the slider
+   ends the recording though the other finger still holds write.
+4. ⚠ **The computer keys keep the built rule:** a slider moved by `t`, `g`, `y` or `h` is recorded
+   until write comes up, on every host, so the terminal does not change. Kenny: "it's a lot easier
+   with the keyboard shortcuts as there are today". A tap is also too short to be a drag: it often
+   falls between two steps. The same goes in Rack for a value that no hand is holding (typed, the
+   wheel, MIDI-Map, undo).
+5. ⚠ **"Stop dragging" is letting go, not holding still.** A slider held still goes on being
+   recorded at its resting value.
+6. ⚠ **A recording is flattened by nudging the slider and keeping hold of it for the bar.** One
+   nudge and a held write no longer does it with a mouse or a finger; it still does with the keys.
+7. ⚠ **A drag that ends before the next step arrives records nothing.** It is what "the minute I
+   stop" says; a quick flick between two kicks is lost.
+8. ⚠ **The display is as built:** the `write` key stays lit while it is latched, and the word
+   `write` goes at the first move if write mode was off.
+9. ⚠ **The engine is told, by one new command, `PARAM_END`,** and the ABI number becomes the next
+   free one. No fixture, trace or render file moves, since none holds the command.
+
+**A departure from the PO-12, probably.** There Kenny held write and a "tiny nudge" of the knob
+wrote over a recording, and "when I let go of write, they save that movement" (R178). That reads as
+a recording that ends with write and not with the knob, and a knob cannot tell that it has been let
+go. ⚠ Nobody has watched whether a resting knob goes on being recorded there; O59's look at the
+PO-12 would settle it. Kenny accepts small departures and wants them in one list. Pull request 323
+makes that list, in `docs/WORKFLOW.md`, "Deliberate differences from the hardware": this one belongs
+on it, and is added once both are merged.
+
+Not chosen: the latch letting go when the drag ends (issue 324's option 1: Kenny asked for write to
+stay); Shift+drag as its own gesture (option 2: nothing is left for it to solve); the manual alone
+(option 3); the host sending write up and down again at a drag's end, with no new command (each
+press of write flips write mode, so the word would flash on after every drag and write mode would be
+left flipped if no drag followed); a slider armed only by a move since the last step, with no new
+command (a slow drag would skip the steps in which the hand paused, and a held slider could not
+flatten a bar); the keys ending at their release (item 4); the end applying only to a latched write
+(two rules for one drag, told apart by how write is down).
+
+For Kenny (O62): items 3 to 9 as read.
+
+⚠ Not built and not run. The worked table in `ENGINE.md` §20 is the build's first fixture.
+
 ## Open
 
 | ID | Question | Needs |
@@ -6169,4 +6227,5 @@ would drift apart). Rack and the terminal are not changed.
 | O56 | What D179 offers as an idea for the effect sends, most consequential first: ~~(1) whether this drawing counts as "Kenny asks" for issue 13 (D161 item 7), or it waits for Rack 3;~~ (2) an expander or a cabled module (R60), and a third kind or D176's one kind placed on FX (O53 (2)); ~~(3) which module touches Rhythm's right edge (O53 (1));~~ (4) B, a fixed FX panel, or A, one kind with a menu; (5) returns on the face (11 HP) or sends only (7 HP); (6) reading (a), the dry bus addressed, or (b), each effect's wet sound; (7) whether a patched splitter sets ROUTE, and whether two patched returns are summed; (8) the plate twill; (9) port order, SEND 1-16 then RETURN 1-16; (10) rows by the keys' order or level with them | Kenny, on SdRack, SdStory and SdCabled. **(1) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; it stays parked (later the same day: issue 13 is unparked as the breakout, D178; the sends stay parked until Rack 3's expander API is known). (3) is O53 (1)'s, answered: the right edge is left for the sends. Third pass the same day (D179): confirmed a later third kind, parked until Rack 3. The rest is not ruled. Recommended (the designer's): (1) keep it parked; (2) an expander, built only after Rack 3's API is known; (3) none here: O53's; (4) B; (5) keep the returns; (6) (a); (7) yes to both, by the expander API, as its own design issue; until then, a loop back into Rhythm's own FX RETURN, which sets ROUTE by being patched; (8) no; (9) yes; (10) none: both readings kept |
 | O57 | Should a listing in a terminal store also be a condition for merging the `expanders` branch into main, beside Rhythm's listing in the VCV Library (D180 item 3)? | Kenny. Raised by him 2026-12-07 and left open; until ruled, the VCV Library listing is the only condition |
 | O58 | ~~Which release dry run by hand stays, now that one a release is enough (D186 item 2): the one on the changelog branch, with its files the ones played, or the one on the played commit before the changelog commit, or one on the merged commit~~ | **Answered 2026-12-09: Kenny merged pull request 310** (D186 item 2 as recommended: the changelog branch's run stays, and its files are the ones played). Was: Kenny. Recommended: the changelog branch's. Merging the pull request that adds D186 rules it as recommended; amending it rules otherwise |
-| O59 | What D188 reads for a recorded slider (issue 315), most consequential first: (1) write mode flips on the press and goes back at the first recorded move, not a write key that waits for its release (item 9); (2) a slider that has moved goes on writing its resting value until write is let go, so one nudge and a held key flattens a bar (item 7); (3) the step playing when the slider first moves is not rewritten (item 8); (4) nothing is recorded while stopped (item 10); (5) should the display say a slider is being recorded? It needs a view field and an ABI number; proposed: no, the second mark shows it as it plays back (item 11); (6) a terminal with no key-up: Shift+`p` latches write | Kenny. Recommended: accept (1) to (4) and (6), and judge (5) once it is built and played. A look at the PO-12 would settle (2) and (3): hold write, nudge A once at the start of a bar and rest; and start turning A in the middle of a long note. Merging the pull request that adds D188 rules them as read; amending it rules otherwise |
+| O59 | What D188 reads for a recorded slider (issue 315), most consequential first: (1) write mode flips on the press and goes back at the first recorded move, not a write key that waits for its release (item 9); (2) a slider that has moved goes on writing its resting value until write is let go, so one nudge and a held key flattens a bar (item 7) *(amended 2026-12-29 for a dragged slider: D193, O62)*; (3) the step playing when the slider first moves is not rewritten (item 8); (4) nothing is recorded while stopped (item 10); (5) should the display say a slider is being recorded? It needs a view field and an ABI number; proposed: no, the second mark shows it as it plays back (item 11); (6) a terminal with no key-up: Shift+`p` latches write | Kenny. Recommended: accept (1) to (4) and (6), and judge (5) once it is built and played. A look at the PO-12 would settle (2) and (3): hold write, nudge A once at the start of a bar and rest; and start turning A in the middle of a long note. Merging the pull request that adds D188 rules them as read; amending it rules otherwise |
+| O62 | What D193 reads for a slider that is dragged (issue 324), most consequential first: (1) the computer keys `t` `g` `y` `h` keep the built rule, recorded until write comes up, and so does the terminal (item 4); (2) one rule for every drag, so on a phone lifting the finger from the slider ends its recording though write is still held (item 3); (3) a bar is flattened by nudging the slider and keeping hold of it, no longer by one nudge and a held write (items 5 and 6); (4) a drag that ends before the next step arrives records nothing (item 7); (5) with write mode off before, the word `write` leaves the display at the first move while the latched key stays lit (item 8); (6) one new command and the next ABI number (item 9) | Kenny. Recommended: accept all six, and judge (4) and (5) on the preview once built. Merging the pull request that adds D193 rules them as read; amending it rules otherwise |
