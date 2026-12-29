@@ -1793,7 +1793,11 @@ async function phaseShift() {
   const params = take().filter((c) => c.startsWith("34 0 "));
   const last = +params.at(-1).split(" ")[3];
   const dragMs = performance.now() - began;
-  await settle((x) => u16(x, 20) === last, "the drag's last value in the view");
+  // Not settle: the drag's end (D193) is a message that changes nothing while stopped, so no view
+  // newer than it comes.
+  for (let i = 0; i < 800 && u16(r.latest.view, 20) !== last; i++) await sleep(10);
+  if (u16(r.latest.view, 20) !== last)
+    throw new Error("timed out waiting for the drag's last value in the view");
   await sleep(600);
   r.listeners.splice(r.listeners.indexOf(watch), 1);
   const during = snaps.filter(([t]) => t >= began);
