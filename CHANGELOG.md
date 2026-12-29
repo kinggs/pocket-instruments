@@ -22,6 +22,12 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
   key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192; #330).
 
+### Fixed
+
+- The terminal program's download and `.deb` no longer carry a separate
+  `cpal-LICENSE-Apache-2.0.txt`; cpal's Apache-2.0 licence is in `THIRD-PARTY-LICENSES.txt`
+  (#282).
+
 ## [2.0.0-alpha.4] - 2026-12-09
 
 ### Changed
