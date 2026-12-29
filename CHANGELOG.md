@@ -27,6 +27,13 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - With the beat stopped and write mode on, pressing a step plays the chosen sound once, where the
   sliders are, whether the step turns on or off. While the beat plays, writing a step stays silent.
   In Rack, on the page and in the terminal (D191, D195; #338).
+- Each sound keeps its own slider positions. Moving slider A or B changes the chosen sound only,
+  where it used to change all sixteen, and choosing a sound moves the sliders to where you left
+  them for it. In Rack, on the page and in the terminal (D194; #336).
+- A slider you drag is recorded until you let it go, not until you let go of `write`. So with a
+  mouse, Shift+click `write` once and drag as often as you like: the steps after each drag are left
+  alone. A slider moved by the computer keys is recorded until `write` is let go, as before. In
+  Rack and on the page (D193; #336).
 
 ### Fixed
 

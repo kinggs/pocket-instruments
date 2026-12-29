@@ -1061,7 +1061,7 @@ the one at the release.
 |---|---|
 | its value is the one the view shows for that slider now (§14) | nothing. This is what lets a host move a cap to follow the view without an echo |
 | bpm is held | A: swing = `(value × 48 + 32767) / 65535`. B: tempo = 60 + `(value × 180 + 32767) / 65535` whole bpm. Uses bpm |
-| otherwise | ~~`SOUND` on the chosen sound: that slider, that value~~ Since ABI 8 (§20, D75): `SOUND` on all sixteen sounds, that slider, that value. *(D194, designed in §20, not built: the chosen sound again)* |
+| otherwise | ~~`SOUND` on the chosen sound: that slider, that value~~ Since ABI 8 (§20, D75): `SOUND` on all sixteen sounds, that slider, that value. **Since 2026-12-29 (D194, §20): the chosen sound again** |
 
 A slider is read when its voice is next hit and never moves one that is sounding (§11;
 ruled in D56).
@@ -1180,14 +1180,16 @@ show swing and tempo (§14). ⚠ The host decides from the last view it read, so
 of play starting may sound once or miss its sound. The command that O61 (1) recommends has neither
 fault, since the core would decide.
 
-**⚠ The number that command would take.** The ABI is 19 today, and D193's `PARAM_END` (§20) is also a
+**⚠ The number that command would take.** ~~The ABI is 19 today, and D193's `PARAM_END` (§20) is also a
 new command. Whichever is built first has 20 and the other has 21, and the command numbers go the
-same way, 35 and then 36. Which is first is not decided here.
+same way, 35 and then 36. Which is first is not decided here.~~ `PARAM_END` was built first
+(2026-12-29): it is ABI 20 and command 35, so this one is ABI 21 and command 36.
 
 **A cell pressed while a slider is being recorded** (playing, write down). The recording follows the
-chosen sound (§20), so a cell on another row moves it to that row from the next step.
+chosen sound (§20), so a cell on another row moves it to that row from the next step. *(Since D194, §20: a cell on
+another row ends it until a slider is moved again.)*
 
-- **D193 settles it for a mouse,** on the page and in Rack, once it is built: the pointer must let
+- **D193 settles it for a mouse,** on the page and in Rack (built 2026-12-29): the pointer must let
   the slider go before it can press a cell, and that ends the recording though `write` is still down.
   A finger on a phone does the same when it lifts from the slider.
 - **What it leaves:** a slider moved by `t`, `g`, `y` or `h`, or in Rack by a value no hand is holding
@@ -3662,7 +3664,7 @@ it keeps (a u16 each).
   itself: a host's edit is not a hand.
 - **`PARAM`** with bpm not held: `SOUND` on **all sixteen** sounds, that slider, that
   value. (With bpm held, and "a value the view already shows is nothing", as §13.)
-  *(Changed 2026-12-29 by D194, designed below, not built: the chosen sound only.)*
+  *(Changed 2026-12-29 by D194, below, built the same day: the chosen sound only.)*
 - **A grid key in write mode that turns a step on** also sends `KEEP` for it, with the
   chosen sound's own A and B as they are on that frame. Turning it off is `STEP` 0, which
   forgets.
@@ -3821,7 +3823,7 @@ That is the whole of recording. In words:
 - **Only the chosen sound,** in the pattern that is playing, as it is at that boundary (D188
   items 2 and 3; hardware: "saved per channel"). Choosing another sound or landing on another
   pattern while write is held moves the recording there from the next boundary.
-  *(Amended 2026-12-29 by D194, designed below, not built: choosing another sound ends it until a
+  *(Amended 2026-12-29 by D194, below, built the same day: choosing another sound ends it until a
   slider is moved again.)*
 - **Only a step that is on** (D188 item 4). A step that is off keeps what it kept, or nothing.
 - **Sixteen values a bar.** One A and one B a step, read when the sound is hit; a note that
@@ -3841,7 +3843,7 @@ That is the whole of recording. In words:
   arrives, until write comes up. So a recording is undone by recording over it (D188 item
   6): hold write, nudge the slider, and keep write down for the bar. The PO-12's "tiny
   nudge" wrote over a recording (R178); whether its knob must keep moving was not seen.
-  *(Amended 2026-12-29 by D193, designed below, not built: a dragged slider stops being
+  *(Amended 2026-12-29 by D193, below, built the same day: a dragged slider stops being
   recorded when it is let go.)*
 - **Nothing is written between boundaries, and nothing while stopped.** Stopping with write
   still held leaves `rec` as it is; a boundary after play starts again writes.
@@ -4049,6 +4051,14 @@ order; the race harness's check of a recording (issue 325, built apart from this
 with `param_end` among its edits; the terminal's keys tests unchanged; every existing trace and render file the same bytes;
 `make bench` before and after, though no frame does more work than today.
 
+**Built (2026-12-29, issue 324, pull request 336; ABI 20).** As above; the heading's "not built" is
+the design's day. The fixture is `records-while-dragged` (format 8), the rule tests
+`core/src/tests/record.rs`. The page's play test holds Kenny's case: `write` latched, a slider
+dragged by mouse and still moving as eight steps arrive, let go, then two more bars with each step at
+the value it took. In Rack a double-click is reported on the press, before that press's drag ends
+(R183), so the one drag's end covers it and the ⚠ above is settled. The race harness has `param_end`
+among its edits and a ninth planted fault, a drag's end lost (`docs/PROOFS.md`, P6).
+
 #### What the manual will say when it is built
 
 Not edited here: it says what the instrument does today. ⚠ The words, for the build to check
@@ -4237,6 +4247,21 @@ loading as before; on the page and in the terminal, the caps on choosing a sound
 key presses after it, and on letting bpm go; Rack's self-test with the caps held to the view, and
 a slider written back to its old value as MIDI-Map does; the race harness passing with its planted
 faults still caught; `make bench` before and after.
+
+**Built (2026-12-29, issue 337, pull request 336, with D193; no ABI change of its own).** As above, on
+every host; the heading's "not built" is the design's day. `Engine::param` and `grid_down` in
+`core/src/keys.rs`; the rule tests are `core/src/tests/own.rs`, the render pair
+`harness/render-own-sliders.json`. The ten views named above are the only old lines that moved, and no
+render file did. With D191 and D195, a step written while stopped is heard at the chosen sound's own
+positions. What the build read, each ⚠ for Kenny to overrule:
+
+- ⚠ **MIDI-Map: "where it was before"** is where a hand or a controller last left the slider, however
+  many times the module has moved it since. And a slider with a pointer on it always moves, though it
+  passes the old value. So a value typed in the slider's menu, or an undo, that lands exactly on the
+  old value does nothing. Held by the self-test, which writes the old value back as MIDI-Map does;
+  **not tried with a real mapped controller.**
+- ⚠ **The kept-snapshot run** (`fixtures/README.md`) gives every step a pair to keep, which this
+  fixture is about not having. It says so (`bare_steps`), and the harnesses leave that one run out.
 
 **The order.** After pull request 336, whose code and tests it changes. It does not wait for the build
 of D191 or for the cell command, nor they for it: D191's hit plays the sound's own A and B, which are
