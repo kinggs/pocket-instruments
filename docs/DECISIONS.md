@@ -6,7 +6,7 @@ the owner) · `open` · `superseded by Dn`.
 
 **Since D124 (2026-11-26):** "the owner" in an entry written before D124 means Kenny, the maintainer. Those entries are not rewritten.
 
-**D197 on: a file each, in [`decisions/`](decisions/README.md), its open questions and answers with it. Add nothing here (D197).**
+**D197 on: a file each, in [`decisions/`](decisions/README.md), with its open questions and answers. A pull request opened after 2026-12-29 adds nothing here (D197).**
 
 Evidence lives in `REVIEW.md` (F-numbers) and `REFERENCES.md` (R-numbers).
 
