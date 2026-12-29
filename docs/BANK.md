@@ -1,8 +1,9 @@
 # The bank of beats, and the beat a new player opens on
 
 **Status:** designed 2026-11-27 for issue 134 (D141, D142), proposed, for Kenny to rule. The
-seven beats are written and committed in `beats/`; ~~no host offers them yet~~ the three hosts
-offer them since issue 164 ("Built", at the end). **Nobody has heard them.** Where this file and D141 or D142 differ, the decisions are the record. The
+~~seven~~ beats, nine since D189 (2026-12-29), are written and committed in `beats/`; ~~no host offers them yet~~ the three hosts
+offer them since issue 164 ("Built", at the end). **Nobody has heard them**
+(the first seven, when that was written; Kenny made the last two on the page). Where this file and D141 or D142 differ, the decisions are the record. The
 builds: issue 164 (the bank and the default on the three hosts), issue 165 (the reference patch).
 
 Kenny, leaving for the weekend: "Really want patterns working well, and want to have a default
@@ -12,9 +13,11 @@ menu, never replacing a player's work unasked.
 
 Why a file of its own, not a section of `BEAT.md`: `BEAT.md` is the format and the tool that
 reads it; this is what ships in that format and how three hosts offer it, and it holds the
-seven beats' grids.
+~~seven~~ beats' grids.
 
-## The seven beats
+## The ~~seven~~ nine beats
+
+Seven until 2026-12-29, when Kenny ruled two more in, after the seven (D189).
 
 Each is a `.beat` file in `beats/`, in canonical form (`pib_write` gives the same text back),
 with its `name` and `credit` in the file, so the credit travels in the snapshot into a patch,
@@ -31,6 +34,8 @@ product. The Amen Break is a well-known rhythm written out on our own sounds (be
 | 5 | `half-time.beat` | Half Time | 140 | 0 | 2; `1 2` | The snare on beat 3 only; the bass tone (key 16) follows the kick, A1, C2 and G1, each note kept on its step (shows the tones) |
 | 6 | `stutter.beat` | Stutter | 120 | 0 | 1 | A plain beat with the effects lane: high-pass (effect 7) on steps 9 to 12, repeat 8 (effect 11) on 13 to 16; the hat dry, so it keeps time through both (shows `fx` and `sound 3 dry`) |
 | 7 | `backbeat-and-fill.beat` | Backbeat and Fill | 100 | 0 | 2; `1 1 1 2` | A plain backbeat three times, then a fill: snares, high toms, low toms (two of them a little higher) |
+| 8 | `psy-roller.beat` | Psy Roller | 145 | 0 | 8; `1 1 2 2 3 4 3 4 5 6 7 8 7 8 3 4` | Kenny's, made on the page 2026-12-10. Kick on every beat, the bass (key 16) on the three steps after each; two bars with no kick, the lowpass sweep (effect 6) then the hipass sweep (effect 8) over a snare build; the tone and the blip dry, the blip at 60% and 50% (shows sixteen bars, the lane with dry sounds, `prob`) |
+| 9 | `slow-bloom.beat` | Slow Bloom | 124 | 6 | 8; `1 2 3 4 5 6 5 6 7 7 8 5 6 5 6 4` | Kenny's, made on the page 2026-12-10. A sound or two added a bar over a kick on every beat; the noise on every step, its even steps at 50% and 70%; two bars with no kick under the delay (effect 4), then a fill of snares and toms ending under the hipass sweep (effect 8) (shows a slow build, the delay, `prob`) |
 
 `beats/bank.txt` lists the files in menu order, one a line. **The first line is the beat a new
 player opens on** (D142). A test holds the list to the folder: every `.beat` in `beats/`
@@ -94,6 +99,42 @@ Backbeat and Fill, bar 4 (the fill; bars 1 to 3 are the backbeat)
    3 hat      |x.x.|x.x.|....|....|
   11 lowtom   |....|....|....|xxxx|
   12 hitom    |....|....|..xx|....|
+```
+
+### The two added on 2026-12-29 (D189)
+
+Made from Kenny's two links with `node beat/beat.mjs pack`, then the credit put in the bank's
+form (each link said "Sketch for Kenny, 2026; our own pattern"). No step, slider, tempo or
+swing was changed; Slow Bloom's volume was, from its link's 12 to 11, on Kenny's ruling (D189
+item 3: "yes, let's do volume eleven in the file"), because at 12 it failed the bank's test,
+which holds every peak under 1. Measured with `node beat/beat.mjs render`, 48 kHz, the chain once:
+
+| File | Text | Snapshot | Chain played | Tail | Peak |
+|---|---|---|---|---|---|
+| `psy-roller.beat` | 1 936 bytes | 11 188 | 26.483 s | 0.519 s | 0.724 (−2.8 dBFS), in bar 12 |
+| `slow-bloom.beat` as its link carried it (`volume 12`), not shipped | 2 040 | 11 188 | 30.968 s | 0.596 s | 1.028 (+0.2 dBFS), in bar 11, as the hipass sweep begins on step 13; every other bar is under 0.6 |
+| `slow-bloom.beat` (`volume 11`) | 2 040 | 11 188 | 30.968 s | 0.591 s | 0.864 (−1.3 dBFS), on the same step; 0.846 at 44.1 kHz, 0.859 at 96 kHz |
+
+The fullest bar of each, as it fired:
+
+```
+Psy Roller, bar 11 (pattern 7)
+   1 kick     |x...|x...|x...|x...|
+   3 hat      |xx.x|xx.x|xx.x|xx.x|
+   4 openhat  |..x.|..x.|..x.|..x.|
+   7 cymbal   |x...|....|....|....|
+   9 clap     |....|x...|....|x...|
+  14 blip     |..x.|....|x..x|....|
+  15 tone     |x.xx|x.xx|x.xx|x.xx|
+  16 bass     |.xxx|.xxx|.xxx|.xxx|
+Slow Bloom, bar 5 (pattern 5; the noise's steps 2, 4, 6, 10 and 14 did not fire this bar)
+   1 kick     |x...|x...|x...|x...|
+   3 hat      |.x..|.x..|.x..|.x..|
+   4 openhat  |..x.|..x.|..x.|..x.|
+   8 noise    |x.x.|x.xx|x.xx|x.xx|
+   9 clap     |....|x...|....|x...|
+  15 tone     |x..x|..x.|x..x|..x.|
+  16 bass     |..xx|..xx|..xx|..xx|
 ```
 
 ## The Amen Break

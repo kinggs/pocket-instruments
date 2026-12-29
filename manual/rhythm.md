@@ -434,7 +434,7 @@ once, so you can get it back. The sections for each host say how.
 
 ### The bank
 
-Seven beats come with Rhythm. All were written for Pocket Instruments.
+Nine beats come with Rhythm. All were written for Pocket Instruments.
 
 | No. | Name | Tempo | What it shows |
 |---|---|---|---|
@@ -445,6 +445,8 @@ Seven beats come with Rhythm. All were written for Pocket Instruments.
 | 5 | Half Time | 140 | The bass tone playing notes under a half-time beat. Two patterns |
 | 6 | Stutter | 120 | Recorded effects: a high-pass, then a repeat. The hat stays out of the effects and keeps time |
 | 7 | Backbeat and Fill | 100 | A backbeat three times, then a fill. Two patterns, chained 1 1 1 2 |
+| 8 | Psy Roller | 145 | A rolling bass on the three steps after every kick. Eight patterns, chained into sixteen bars, with a break under the two filter sweeps |
+| 9 | Slow Bloom | 124 | A slow build: a sound or two more each bar, a break under the delay, then a fill. Eight patterns, chained into sixteen bars |
 
 ### The beat file
 
@@ -779,7 +781,7 @@ matter where two signals that should meet arrive by paths of different lengths.
 | `Save beat file...` | Saves the beat as a `.beat` file |
 | `Copy beat link` | Puts a link to the whole beat on the clipboard |
 | `Paste beat link` | Opens the beat in a link on the clipboard. It replaces the beat |
-| `Beat` | The bank's seven beats. Choosing one replaces the beat |
+| `Beat` | The bank's nine beats. Choosing one replaces the beat |
 | `Sounds` | `All code`, `All samples`, a sample switch for each sound, and `Through fx` with a switch for each sound |
 | `CLOCK: one edge a beat` | Reads `CLOCK` as one pulse a beat |
 | `Display: reduced motion` | The weave moves in steps and nothing flashes |
