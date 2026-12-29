@@ -21,7 +21,7 @@ request that follows the rules below gets merged soonest.
 ## Design before build
 
 A change of behaviour is first a change to the documents, then a change to the code. These are
-two pull requests.
+two pull requests, the design one merged first, unless the change is under the cutoff below.
 
 | Kind | What it changes | What it decides |
 |---|---|---|
@@ -35,6 +35,42 @@ two pull requests.
   request, marked ⚠.
 - A bug fix that makes the code match the documents needs no design step.
 - A decision is never rewritten. A later decision overrules it and says why.
+
+### The cutoff: a small change of rule is one pull request
+
+A change of rule goes in the same pull request as its build when all four hold (D196):
+
+1. The maintainer has ruled it, and the decision quotes the maintainer's words. An agent's
+   reading of a silence is not a ruling.
+2. It amends a rule that is already designed. It adds no feature, no command and no control.
+3. It moves no saved format and no contract: no snapshot version, no beat file version, no ABI
+   number, nothing in `core/include/pi_engine.h` or `beat/include/pi_beat.h`.
+4. The pull request names every fixture, view, pass bar and page check it moves, with why.
+
+Anything else, or anything you are unsure of, is two pull requests (a build may start before its
+design merges: below).
+
+Inside the one pull request the order stays: the decision and the `docs/ENGINE.md` change are
+their own commit, first; then the expected output, worked by hand and committed; then the code.
+Every rule below still holds: no trace or pass bar is edited to make a build pass. A reading the
+maintainer has not ruled goes in the Open table of `docs/DECISIONS.md` and under Unverified,
+marked ⚠.
+
+### Over the cutoff: a build may start on a draft
+
+A build may start on a draft pull request while its design pull request is still open, so that
+the maintainer has a preview to judge the design by (D196). What holds:
+
+- The build stays a draft, and is not merged, until its design is merged.
+- The build follows the design as written in the open design pull request, and decides nothing.
+  If the maintainer changes the design after trying the preview, the design pull request changes
+  first, or in the same sitting, and the build follows it.
+- Expected output is still worked by hand and committed before the code, and no trace or pass bar
+  is edited to make a build pass.
+- The draft's description puts the preview link first, and says which design pull request it builds.
+- **Cut the build's branch from `main`, never from the design's branch.** Merges are squashed, so
+  a stacked branch conflicts with itself. The build carries no copy of the design's document
+  changes, and merges `main` in once the design has merged.
 
 ### A look
 
