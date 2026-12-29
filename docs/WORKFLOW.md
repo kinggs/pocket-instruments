@@ -20,7 +20,7 @@ hardware business with no meaning in software.
 | ☑ | Choose a pattern | hold pattern + a grid key. The active pattern's light blinks. **Kenny's PO-12 (R90):** it lands at the end of the bar; the chosen pattern flickers, a pattern with steps glows, an empty one is dark | ~~later~~ designed (D133, `ENGINE.md` §21; issue 4) |
 | ☐ | Start and stop | play | in |
 | ☐ | Turn write mode on or off | write. A record mark shows on the display | in |
-| ☐ | Put the chosen sound on a step | in write mode, a grid key | in |
+| ☐ | Put the chosen sound on a step | in write mode, a grid key. Stopped, the key is heard, the step going on or off; playing, it is silent (D191, D195; built 2026-12-29), a deliberate departure (below) | in |
 | ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
 | ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ ~~designed~~ built 2026-12-29 (D188, `ENGINE.md` §20; issue 315). **Designed, not built (D193, issue 324):** a slider that is dragged stops being recorded when it is let go, write still down |
@@ -194,8 +194,15 @@ like it ignores me. However, when I re-select the sound, then move them, then e.
 off and on one of the sounds, it records it in the new way." Not understood; not followed.
 
 Ours, by D75: the sliders are where the hand left them, for every sound; a step keeps the
-positions it was written with; nothing else. To look at again on the hardware when there
-is time, none of it blocking:
+positions it was written with; nothing else. *(Changed 2026-12-29, designed, not built: below.)*
+
+**2026-12-29, two more checks on Kenny's unit (R181).** Each sound keeps its own recorded movement. And
+the knob is one hand across the sounds, as D75 has it: a new kick came out short because the knob had
+been turned for the hats. **Ours will differ on the second, on purpose (D194; designed, not built):**
+each sound keeps its own slider positions, and choosing a sound moves the caps to them, which a knob
+cannot do.
+
+To look at again on the hardware when there is time, none of it blocking:
 
 | ☐ | Do | It would tell us |
 |---|---|---|
@@ -255,7 +262,22 @@ key; Shift on that grid key keeps the latch.** `esc` lets every latch go.
 
 ## Deliberate differences from the hardware
 
-D22 asks for every one to be listed and explained. So far:
+**In short: where Rhythm is played differently on purpose.** Kenny, 2026-12-29: "I'm happy to do
+tiny" departures. This is the one list; the README links here.
+
+| Departure | The PO-12 | Decision |
+|---|---|---|
+| Shift holds a function key down for a mouse or the computer keys | Two fingers | D23, D113, D135 |
+| A slider moved by itself: to swing and tempo while bpm is held, and to what a loaded beat holds | A knob stays where the hand left it | D75 |
+| Each sound can be kept out of the effects | The effects are on everything (R50) | D66 item 4 |
+| The key that fires and the playhead are two lights | One flash for both (D71) | D36, D72 item 3 |
+| **Designed, not built:** the pattern, all sixteen sounds by sixteen steps, seen at once and its cells pressed | One sound's steps at a time, on the sixteen keys (D71) | D190 |
+| With the beat stopped, a step turned on or off is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191, D195 |
+| **Designed, not built:** a slider dragged by a mouse or a finger is recorded until it is let go, not until write comes up | ⚠ Probably until write comes up: "when I let go of write, they save that movement" (R178). Whether a resting knob goes on being recorded has not been watched | D193 |
+| **Designed, not built:** each sound keeps its own slider positions, and choosing a sound moves the sliders to them | One knob for every sound: a new step takes it as it stands, whichever sound it was last turned for (R181). A recorded movement is each sound's own there, as here | D194 |
+
+Every difference, those of sound, look and host included. D22 asks for each to be listed and
+explained. So far:
 
 | Difference | Why |
 |---|---|
@@ -264,6 +286,7 @@ D22 asks for every one to be listed and explained. So far:
 | ~~In Rack the tempo preset is two clicks on bpm: one latches it, one lets it go~~ The tempo preset is one click on bpm, with a mouse as with a finger | D57 made it two clicks; D60 made the click a hold again |
 | In Rack each sound's trigger and its audio go out on sixteen channels, and come back in through RETURN to take that sound's place in the mix | D62: the module's showpiece. Rack has cables; the hardware does not |
 | ~~The slider caps move by themselves to the chosen sound's settings, and to swing and tempo while bpm is held~~ The caps are the hand's, as knobs are, and move by themselves only to show swing and tempo while bpm is held, and to what a loaded beat holds (a knob cannot be moved by a load; a drawn slider can, and the beat's sound is then where the cap is). A second mark on each slider shows the value the chosen sound was last hit with. Built in Session 21, on the page and in Rack; the mark is a stand-in until `design/DESIGN.md` draws it ⚠ | D75 replaced D54 once the hardware was understood: the knobs act on every sound. The second mark is ours: a knob cannot show it (D40's idea from Surge XT) |
+| Each sound keeps its own slider positions, and the caps go to them when it is chosen. **Designed, not built** | D194: Kenny finds it more intuitive, and a drawn slider can move where a knob cannot. The PO-12's knob is one hand across the sounds (R181). It replaces D75's one hand in the row above |
 | A step's slider values can only be changed by taking the step off and putting it back; or by recording a slider's movement (since 2026-12-29); the hardware can also change one held step | D75 item 3: the simple rule first. Built in Session 21. ~~Recording a slider's movement is designed (D188, 2026-12-29), not built; this row loses it when it is.~~ Built the same day. Changing one held step did nothing on Kenny's unit (R178) |
 | A beat saved before Session 21 plays as it did: each step that is on keeps its sound's own values from the beat, so moving the sliders does not change it | D75 item 6. The hardware has no such thing to load |
 | While bpm is held the grid shows the volume as a row of lit keys | D51: glowing keys can say it; ⚠ what the hardware shows is not known |
@@ -281,6 +304,9 @@ D22 asks for every one to be listed and explained. So far:
 | Rack's reset restarts the chain from its first pattern | Rack has a reset jack; the hardware has none |
 | A held repeat across a change to another pattern starts again on the new pattern's first step ⚠ | Ours (§21): the step its key came down on belongs to the old pattern; R53 and R90 are silent |
 | A seventeenth pattern in a chain is ignored ⚠ | R86: "up to 16"; what the PO-12 does with a seventeenth is not known |
+| All sixteen sounds' steps seen at once, as a pattern whose cells are pressed. **Designed, not built** | D190: the keys show one sound, the pattern shows all sixteen |
+| A slider dragged by a mouse or a finger stops being recorded when it is let go, though write is still down. **Designed, not built** ⚠ | D193: one pointer cannot let go of both at once. Probably a departure: on the PO-12 the recording reads as ending with write (R178), but nobody has watched whether a resting knob goes on being recorded |
+| With the beat stopped, a step turned on or off is heard ⚠ | D191, accepted by Kenny as a departure; off too since D195. What the PO-12 does is not checked: stopped, write on, press an empty step and listen, then press it again |
 | Our own sixteen sounds, in the same roles on the same keys | D31: synthesised by us, close in character, never sampled. (Since D35 and D50: or a public-domain sample, per key. Still nothing from the hardware) |
 | Each sound has a switch, through the effects or not; the hardware's effects are on everything (R50) | D66 item 4: Kenny's "per channel". All in at the start, so untouched it is the hardware |
 | In Rack the effect being heard goes out as a gate, and the effects' bus goes out and comes back | D68: so a punch can drive, or be, a Rack effect |

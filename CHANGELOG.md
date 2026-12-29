@@ -3,7 +3,7 @@
 Every change a player would notice: what they hear, see or do. Newest first, in the form of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each line ends with its decision
 (`docs/DECISIONS.md`) and pull request, and outside work with its contributor:
-`(D175; #265, thanks @login)` (D184).
+`(D175; #265, thanks @login)` (D184). Changes not yet gathered here are in [`changes/`](changes/README.md).
 
 The version is the Rack plugin's, `2.MINOR.REVISION`, and the terminal program carries the
 same number. MAJOR is Rack's (2), so this is not Semantic Versioning in full: MINOR goes up for
@@ -25,6 +25,12 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   (D177; #321).
 - On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
   key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192; #330).
+
+### Changed
+
+- With the beat stopped and write mode on, pressing a step plays the chosen sound once, where the
+  sliders are, whether the step turns on or off. While the beat plays, writing a step stays silent.
+  In Rack, on the page and in the terminal (D191, D195; #338).
 
 ### Fixed
 

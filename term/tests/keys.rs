@@ -938,6 +938,34 @@ fn write_held_or_latched_and_a_slider_key_records_into_the_steps_that_arrive() {
     }
 }
 
+/// D191, D195 (ENGINE.md §13; issue 322), by the bytes a terminal sends, in hold and in tap:
+/// stopped, with write on, `q` turns step 5 on and sound 1 is hit once; `q` again turns it off and
+/// it is hit once more. Playing, `z` turns step 13 on and off and nothing is hit by it. The host sends only the
+/// key: the rule is the core's.
+#[test]
+fn a_step_written_while_stopped_is_heard_once_and_playing_it_is_silent() {
+    for mode in [Mode::Hold, Mode::Tap] {
+        let mut b = Band::new(mode);
+        let key = |b: &mut Band, c: char| match mode {
+            Mode::Hold => b.key(c),
+            Mode::Tap => b.send(c.to_string().as_bytes()),
+        };
+        let state = |b: &Band| (u16_at(b.v(), PI_VIEW_FIELD), b.v()[PI_VIEW_FIRES]);
+        key(&mut b, 'p');
+        assert!(b.write());
+        assert_eq!(state(&b), (0, 0));
+        assert_eq!(key(&mut b, 'q'), vec![down(4), up(4)]);
+        assert_eq!(state(&b), (1 << 4, 1), "stopped, on");
+        key(&mut b, 'q');
+        assert_eq!(state(&b), (0, 2), "stopped, off");
+        b.cmds(&[Cmd::new(PI_CMD_PLAY, 0, 0, 1)]);
+        assert_eq!(key(&mut b, 'z'), vec![down(12), up(12)]);
+        assert_eq!(state(&b), (1 << 12, 2), "playing, on");
+        key(&mut b, 'z');
+        assert_eq!(state(&b), (0, 2), "playing, off");
+    }
+}
+
 /// The bank's words (D141, D142, proposed; the words are for Kenny ⚠): `:bank` lists it,
 /// `:bank <n>` loads one, `:new` empties; the list closes on esc and takes no key.
 #[test]
