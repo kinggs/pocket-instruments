@@ -1031,7 +1031,7 @@ all). A new press of bpm starts unused.
 | bpm is held | `volume` becomes *n* + 1. Uses bpm |
 | sound is held | the chosen sound becomes track *n*, and it fires as `FIRE` does ⚠ |
 | pattern, fx or function is held | nothing (later rows of `WORKFLOW.md`). Designed, not built: fx held punches an effect (§17). **Designed 2026-11-27 (§21):** pattern held chooses or chains, pattern and write held copies |
-| write is on | step *n* of the chosen sound flips, as `STEP` would. No sound. **Designed 2026-12-29, not built (below, D191):** stopped, a step turned on is heard |
+| write is on | step *n* of the chosen sound flips, as `STEP` would. No sound. **Designed 2026-12-29, not built (below, D191; D195):** stopped, the chosen sound also fires, ~~for a step turned on~~ whether the step goes on or off |
 | otherwise | track *n* fires, as `FIRE` does. The chosen sound does not change |
 
 **`KEY_DOWN` on a function key.**
@@ -1095,9 +1095,44 @@ on all three harnesses) and `core/src/tests/keys.rs`, a test for each row above.
 ### §13, designed 2026-12-29: a step written while stopped is heard (D191; issue 322; not built)
 
 D190 item 7: with the beat stopped, a step turned on plays its sound once at the sliders'
-positions, by a grid key with write on and by a cell of the pattern. Turning a step off is silent,
-and playing, both are. The key's rule is the core's and is built on main; the cells are the hosts'
+positions, by a grid key with write on and by a cell of the pattern. ~~Turning a step off is silent~~ (D195: it
+is heard too), and playing, both are silent. The key's rule is the core's and is built on main; the cells are the hosts'
 and are built on `expanders` (D191 item 3).
+
+#### Amended 2026-12-29 (D195): a step turned off is heard too
+
+Kenny, after trying the rule on a preview: "also make the sound when I switch off the sound". So the
+rule is one sentence, and where the text below says a step turned off is silent, this replaces it:
+
+**With write on, a grid key flips its step of the chosen sound. While stopped, it also plays that
+sound, as the sound's own key does with write off.**
+
+- **On or off, the hit is the same:** one `FIRE`, after the step has flipped, on the press's own
+  frame, at the sound's own A and B, as for a tap: where the sliders are. ⚠ Not the values the step kept, which
+  `STEP` 0 has just forgotten (O65 (1)).
+- **In Rack the off-press is the on-press:** out of SOUNDS TRIG, with a patched A IN or B IN taking
+  the slider's place. Play on with a dead clock is playing, so both are silent.
+- **A cell should follow it:** stopped, a cell turned off fires its sound too, so the table's `STEP` 0
+  line below gains the same `FIRE`. ⚠ The cell command's own design takes this up (O61 (1), O65 (2)).
+
+**What moves again.** The three existing fixtures below only turn steps on while stopped: their worked
+lines stand. `writes-are-heard-stopped`, the new fixture, turns one off twice (run steps 2 and 13), and
+there the hand and the kept values are the same, so it could not tell which one is heard. It gains a
+run step, 14: key 1 off, a step that keeps A 10000 while the hand is at 60000.
+
+| `writes-are-heard-stopped` | D191 | D195 |
+|---|---|---|
+| Run steps; trace lines; views | 14; 14; 10 | 15; 17; 11 |
+| New trace lines | | `192 trig 2 0`, `1248 trig 2 6`, `1344 trig 2 6` |
+| `fires` of sound 3 at 2, 3, 4, 5, 7, 9, 12, 13, 14 | 2, 3, 3, 4, 4, 5, 6, 6, none | 3, 4, 4, 5, 5, 6, 7, 8, 9 |
+| `ea`, `eb` at 14 | none | 60000, 50000 (the kept A would show 10000) |
+
+The views at 0 and 1 do not move, and in the others only `fires` does.
+
+**Proven when built by:** those lines worked by hand and committed before the core changes; a rule test
+that a step turned off while stopped is one hit at the hand's values and not the kept ones, and that it
+goes out and takes the slider inputs as a tap does; playing, and with a dead clock, silent both ways;
+every other trace and every render file as before; and the page, the terminal and Rack each pressed.
 
 #### The key (the table above, one row changed)
 
@@ -4768,7 +4803,8 @@ What it asks of the engine:
 - **A cell is pressed on the phone and on the page,** as E6 above has it in Rack: it sets or clears
   the step, and its row becomes the chosen sound (E7). E6 and E7 now hold for those hosts too.
 - **With the beat stopped, a step turned on plays its sound once at the sliders' positions,** by a
-  cell and by a grid key with write on. Playing, it is silent; turning a step off is silent.
+  cell and by a grid key with write on. Playing, it is silent; ~~turning a step off is silent~~ stopped,
+  turning a step off is heard too, by a key (D195) and ⚠ by a cell (O65 (2)).
 
 **The second is a change to the engine: §13, "designed 2026-12-29" (D191), not built.** It holds the
 key's rule, what a cell sends, and what counts as stopped on an external clock. ⚠ One thing there is
