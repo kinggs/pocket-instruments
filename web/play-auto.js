@@ -1293,6 +1293,34 @@ async function phaseRecord() {
   lift(r.fkeys[6], w2);
   v = await settle((x) => u32(x, 8) === 0, "write let go again");
   R.fingers.end = (v[24] >> 1) & 1;
+  // 5. The gesture Kenny found did not keep (2026-12-29): by mouse, write latched, a slider that
+  // goes on moving while steps arrive; then let go, and two more bars with write still latched.
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 1 << 22, "write latched for a moving drag");
+  await at(1);
+  const s = runSteps();
+  const m = drag(0, 1, "mouse");
+  m("pointerdown", 0);
+  let moves = 0;
+  for (; moves < 400 && s.views.length < 10; moves++) {
+    m("pointermove", 4 + (moves / 100) * travel);
+    await sleep(10);
+  }
+  m("pointerup", 4 + (moves / 100) * travel);
+  v = await settle();
+  const seen = s.views.length;
+  await s.at(seen + 33);
+  s.stop();
+  const marks = (list) => list.map((x) => [x[25], u16(x, 60)]);
+  R.moving = {
+    drag: marks(s.views.slice(1, 9)),
+    after: marks(s.views.slice(seen, seen + 33)),
+    rest: u16(v, 20),
+    kept: await keptNow(),
+    held: u32(s.views.at(-1), 8),
+  };
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 0, "write let go after a moving drag");
   tap(r.fkeys[5], pid++);
   await settle((x) => !(x[24] & 1), "stopped");
 }

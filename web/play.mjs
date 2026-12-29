@@ -472,6 +472,21 @@ function judge(phases) {
     recordChecks[`${who}: write stays down between and after, write mode as it was`] =
       x?.held === 1 << 22 && x.write === 0 && x.end === 0 && x.lit === (x === R.mouse);
   }
+  const V = R.moving;
+  recordChecks[
+    "a slider moving while eight steps arrive, let go: two bars on, write still latched, each step plays what it took"
+  ] =
+    V?.drag?.length === 8 &&
+    new Set(V.drag.map(([, a]) => a)).size === 8 &&
+    V.drag.every(([, a]) => a !== V.rest) &&
+    V.held === 1 << 22 &&
+    V.after.length === 33 &&
+    V.drag.every(
+      ([step, a]) =>
+        V.kept?.[step]?.[0] === a &&
+        V.after.filter(([t]) => t === step).length >= 2 &&
+        V.after.every(([t, b]) => t !== step || b === a),
+    );
   for (const [name, ok] of Object.entries(recordChecks))
     if (!ok) bad.push(`D188, ${name}: ${JSON.stringify(R)}`);
   // Session 19: the effects.
