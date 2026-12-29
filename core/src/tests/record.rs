@@ -760,3 +760,13 @@ fn write_mode_on_records_nothing_while_stopped_nor_with_bpm_held() {
     h.run(3 * STEP, 128, &[]);
     assert!((0..16).all(|s| kept(&h, 0, s) == Some((1000, 2000))));
 }
+
+#[test]
+fn a_write_key_up_that_was_not_down_ends_nothing_in_write_mode() {
+    let mut h = clicked();
+    h.block(1, &[param(0, 111)]);
+    h.block(1, &[up(WRITE)]);
+    to(&mut h, 2, 1);
+    assert_eq!(kept(&h, 0, 1), Some((111, 2000)));
+    assert_eq!(kept(&h, 0, 2), Some((111, 2000)));
+}
