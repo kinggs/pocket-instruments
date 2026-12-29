@@ -4320,9 +4320,10 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass, below)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
-Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders):
+Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
+(the editor's boards are now on [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor)):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
 13; D178, BrRack to BrStack) and the effect sends, an idea (D86, O20; D179, SdRack to SdCabled).
 D176 asks how many kinds there are and which are expanders (Ar1 to Ar3). All four are proposed
@@ -4502,3 +4503,23 @@ No command, view byte, snapshot byte, call, trace or fixture changes.
   section stays on main.
 
 No command, view byte, snapshot byte, call, trace or fixture changes.
+
+### §22, ruled 2026-12-29: the pattern on every host, its cells pressed, a written step heard while stopped (D190; not designed for the engine, not built)
+
+Kenny ruled the editor for the phone, the page and the terminal as well as Rack (D190; issue 322).
+What it asks of the engine:
+
+- **A cell is pressed on the phone and on the page,** as E6 above has it in Rack: it sets or clears
+  the step, and its row becomes the chosen sound (E7). E6 and E7 now hold for those hosts too.
+- **With the beat stopped, a step turned on plays its sound once at the sliders' positions,** by a
+  cell and by a grid key with write on. Playing, it is silent; turning a step off is silent.
+
+**The second is a change to the engine, and it is not designed.** §13's row stands until it is: "write
+is on: step *n* of the chosen sound flips, as `STEP` would. No sound". ⚠ So does the row above it,
+"sound is held: the chosen sound becomes track *n*, and it fires": choosing a row with the fingers E7
+names is heard, playing or stopped, which the ruling's silences do not allow for. Both are O60, with
+what counts as stopped on an external clock. The design that answers them is an entry of its own,
+with its fixtures worked by hand, merged before any build.
+
+E1 (another pattern is shown, not edited), E5 (chains append only) and the Rack read (D187) do not
+change. No command, view byte, snapshot byte, call, trace or fixture changes by this ruling alone.
