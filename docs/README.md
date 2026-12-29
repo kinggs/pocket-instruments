@@ -1,13 +1,14 @@
 # The documents
 
-Design comes before a build: a change to `ENGINE.md` and a decision in `DECISIONS.md` first,
+Design comes before a build: a change to `ENGINE.md` and a decision in `decisions/` first,
 in their own pull request unless the change is under the cutoff in `CONTRIBUTING.md`.
 Builds decide nothing. The live backlog is the repository's issues, not a file here.
 
 | File | What it holds | How it changes |
 |---|---|---|
 | `docs/ENGINE.md` | The engine interface: time, the clock, commands, events, the snapshot | Changed by a decision; `core/include/pi_engine.h` and the fixtures change with it |
-| `docs/DECISIONS.md` | Every decision, its state and why | Append only. A decision is superseded, not rewritten |
+| `docs/decisions/` | Every decision from D197, a file each, its state and why, its open questions and the answers it gives | A new file, in the form its `README.md` has. A decision is superseded, not rewritten |
+| `docs/DECISIONS.md` | The decisions before D197, and their Open table | Closed: nothing is added or rewritten (D197) |
 | `docs/PROOFS.md` | What must be proven, the pass bar, the result | Pass bar written before the experiment; result after |
 | `docs/REFERENCES.md` | Outside facts we rely on, with source and date checked | Re-check before relying on an old entry |
 | `docs/LEARNINGS.md` | Dated notebook: what surprised us, what broke, why | Append only |
@@ -72,8 +73,8 @@ The codes:
 
 | Code | What it points at |
 |---|---|
-| D66 | A decision in `DECISIONS.md` |
-| O30 | A row of the Open table at the end of `DECISIONS.md`: an open question |
+| D66 | A decision: a file in `decisions/` from D197, in `DECISIONS.md` before |
+| O30 | An open question: a row of the Open table at the end of `DECISIONS.md`, or from O197 under `## Open` in the decision of the same number. `make open-questions` prints those not answered |
 | R60 | An entry in `REFERENCES.md` |
 | P6 | A proof in `PROOFS.md` |
 | §16 | A section of `ENGINE.md` |

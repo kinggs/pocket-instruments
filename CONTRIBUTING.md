@@ -25,7 +25,7 @@ two pull requests, the design one merged first, unless the change is under the c
 
 | Kind | What it changes | What it decides |
 |---|---|---|
-| Design | `docs/ENGINE.md`, and a new decision in `docs/DECISIONS.md` | What the instrument does, and why |
+| Design | `docs/ENGINE.md`, and a new decision, a file in `docs/decisions/` (its `README.md` has the form) | What the instrument does, and why |
 | Build | Code, fixtures, tests | Nothing |
 
 - A design pull request says what will happen and records what was not chosen.
@@ -53,8 +53,8 @@ design merges: below).
 Inside the one pull request the order stays: the decision and the `docs/ENGINE.md` change are
 their own commit, first; then the expected output, worked by hand and committed; then the code.
 Every rule below still holds: no trace or pass bar is edited to make a build pass. A reading the
-maintainer has not ruled goes in the Open table of `docs/DECISIONS.md` and under Unverified,
-marked ⚠.
+maintainer has not ruled is said in the decision and under Unverified, marked ⚠, and is a row under
+the decision's `## Open` if merging does not rule it (D197).
 
 ### Over the cutoff: a build may start on a draft
 
@@ -80,7 +80,7 @@ Kenny accepted this way of working on 2026-11-26 (the canvas's start page):
    when every instrument shares it. A board's name starts with *Proposed*, *Ruled* or
    *Built*.
 2. **The maintainer rules.**
-3. **The ruling goes in `docs/DECISIONS.md`; the rules go in `design/DESIGN.md`.** A
+3. **The ruling is a decision, in `docs/decisions/`; the rules go in `design/DESIGN.md`.** A
    change to what the engine shows also goes in `docs/ENGINE.md`, as for any design.
 4. **One issue analyses and builds it,** the design part first, as above.
 5. **A picture of what was built goes back on the canvas, beside the drawing,** named
@@ -204,8 +204,9 @@ what you heard. No test here can hear it for you.
 - Link the issue in the pull request: `Closes #12`.
 - Paste the closing banner of `make verify` (its last lines, from `✅ make verify`) in the pull
   request. CI runs `make verify` too, browsers included (since 2026-12-02).
-- A change a player would notice (what they hear, see or do) adds its line to `CHANGELOG.md`,
-  under Unreleased: one sentence in a player's words, in Added, Changed, Removed or Fixed,
+- A change a player would notice (what they hear, see or do) adds a file to `changes/`, never a line
+  to `CHANGELOG.md`, so that open pull requests do not conflict (D197; `changes/README.md` has the
+  form): one sentence in a player's words, in Added, Changed, Removed or Fixed,
   ending with its decision and pull request (D150 item 4), and a contributor's credit for
   outside work (below). The release notes are made from
   those lines, so a change without one is missing from the release that carries it.

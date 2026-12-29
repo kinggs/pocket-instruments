@@ -19,7 +19,9 @@
 #                                     what follows it as a revision (the dry run's v2.0.0-dry-run
 #                                     gives 2.0.0~dry.run)
 #   release.sh notes <section> <out>  the release notes: .github/release-notes.md's fixed words,
-#                                     then CHANGELOG.md's section; refused if it has none
+#                                     then CHANGELOG.md's section; refused if it has none.
+#                                     Unreleased is read with changes/ gathered into it (D197);
+#                                     a release's notes are refused while changes/ holds a file
 #   release.sh dry-section            the section a dry run's notes are made from: Unreleased if
 #                                     it has a line, else the newest released one (just after a
 #                                     release, that release's); refused if neither
@@ -102,6 +104,13 @@ wanted() {
     printf '%s\n' $w | sort | xargs
 }
 
+# The changes not yet gathered into CHANGELOG.md, a file a pull request (D197), on one line.
+pending() { (cd "$root" && for f in changes/*.md; do [ -e "$f" ] && [ "$f" != changes/README.md ] && printf '%s\n' "$f"; done | xargs); }
+# CHANGELOG.md, with any of those under Unreleased as `make changelog` would write them.
+changelog() {
+    if [ -z "$(pending)" ]; then cat "$root/CHANGELOG.md"; else node "$(dirname "$0")/../harness/records.mjs" changelog --root "$root"; fi
+}
+
 case ${1:-} in
 versions)
     [ $# -eq 1 ] || usage
@@ -154,13 +163,16 @@ debversion)
 notes)
     [ $# -eq 3 ] || usage
     sec=$2 out=$3
+    left=$(pending)
+    [ "$sec" = Unreleased ] || [ -z "$left" ] || refuse "not gathered into CHANGELOG.md, so the notes for [$sec] would leave them out: $left (make changelog, before the tag: D197)"
+    log=$(changelog) || refuse "changes/ could not be gathered (above): make check-records"
     # The lines under "## [<section>]" up to the next "## [" or the links at the foot, with the
     # blank lines at either end dropped.
-    body=$(awk -v want="## [$sec]" '
+    body=$(printf '%s\n' "$log" | awk -v want="## [$sec]" '
         index($0, want) == 1 { on = 1; found = 1; next }
         on && (/^## \[/ || /^\[[^]]*\]: /) { on = 0 }
         on { print }
-        END { exit found ? 0 : 3 }' "$root/CHANGELOG.md") || refuse "CHANGELOG.md has no section \"## [$sec]\": write what changed before the tag (D150 item 5)"
+        END { exit found ? 0 : 3 }') || refuse "CHANGELOG.md has no section \"## [$sec]\": write what changed before the tag (D150 item 5)"
     printf '%s\n' "$body" | grep -q '[^[:space:]]' || refuse "CHANGELOG.md's section [$sec] is empty: write what changed before the tag (D150 item 5)"
     # A line kept for a pull request not merged yet is written "NOT YET MERGED"; a release's own
     # section may not hold one (Unreleased, on a dry run, may).
@@ -179,12 +191,13 @@ dry-section)
     [ $# -eq 1 ] || usage
     # A dry run's notes: Unreleased if it has a line; otherwise, just after a release, the newest
     # released section, so the dry run rehearses that release's notes. Refused if neither.
-    awk '
+    log=$(changelog) || refuse "changes/ could not be gathered (above): make check-records"
+    printf '%s\n' "$log" | awk '
         /^## \[Unreleased\]/ { inu = 1; next }
         /^## \[/ { if (inu && !lines) { s = $0; sub(/^## \[/, "", s); sub(/\].*$/, "", s); print s; found = 1; exit } inu = 0 }
         /^\[[^]]*\]: / { inu = 0 }
         inu && /[^[:space:]]/ { lines = 1 }
-        END { if (found) exit 0; if (lines) { print "Unreleased"; exit 0 } exit 3 }' "$root/CHANGELOG.md" ||
+        END { if (found) exit 0; if (lines) { print "Unreleased"; exit 0 } exit 3 }' ||
         refuse "CHANGELOG.md has nothing for a dry run: Unreleased is empty and no version is released below it"
     ;;
 files)
