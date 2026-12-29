@@ -260,8 +260,9 @@ The computer keys are the same on every host:
 | `t` `g` | Slider A up and down |
 | `y` `h` | Slider B up and down |
 | `m` | The sounds list (in Rack, the module's menu) |
+| `` ` `` | On the page, the pattern or the keys. It is the key left of `1` |
 | `?` | The keys helper |
-| `esc` | Lets every latch go, and closes a sheet. In the page's `Patterns`, one step back at a time |
+| `esc` | Lets every latch go, and closes a sheet. With the page's pattern up, one step back at a time |
 
 The keys are read by their place on the keyboard, not by the letter printed on them. So on
 another layout, the key where `q` sits on a US keyboard is still key 5. A terminal that does
@@ -440,8 +441,8 @@ one playing. Write mode goes back to what it was before you pressed `write`.
 off and every recorded effect gone. The other fifteen patterns, the chain, the tempo, the
 swing, the volume and the sliders stay.
 
-On the page, [`Patterns`](#the-patterns-panel) in the menu shows all sixteen slots and copies
-with one or two presses.
+The page also has [`duplicate` and `copy to`](#the-pattern-every-sound-at-once): under a held `pattern`
+on a phone, beside the pattern in a wide window.
 
 ### Effects and patterns
 
@@ -845,23 +846,19 @@ Press `menu` at the corner of the display.
 | `Playing it` | A short way in |
 | `Keys` | Every computer key. `?` opens it at once |
 | `Beat` | `Open a beat`, `Save the beat`, the bank, `Empty`, and `Your last beat` |
-| `Patterns` | Every sound's steps at once, the chain, and the sixteen pattern slots: [below](#the-patterns-panel) |
+| `Patterns` | Every sound's steps at once: [below](#the-pattern-every-sound-at-once) |
 | `Sounds` | For each sound: tap its name to hear it, its switch to change between code and sample, and `through fx` to switch it in or out of the effects. `m` opens it at once |
 | `Settings` | Reduced motion: as the system asks, on, or off |
 | `Share` | Shares the whole beat as a link, at once |
 | `Watch a PO-12 played` | Links to two videos by other people |
 | `Credits` | What this is, and what it is not |
 
-### The Patterns panel
+### The pattern, every sound at once
 
-`Patterns`, in the menu, shows the whole of the pattern that is playing: a row for each of the
-sixteen sounds, a cell for each step.
-
-![The Patterns panel beside the instrument in a wide window](../design/page-patterns-beside.png)
-
-Where it opens depends on the window. In one 1280 pixels wide or more it stands beside the
-instrument, and you play and write on the keys while you watch it. In a smaller one it covers the
-keys, and on a phone held sideways it covers the whole instrument. Close it with `esc` to play.
+The sixteen keys show one sound's steps. The pattern shows all sixteen sounds: a row for each, sound
+1 at the top, and a cell for each step. To open it, press `Patterns` in the menu or the `` ` `` key,
+left of `1`. Either one closes it again. While the page asks you to turn the phone, there is
+no pattern to open.
 
 | You see | Means |
 |---|---|
@@ -870,32 +867,56 @@ keys, and on a phone held sideways it covers the whole instrument. Close it with
 | A white square in a cell | That sound is firing |
 | A row with a bar under it | The chosen sound |
 | Hollow cells at the end of the rows | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
-| `chain` | The chain, its place now framed |
-| `next, waits` | The chain that starts at the end of the bar |
 
-The cells are for looking: pressing one does nothing. To change a row, press its number: that
-sound plays and becomes the chosen one, as `sound` and its key do. Then write its steps on the
-sixteen keys. Where the panel covers the keys, pressing a number also closes it.
+The cells are for looking: pressing one does nothing. Steps are written on the sixteen keys.
 
-The sixteen slots under the chain are lit as the keys are while `pattern` is held. A steady bar
-marks the pattern playing.
+#### On a phone, or in a window under 1280 pixels wide
 
-- **In a wide window, press a slot** to look at that pattern while another plays. What plays does
-  not change. Press it again, or press the slot playing, to go back. When stopped, pressing a slot
-  chooses that pattern, as `pattern` and its key do.
-- **`duplicate`** copies the pattern playing to the first unused slot. When all sixteen are used it
-  does nothing, and the panel says so.
-- **`copy to`** copies the pattern playing to the slot you press next. A slot already in use
-  asks for a second press. In a smaller window or on a phone the panel closes, the sixteen keys
-  become the slots, and the display asks for one. `esc`, or a function key, lets it go.
+**Tap the display** and the pattern takes the sixteen keys' place. Tap it again and the keys are
+back. All of the display is the target but `menu`. Nothing else moves: the sliders and the seven
+function keys work as they always do.
+
+![The pattern in the keys' place on a phone](../design/page-patterns-phone.png)
+
+While the pattern is up:
+
+- The display names the chosen sound, as `sound 2`. While an effect is heard, the effect's number has
+  that place.
+- Hold `sound`, `pattern`, `bpm` or `fx` and the sixteen keys come back for as long as you hold it. So
+  you can choose a sound, a pattern or a volume, or play an effect. Let go and the pattern returns. A
+  key latched with Shift keeps the keys until the latch lets go.
+- `write`, `function` and `play` leave the pattern up.
+
+**Hold `pattern`**, with the pattern up or not, and the display shows the chain, its place now lit, and
+any chain that waits for the end of the bar, marked `next`. When the two are too long to stand side by
+side, you see the one that waits. Under them are two keys:
+
+- **`duplicate`** copies the pattern playing to the first unused slot. When all sixteen are used its
+  outline is dashed, and it does nothing.
+- **`copy to`** copies the pattern playing to the slot you press next. You can let go of `pattern`
+  first: the keys stay the sixteen slots until you press one. A slot already in use asks for a second
+  press. `esc`, `menu` or a function key lets it go.
+
+![Pattern held on a phone: the chain, duplicate and copy to](../design/page-patterns-held.png)
+
+#### In a window 1280 pixels wide or more
+
+The pattern stands beside the instrument, and you play and write on the keys while you watch it. The
+chain, the chain that waits, and the sixteen slots are under it.
+
+![The pattern beside the instrument in a wide window](../design/page-patterns-beside.png)
+
+- **Press a row's number** and that sound plays and becomes the chosen one, as `sound` and its key do.
+- **Press a slot** to look at that pattern while another plays. What plays does not change. Press it
+  again, or press the slot playing, to go back. When stopped, pressing a slot chooses that pattern, as
+  `pattern` and its key do. The slots are lit as the keys are while `pattern` is held, and a steady bar
+  marks the pattern playing.
+- **`duplicate`** and **`copy to`** copy the pattern playing, as above, to a slot in the panel.
 
 A copy takes the pattern whole, as [copying by the keys](#copy-and-clear) does.
 
-With a keyboard, `esc` goes one step back at a time: it lets `copy to` go, then goes back to the
-pattern playing, then closes the panel. Beside the instrument, a latched key lets go first. Where
-the panel covers the keys, the panel closes first and the latched key lets go on the next `esc`.
-
-![The Patterns panel over the keys on a phone](../design/page-patterns-sheet.png)
+`esc` goes one step back at a time: it lets a latched key go, then `copy to`, then goes back to the
+pattern playing, then closes the pattern.
 
 ### Your beat is kept in the browser
 
