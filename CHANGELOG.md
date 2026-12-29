@@ -12,6 +12,12 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Added
+
+- Record a slider's movement into the beat: while it plays, hold `write` and move slider A or B,
+  and each step of the chosen sound that arrives keeps the slider's position. In Rack, on the
+  page and in the terminal. With a mouse, Shift+click `write` first (D188; #319).
+
 ## [2.0.0-alpha.4] - 2026-12-09
 
 ### Changed
