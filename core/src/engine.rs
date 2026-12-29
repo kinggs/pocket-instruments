@@ -179,12 +179,17 @@ impl Engine {
                 ..
             } = self;
             let (write, swing, fx_sounds) = (keys.lane_write, *swing, *fx_sounds);
-            let hand = keys.hand(&voices.params);
             clock.frame(thr, &mut |k| {
                 out.ticks += 1;
-                if seq.tick(k, bank, swing, fx_sounds, rng, &mut out, write, &hand) {
-                    // §17, §20: the lane and what a step keeps are in the snapshot ⚠
-                    *generation = generation.wrapping_add(1);
+                if seq.tick(k, bank, swing, fx_sounds, rng, &mut out, write) {
+                    *generation = generation.wrapping_add(1); // §17: the lane is in the snapshot ⚠
+                }
+                // §20 (D188): and what an armed slider wrote, beside the lane's write.
+                if keys.rec != 0 {
+                    let sel = keys.sel as usize & 15;
+                    if seq.record(k, bank, keys.rec, sel, voices.params[sel]) {
+                        *generation = generation.wrapping_add(1);
+                    }
                 }
             });
 
@@ -353,11 +358,16 @@ impl Engine {
                     ..
                 } = self;
                 let (write, swing, fx_sounds) = (keys.lane_write, *swing, *fx_sounds);
-                let hand = keys.hand(&voices.params);
                 clock.edge(*sample_rate, &mut |k| {
                     out.ticks += 1;
-                    if seq.tick(k, bank, swing, fx_sounds, rng, out, write, &hand) {
+                    if seq.tick(k, bank, swing, fx_sounds, rng, out, write) {
                         *generation = generation.wrapping_add(1);
+                    }
+                    if keys.rec != 0 {
+                        let sel = keys.sel as usize & 15; // §20 (D188), as in `process`
+                        if seq.record(k, bank, keys.rec, sel, voices.params[sel]) {
+                            *generation = generation.wrapping_add(1);
+                        }
                     }
                 });
                 false

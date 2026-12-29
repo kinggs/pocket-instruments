@@ -10,7 +10,7 @@
 use crate::abi::*;
 use crate::clock::SOURCE_TABLE;
 use crate::engine::Engine;
-use crate::seq::{Hand, NO_WRITE, STEPS, TRACKS};
+use crate::seq::{NO_WRITE, STEPS, TRACKS};
 use crate::weave::{CLOTH_AT, ENTRY, SHED_AT};
 
 pub const KEYS: usize = 23;
@@ -70,7 +70,7 @@ pub struct Keys {
     write_was: bool,
     /// §20, designed 2026-12-29 (D188): the sliders armed, bit 0 A and bit 1 B: moved while write
     /// is down and the beat plays. Each step that arrives takes them, until write comes up.
-    rec: u8,
+    pub rec: u8,
     /// §21: a grid key has begun a chain since pattern last went down, so the next one adds.
     chained: bool,
 }
@@ -107,16 +107,6 @@ impl Keys {
         } else {
             NO_WRITE
         };
-    }
-
-    /// §20 (D188): what a step arriving now records, for the sequencer.
-    #[inline]
-    pub fn hand<'a>(&self, own: &'a [[u16; 2]; TRACKS]) -> Hand<'a> {
-        Hand {
-            rec: self.rec,
-            sel: self.sel,
-            own,
-        }
     }
 
     fn down(&self, key: usize) -> bool {
