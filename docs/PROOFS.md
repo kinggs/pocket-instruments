@@ -564,6 +564,35 @@ and `make race`'s six planted faults are all still caught. A run now also says h
 rounds needed the hold: three in a typical unloaded run. The failing rounds' differing bytes
 and messages are summarised on issue 169.
 
+**2026-12-29 (issue 325): the check was narrowed in pull request 319, and is restored here.**
+Pull request 319 built D188 (hold write, move a slider, the steps that arrive take it). Its first
+full gate failed in `make race`, because the model runs one frame a message and cannot know which
+steps arrived in the audio thread. The build let write go before each slider move in
+`harness/race.cpp`, so from c67a9fc until this entry no slider was ever recorded under a race.
+No bar was edited, but what the harness tried was made smaller to pass, and Kenny had not ruled
+on it. Kenny, the same day: "Yes, we should probably fix it ... I don't want to miss this."
+
+**Pass bar for the recording, written before its first run.** With the beat playing, write held
+and sliders moved from the second thread, among the edits, keys and loads it already sends:
+
+1. ThreadSanitizer is clean, flat out and with an idle audio thread.
+2. The path runs. In each run the audio thread counts at least 100 blocks in which a step
+   arriving, and no message, changed what is kept; and the second thread judges at least 100
+   recorded values. Fewer fails the run.
+3. After every round, each step of the active pattern keeps either what the messages alone leave
+   there, or what §20's rule could have written there at some moment since the last round: the
+   step on and inside the length (D188 item 4; §5), of the sound chosen at that moment (item 2),
+   each slider that had moved in that hold at the value it had at that moment (item 7), the other
+   slider as the step kept it, or the sound's own if it kept nothing (§20's pseudo-code).
+4. Every other byte of the snapshot is the model's: other sounds, other patterns, steps, the
+   lane, the sliders, tempo, swing, volume (D188 items 2, 3 and 11).
+5. Write mode, the keys held, playing, the chosen sound and the caps in the audio thread's view
+   are what the messages make them. Write mode flips on the press and goes back at the first
+   recorded move (item 9); nothing is recorded while stopped (item 10) or with bpm held (§20).
+6. The snapshot loads into another engine and saves as the same bytes (item 11: nothing new in it).
+7. 20 runs of each kind in a row pass. The faults planted for this path are each caught by a
+   named check or by ThreadSanitizer.
+
 **To finish it:** listen on a phone while editing: play a beat, enter steps, move sliders,
 for a few minutes, and hear no dropout. Kenny's, with P8's first sitting. (To repeat the Rack row:
 `node rack/check-patch.mjs ~/.local/share/Rack2/autosave/patch.json target/report-node.txt`
