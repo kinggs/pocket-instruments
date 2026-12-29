@@ -446,10 +446,32 @@ function judge(phases) {
       JSON.stringify(R.keptAfter) === JSON.stringify(R.kept),
     "write latched: t and a drag of B let nothing go":
       R.latched?.held === 1 << 22 && R.latched.latched?.join() === "22" && R.latched.write === 0,
-    "a bar with both sliders at rest flattens every step":
-      R.flat?.length === 16 && R.flat.every((ab) => ab?.join() === R.rest?.join()),
+    // D193: t's move has nothing to let go of, B's drag was let go (fixtures/README.md, format 8).
+    "a bar with A at rest after t flattens it, and B, dragged and let go, is left as it was":
+      R.rest?.[0] === 5096 &&
+      R.rest[1] > 32768 &&
+      R.flat?.length === 16 &&
+      R.flat.every((ab) => ab?.join() === "5096,32768"),
     "esc lets write go, write mode as it was": R.esc?.latched?.length === 0 && R.esc.write === 0,
   };
+  for (const [who, x] of Object.entries({
+    "a mouse, write latched": R.mouse,
+    "two fingers": R.fingers,
+  })) {
+    const changed = (s) => x?.after?.[s]?.join() !== x?.before?.[s]?.join();
+    const took = (s, i) => x?.after?.[s]?.join() === `${x?.values?.[i]},32768`;
+    recordChecks[
+      `${who}: each drag is recorded while it is held, the second with write not pressed again`
+    ] =
+      x?.values?.length === 2 &&
+      x.values[0] !== x.values[1] &&
+      [3, 4, 5].every((s) => changed(s) && took(s, 0)) &&
+      [10, 11, 12].every((s) => changed(s) && took(s, 1));
+    recordChecks[`${who}: no step takes a slider that was let go, for more than a bar`] =
+      x?.after?.length === 16 && [0, 1, 7, 8, 14, 15].every((s) => !changed(s));
+    recordChecks[`${who}: write stays down between and after, write mode as it was`] =
+      x?.held === 1 << 22 && x.write === 0 && x.end === 0 && x.lit === (x === R.mouse);
+  }
   for (const [name, ok] of Object.entries(recordChecks))
     if (!ok) bad.push(`D188, ${name}: ${JSON.stringify(R)}`);
   // Session 19: the effects.

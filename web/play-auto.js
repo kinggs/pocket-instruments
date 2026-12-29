@@ -1158,7 +1158,7 @@ async function phaseRecord() {
         : null,
     );
   };
-  const drag = (which, id) => {
+  const drag = (which, id, pointerType = "touch") => {
     const el = r.sliders[which],
       box = el.querySelector(".tr").getBoundingClientRect(),
       y0 = box.top + box.height / 2;
@@ -1168,8 +1168,8 @@ async function phaseRecord() {
           pointerId: id,
           bubbles: true,
           cancelable: true,
-          isPrimary: false,
-          pointerType: "touch",
+          isPrimary: pointerType === "mouse",
+          pointerType,
           clientX: box.left + 3,
           clientY: y0 - dy,
         }),
@@ -1247,6 +1247,52 @@ async function phaseRecord() {
   v = await settle((x) => u32(x, 8) === 0, "esc let write go");
   R.esc = { latched: [...r.latched], write: (v[24] >> 1) & 1 };
   R.flat = await keptNow();
+  // 4. D193: a dragged slider is recorded until it is let go, and write stays down for the next
+  // drag. Twice: a mouse with write latched, then two fingers with write held. The first drag is
+  // held while steps 4, 5 and 6 arrive, the second while 11, 12 and 13 do.
+  const at = (s) => settle((x) => x[25] === s, `step ${s + 1}`, 4000);
+  const twoDrags = async (type, up1, up2) => {
+    const before = await keptNow();
+    const values = [];
+    for (const [from, to, dy] of [
+      [2, 5, up1],
+      [9, 12, up2],
+    ]) {
+      const was = u16(await at(from), 20);
+      const d = drag(0, type === "mouse" ? 1 : pid++, type);
+      d("pointerdown", 0);
+      d("pointermove", dy);
+      await settle((x) => u16(x, 20) !== was, "the drag's move");
+      const x = await at(to);
+      values.push(u16(x, 20));
+      d("pointerup", dy);
+    }
+    // More than a bar with write still down and nothing dragged.
+    await at(15);
+    await at(1);
+    const x = await at(15);
+    return {
+      before,
+      values,
+      after: await keptNow(),
+      held: u32(x, 8),
+      write: (x[24] >> 1) & 1,
+      lit: r.latched.has(22),
+    };
+  };
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 1 << 22, "write latched again");
+  R.mouse = await twoDrags("mouse", 30, 30);
+  shiftWrite();
+  v = await settle((x) => u32(x, 8) === 0, "Shift+click let write go");
+  R.mouse.end = (v[24] >> 1) & 1;
+  const w2 = pid++;
+  hold(r.fkeys[6], w2);
+  await settle((x) => u32(x, 8) === 1 << 22, "write held again");
+  R.fingers = await twoDrags("touch", -12, -14);
+  lift(r.fkeys[6], w2);
+  v = await settle((x) => u32(x, 8) === 0, "write let go again");
+  R.fingers.end = (v[24] >> 1) & 1;
   tap(r.fkeys[5], pid++);
   await settle((x) => !(x[24] & 1), "stopped");
 }

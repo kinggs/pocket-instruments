@@ -29,6 +29,7 @@ const CMD = {
   keyDown: 32,
   keyUp: 33,
   param: 34,
+  paramEnd: 35,
 };
 const KEY = { sound: 16, pattern: 17, bpm: 18, function: 19, fx: 20, play: 21, write: 22 };
 // Function keys: their band and, latched, their face (design/DESIGN.md, "Function key").
@@ -712,6 +713,9 @@ sliders.forEach((el, which) => {
     if (!finger[which] || finger[which].id !== e.pointerId) return;
     finger[which] = null;
     el.classList.remove("held");
+    // §20 (D193): a dragged slider is recorded until it is let go; write stays down. After the
+    // drag's last PARAM, in the same queue. The computer keys send none: a key is not a drag.
+    send([CMD.paramEnd, which, 0, 0]);
     schedule();
   };
   el.addEventListener("pointerup", up);
