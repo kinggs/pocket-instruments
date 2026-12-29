@@ -1115,7 +1115,8 @@ and are built on `expanders` (D191 item 3).
 - **Not playing** is the play flag, the view's flag 0. ⚠ On edges that is whether play is on, not
   whether edges arrive: play on with a stopped clock is playing, and the press is silent.
 - **A `STEP` or a `KEEP` a host sends is silent,** as today. Only the key has the rule.
-- **D188's recorded slider (§20) does not meet it:** a slider records only while playing.
+- **A recorded slider (§20; D188, D193) does not meet it:** a slider records only while playing, and
+  this rule acts only while stopped.
 
 #### A cell, on every host
 
@@ -1132,11 +1133,26 @@ show swing and tempo (§14). ⚠ The host decides from the last view it read, so
 of play starting may sound once or miss its sound. The command that O61 (1) recommends has neither
 fault, since the core would decide.
 
+**⚠ The number that command would take.** The ABI is 19 today, and D193's `PARAM_END` (§20) is also a
+new command. Whichever is built first has 20 and the other has 21, and the command numbers go the
+same way, 35 and then 36. Which is first is not decided here.
+
+**A cell pressed while a slider is being recorded** (playing, write down). The recording follows the
+chosen sound (§20), so a cell on another row moves it to that row from the next step.
+
+- **D193 settles it for a mouse,** on the page and in Rack, once it is built: the pointer must let
+  the slider go before it can press a cell, and that ends the recording though `write` is still down.
+  A finger on a phone does the same when it lifts from the slider.
+- **What it leaves:** a slider moved by `t`, `g`, `y` or `h`, or in Rack by a value no hand is holding
+  (typed, the wheel, MIDI-Map, undo), which is recorded until write comes up; and a phone with one finger on write, one still on the slider and a third on a cell. In both the
+  recording moves to the pressed cell's row, by §20's own rule. ⚠ Not tried.
+- ⚠ **Not settled: whether a cell lets a latched `write` go,** as a press of any other key does: O61 (7).
+
 #### What does not change
 
-No command, event, view field, snapshot field or beat-file field is new, and nothing sounds
-differently while playing. ⚠ The ABI number is read as unchanged (D191 item 8). The generation moves
-for the step, as now; a `FIRE` does not move it.
+For the key's rule, no command, event, view field, snapshot field or beat-file field is new, and
+nothing sounds differently while playing. ⚠ The ABI number is read as unchanged (D191 item 8). The
+generation moves for the step, as now; a `FIRE` does not move it.
 
 #### What moves: three fixtures, worked by hand
 
@@ -3775,6 +3791,8 @@ That is the whole of recording. In words:
   arrives, until write comes up. So a recording is undone by recording over it (D188 item
   6): hold write, nudge the slider, and keep write down for the bar. The PO-12's "tiny
   nudge" wrote over a recording (R178); whether its knob must keep moving was not seen.
+  *(Amended 2026-12-29 by D193, designed below, not built: a dragged slider stops being
+  recorded when it is let go.)*
 - **Nothing is written between boundaries, and nothing while stopped.** Stopping with write
   still held leaves `rec` as it is; a boundary after play starts again writes.
 - **Clear, copy, `STEP` 0 and a load** act on what a step keeps as they do today.
@@ -3845,6 +3863,156 @@ host needed a change to send or to latch. ⚠ In the terminal's tap mode Shift+`
 latch, so a grid key also lets write go there, as it does for every latch but `fx`; the design
 names only Shift+`p` and esc. ⚠ The race harness lets write go before a slider moves: its model
 engine is stopped and cannot know which steps a recording reached.
+
+### §20, designed 2026-12-29 (later the same day): a dragged slider is recorded until it is let go (D193; issue 324; not built)
+
+Built from D188, a slider that has moved goes on writing its resting value until write comes
+up. With a latched write and one mouse pointer, that is every step that arrives while the
+pointer travels back to write. Kenny ruled the direction: record "while the slider is being
+dragged", and "the minute I stop dragging the slider, it should leave it", with write "still on
+if it was on". This section says what the engine and the hosts do. D193 has the reasons and
+what was not chosen; O62 lists the readings, each marked ⚠ here.
+
+#### One new command
+
+| Command | a | b | value | Does |
+|---|---|---|---|---|
+| `PARAM_END` 35 | 0 slider A, 1 slider B | ignored | ignored | The hand has let that slider go: its bit of `rec` becomes 0. An `a` past 1 is ignored |
+
+- It changes nothing else: not write, not write mode, not a value, not what a step keeps. It is
+  no edit, so the generation does not move, and it sends no event. With that slider not armed it
+  does nothing, whatever is held, playing or stopped.
+- The rest of D188's rule stands word for word: a slider is armed by its first real move while
+  write is down and the beat plays, and write coming up or going down clears both bits. So a
+  slider let go is armed again by its next move, under the same write.
+- That next move finds `rec` 0 and puts write mode back to `write_was` again. That changes
+  nothing: it is there already, and only a press of write could have moved it.
+- **On one frame** commands come before the clock's ticks (§3): a slider let go on a boundary's
+  own frame is not recorded there.
+- ⚠ **A dragged slider held still goes on writing** its resting value, from its first move until
+  it is let go. That is how a bar is flattened now: nudge the slider and keep hold of it for the
+  bar. A slider pressed and never moved is still not armed.
+- ⚠ **A drag that begins and ends between two steps records nothing.** With a kick on every beat
+  at 120 bpm the next one may be half a second off; the drag must still be held when it arrives.
+
+⚠ **The ABI number becomes the next free one** (19 today): a command is added to the contract. If
+the cell press of O61 (1) is built first, it has 20 and this has 21, and the command's own number
+is then the next one free too.
+
+#### Which moves are let go
+
+`PARAM_END` is sent by a host, and only when a hand lets go of a slider it was dragging. A move
+that has no such moment sends none, and is recorded until write comes up, as built.
+
+| The move | Ends |
+|---|---|
+| A mouse or a finger drags a slider, on the page or in Rack | When it is let go, write held or latched alike ⚠ |
+| A double-click puts a slider back to the middle | The same |
+| `t` `g` `y` `h`, on the page, in Rack and in the terminal | When write comes up, as built ⚠ |
+| In Rack, a value from anywhere else: typed in the slider's menu, the wheel, MIDI-Map, undo | When write comes up, as built ⚠ |
+| `A IN` and `B IN` in Rack (§19) | Never recorded, as built |
+
+Why the keys keep the built rule: a tap is over in about a tenth of a second (⚠ a guess, not
+measured) and a step at 120 bpm is an eighth of one, so with the key's release as the end, a tap would often fall
+between two steps and record nothing. And Kenny found the keys easier "as there are today".
+
+#### The hosts
+
+- **The page:** the slider's one release handler (`up` in `web/rhythm.mjs`, for `pointerup`,
+  `pointercancel` and `lostpointercapture`) sends `PARAM_END`. It goes into the same queue as the
+  drag's moves, so it cannot overtake them.
+- **Rack:** the slider already learns of a drag's end (`RhythmSlider::onDragEnd`). The drawing
+  thread sets the value and then counts the end. The audio thread must **read the count first,
+  then the value,** and send `PARAM` before `PARAM_END`. The other way round, a last value read
+  late would arm the slider again with nothing left to let it go. The slider has no smoothing, so
+  no value arrives after the end. A count and not a flag, so a drag shorter than the module's
+  scan is not missed. ⚠ To check in the build: whether Rack calls `onDoubleClick` before or after
+  that press's `onDragEnd`; if after, the module sends the end itself.
+- **The terminal:** nothing to send, since only keys move its sliders, with key-up or without.
+- **What a player sees between two drags** needs no new field. Write is still down (`held`), so
+  the `write` key stays lit as a latched key is. Write mode is what it was before write went down
+  (flag 1), so the word `write` is on the display only if it was on before. ⚠ So with write mode
+  off to begin with, the word shows from the Shift+click to the first move and then goes, while
+  the key stays lit. Built so already (D188 item 9).
+- **Letting go of write** is as built: Shift+click again, `esc`, or the end of a press of any
+  other key.
+
+#### What moves, and what must not
+
+**No existing trace, view or render file moves:** none holds the new command, and without it the
+engine does what it does today. `records-a-slider` stays as it is, and is now the keys' case.
+
+One check does change, because the page itself changes: `web/play.mjs`, "a bar with both sliders
+at rest flattens every step". It latches write, presses `t`, drags B and lets B go, then expects
+both resting values in all sixteen steps. By this section A still flattens the bar and B does
+not. The build works the new expectation by hand first: B is left where it was on every step
+that arrives after the release.
+
+The format: ⚠ **fixture format 8** is format 4 with one more command, `param_end`, its `slider` 0
+or 1. Each format says what a runner must know, so an older one is not widened.
+
+#### Worked by hand: two drags under one write
+
+120 bpm, length 8, write off, every slider at 32768. Track 0 is chosen and is on at steps 0, 1,
+2, 3, 5 and 6. It keeps (11000, 12000) on 0, (13000, 14000) on 1, (40000, 50000) on 3 and (15000,
+16000) on 6, and nothing on 2 and 5: `records-a-slider`'s beat without its second track. Run step
+*n* is tick 96 *n* and pattern step *n* mod 8. A command lands a frame after its run step's
+boundary, and the row shows the view after it. The last column is what the engine does today,
+where the end of the first drag does not exist.
+
+| Run | Step | Sent | held | write | a | ea, eb | Today's ea, eb |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | write down | 400000 | 1 | 32768 | 11000, 12000 | the same |
+| 1 | 1 | A to 10000 | 400000 | 0 | 10000 | 13000, 14000 | the same |
+| 2 | 2 | `param_end` A | 400000 | 0 | 10000 | 10000, 32768 | the same |
+| 3 | 3 | | 400000 | 0 | 10000 | **40000, 50000** | 10000, 50000 |
+| 4 | 4, off | A to 60000 | 400000 | 0 | 60000 | 40000, 50000 | 10000, 50000 |
+| 5 | 5 | | 400000 | 0 | 60000 | 60000, 32768 | the same |
+| 6 | 6 | `param_end` A | 400000 | 0 | 60000 | 60000, 16000 | the same |
+| 7 | 7, off | | 400000 | 0 | 60000 | 60000, 16000 | the same |
+| 8 | 0 | | 400000 | 0 | 60000 | **11000, 12000** | 60000, 12000 |
+| 9 | 1 | write up, then A to 5000 | 0 | 0 | 5000 | **13000, 14000** | 60000, 14000 |
+| 10 | 2 | | 0 | 0 | 5000 | 10000, 32768 | the same |
+| 11 | 3 | | 0 | 0 | 5000 | **40000, 50000** | 10000, 50000 |
+| 12 | 4, off | | 0 | 0 | 5000 | 40000, 50000 | 10000, 50000 |
+| 13 | 5 | | 0 | 0 | 5000 | 60000, 32768 | the same |
+| 14 | 6 | | 0 | 0 | 5000 | 60000, 16000 | the same |
+
+- **2:** A was still held at the boundary, so step 2 takes it, and B becomes the sound's own.
+- **3:** let go, so step 3 keeps what it had. This is the step Kenny's pointer was too slow for.
+- **4 to 6:** the second drag records with no second press of write. At 6 the slider has not
+  moved since 4 and is still held, so its resting value is written.
+- **8 and 9:** write is still down and nothing is dragged: nothing is written.
+- **Checked after it was worked, 2026-12-29,** on the engine as built, by a program not kept: today's
+  column is what it gives, line for line; and with write sent up and down in place of `param_end`,
+  which clears the same bits, every `ea` and `eb` of the new column. That stand-in also left write
+  mode on from run step 6, which is why it is not the design (D193, "Not chosen").
+- **The trace is the plain one,** fifteen `step` lines and twelve `trig` lines, because a
+  recording moves no firing.
+
+**Proven when built by:** that table as a format 8 fixture in `fixtures/designed/` before any code,
+then in every runner; a rule test for each bullet of "One new command", for both sliders dragged
+at once with one let go, and for a dragged slider after a key had armed the other; the page's play
+test with a mouse and a latched write, two drags and a rest between them, and with two fingers;
+Rack's self-test on both clocks, and a check there that a last value and its end arrive in that
+order; the race harness's check of a recording (issue 325, built apart from this) still passing,
+with `param_end` among its edits; the terminal's keys tests unchanged; every existing trace and render file the same bytes;
+`make bench` before and after, though no frame does more work than today.
+
+#### What the manual will say when it is built
+
+Not edited here: it says what the instrument does today. ⚠ The words, for the build to check
+against the code:
+
+- **"The sliders":** "Once you have moved a slider, it goes on being recorded until you let go of
+  it, even while you hold it still. Let it go and the steps after are left as they were, though
+  `write` is still down. Move it again to record more. With the computer keys there is nothing to
+  let go of: a slider moved by a key is recorded until you let go of `write`." And: "To flatten a
+  recording, hold `write`, nudge the slider, and keep hold of it for the whole bar."
+- **"Shift latches a key", to record a slider with one finger:** "While the beat plays, Shift+click
+  `write`, then drag the slider. Let the slider go and the recording stops, but `write` stays
+  latched: drag again to record again. Shift+click `write` again, or press `esc`, when you are
+  done."
 
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 

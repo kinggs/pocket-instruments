@@ -23,7 +23,7 @@ hardware business with no meaning in software.
 | ☐ | Put the chosen sound on a step | in write mode, a grid key. Silent today. **Designed, not built (D191):** stopped, a step turned on is heard, a deliberate departure (below) | in |
 | ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
-| ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ ~~designed~~ built 2026-12-29 (D188, `ENGINE.md` §20; issue 315) |
+| ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ ~~designed~~ built 2026-12-29 (D188, `ENGINE.md` §20; issue 315). **Designed, not built (D193, issue 324):** a slider that is dragged stops being recorded when it is let go, write still down |
 | ☐ | Cycle the tempo: 80, 120, 140 | bpm | in |
 | ☐ | Fine tempo, 60 to 240 | hold bpm + turn B | in |
 | ☐ | Swing | hold bpm + turn A | in |
@@ -266,6 +266,7 @@ tiny" departures. This is the one list; the README links here.
 | The key that fires and the playhead are two lights | One flash for both (D71) | D36, D72 item 3 |
 | **Designed, not built:** the pattern, all sixteen sounds by sixteen steps, seen at once and its cells pressed | One sound's steps at a time, on the sixteen keys (D71) | D190 |
 | **Designed, not built:** with the beat stopped, a step turned on is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191 |
+| **Designed, not built:** a slider dragged by a mouse or a finger is recorded until it is let go, not until write comes up | ⚠ Probably until write comes up: "when I let go of write, they save that movement" (R178). Whether a resting knob goes on being recorded has not been watched | D193 |
 
 Every difference, those of sound, look and host included. D22 asks for each to be listed and
 explained. So far:
@@ -295,6 +296,7 @@ explained. So far:
 | A held repeat across a change to another pattern starts again on the new pattern's first step ⚠ | Ours (§21): the step its key came down on belongs to the old pattern; R53 and R90 are silent |
 | A seventeenth pattern in a chain is ignored ⚠ | R86: "up to 16"; what the PO-12 does with a seventeenth is not known |
 | All sixteen sounds' steps seen at once, as a pattern whose cells are pressed. **Designed, not built** | D190: the keys show one sound, the pattern shows all sixteen |
+| A slider dragged by a mouse or a finger stops being recorded when it is let go, though write is still down. **Designed, not built** ⚠ | D193: one pointer cannot let go of both at once. Probably a departure: on the PO-12 the recording reads as ending with write (R178), but nobody has watched whether a resting knob goes on being recorded |
 | With the beat stopped, a step turned on is heard. **Designed, not built** ⚠ | D191, accepted by Kenny as a departure. What the PO-12 does is not checked: stopped, write on, press an empty step and listen |
 | Our own sixteen sounds, in the same roles on the same keys | D31: synthesised by us, close in character, never sampled. (Since D35 and D50: or a public-domain sample, per key. Still nothing from the hardware) |
 | Each sound has a switch, through the effects or not; the hardware's effects are on everything (R50) | D66 item 4: Kenny's "per channel". All in at the start, so untouched it is the hardware |
