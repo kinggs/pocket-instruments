@@ -597,7 +597,10 @@ The words are the build's ⚠, for Kenny to rule.
   beat. **A file there always wins,** whatever its version and whether it reads: a refused one is
   left alone and the instrument starts empty, as before. The config file names no other default.
 - **`:bank`** lists the bank over the display, numbered, with the beat's name from its file;
-  esc closes. **`:bank <n>`** loads the n-th. **`:new`** loads the empty beat (the text
+  esc closes. **Since D189 (nine beats)** a list with more beats than the display has rows runs
+  on into a second column, read downwards, here in the pocket size and on the colon's `b` at
+  both sizes ⚠ (a stand-in, for Kenny: one column held seven in the pocket size, and eight on
+  `b` at 80 by 24). **`:bank <n>`** loads the n-th. **`:new`** loads the empty beat (the text
   `pocket-instruments beat 1` alone, which is `pi_init`'s beat). Each first writes the beat it
   replaces to **`rhythm.previous.beat`** beside the beat file (`<name>.previous.beat` beside a
   `--beat` file), once: the next load writes over it. The footer says

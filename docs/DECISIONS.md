@@ -6056,6 +6056,23 @@ holds write (proposed: Shift+`p` latches it).
 ⚠ Not built and not run. The build works its fixture by hand first (`ENGINE.md` §20, "Proven
 when built by").
 
+### D189 — The bank has nine beats: Kenny's Psy Roller and Slow Bloom, after the seven
+**2026-12-29 · items 1 and 2 ruled (Kenny, 2026-12-29, asking for the decision and the files in one pull request) · item 3 is open · changes D141 item 1's count and its "not chosen: more beats"; the rest of D141, and D142's default, stand · `docs/BANK.md` · issue 318 · built in the same pull request; no file of the engine changes**
+
+1. **Two beats are added after the seven, in this order: Psy Roller** (145 bpm, eight patterns)
+   **and Slow Bloom** (124 bpm, swing 6, eight patterns), each chained into sixteen bars. Kenny
+   wrote both on the page on 2026-12-10. They are the project's own patterns, and their credit is
+   the bank's: `Pocket Instruments contributors, 2026; CC0`. The files are Kenny's links written
+   out by `beat/beat.mjs pack`, with that credit put in and no step, slider or tempo changed.
+2. **What this changes in D141, and why.** Item 1 there has seven beats and its "not chosen" says
+   seven already cover the feels issue 134 lists, "Kenny's ear decides whether any goes or
+   comes". Kenny's ear has: two come and none goes. The order of the seven and the first line
+   of `bank.txt`, the beat a new player opens on, do not move. Nine is one over the "four to
+   eight" of D131 item 3, which this ruling widens.
+3. ⚠ **Slow Bloom's level: NOT RULED YET.** At its own `volume 12` its mix peaks at 1.028 (48 kHz;
+   1.007 at 44.1 kHz, 1.022 at 96 kHz), on step 13 of bar 11 alone, and the bank's test holds
+   every file's peak under 1.
+
 ## Open
 
 | ID | Question | Needs |

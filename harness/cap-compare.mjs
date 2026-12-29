@@ -28,7 +28,7 @@ const held = (text, effect) => {
 const NAMES16 =
   "kick snare hat openhat synsnare sticks cymbal noise clap click lowtom hitom cowbell blip tone bass";
 // The sources. Three from the bank: the break (the beat a new player opens on, D142, and the
-// bank's hottest), the next hottest, and a sparse one. Then what passes 1.0: the break with the
+// hottest of the bank's seven when D169 was measured), the next hottest, and a sparse one. Then what passes 1.0: the break with the
 // lowpass (effect 5: the most frames over) and with the lowpass sweep (effect 6: the highest
 // peak) held, and every sound at once on two steps, which no beat does: the worst case.
 const SOURCES = [
