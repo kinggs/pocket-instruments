@@ -1379,3 +1379,14 @@ by a rule test. What the table does not say:
   sound's own A and B to keep. That cannot be this beat: the kick's step 6 keeps nothing, and at 6 and
   14 it plays the 60000 its slider was left at, which it could not if it kept the middle. So the
   harnesses leave out that one run where the field is 1, and count what they left out.
+
+### `records-with-write-on`, worked by hand (format 8; D199; in `designed/` until the build)
+
+`ENGINE.md` §20's table, "Worked by hand: a click on write, two sounds", laid out by a throwaway script
+with every value typed in. No old line moves for D199: no other fixture moves a slider while playing
+with write mode on and write up. What the table does not say:
+
+- **The keys:** `field`, `stitch` and `bar` are `0055`, `00aa` and `0001` for sound 1, and `00aa`, `0055`
+  and `0080` for sound 8. `held` is 0 throughout.
+- **The hits:** one a step, and one more for each choice: `384 trig 7 4`, `960 trig 0 2` and `1248 trig 7 5`.
+- **Every step keeps a pair** from the start, so the run from a kept snapshot is the same beat.
