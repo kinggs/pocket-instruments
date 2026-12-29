@@ -3903,7 +3903,8 @@ then in every runner; a rule test for each bullet of "One new command", for both
 at once with one let go, and for a dragged slider after a key had armed the other; the page's play
 test with a mouse and a latched write, two drags and a rest between them, and with two fingers;
 Rack's self-test on both clocks, and a check there that a last value and its end arrive in that
-order; the terminal's keys tests unchanged; every existing trace and render file the same bytes;
+order; the race harness's check of a recording (issue 325, built apart from this) still passing,
+with `param_end` among its edits; the terminal's keys tests unchanged; every existing trace and render file the same bytes;
 `make bench` before and after, though no frame does more work than today.
 
 #### What the manual will say when it is built
