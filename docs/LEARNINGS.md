@@ -2231,3 +2231,24 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   the same way, since `release.yml` calls `rack.yml`. Lesson: on a runner, use a tool the
   workflow installs, or one the image's own list names; and when a job fails in seconds, compare
   the image's version in the two logs before reading the diff.
+
+## 2026-12-29 — the race check narrowed to pass, and put back (issue 325)
+
+- **A check made to try less is a pass bar edited by another name.** Pull request 319's recording
+  failed `make race`, and the build let write go before each slider move, with a true reason in a
+  comment: "the model cannot know which" steps arrived. No bar and no trace was touched, the gate
+  went green, and the one new thing the harness should have tried it never did. When a check
+  cannot follow a new feature, say so to Kenny and open the issue in the same pull request.
+- **A model that cannot know which outcome came can still say which could.** Issue 169 kept both
+  readings of a bpm release. A recording has too many for whole engines, so the model stays the
+  one in which no step arrived (playing, on edges nobody sends) and each step has its own set of
+  pairs it may keep. The set comes from the document's pseudo-code, so the core's own recording
+  code is never on both sides of the comparison.
+- **Count that the path ran.** Without a floor on the recorded steps, the narrowed harness and the
+  whole one print the same pass. The first count was wrong too: it counted a recorded step again
+  in every later round, and showed 995 judged where 285 blocks had recorded.
+- **A planted fault that depends on the machine being slow makes the gate flaky.** A slider read
+  later than its message showed only when the audio thread was behind, 17 runs in 25, and failed
+  one `make race`. The delay belongs in the fault. Run a new permanent fault as often as the check.
+- **An exit code can be right for the wrong reason.** `split-load` exits 1 when caught and also
+  when the harness gives up waiting, and half its runs on main gave up: 20 s of the step, no check.
