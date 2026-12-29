@@ -240,7 +240,7 @@ The computer keys are the same on every host:
 | `y` `h` | Slider B up and down |
 | `m` | The sounds list (in Rack, the module's menu) |
 | `?` | The keys helper |
-| `esc` | Lets every latch go, and closes a sheet |
+| `esc` | Lets every latch go, and closes a sheet. In the page's `Patterns`, one step back at a time |
 
 The keys are read by their place on the keyboard, not by the letter printed on them. So on
 another layout, the key where `q` sits on a US keyboard is still key 5. A terminal that does
@@ -414,6 +414,9 @@ one playing. Write mode goes back to what it was before you pressed `write`.
 **To clear:** hold `function`, then press `pattern`. The pattern playing is emptied: every step
 off and every recorded effect gone. The other fifteen patterns, the chain, the tempo, the
 swing, the volume and the sliders stay.
+
+On the page, [`Patterns`](#the-patterns-panel) in the menu shows all sixteen slots and copies
+with one or two presses.
 
 ### Effects and patterns
 
@@ -815,11 +818,56 @@ Press `menu` at the corner of the display.
 | `Playing it` | A short way in |
 | `Keys` | Every computer key. `?` opens it at once |
 | `Beat` | `Open a beat`, `Save the beat`, the bank, `Empty`, and `Your last beat` |
+| `Patterns` | Every sound's steps at once, the chain, and the sixteen pattern slots: [below](#the-patterns-panel) |
 | `Sounds` | For each sound: tap its name to hear it, its switch to change between code and sample, and `through fx` to switch it in or out of the effects. `m` opens it at once |
 | `Settings` | Reduced motion: as the system asks, on, or off |
 | `Share` | Shares the whole beat as a link, at once |
 | `Watch a PO-12 played` | Links to two videos by other people |
 | `Credits` | What this is, and what it is not |
+
+### The Patterns panel
+
+`Patterns`, in the menu, shows the whole of the pattern that is playing: a row for each of the
+sixteen sounds, a cell for each step.
+
+![The Patterns panel beside the instrument in a wide window](../design/page-patterns-beside.png)
+
+Where it opens depends on the window. In one 1280 pixels wide or more it stands beside the
+instrument, and you play and write on the keys while you watch it. In a smaller one it covers the
+keys, and on a phone held sideways it covers the whole instrument. Close it with `esc` to play.
+
+| You see | Means |
+|---|---|
+| A lit cell | That sound has a step there |
+| A frame down a column | The step playing now |
+| A white square in a cell | That sound is firing |
+| A row with a bar under it | The chosen sound |
+| Hollow cells at the end of the rows | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
+| `chain` | The chain, its place now framed |
+| `next, waits` | The chain that starts at the end of the bar |
+
+The cells are for looking: pressing one does nothing. To change a row, press its number: that
+sound plays and becomes the chosen one, as `sound` and its key do. Then write its steps on the
+sixteen keys. Where the panel covers the keys, pressing a number also closes it.
+
+The sixteen slots under the chain are lit as the keys are while `pattern` is held. A steady bar
+marks the pattern playing.
+
+- **In a wide window, press a slot** to look at that pattern while another plays. What plays does
+  not change. Press it again, or press the slot playing, to go back. When stopped, pressing a slot
+  chooses that pattern, as `pattern` and its key do.
+- **`duplicate`** copies the pattern playing to the first unused slot. When all sixteen are used it
+  does nothing, and the panel says so.
+- **`copy to`** copies the pattern playing to the slot you press next. A slot already in use
+  asks for a second press. In a smaller window or on a phone the panel closes, the sixteen keys
+  become the slots, and the display asks for one. `esc`, or a function key, lets it go.
+
+A copy takes the pattern whole, as [copying by the keys](#copy-and-clear) does.
+
+With a keyboard, `esc` goes one step back at a time: it lets `copy to` go, then goes back to the
+pattern playing, then closes the panel.
+
+![The Patterns panel over the keys on a phone](../design/page-patterns-sheet.png)
 
 ### Your beat is kept in the browser
 
