@@ -1161,6 +1161,30 @@ function hintsPressed(take) {
   H.notice = { hint: named(byId("noticeClose")) };
   strike(H.notice.hint);
   H.notice.shut = byId("notice").hidden;
+  // The patterns panel's esc (issue 5), beside the instrument and as a sheet, nothing latched: the
+  // key its hint names shuts the panel. No other control of the panel has a hint.
+  H.panel = ["beside", "sheet"].map((at) => {
+    r.patternsAt = at;
+    byId("menumark").click();
+    byId("rowPatterns").click();
+    const el = byId("patClose"),
+      hint = named(el),
+      touch = over(el, "touch"),
+      others = panelEl("button").filter((b) => b !== el && over(b, "mouse")).length;
+    const was = r.patterns();
+    strike(hint);
+    return {
+      at: was.place,
+      open: was.open,
+      hint,
+      spoken: spoken(el),
+      touch,
+      others,
+      shut: !r.patterns().open,
+      latched: r.latched.size,
+    };
+  });
+  r.patternsAt = null;
   H.keep = named(byId("linkKeep")); // that esc is Keep mine is phase linkask's check
   return H;
 }
