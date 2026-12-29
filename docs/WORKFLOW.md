@@ -20,7 +20,7 @@ hardware business with no meaning in software.
 | ☑ | Choose a pattern | hold pattern + a grid key. The active pattern's light blinks. **Kenny's PO-12 (R90):** it lands at the end of the bar; the chosen pattern flickers, a pattern with steps glows, an empty one is dark | ~~later~~ designed (D133, `ENGINE.md` §21; issue 4) |
 | ☐ | Start and stop | play | in |
 | ☐ | Turn write mode on or off | write. A record mark shows on the display | in |
-| ☐ | Put the chosen sound on a step | in write mode, a grid key | in |
+| ☐ | Put the chosen sound on a step | in write mode, a grid key. Silent today. **Designed, not built (D191):** stopped, a step turned on is heard, a deliberate departure (below) | in |
 | ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
 | ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ designed (D188, `ENGINE.md` §20; issue 315) |
@@ -255,7 +255,20 @@ key; Shift on that grid key keeps the latch.** `esc` lets every latch go.
 
 ## Deliberate differences from the hardware
 
-D22 asks for every one to be listed and explained. So far:
+**In short: where Rhythm is played differently on purpose.** Kenny, 2026-12-29: "I'm happy to do
+tiny" departures. This is the one list; the README links here.
+
+| Departure | The PO-12 | Decision |
+|---|---|---|
+| Shift holds a function key down for a mouse or the computer keys | Two fingers | D23, D113, D135 |
+| A slider moved by itself: to swing and tempo while bpm is held, and to what a loaded beat holds | A knob stays where the hand left it | D75 |
+| Each sound can be kept out of the effects | The effects are on everything (R50) | D66 item 4 |
+| The key that fires and the playhead are two lights | One flash for both (D71) | D36, D72 item 3 |
+| **Designed, not built:** the pattern, all sixteen sounds by sixteen steps, seen at once and its cells pressed | One sound's steps at a time, on the sixteen keys (D71) | D190 |
+| **Designed, not built:** with the beat stopped, a step turned on is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191 |
+
+Every difference, those of sound, look and host included. D22 asks for each to be listed and
+explained. So far:
 
 | Difference | Why |
 |---|---|
@@ -281,6 +294,8 @@ D22 asks for every one to be listed and explained. So far:
 | Rack's reset restarts the chain from its first pattern | Rack has a reset jack; the hardware has none |
 | A held repeat across a change to another pattern starts again on the new pattern's first step ⚠ | Ours (§21): the step its key came down on belongs to the old pattern; R53 and R90 are silent |
 | A seventeenth pattern in a chain is ignored ⚠ | R86: "up to 16"; what the PO-12 does with a seventeenth is not known |
+| All sixteen sounds' steps seen at once, as a pattern whose cells are pressed. **Designed, not built** | D190: the keys show one sound, the pattern shows all sixteen |
+| With the beat stopped, a step turned on is heard. **Designed, not built** ⚠ | D191, accepted by Kenny as a departure. What the PO-12 does is not checked: stopped, write on, press an empty step and listen |
 | Our own sixteen sounds, in the same roles on the same keys | D31: synthesised by us, close in character, never sampled. (Since D35 and D50: or a public-domain sample, per key. Still nothing from the hardware) |
 | Each sound has a switch, through the effects or not; the hardware's effects are on everything (R50) | D66 item 4: Kenny's "per channel". All in at the start, so untouched it is the hardware |
 | In Rack the effect being heard goes out as a gate, and the effects' bus goes out and comes back | D68: so a punch can drive, or be, a Rack effect |
