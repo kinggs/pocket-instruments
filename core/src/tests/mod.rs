@@ -11,6 +11,7 @@ mod keep;
 mod keys;
 mod patterns;
 mod quiet;
+mod record;
 mod route;
 mod rules;
 mod samples;

@@ -175,6 +175,7 @@ impl Engine {
                 rng,
                 generation,
                 keys,
+                voices,
                 ..
             } = self;
             let (write, swing, fx_sounds) = (keys.lane_write, *swing, *fx_sounds);
@@ -182,6 +183,13 @@ impl Engine {
                 out.ticks += 1;
                 if seq.tick(k, bank, swing, fx_sounds, rng, &mut out, write) {
                     *generation = generation.wrapping_add(1); // §17: the lane is in the snapshot ⚠
+                }
+                // §20 (D188): and what an armed slider wrote, beside the lane's write.
+                if keys.rec != 0 {
+                    let sel = keys.sel as usize & 15;
+                    if seq.record(k, bank, keys.rec, sel, voices.params[sel]) {
+                        *generation = generation.wrapping_add(1);
+                    }
                 }
             });
 
@@ -346,6 +354,7 @@ impl Engine {
                     generation,
                     keys,
                     sample_rate,
+                    voices,
                     ..
                 } = self;
                 let (write, swing, fx_sounds) = (keys.lane_write, *swing, *fx_sounds);
@@ -353,6 +362,12 @@ impl Engine {
                     out.ticks += 1;
                     if seq.tick(k, bank, swing, fx_sounds, rng, out, write) {
                         *generation = generation.wrapping_add(1);
+                    }
+                    if keys.rec != 0 {
+                        let sel = keys.sel as usize & 15; // §20 (D188), as in `process`
+                        if seq.record(k, bank, keys.rec, sel, voices.params[sel]) {
+                            *generation = generation.wrapping_add(1);
+                        }
                     }
                 });
                 false
@@ -385,13 +400,8 @@ impl Engine {
             }
             // §20: that step keeps these A (high sixteen bits) and B (low) from now on.
             CMD_KEEP if a < TRACKS && b < STEPS => {
-                let pat = self.bank.pat_mut();
                 let ab = [(v >> 16) as u16, v as u16];
-                let bit = 1u16 << b;
-                let old = (pat.keep[a] & bit != 0, pat.kept[a][b]);
-                pat.keep[a] |= bit;
-                pat.kept[a][b] = ab;
-                old != (true, ab)
+                self.bank.pat_mut().keep_ab(a, b, ab)
             }
             CMD_PROB if a < TRACKS && b < STEPS => {
                 let p = v.min(100) as u8;

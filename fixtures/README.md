@@ -1206,3 +1206,43 @@ after step 1 to a frame after step 9, the steps that arrive written into the lan
 them again in the second bar. `render-fx-16`'s lane also holds 1 on step 10, so the grid goes
 straight from 16 to 1 (one kind) twice. Their 24 files are new, native and `.wasm` the same
 bytes; all 420 earlier render files are the same bytes.
+
+## `records-a-slider`, worked by hand (2026-12-29: `ENGINE.md` §20, D188; in `designed/` until the build)
+
+Format 4, from `ENGINE.md` §20, "designed 2026-12-29", and §13's and §14's tables, with no
+engine. A throwaway script laid the JSON out; every tick, count and value in it was typed in
+from this working. **Built (issue 315, the same day):** moved up from `designed/` unchanged, in a
+commit of its own, and it passed at the first run. Numbers are the trace's: track and step from 0.
+
+- **The beat.** 120 bpm, length 8, write off, every slider at 32768. Track 0, the chosen one, on
+  steps 0, 1, 2, 3, 5 and 6: `field=006f`. Track 1 on 2, 3 and 4: `stitch=001c`. Track 0 keeps
+  (11000, 12000) on step 0, (13000, 14000) on 1, (40000, 50000) on 3 and (15000, 16000) on 6,
+  and nothing on 2 and 5. Track 1 keeps (21000, 22000), (23000, 24000) and (25000, 26000) on its
+  three. Play at run step 0, so run step *n* is tick 96 *n* and pattern step *n* mod 8.
+- **Every key and slider lands a frame after its run step's boundary** (format 2), so it is the
+  next boundary that first knows of it.
+- **0:** write goes down, and stays down to 5 (`held=400000`). Write mode flips on the press:
+  `write=1 sounds=0`. Step 0 was hit with what it keeps.
+- **1:** A to 10000: the first real move. Write mode goes back to what it was, `write=0
+  sounds=1`, and stays there to the end. Step 1 is playing already, so it is not rewritten:
+  `ea=13000 eb=14000`, now and on the second pass.
+- **2:** step 2 is on and keeps nothing. A is armed, so it takes (10000, 32768): B becomes the
+  sound's own. It is heard with it on this pass. Track 1's step 2 plays its own kept values.
+- **3:** step 3 is on and keeps (40000, 50000). The slider rests and still writes: (10000,
+  50000), B untouched. A frame later A goes to 60000, so the view has `a=60000 ea=10000`.
+- **4:** track 0 is off there: nothing is written, and the mark stays at step 3's.
+- **5:** step 5 keeps nothing: (60000, 32768). A frame later write comes up, and only then does
+  the hand go to 5000: with write up that arms nothing.
+- **6:** step 6 plays (15000, 16000), as it was.
+- **The second pass, 8 to 14,** with the hand at 5000: (11000, 12000), (13000, 14000), (10000,
+  32768), (10000, 50000), none at 4, (60000, 32768), (15000, 16000).
+- **The chosen sound only.** At 15, sound + key 2 chooses track 1, which plays it: `1440 trig 1
+  7`, with its own values, the hand's (5000, 32768). `field` and `stitch` change places and
+  `bar=0002`. On the third pass its steps 2, 3 and 4 play what they always kept, though two of
+  them arrived while track 0 was being recorded.
+- **The trace is the plain one:** a recording moves no firing. 21 `step` lines, track 0 sixteen
+  times, track 1 ten (nine steps and the tap): 47 lines.
+
+Not in this fixture, and held by rule tests in `core/src/tests/record.rs`: slider B, both sliders
+at once, a stopped engine, bpm held, a change of sound or pattern while write is held, swing, and
+a sound's own B that is not the middle when a step first keeps.
