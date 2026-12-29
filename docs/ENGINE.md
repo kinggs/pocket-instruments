@@ -843,8 +843,8 @@ it is not, as the hardware runs alone.
 | A master level, a limiter, a mute mask for D33's expander | nothing summed until the drums | the level is done (D48). A master volume, a level per track and the mute mask: with the instrument |
 | ~~Keys and sliders doing anything~~ | ~~the workflow is not confirmed on hardware~~ | Done in Session 10: §13, ABI 4. Built from `WORKFLOW.md` as it stands (D29) |
 | Sixteen patterns, chains | scope to decide | ~~snapshot version 2~~ Designed 2026-11-27: §21, ABI 16, snapshot version 5 (D133) |
-| Parameter locks, step multiplier, ~~effects~~ | same | same. Effects: designed in Session 15, §17 to §19 |
-| A command in the middle of a step, in a fixture | on edges, a flush is one indivisible burst, so the position cannot be matched | with live recording: fixture format 3. (Format 2, Session 10, puts a key one frame after its step's boundary, no further) |
+| Parameter locks, step multiplier, ~~effects~~ | same | same. Effects: designed in Session 15, §17 to §19. A step's own slider values: §20 (D75). **A slider's movement recorded into the steps: designed 2026-12-29, §20 (D188)** |
+| A command in the middle of a step, in a fixture | on edges, a flush is one indivisible burst, so the position cannot be matched | with live recording: fixture format 3. (Format 2, Session 10, puts a key one frame after its step's boundary, no further.) **Not needed by D188** (§20, designed 2026-12-29): a recorded slider is written at a step boundary, as the lane is, so where in a step the slider moved changes nothing |
 | A tempo change inside a fixture | the harness would need to re-anchor its step frames, as it now does for a reset (`fixtures/README.md`) | when a fixture needs one. Until then the Rust rule tests cover it (`core/src/tests/rules.rs`) |
 
 ## 11. Sound (ABI 2; D44; accepted, D46)
@@ -3626,6 +3626,137 @@ marked:
   taken), and a page's or module's first view counts as one. ⚠ The second mark is a thin
   thread-coloured line across the track at the value, drawn over the cap, always (with bpm
   held too): `design/DESIGN.md` does not draw it yet (its "Not done").
+
+### §20, designed 2026-12-29: a slider's movement recorded into the steps that arrive (D188; issue 315; not built)
+
+Until now a step's values change only by taking the step off and putting it back (D75 item
+3). D188 adds the hardware's second way: while the beat plays, hold write and move a slider,
+and each step of the chosen sound that arrives takes the slider's value. It is the lane's
+rule (§17) for what a step keeps. What Kenny's PO-12 does is R178; what he chose is D188
+items 1 to 5; the rest is the design's reading, each marked ⚠.
+
+No command, no event, no view field and no snapshot field is new. What a recording writes is
+what `KEEP` writes (command 26, above), into what a step already keeps.
+
+State, the moment's, not saved: `rec`, two bits, one a slider. 0 at `pi_init`.
+
+#### Keys (§13's tables, changed)
+
+| The command | Changed how |
+|---|---|
+| `KEY_DOWN` on write | As now: write mode flips on the press and `write_was` remembers what it was (§21). And `rec` becomes 0 |
+| `KEY_UP` on write | `rec` becomes 0 |
+| `PARAM`, the row "otherwise" (bpm not held, and the value is not the one the view shows) | As now: `SOUND` on all sixteen sounds. **And, if write is held and the engine is playing:** if `rec` is 0, write mode goes back to `write_was`; then that slider's bit of `rec` is set |
+
+So a slider is **armed** by its first real move while write is down, and stays armed until
+write comes up. The other slider is not armed until it moves too (hardware: R178, "it just
+ignores the untouched knob"). A `PARAM` equal to the value the view shows is still nothing
+at all (§13), so a slider that does not move arms nothing (hardware: write held for a bar
+with no knob touched undid nothing).
+
+Why write mode goes back: on the PO-12 write mode was off before the hold and "still off"
+after it (R178). The hold was a recording, not a tap. It is §21's rule for a copy, on the
+same bit: write flips on the press, as it always has, and a hold that turned out to be a
+gesture puts it back. No press is timed.
+
+Not armed: with bpm held, where a `PARAM` is swing or tempo (§13); while stopped, where a
+`PARAM` with write held does what it does today and write mode stays flipped.
+
+#### The steps that arrive take the armed sliders
+
+At every step boundary while playing, after the playhead has moved (§5), beside the lane's
+write (§17) and before that step's hits are reckoned (above, "Which values a hit uses"):
+
+```
+if rec is not 0 and step cur of the chosen sound is on, in the active pattern:
+    A = the chosen sound's own A, if A is armed
+        what the step keeps, if it keeps values and A is not armed
+        the chosen sound's own A, if it keeps nothing
+    B = the same, for B
+    the step keeps A and B, as KEEP would
+```
+
+That is the whole of recording. In words:
+
+- **Only the chosen sound,** in the pattern that is playing, as it is at that boundary (D188
+  items 2 and 3; hardware: "saved per channel"). Choosing another sound or landing on another
+  pattern while write is held moves the recording there from the next boundary.
+- **Only a step that is on** (D188 item 4). A step that is off keeps what it kept, or nothing.
+- **Sixteen values a bar.** One A and one B a step, read when the sound is hit; a note that
+  is sounding is never moved (D56 stands; D188 item 5).
+- **The value is the chosen sound's own:** the hand's, since a `PARAM` sets all sixteen
+  (above). A slider moved on the boundary's own frame is in: commands come before the
+  clock's ticks (§3).
+- **The step is heard with it on this pass,** swung or not: it is written at the boundary
+  and the hit reads what the step keeps.
+- **A slider that has not moved in this hold changes nothing.** A step that keeps nothing
+  must keep both values once one is recorded, so its other value becomes the sound's own as
+  it is at that boundary: what the step would have played with anyway.
+- ⚠ **The step that is playing when a slider first moves is not rewritten;** the next step
+  that arrives is the first. The lane does the same, and there it is the hardware's (§17).
+  For a knob it was not looked at (R178).
+- ⚠ **An armed slider that rests goes on writing its resting value** to each step that
+  arrives, until write comes up. So a recording is undone by recording over it (D188 item
+  6): hold write, nudge the slider, and keep write down for the bar. The PO-12's "tiny
+  nudge" wrote over a recording (R178); whether its knob must keep moving was not seen.
+- **Nothing is written between boundaries, and nothing while stopped.** Stopping with write
+  still held leaves `rec` as it is; a boundary after play starts again writes.
+- **Clear, copy, `STEP` 0 and a load** act on what a step keeps as they do today.
+
+#### What does not change
+
+- **A hit's values** (the table above). A tap, a step with nothing kept, a repeat (§17) and
+  effect 15 (§17) read as they do today.
+- **Rack's A IN and B IN** (§19) still take a slider's place on a hit, "whatever the step
+  keeps", and are not recorded: a recording takes the sound's own, which an input never
+  sets. A OUT and B OUT carry a recorded step's values when it is hit, as any kept value.
+- **The view.** The caps are the hand's (bytes 20 to 23). The second mark (bytes 60 to 63)
+  already steps along with what each hit used, so a recording is seen there as it plays
+  back. `held` shows write down and flag 1 shows write mode, as now. ⚠ No field says "a
+  slider is armed": a host could only guess it from write held, playing and a slider moved.
+  Whether a player should be shown it is Kenny's (O59).
+- **The snapshot** (version 5, §21) and the beat file (`docs/BEAT.md`): a recorded step is a
+  step that keeps values, which both hold today. A recording saved as text is its steps'
+  `value` letters.
+- **The generation** moves when a boundary's write changes what a step keeps, as `KEEP`'s
+  does, and not otherwise.
+- **The ABI number.** ⚠ Read as no change: no command, layout or field moves, as D120 and
+  D168 changed behaviour without one. If the build finds a host must tell the two cores
+  apart, it takes the next number and says so.
+- **Fixture format.** Format 4 holds it: a key and a slider land one frame after their
+  step's boundary (`fixtures/README.md`), and the write is at the next boundary.
+
+#### The hosts
+
+Nothing new is sent: write is a key and a slider is a `PARAM` already.
+
+- **Two fingers, on a phone:** hold write, drag a slider.
+- **A mouse or the computer keys, on the page and in Rack:** Shift latches write (D135 item
+  2), and a latched write is a held write to the core. A slider moved while it is latched
+  records. ⚠ A slider move, by the pointer or by `t`, `g`, `y` and `h`, must not let the
+  latch go; a press of any other key does, as now, and so do Shift+click on write and esc.
+- **The terminal, hold mode:** as the page. ⚠ **Tap mode** (no key-up, `docs/TERMINAL.md`)
+  cannot hold write. Proposed: Shift+`p` puts write down and leaves it down until Shift+`p`
+  again or esc, as a tap latches the other function keys there. Kenny's (O59).
+- **The manual** (`manual/rhythm.md`) changes with the build, not here: "The sliders",
+  "Every key combination", and "Not built yet" loses its line.
+
+#### What must not move
+
+Every existing trace, view and render file. No fixture and no render scenario moves a slider
+while write is held and the beat plays: `patterns-copy-and-clear`, `keys-bpm-family`,
+`keys-tap-and-choose` and `keeps-what-it-was-written-with` were read on 2026-12-29, and each
+either lets write go on the frame it pressed it or moves its sliders while stopped.
+
+**Proven when built by:** a fixture worked by hand before the code, in `fixtures/designed/`
+until the core can run it (two sounds with steps, one chosen; write held; A moved at one
+step and again at a later one; B never moved; then write let go and a second pass with the
+hand elsewhere: the trace is unchanged and the views' `ea` and `eb` step with the recorded
+values on both passes, for the chosen sound only); a rule test for each row and bullet
+above, each ⚠ among them; a render pair in which a recorded rise is the same bytes native
+and in `.wasm`; the 20 000-press generation test with a held write and sliders in it;
+`make bench` before and after, since a boundary now does two more tests; every existing
+trace the same lines and every render file the same bytes.
 
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 
