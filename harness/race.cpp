@@ -636,8 +636,8 @@ struct Other {
         // write the lane (§17), and when they arrive is the audio thread's pace, which
         // the model, a frame an edit, does not keep. The lane is edited by FX instead.
         // Nor pattern (ABI 16, section 21), for the same reason: the audio thread plays,
-        // so a choice there waits for the end of the bar, and the model, stopped, takes
-        // it at once. Patterns are reached by COPY instead, which does not wait.
+        // so a choice there waits for the end of the bar, which the model, with no step
+        // arriving, never reaches. Patterns are reached by COPY instead, which does not wait.
         // Bpm is pressed as any key: tapped, held alone over other messages, held over a
         // slider (swing and tempo). Its release, timed in the engine's frames (D130), is
         // the one press whose result the model cannot know, so it keeps both (above).
