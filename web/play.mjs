@@ -95,7 +95,7 @@
 //   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
 //   - D192: with a mouse over it, each key's hint names the computer key that sends it (pressed,
 //     that key goes down first), each slider's the two that move it up and down, the menu target's
-//     the two sheets, the Keys row's `?` and the close buttons' esc; no button or slider of the
+//     the two sheets, the Keys row's `?` and the close buttons' esc, the patterns panel's too; no button or slider of the
 //     face is without one; none is there before a mouse comes, nor under a finger.
 // Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
 //   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
@@ -628,6 +628,21 @@ function judge(phases) {
         HN.keep === "esc",
       [HN.row, HN.close, HN.notice, HN.keep],
     ],
+    "hints: esc on the patterns panel's close, beside and as a sheet, and it shuts it; no other control there has one":
+      [
+        HN.panel?.length === 2 &&
+          HN.panel.every(
+            (x, i) =>
+              x.at === ["beside", "sheet"][i] &&
+              x.open &&
+              x.latched === 0 &&
+              x.spoken === spoken(x.hint) &&
+              x.touch === null &&
+              x.others === 0 &&
+              x.shut,
+          ),
+        HN.panel,
+      ],
     "hints: every button and slider of the face has one": [HN.bare?.length === 0, HN.bare],
     "hints: none before a mouse comes, none under a finger": [
       HN.before === 0 && HN.touch === 0,

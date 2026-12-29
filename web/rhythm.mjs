@@ -494,7 +494,7 @@ sliders.forEach((el, n) => {
 for (const id of ["menumark", "askMenu"]) // no key opens the list itself, only these two sheets
   hints.set($(id), `keyboard: ${glyph(SOUNDS_AT)} for Sounds, ${glyph(KEYS_AT)} for Keys`);
 pressedBy($("rowKeys"), KEYS_AT);
-for (const id of ["menuClose", "noticeClose", "linkKeep"]) pressedBy($(id), SHUTS);
+for (const id of ["menuClose", "noticeClose", "linkKeep", "patClose"]) pressedBy($(id), SHUTS);
 addEventListener("pointerover", (e) => {
   const el = e.target.closest?.("button, .sl");
   if (!hints.has(el)) return;

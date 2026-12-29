@@ -889,7 +889,8 @@ marks the pattern playing.
 A copy takes the pattern whole, as [copying by the keys](#copy-and-clear) does.
 
 With a keyboard, `esc` goes one step back at a time: it lets `copy to` go, then goes back to the
-pattern playing, then closes the panel.
+pattern playing, then closes the panel. Beside the instrument, a latched key lets go first. Where
+the panel covers the keys, the panel closes first and the latched key lets go on the next `esc`.
 
 ![The Patterns panel over the keys on a phone](../design/page-patterns-sheet.png)
 
