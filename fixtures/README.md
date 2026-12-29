@@ -1292,9 +1292,8 @@ Format 4, 120 bpm, 14 run steps, sound 3 chosen (track 2).
 - At 0: write on, then sound + key 3 chooses sound 3 and plays it, as it always has: `0 trig 2 0`.
 - At 1: key 5 turns step 5 on, heard at the middles: `96 trig 2 0`. At 2 the same key turns it off:
   no line, `fires` stays at 2, field `0000`.
-- At 3: A to 10000, B to 50000, key 1: `288 trig 2 0`, and step 1 keeps (10000, 50000). A goes on to
-  60000 after it: `a=60000 ea=10000`. The mark is the hit's.
-- At 4: write off, and key 1 is a tap: `384 trig 0 0`, sound 1's one firing. Field stays `0001`.
+- At 3: A to 10000, B to 50000, key 1: `288 trig 2 0`, and step 1 keeps (10000, 50000).
+- At 4: A goes on to 60000: `a=60000 ea=10000`, the mark is the hit's. Write off, and key 1 is a tap: `384 trig 0 0`, sound 1's one firing. Field stays `0001`.
 - At 5: the play edit, so tick 480 is step 0 and step 1's own hit, at what it kept. Then write on
   and key 9: step 9 on, playing, silent: field `0101`. At 6 key 5: step 5 on, keeping
   (60000, 50000), silent. At 7 key 9: step 9 off, silent: field `0011`.
@@ -1303,3 +1302,7 @@ Format 4, 120 bpm, 14 run steps, sound 3 chosen (track 2).
   later, is stopped: `1152 trig 2 6`. The third number is the playhead's step, where it stopped, not
   the step written (§6, `FIRE`). Field `1011`. At 13 key 13 turns it off: silent.
 - 14 lines: 7 steps and 7 hits.
+- **Worked wrong once.** The first working, committed before the core, moved A to 60000 at 3, on the
+  key's own frame, and had `ea=10000` there. The core gave 60000. §20 decides, and the core is right:
+  a hit's values are "read after the frame's commands". The step still kept 10000. The move is now at
+  4, a step later; the trace did not change.

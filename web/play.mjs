@@ -38,6 +38,10 @@
 //     takes its own A and leaves its B, write mode is as it was, and the next bar plays it with
 //     the hand elsewhere; write latched by Shift+click, `t` and a drag let nothing go and a bar
 //     at rest flattens the steps; esc lets write go;
+//   - D191 (issue 322): stopped, with write on, a grid key that turns a step on fires the chosen
+//     sound once and one that turns it off fires nothing; playing, neither fires:
+//     writes-are-heard-stopped (format 4) by touch, its ten views and its trace, then the two
+//     presses alone by the engine's own events;
 //   - the effects (added in Session 19; D69, D78, D81): every drawing's effect block, lane
 //     ticks and "through fx" switches are held to the view's bytes 55 to 59, as the rest is;
 //     fx-repeat-punch (format 3) played on the page, fx and key 11 by touch and fx alone by
@@ -311,6 +315,7 @@ function judge(phases) {
     "punch",
     "shuffle",
     "written",
+    "heard",
     "fxlatch",
     "keys",
     "still",
@@ -728,11 +733,25 @@ function judge(phases) {
   }
   // Issue 141 (ENGINE.md §21; D133, D135, D136), written before the page's code changed.
   // The four patterns-* fixtures by touch: their views, as text (format 5), and their traces.
+  const heard = p.heard?.heard || {};
+  if (
+    !(
+      heard.on?.playing === 0 &&
+      heard.on.fired?.join() === "trig 2" &&
+      heard.off?.playing === 0 &&
+      heard.off.fired?.length === 0
+    )
+  )
+    bad.push(
+      `D191: stopped, write on: step 3 on fired ${JSON.stringify(heard.on)}, not sound 3 once; off fired ${JSON.stringify(heard.off)}, not nothing`,
+    );
   for (const [name, key] of [
     ["patterns-choose-and-play", "pchoose"],
     ["patterns-chain", "pchain"],
     ["patterns-copy-and-clear", "pcopy"],
     ["patterns-change-playing", "pchange"],
+    // Issue 322 (§13, D191): a step written while stopped is heard, by the same player.
+    ["writes-are-heard-stopped", "heard"],
   ]) {
     const F = p[key]?.[key] || {};
     if (!F.want?.length || F.got?.join("\n") !== F.want.join("\n"))

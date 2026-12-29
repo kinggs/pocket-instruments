@@ -247,7 +247,7 @@ fn fx_or_function_held_a_grid_key_does_nothing() {
 }
 
 #[test]
-fn write_on_a_grid_key_flips_that_step_of_the_chosen_sound_in_silence() {
+fn write_on_a_grid_key_flips_that_step_and_stopped_a_step_turned_on_is_heard_once() {
     let mut h = fresh();
     send(
         &mut h,
@@ -262,7 +262,8 @@ fn write_on_a_grid_key_flips_that_step_of_the_chosen_sound_in_silence() {
     );
     let g = h.generation();
     let ev = send(&mut h, &[down(9), up(9)]);
-    assert!(ev.is_empty(), "no sound");
+    // D191: until then a key in write mode made no sound.
+    assert_eq!(trig_tracks(&ev), [3], "the chosen sound, once");
     assert_eq!(V::of(&h).field(), 1 << 9);
     // Two edits, each a change: the step, and since §20 the values it keeps.
     assert_eq!(
@@ -284,16 +285,115 @@ fn write_on_a_grid_key_flips_that_step_of_the_chosen_sound_in_silence() {
         ],
     );
     assert_eq!(h.save(), by_edit.save());
-    // A second press takes it off, and forgets what it kept: one edit.
-    send(&mut h, &[down(9), up(9)]);
+    // A second press takes it off, and forgets what it kept: one edit, and silent.
+    let ev = send(&mut h, &[down(9), up(9)]);
+    assert!(ev.is_empty(), "a step turned off is silent");
     assert_eq!(V::of(&h).field(), 0);
     assert_eq!(h.save(), unwritten);
     assert_eq!(h.generation(), g + 3);
-    // It flips on the press: the release does nothing more.
-    send(&mut h, &[down(4)]);
+    // It flips, and is heard, on the press: the release does nothing more.
+    assert_eq!(trig_tracks(&send(&mut h, &[down(4)])), [3]);
     assert_eq!(V::of(&h).field(), 1 << 4);
-    send(&mut h, &[up(4)]);
+    assert!(send(&mut h, &[up(4)]).is_empty());
     assert_eq!(V::of(&h).field(), 1 << 4);
+}
+
+/// The view's bytes 60 to 63: what the chosen sound was last hit with.
+fn last_hit(h: &Host) -> (u16, u16) {
+    let v = V::of(h);
+    (v.u16(60), v.u16(62))
+}
+
+#[test]
+fn a_step_written_while_stopped_is_heard_at_the_values_it_keeps() {
+    // Sound 4's own A and B, set apart from the others' and from each other (D191 item 4).
+    let mut h = fresh();
+    send(
+        &mut h,
+        &[
+            down(SOUND),
+            down(3),
+            up(3),
+            up(SOUND),
+            down(WRITE),
+            up(WRITE),
+        ],
+    );
+    send(
+        &mut h,
+        &[cmd(CMD_SOUND, 3, 0, 111), cmd(CMD_SOUND, 3, 1, 222)],
+    );
+    assert_eq!(last_hit(&h), (32_768, 32_768), "as it was chosen");
+    let ev = send(&mut h, &[down(7), up(7)]);
+    assert_eq!(trig_tracks(&ev), [3]);
+    assert_eq!(last_hit(&h), (111, 222));
+    // A slider moved, then the next step: heard at the new value; the first keeps its own.
+    send(&mut h, &[param(0, 50_000), down(8), up(8)]);
+    assert_eq!(last_hit(&h), (50_000, 222));
+    let mut by_edit = fresh();
+    send(&mut by_edit, &[down(SOUND), down(3), up(3), up(SOUND)]);
+    send(
+        &mut by_edit,
+        &[
+            cmd(CMD_SOUND, 3, 1, 222),
+            param(0, 50_000),
+            cmd(CMD_STEP, 3, 7, 1),
+            cmd(CMD_KEEP, 3, 7, 111 << 16 | 222),
+            cmd(CMD_STEP, 3, 8, 1),
+            cmd(CMD_KEEP, 3, 8, 50_000 << 16 | 222),
+        ],
+    );
+    assert_eq!(h.save(), by_edit.save());
+}
+
+#[test]
+fn a_step_written_while_playing_is_silent_on_and_off() {
+    for source in [0, 1] {
+        let mut h = fresh();
+        send(
+            &mut h,
+            &[cmd(CMD_SOURCE, 0, 0, source), down(WRITE), up(WRITE)],
+        );
+        // On edges none ever arrives: play is on and the clock is dead, and that is playing
+        // (D191 item 7).
+        send(&mut h, &[cmd(CMD_PLAY, 0, 0, 1)]);
+        h.run(100, 128, &[]);
+        for n in [9, 9, 4] {
+            let ev = send(&mut h, &[down(n), up(n)]);
+            assert!(ev.is_empty(), "source {source}, key {n}");
+        }
+        assert_eq!(V::of(&h).field(), 1 << 4, "written all the same");
+        assert_eq!(V::of(&h).fires(), [0; 16]);
+        // Stopped, on either clock, it is heard.
+        send(&mut h, &[cmd(CMD_PLAY, 0, 0, 0)]);
+        let ev = send(&mut h, &[down(5), up(5)]);
+        assert_eq!(trig_tracks(&ev), [0], "source {source}, stopped");
+    }
+}
+
+#[test]
+fn a_host_s_edit_is_silent_and_a_held_function_key_still_comes_before_the_step() {
+    let mut h = fresh();
+    send(&mut h, &[down(WRITE), up(WRITE)]);
+    let ev = send(
+        &mut h,
+        &[cmd(CMD_STEP, 0, 1, 1), cmd(CMD_KEEP, 0, 1, 7 << 16 | 8)],
+    );
+    assert!(ev.is_empty(), "STEP and KEEP are edits");
+    for key in [BPM, FX, PATTERN, FUNCTION] {
+        let mut h = fresh();
+        send(&mut h, &[down(WRITE), up(WRITE), down(key)]);
+        let ev = send(&mut h, &[down(2), up(2)]);
+        assert!(ev.is_empty(), "key {key} held");
+        send(&mut h, &[up(key)]);
+        assert_eq!(V::of(&h).field(), 0, "key {key} held: no step");
+    }
+    // Sound held chooses and plays, once, as it did; write and pattern held copies.
+    let mut h = fresh();
+    send(&mut h, &[down(WRITE), up(WRITE), down(SOUND)]);
+    assert_eq!(trig_tracks(&send(&mut h, &[down(2), up(2)])), [2]);
+    send(&mut h, &[up(SOUND), down(WRITE), down(PATTERN)]);
+    assert!(send(&mut h, &[down(3), up(3)]).is_empty(), "a copy");
 }
 
 #[test]

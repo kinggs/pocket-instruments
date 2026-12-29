@@ -1010,6 +1010,26 @@ fn a_slider_input_is_read_on_the_hit_and_only_for_a_sound_route_names() {
 }
 
 #[test]
+fn a_step_written_while_stopped_takes_the_slider_input_as_a_tap_does_and_keeps_its_own() {
+    // §13, D191: the hit is a `FIRE`, so A comes from the input; the step keeps the sound's own.
+    let h = Host::at_16(SR, 1);
+    let mut io = [0f32; SLIDERS];
+    io[A_OUT] = 0.25;
+    let key = |k| [cmd(CMD_KEY_DOWN, k, 0, 0), cmd(CMD_KEY_UP, k, 0, 0)];
+    let ([wd, wu], [kd, ku]) = (key(22), key(0));
+    frame(&h, &[route(2, 0xffff), wd, wu, kd, ku], &mut io);
+    assert_eq!(mark(&h), (16_384, 32_768), "heard at the input");
+    assert_eq!(io[A_OUT], unit(32_768), "the output: the sound's own");
+    let by_edit = Host::at_16(SR, 1);
+    frame(
+        &by_edit,
+        &[on(0, 0), cmd(CMD_KEEP, 0, 0, 32_768 << 16 | 32_768)],
+        &mut [0f32; SLIDERS],
+    );
+    assert_eq!(h.save(), by_edit.save(), "kept: the sound's own");
+}
+
+#[test]
 fn a_slider_output_is_the_value_before_the_input_replaced_it() {
     // Out, through anything, and back in cannot hold itself: the output goes on saying the
     // instrument's own reckoning (the sound's own for a tap, what the step keeps for a step).
