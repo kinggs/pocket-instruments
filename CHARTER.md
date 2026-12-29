@@ -68,6 +68,6 @@ not require:
 
 ## How this changes
 
-Only by a decision in `docs/DECISIONS.md` (the first is D174), in a pull request that says why.
+Only by a decision in `docs/decisions/` (the first is D174, in `docs/DECISIONS.md`), in a pull request that says why.
 These are promises about how we behave, not legal claims. The form and several of the ideas
 are other people's: [CREDITS.md](CREDITS.md), "The charter".

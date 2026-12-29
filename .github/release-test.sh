@@ -126,6 +126,17 @@ pass "the notes of that release" run notes "$v-alpha.9" "$scratch/notes.md"
 grep -qx -- "- A planted line." "$scratch/notes.md" || { echo "release-test: the released notes do not hold the section"; exit 1; }
 pass "the release's files, just after a release" run files "$scratch/dist"
 pass "the install words, just after a release" run words
+# A change not yet gathered (D197): a dry run's notes hold it, a release's are refused.
+mkdir "$scratch/root/changes"
+printf '### Fixed\n\n- A planted ungathered line.\n' > "$scratch/root/changes/planted.md"
+pass "a dry run's section, with a file in changes/" run dry-section
+[ "$(cat "$scratch/out")" = Unreleased ] || { echo "release-test: a dry run with a file in changes/ reads $(cat "$scratch/out"), not Unreleased"; exit 1; }
+pass "the notes for Unreleased, from changes/" run notes Unreleased "$scratch/notes.md"
+grep -qx -- "- A planted ungathered line." "$scratch/notes.md" || { echo "release-test: a dry run's notes do not hold changes/"; exit 1; }
+refused "a release with a file left in changes/" "not gathered into CHANGELOG.md" run notes "$v-alpha.9" "$scratch/notes.md"
+echo "- No heading." > "$scratch/root/changes/planted.md"
+refused "a file in changes/ out of form" "changes/ could not be gathered" run dry-section
+rm -r -- "${scratch:?}/root/changes"
 printf '# Changelog\n\n## [Unreleased]\n\n' > "$scratch/root/CHANGELOG.md"
 refused "a dry run with nothing to rehearse" "nothing for a dry run" run dry-section
 

@@ -280,7 +280,7 @@ second instrument needs it.
 | `fixtures/` | Test inputs and the exact output (the trace) each must produce |
 | `samples/` | The starter drum pack and its origins |
 | `design/` | The look: tokens, the panel, the font. The drawings themselves are on [the canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK) |
-| `docs/` | The design documents: `ENGINE.md` (the contract), `DECISIONS.md`, `REFERENCES.md`, `PROOFS.md`, `WORKFLOW.md`, `VOICES.md`, `LEARNINGS.md`, `RACK-RULES.md`. [docs/README.md](docs/README.md) maps them and explains the words and codes they use |
+| `docs/` | The design documents: `ENGINE.md` (the contract), `DECISIONS.md` and `decisions/`, `REFERENCES.md`, `PROOFS.md`, `WORKFLOW.md`, `VOICES.md`, `LEARNINGS.md`, `RACK-RULES.md`. [docs/README.md](docs/README.md) maps them and explains the words and codes they use |
 | `docs/history/` | `PLAN.md` and `PLAN-HISTORY.md`, frozen as they stood on 2026-11-26. The live backlog is the [issues](https://github.com/kinggs/pocket-instruments/issues) |
 
 The root `index.html` is a small landing page. GitHub Pages serves the `main` branch as it is.
@@ -365,7 +365,7 @@ too.
 
 Work goes through pull requests: CI must pass, and merges are squashed.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules. The short version: design comes before a build
-(a change to `docs/ENGINE.md` and a decision in `docs/DECISIONS.md`), and a build decides
+(a change to `docs/ENGINE.md` and a decision in `docs/decisions/`), and a build decides
 nothing. Agents are welcome contributors. [AGENTS.md](AGENTS.md) has the map, the commands and
 how to work an issue, for people and agents alike. The
 backlog is the [issues](https://github.com/kinggs/pocket-instruments/issues). The reasons behind

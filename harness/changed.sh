@@ -1,8 +1,8 @@
 #!/bin/sh
 # What `make verify-and-fix` runs (issue 211): the areas a change touches, asked of git.
 #
-#   sh harness/changed.sh [base]      prints the areas on one line: core beat term web release jacks,
-#                                     "all", or "none"; base is origin/main unless given
+#   sh harness/changed.sh [base]      prints the areas on one line: core beat term web release jacks
+#                                     records, "all", or "none"; base is origin/main unless given
 #
 # The change is every tracked file that differs from where this branch left the base (committed,
 # staged or not) and every file not yet added that git does not ignore. A path no rule below
@@ -22,6 +22,7 @@ for f in $files; do
     core/*|fixtures/*) a="core" ;;
     harness/step.sh|harness/changed.sh) a="all" ;;
     harness/browsers.sh) a="web" ;;                 # make play's wrapper: run by make verify
+    harness/records.*) a="records release" ;;       # .github/release.sh reads the changelog with it
     harness/*) a="core" ;;
     beat/*) a="beat" ;;
     beats/*) a="beat term" ;;                       # the bank: beat/'s tests and the terminal's read it
@@ -34,7 +35,8 @@ for f in $files; do
     rack/*) a="" ;;                                 # Rack's own check: make -C rack selftest
     design/term/*|design/term-*.svg) a="term" ;;     # the terminal's pictures: its tests hold them
     README.md|.github/release*) a="release" ;;
-    docs/*|design/*|CHANGELOG.md|CONTRIBUTING.md|AGENTS.md|CLAUDE.md|LICENSE*|NOTICE*|.git-blame-ignore-revs|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md) a="" ;;
+    docs/DECISIONS.md|docs/decisions/*|changes/*|CHANGELOG.md) a="records" ;;
+    docs/*|design/*|CONTRIBUTING.md|AGENTS.md|CLAUDE.md|LICENSE*|NOTICE*|.git-blame-ignore-revs|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md) a="" ;;
     *) a="all" ;;                                   # the Makefile, Cargo's files, the pins, rustfmt.toml, CI, anything new
   esac
   areas="$areas $a"
