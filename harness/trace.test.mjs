@@ -120,6 +120,7 @@ test("every fixture gives its trace on both sources, at every rate and block siz
   assert.ok(names.length >= 10);
   let report = "",
     runs = 0,
+    bare = 0,
     beats = 0;
   for (const file of names) {
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
@@ -199,6 +200,12 @@ test("every fixture gives its trace on both sources, at every rate and block siz
         assert.equal(got, wanted(views), `${name} ${sourceName} ${rate} from a snapshot`);
         report += `# ${name} ${sourceName} ${rate} snapshot ${hex(snap)}\n${got}`;
         runs++;
+        // Not below for a fixture in which a step that keeps nothing follows its sound's slider
+        // (bare_steps; fixtures/README.md, D194): kept, it would not.
+        if (fx.bare_steps === 1) {
+          bare++;
+          continue;
+        }
         // §20 (Session 21): and from the snapshot a beat entered by keys saves, every step that
         // is on keeping its sound's own A and B (core/src/tests/fixtures.rs says why).
         const kept = keptSnapshotOf(m, fx, rate, snap);
@@ -227,7 +234,8 @@ test("every fixture gives its trace on both sources, at every rate and block siz
       }
     }
   }
-  assert.equal(runs, (names.length - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
+  assert.equal(bare, 2 * 3, "each-sound-its-own-sliders alone");
+  assert.equal(runs + bare, (names.length - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
   if (process.env.PI_REPORT) writeFileSync(process.env.PI_REPORT, report);
 });
 

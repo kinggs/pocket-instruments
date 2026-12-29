@@ -272,7 +272,7 @@ pub(super) fn hex(b: &[u8]) -> String {
 #[test]
 fn every_fixture_everywhere() {
     let mut report = String::new();
-    let mut runs = 0;
+    let (mut runs, mut bare) = (0, 0);
     let all = fixtures();
     let count = all.len();
     let beats = all
@@ -357,6 +357,12 @@ fn every_fixture_everywhere() {
                 report.push_str(&text);
                 runs += 1;
 
+                // Not for a fixture in which a step that keeps nothing follows its sound's slider
+                // (`bare_steps`; fixtures/README.md, D194): kept, it would not.
+                if fx.num_or("bare_steps", 0) == 1 {
+                    bare += 1;
+                    continue;
+                }
                 // §20: and from the snapshot a beat entered by keys saves (Session 21).
                 let snap = kept_snapshot_of(&fx, rate);
                 let label = format!("{name} {source_name} {rate} from a kept snapshot");
@@ -375,7 +381,8 @@ fn every_fixture_everywhere() {
             }
         }
     }
-    assert_eq!(runs, (count - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
+    assert_eq!(bare, 2 * 3, "each-sound-its-own-sliders alone");
+    assert_eq!(runs + bare, (count - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
     // The Makefile compares this file with the ones the Node and C++ harnesses write.
     if let Ok(path) = std::env::var("PI_REPORT") {
         std::fs::write(path, report).unwrap();

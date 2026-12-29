@@ -1139,7 +1139,8 @@ async function phaseKeep() {
             (r.sliders[0].querySelector(".tr").clientHeight - CAP)),
     );
   };
-  const own = (K.own = []);
+  const own = [];
+  K.own = own;
   const look = async (what) => own.push([what, u16(v, 20), await cap()]);
   await choose(0);
   v = await settle();

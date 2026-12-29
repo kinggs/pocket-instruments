@@ -1310,3 +1310,8 @@ by a rule test. What the table does not say:
 - **`eb`** is 32768 but for the hat's step 5, kept: 22000 at 13 and 14.
 - **Write mode** shows on at 0 only. At 15 write goes down and A moves on the same frame, so the view
   after it has write mode back off.
+- **`bare_steps`: 1,** a field no other fixture has. Every harness also runs each fixture from a
+  *kept* snapshot ("From a kept snapshot", above), in which every step that is on is first given its
+  sound's own A and B to keep. That cannot be this beat: the kick's step 6 keeps nothing, and at 6 and
+  14 it plays the 60000 its slider was left at, which it could not if it kept the middle. So the
+  harnesses leave out that one run where the field is 1, and count what they left out.

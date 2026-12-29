@@ -6,6 +6,7 @@
   "seed": 1,
   "mbpm": 120000,
   "steps": 19,
+  "bare_steps": 1,
   "commands": [
     {"at": 0, "cmd": "length", "value": 8},
     {"at": 0, "cmd": "step", "track": 0, "step": 0, "value": 1},
