@@ -22,6 +22,7 @@ const SLOW = 4000; // ⚠ a reading of D158's "or is slow": not measured on a we
 const SHELL = [
   "rhythm.html",
   "rhythm.mjs",
+  "patterns.mjs",
   "rhythm.css",
   "index.html",
   "worklet.js",

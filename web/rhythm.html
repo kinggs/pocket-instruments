@@ -87,11 +87,29 @@
     <p id="askWindow">In a window on a computer: make it taller, or narrower than it is tall.</p>
     <p>A beat that was playing plays on.</p>
   </section>
+  <!-- The patterns panel (issue 5; D177; ENGINE.md §22; design/DESIGN.md, "The row and chain
+       editor"; the boards EdPage, EdPhone and EdStates): the whole pattern, sixteen rows of
+       sixteen steps, for seeing; a row's tab chooses its sound, and the instrument's keys edit it.
+       Beside the instrument in a window 1280 px wide or more, a sheet over the keys under that,
+       over the whole instrument on its side: one set of elements, laid out by rhythm.css from
+       html[data-patterns]. rhythm.mjs fills it (web/patterns.mjs reads what it shows). -->
+  <section class="patterns" id="patterns" aria-labelledby="patHead" hidden>
+    <div class="phead"><div><b id="patHead">pattern 1</b><i id="patSub"></i></div><button id="patClose" aria-label="Close the patterns">esc</button></div>
+    <div class="pbody" id="patBody">
+      <div class="pmap" id="patMap"></div>
+      <div class="pchain" id="patChain"><i>chain</i></div>
+      <div class="pchain next" id="patNext"><i>next, waits</i></div>
+      <div class="pslots" id="patSlots"></div>
+      <div class="pchoose" id="patChoose"></div>
+      <div class="pcopy"><button id="patDuplicate">duplicate</button><button id="patCopy" aria-pressed="false">copy to</button></div>
+    </div>
+  </section>
   <!-- The menu (D155 item 3, D157 items 1 to 6; issue 178): a dialog over the keys, opened by
-       the menu target. Eight rows, Playing it first; a row opens its sheet here, but Share,
-       which shares at once. ? opens Keys and m opens Sounds at once; esc shuts it all. The
-       ids inside Beat and Sounds are those they had below the instrument. ⚠ Every word in the
-       rows and the five lines of Playing it is a stand-in. -->
+       the menu target. Nine rows, Playing it first (eight until D177 put Patterns after Beat); a
+       row opens its sheet here, but Share, which shares at once, and Patterns, which opens its
+       panel. ? opens Keys and m opens Sounds at once; esc shuts it all. The ids inside Beat and
+       Sounds are those they had below the instrument. ⚠ Every word in the rows and the five lines
+       of Playing it is a stand-in. -->
   <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuHead" hidden>
     <div class="mhead"><b id="menuHead">menu</b><span><button id="menuBack" aria-label="Back to the menu" hidden>menu</button><button id="menuClose" aria-label="Close the menu">esc</button></span></div>
     <div class="mbody" id="menuBody">
@@ -99,6 +117,7 @@
         <button class="mrow" id="rowPlaying" data-sheet="sheetPlaying"><span>Playing it</span><i>the short way in, five lines</i></button>
         <button class="mrow" id="rowKeys" data-sheet="helper"><span>Keys</span><i>every key, and the latch</i></button>
         <button class="mrow" id="rowBeat" data-sheet="sheetBeat"><span>Beat</span><i>the bank, open, save, empty</i></button>
+        <button class="mrow" id="rowPatterns"><span>Patterns</span><i>every row, the chain, the slots</i></button>
         <button class="mrow" id="rowSounds" data-sheet="sheetSounds"><span>Sounds</span><i>a sample or ours; through fx</i></button>
         <button class="mrow" id="rowSettings" data-sheet="sheetSettings"><span>Settings</span><i>reduced motion</i></button>
         <button class="mrow" id="rowShare"><span>Share</span><i>this whole beat, as a link</i></button>
