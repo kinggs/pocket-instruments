@@ -4,10 +4,12 @@ The one place for what we know and have ruled about modules beside Rhythm in VCV
 points to the decisions rather than repeating them: where this page and `docs/DECISIONS.md`
 differ, the decisions are right. Written 2026-12-07 at Kenny's request.
 
-Rulings: [D176 to D180 and D187](DECISIONS.md) (each with its "Ruled 2026-12-07" notes), Open rows O53 to
-O57. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
-canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders).
+Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
+rows O53 to O57, O60 and O61. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
+canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
+and, for the editor, [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor).
 Issues: [5](https://github.com/kinggs/pocket-instruments/issues/5) (the row and chain editor),
+[322](https://github.com/kinggs/pocket-instruments/issues/322) (the same editor on every host, D190),
 [13](https://github.com/kinggs/pocket-instruments/issues/13) (the voice breakout),
 [18](https://github.com/kinggs/pocket-instruments/issues/18) (audio cables to other makers' modules by right-click; not the editor's, parked),
 [14](https://github.com/kinggs/pocket-instruments/issues/14) (MixMaster, closed until the breakout exists).
@@ -46,6 +48,15 @@ parked again (D187).
 Rack only: the page and the terminal have no expanders and no jacks to break out. The editor
 also comes to the page (a panel opened by a ninth menu row, "Patterns") and the terminal (the
 `: r` overlay), by D177.
+
+**Amended 2026-12-29 (D190; not built):** the editor is not only Rack's. Its name is **pattern**, and
+one rule of room holds on every host. Where there is room it sits beside the whole instrument: in
+Rack, in a desktop page's window, in a terminal large enough. Where there is not, it is the pattern
+or the keys, never both: on a phone it takes the sixteen keys' square. Its cells are pressed on the
+phone and the page too, and a step turned on while stopped is heard once. On the Rack expander's
+face nothing changes. What a cell sends is `docs/ENGINE.md` §13,
+"designed 2026-12-29" (D191): the cells are built here, on `expanders`, and the key's own rule on
+main. What is left to design is O60 and O61 (1).
 
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 

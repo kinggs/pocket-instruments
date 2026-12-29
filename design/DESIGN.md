@@ -849,6 +849,22 @@ the function keys side by side.
     for a computer's window on the ask where the pointer is not a finger's; the menu's two
     columns, not drawn. Tried on no phone, no real notch, nothing on iOS.
 
+- **Ruled 2026-12-29 (D190); not built: the pattern in the keys' place.** The board:
+  [`PropEdE`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1. It is the
+  pattern or the keys, never both.
+  - **The square.** The pattern takes the sixteen keys' square, at (8, 144), 374 by 374. The
+    display, both sliders and all seven function keys are not moved or resized, so a step is
+    written with the sliders in reach.
+  - **The cells.** All 256, sound 1 at the top and step 1 at the left: 21 px (3.5 mm ⚠) at a
+    23 px pitch, 1 px more after every fourth step. They are under the 48 px floor of D155 item
+    3, which every other target keeps. A tap sets or clears the step, and its row becomes the
+    chosen sound. A miss sets a neighbour; a second tap clears it.
+  - **The swap** is one tap on the display, either way, accepted as a first answer.
+  - **The fallback, not built:** layout 2, 8 sounds by 8 steps at 45 px, the whole pattern small
+    in the display, if thumbs miss too often. Layout 3, on its side, is not chosen.
+  - Not designed (O60): where duplicate, copy to, the chain and the slots go, and what the square
+    shows while pattern is held. ⚠ Every size is arithmetic; nothing was tried on a phone.
+
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
 One map on every host: the page, Rack and a terminal. The canvas's [`Keyboard`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Keyboard) board draws it on a
@@ -1002,14 +1018,15 @@ None has been seen under a real launcher's mask. `--check` decodes every PNG in 
 holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
-## Expanders (D176 to D180; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; nothing built)
+## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; nothing built on main)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
-["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The index board,
+["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders); the editor's are on a page of
+their own since 2026-12-29, ["The editor: every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor). The index board,
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
-built.
+built on main (the page's panel is on the `expanders` branch, D180).
 
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
 2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
@@ -1032,8 +1049,25 @@ built.
   (D180; `docs/EXPANDERS.md`). The designs stay on main.
 - **The sends** stay a parked idea until Rack 3's expander API is known (R60).
 
-Still open: the sends (O56), parked until Rack 3, and whether a terminal-store listing also gates
-the branch's merge (O57). O53 to O55 are closed. The boards are on the canvas only: `design/expanders/` was dropped (D160).
+**Ruled 2026-12-29** (D190; boards [`RuledEd`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd)
+and [`PropEdE`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1; not built).
+**The rule of room,** on every host: where there is room, the pattern sits beside the whole
+instrument and both are used at once; where there is not, it is the pattern or the keys, never both.
+
+| Host | Where the pattern is | A cell |
+|---|---|---|
+| Rack | beside, the expander on Rhythm's left, as ruled 2026-12-07 | a click |
+| The page, 1280 px wide or more | beside, the panel, as ruled 2026-12-07 | a mouse click |
+| A phone | in the sixteen keys' square ("The phone", above) | a tap |
+| A terminal large enough | beside; the size is O60 | no pointer: the keys set steps |
+| A smaller terminal | in place of the keys or of the display's rows: O60 | the same |
+
+Its name is **pattern**. A cell sets or clears its step and its row becomes the chosen sound. The
+sliders are in reach wherever a step is written, and in Rack they are Rhythm's own. Stopped, a step
+turned on is heard once. A cell's lights do not change.
+
+Still open: the sends (O56), parked until Rack 3; whether a terminal-store listing also gates
+the branch's merge (O57); and what D190 leaves to be designed (O60). O53 to O55 are closed. The boards are on the canvas only: `design/expanders/` was dropped (D160).
 
 ⚠ For the whole section: every mm and px is arithmetic, not run through `make_panel.py --check`.
 Nothing was tried in Rack or on a phone. R60 is forum posts. Every latency in samples is Rack 2's
@@ -1097,7 +1131,8 @@ Boards: [`EdRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ed
 [`EdPage`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPage),
 [`EdPhone`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPhone),
 [`EdStates`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdStates). Recommended:
-**A, the grid is for seeing.** Every host shows the whole pattern, 16 rows of 16 steps, with the
+**A, the grid is for seeing** (amended 2026-12-29: its cells are pressed on the phone and the page as
+in Rack, D190). Every host shows the whole pattern, 16 rows of 16 steps, with the
 chain, the next chain and the sixteen slots. A row tab chooses that sound, and the instrument's keys
 light that row at once. The keys stay the lamps and do the editing; only in Rack, with a pointer,
 does a cell click also set a step. 256 cells seen on every host; pressable 256 in Rack, 0 elsewhere.
@@ -1145,9 +1180,11 @@ centring ⚠ (Kenny's). Panel 374 × 794: head 56 with esc 48 × 48; cells 14 ×
 a target (D155 item 3); row tabs 48 × 48, odd rows left and even right; slots 4 × 4 keys 91 × 48;
 `duplicate` and `copy to` 185 × 48. A missed tab chooses the next sound and changes no step. Under
 1280 px (drawn at 1024 × 768) it becomes phone B's sheet ⚠. Opened by a ninth menu row, "Patterns" ⚠,
-amending D155 item 3 and D157 item 13.
+amending D155 item 3 and D157 item 13. *(Amended 2026-12-29, D190: under a mouse a cell is a
+target. What a window under 1280 px does instead of the sheet is O60.)*
 
-**The phone.** No cell is a target: 16 × 48 + 15 × 2 = 798 px fits neither 374 nor 828 ⚠.
+**The phone** *(replaced 2026-12-29 by D190: no sheet; the pattern in the keys' square, its cells
+pressed; "The phone", above)*. No cell is a target: 16 × 48 + 15 × 2 = 798 px fits neither 374 nor 828 ⚠.
 
 - **A, its own screen,** 374 × 826; the display hidden, the playhead and chosen row from the view.
 - **B, a sheet over the keys,** 374 × 692 at (8, 144), as the menu's sheet; the display and the weave
@@ -1160,7 +1197,8 @@ amending D155 item 3 and D157 item 13.
   pitch; the sound chosen on sixteen 72 × 48 keys; `duplicate` 96 × 98, `copy to` 96 × 100. With
   notch insets (47/47/21) the keys are 60 × 48, 2 apart, cells 19 × 17 ⚠.
 
-**The terminal** ⚠: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
+**The terminal** ⚠ *(amended 2026-12-29, D190: beside the instrument where the terminal is large
+enough; at 80 × 24 the place is O60)*: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
 16 steps at a pitch of 4), 21 rows (head, ruler, 16 rows, slots, footer). Opened by a new colon row,
 `: r` (free in `MENU_ROWS`); the pocket screen has no row to spare. No key changes meaning inside:
 `7` + a grid key chooses the sound; with write on a grid key sets a step. `duplicate` has no key.
