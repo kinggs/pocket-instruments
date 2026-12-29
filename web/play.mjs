@@ -99,7 +99,7 @@
 //   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
 //   - D192: with a mouse over it, each key's hint names the computer key that sends it (pressed,
 //     that key goes down first), each slider's the two that move it up and down, the menu target's
-//     the two sheets, the Keys row's `?` and the close buttons' esc, the patterns panel's too; no button or slider of the
+//     the two sheets, the Keys row's `?` and the close buttons' esc, the patterns panel's too, and the display's the backquote; no button or slider of the
 //     face is without one; none is there before a mouse comes, nor under a finger.
 // Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
 //   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
@@ -133,10 +133,19 @@
 //     sixteen used duplicate sends nothing and the head says why;
 //   - ⚠ (the build's readings, for Kenny) a slot pressed while stopped sends PATTERN and is active
 //     at once; esc lets `copy to` go, then goes back to the active pattern, then shuts the panel;
-//   - beside, space with a tab focused is play; as a sheet it is a modal dialog whose slots are no
-//     targets and which a computer key does not pass; a tab there shuts it; `copy to` there shuts
-//     it and the next grid key is one COPY and no finger, the display saying so; esc or a function
-//     key lets it go.
+//   - beside, space with a tab focused is play.
+// Changed for issue 322 (D190 items 1 to 3 and 8; written before the page's code): the sheet over
+//   the keys is gone, with its modal dialog, its tabs that shut it and `copy to` handed to the keys
+//   (D177's ruling, item 3 (10), which D190 replaced). In its place, under 1280 px, the pattern in
+//   the keys' square:
+//   - every drawing of it is held as the panel's rows are, and the display says `sound n`, the chosen
+//     row, but while an effect is heard, whose word has that place;
+//   - the menu's row, a press on the display and the backquote key each swap it and the keys, either
+//     way, and send nothing; it is no dialog; a cell sends nothing (until CELL, D198);
+//   - the computer keys and the function keys are themselves while it is up; a finger on a grid key
+//     when the keys go is let go, and one on a function key is not;
+//   - pattern held leaves it as it is; esc lets the latches go, then brings the keys back;
+//   - a window made narrower with `copy to` on or another pattern shown: both are let go.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -633,21 +642,25 @@ function judge(phases) {
         HN.keep === "esc",
       [HN.row, HN.close, HN.notice, HN.keep],
     ],
-    "hints: esc on the patterns panel's close, beside and as a sheet, and it shuts it; no other control there has one":
-      [
-        HN.panel?.length === 2 &&
-          HN.panel.every(
-            (x, i) =>
-              x.at === ["beside", "sheet"][i] &&
-              x.open &&
-              x.latched === 0 &&
-              x.spoken === spoken(x.hint) &&
-              x.touch === null &&
-              x.others === 0 &&
-              x.shut,
-          ),
-        HN.panel,
-      ],
+    "hints: esc on the patterns panel's close, and it shuts it; no other control there has one": [
+      HN.panel?.at === "beside" &&
+        HN.panel.open &&
+        HN.panel.latched === 0 &&
+        HN.panel.spoken === spoken(HN.panel.hint) &&
+        HN.panel.touch === null &&
+        HN.panel.others === 0 &&
+        HN.panel.shut,
+      HN.panel,
+    ],
+    "hints: the display's key, and the Patterns row's, swaps the keys and the pattern": [
+      HN.swap?.hint === "`" &&
+        HN.swap.spoken === "`" &&
+        HN.swap.row === "`" &&
+        HN.swap.sent === 0 &&
+        HN.swap.opened === "square" &&
+        HN.swap.shut,
+      HN.swap,
+    ],
     "hints: every button and slider of the face has one": [HN.bare?.length === 0, HN.bare],
     "hints: none before a mouse comes, none under a finger": [
       HN.before === 0 && HN.touch === 0,
@@ -799,23 +812,41 @@ function judge(phases) {
       viewed(PT.stopped, / pat=4 pos=0 chain=4 next=- /) &&
       eq(PT.stoppedOwn?.sent, []),
     "a long next chain is counted in the head": PT.long?.[1] === "chain 1 of 12, next 16 wait",
-    "over the keys it is a modal dialog, its slots no targets, and no key passes it":
-      eq(PT.sheet, { role: "dialog", modal: "true", slots: 16 }) && eq(PT.sheetKeys, []),
-    "over the keys a tab chooses the sound and shuts it":
-      eq(PT.sheetTab?.sent, ["32 16 0 0", "32 9 0 0", "33 9 0 0", "33 16 0 0"]) &&
-      viewed(PT.sheetTab, / sel=9 /) &&
-      PT.sheetTab.open === false,
-    "over the keys copy to shuts it and the display asks":
-      eq([PT.handed?.sent, PT.handed?.open], [[], false]) &&
-      PT.handed.line === "copy 1 to: choose a slot",
-    "then an unused key is one COPY and no finger":
-      eq(PT.handedUnused?.slice(0, 2), [["29 0 0 6"], false]) &&
-      PT.handedUnused[2] === "pattern 1 1/12 → 5",
-    "then a used key needs a second press":
-      eq(PT.handedUsed, [[], 6, "7 is used: press again"]) &&
-      eq(PT.handedAgain, [["29 0 0 6"], false]),
-    "then esc lets it go, and a function key lets it go and is itself":
-      eq(PT.handedEsc, [[], false]) && eq(PT.handedFn, [["32 16 0 0", "33 16 0 0"], false]),
+    "in the keys' place: from its row, no dialog, the keys gone and the panel shut": eq(PT.square, {
+      open: true,
+      place: "square",
+      menu: false,
+      role: "img",
+      label: "pattern 1: every sound's steps",
+      keys: 0,
+      panel: true,
+    }),
+    "the display and the backquote swap them, either way, and send nothing": eq(PT.swaps, [
+      ["swap", false, []],
+      ["swap", true, []],
+      ["Backquote", false, []],
+      ["Backquote", true, []],
+    ]),
+    "in the keys' place a cell sends nothing": eq(PT.squareCells, []),
+    "in the keys' place the computer keys and the function keys are themselves":
+      eq(PT.squareKeys, ["32 4 0 0", "33 4 0 0", "32 16 0 0", "33 16 0 0"]),
+    "a finger on a grid key is let go when the keys go, one on a function key is not":
+      eq(PT.fingers, [
+        ["32 16 0 0", "32 2 0 0"],
+        ["33 2 0 0"],
+        ["33 16 0 0"],
+      ]),
+    "pattern held leaves it as it is": eq(PT.held, [true, "square", 0]),
+    "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
+      [true, 0],
+      [false, 0],
+    ]),
+    "a window made narrower lets copy to and the pattern shown go": eq(PT.narrowed, [
+      ["beside", 8, true],
+      ["square", null, false],
+    ]),
+    "its drawings in the keys' place were held to the view, an effect heard among them":
+      PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
     "with all sixteen used duplicate sends nothing and the head says why":
       eq(PT.full?.sent, []) && PT.full.says[1] === "all 16 slots used" && PT.shut === false,
     "its drawings were held to the view, the playhead, a core and another pattern among them":
