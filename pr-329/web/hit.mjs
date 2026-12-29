@@ -466,7 +466,8 @@ const sweep = (sheets) =>
   $("shareField").hidden = true;
   return { small, scrolls, inside, focus: document.activeElement.id };`);
 // The Beat sheet's line and Save, with the list scrolled to its end (issue 326).
-let beatPresses = 0;
+let beatPresses = 0,
+  dropped = 0; // requests the browser itself dropped, pressed again once and said at the end
 const beatSheet = async (name) => {
   const LOOK = `
     const body = document.getElementById("menuBody").getBoundingClientRect(), whole = (id) => {
@@ -516,7 +517,19 @@ const beatSheet = async (name) => {
     document.getElementById("rowBeat").click();
     for (let i = 0; i < 400 && !document.querySelector("#beats [data-bank]"); i++) await new Promise((r) => setTimeout(r, 20));
     for (let i = 0; i < 400 && rhythm.bankShown === null; i++) await new Promise((r) => setTimeout(r, 20));`);
-  const g = await choose();
+  // From Empty, so a beat kept from the size before cannot pass for this one's.
+  const none = await run(`
+    document.getElementById("beatEmpty").click();
+    for (let i = 0; i < 200 && !document.getElementById("beatMsg").textContent.startsWith("Empty"); i++) await new Promise((r) => setTimeout(r, 20));
+    ${LOOK}`);
+  hold(`${name}: Empty pressed, and the engine has "${none.beat}"`, none.beat === "");
+  let g = await choose();
+  // Seen once in 44 runs on 2026-12-29, and not again: a request dropped by the browser, not
+  // answered 404, which the page said in its own words ("Failed to fetch"). ⚠ Cause not found.
+  if (g.said.endsWith("Failed to fetch")) {
+    dropped++;
+    g = await choose();
+  }
   seen("the last beat chosen", g);
   hold(
     `${name}: ${g.name} chosen, the engine has "${g.beat}" and the page said "${g.said}"`,
@@ -932,6 +945,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);
