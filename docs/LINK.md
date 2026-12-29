@@ -121,9 +121,14 @@ tools: text 902 bytes, snapshot 5 732 (unchanged: four patterns), zlib 351 bytes
 482, **whole link 542**; the crate's own encoder gives the same lengths (fragment 482, whole
 link 542). The snapshot's data would be 459 characters against the text's 468, so the text
 is now the longer by 9, where it was the shorter by 32 (438 against 406): "size decides
-nothing" still holds. The bank's links now run from 301 to 542. The page, the terminal and
+nothing" still holds. The bank's links now run from 301 to 542 (~~542~~ 822 since D189, below). The page, the terminal and
 `beat.mjs` count the length they print, so they say 542 with no change; the cases of
 `fixtures/beat-links.txt` were made again (`fixtures/README.md`).
+
+**The bank's two new beats (D189, 2026-12-29),** eight patterns each, by the same tools: Psy
+Roller, text 1 936 bytes, fragment 772 with Node's zlib and 762 with the crate's own encoder,
+**whole link 822**; Slow Bloom, 2 040, 733 and 728, **788**. Both stay under every limit the
+table below gives for the bank.
 
 **What carries that much** (R106, R107; ⚠ the rest not read at source):
 

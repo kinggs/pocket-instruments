@@ -484,7 +484,8 @@ tempo, blocks of 128 frames), with `PLAY 0` added on the frame the chain would s
 - **Grids worked by hand first:** `beat/expected/amen-break.txt` and `beat/expected/stutter.txt`
   were committed before the command could print them; it printed both at its first run.
 - **The bank** (48 kHz, the chain once): every file checks, packs to itself byte for byte (all
-  seven are canonical) and renders with a peak under 1.
+  ~~seven~~ are canonical; nine since D189, the last two's numbers in `BANK.md`) and renders
+  with a peak under 1.
 
   | File | Chain | Tail | Peak |
   |---|---|---|---|
@@ -510,7 +511,7 @@ tempo, blocks of 128 frames), with `PLAY 0` added on the frame the chain would s
   ("every bank file ..." and "the worked example, through the command and through the harness
   ..."); the starter pack not given ("the worked example ...").
 - **Not tested by any file:** effect 4's lent line, since no bank beat and not the worked
-  example uses effect 4; it is lent by the same `renderKit` the P7 renders use.
+  example uses effect 4 (Slow Bloom does, since D189: every render of the bank now runs it); it is lent by the same `renderKit` the P7 renders use.
 - **Readings where this section is silent,** each ⚠ for Kenny, each built and tested:
   1. A grid's rows are the keys with a step on, inside the pattern's length, in the bar's
      pattern, and any key that fired in the bar; its columns are the pattern's length, in
