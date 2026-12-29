@@ -5,3 +5,5 @@ two-step.beat
 half-time.beat
 stutter.beat
 backbeat-and-fill.beat
+psy-roller.beat
+slow-bloom.beat

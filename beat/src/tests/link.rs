@@ -344,6 +344,8 @@ fn every_bank_beat_and_the_worst_make_a_link_that_reads_back_and_its_lengths_are
         ("half-time.beat", 329),
         ("stutter.beat", 241),
         ("backbeat-and-fill.beat", 297),
+        ("psy-roller.beat", 772), // these two measured 2026-12-29, by the same tools
+        ("slow-bloom.beat", 733),
         ("the worked example", 348),
         ("empty", 66),
         ("the worst", 17_514),

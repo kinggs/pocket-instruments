@@ -58,7 +58,7 @@ Not affiliated with Teenage Engineering; their names are used only to describe.
 | `term/` | The terminal host (`docs/TERMINAL.md`): its own crate and Cargo workspace, one command, `pocket-instruments`, with a menu of instruments (D125), on the core's static library through the C ABI. Tests in `term/tests/` |
 | `harness/` | The same fixtures through the `.wasm` in Node and through C++ on the static library; the bench, the fuzz, the race harness |
 | `fixtures/` | Test vectors and the traces they must produce. Formats: `fixtures/README.md` |
-| `beats/` | The bank of beats (`docs/BANK.md`; D141, proposed): seven `.beat` files of our own, the Amen Break first, and `bank.txt`, the menu's order. `make test` reads every file; no host offers them yet |
+| `beats/` | The bank of beats (`docs/BANK.md`; D141, D189): nine `.beat` files of our own, the Amen Break first, and `bank.txt`, the menu's order. `make test` reads every file; the three hosts offer them |
 | `samples/` | The starter drum pack: sixteen CC0 files and their origins |
 | `design/` | The look: `DESIGN.md`, the panel and the script that draws it. The drawings are on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK); the tokens and rules in [Loom, the design system](https://claude.ai/artifact/EzTa2cGzc2duUV25f9Huo1) |
 | `manual/` | What a player reads: `rhythm.md`, Rhythm's manual, one Markdown file for all three hosts and its only source (D175). A file an instrument |
