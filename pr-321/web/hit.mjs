@@ -620,6 +620,7 @@ hold(
   s600.inside.list === true,
 );
 // The patterns panel (issue 5; the bar is in the header), at whatever size the window is now.
+// A target is named by what it is and its number, never by its lights: they follow the beat loaded.
 let panelPresses = 0;
 const panelCase = async (name, want, ins = { top: 0, right: 0, bottom: 0, left: 0 }) => {
   const g = await run(`
@@ -637,7 +638,7 @@ const panelCase = async (name, want, ins = { top: 0, right: 0, bottom: 0, left: 
       .every(([x, y]) => document.elementFromPoint(x, y)?.closest("button") === el); };
     const body = $("patBody"), d = document.scrollingElement;
     const said = { place: window.rhythm.patterns().place, before, table: box(document.querySelector(".table")), panel: box(P),
-      targets: targets.map((el) => ({ id: el.id || el.className.replace(" chosen", "") + " " + el.textContent, ...box(el), hit: reach(el) })),
+      targets: targets.map((el) => ({ id: el.id || el.className.match(/^ptab (odd|even)|^[a-z]+/)[0] + " " + el.textContent, ...box(el), hit: reach(el) })),
       cells: cells.map(box), cellHit: cells.filter((el) => { const b = box(el); return document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2)?.closest("button"); }).length,
       disabled: P.querySelectorAll("button:disabled").length,
       scrolls: (vis(body) && body.scrollHeight > body.clientHeight) || P.scrollHeight > P.clientHeight,
