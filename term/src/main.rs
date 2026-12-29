@@ -317,7 +317,8 @@ fn rhythm(
 
     while left.is_none() {
         t.take_input();
-        host.view = shared.view();
+        let (view, all) = shared.view_held();
+        host.see(view, all);
         for i in std::mem::take(&mut t.pending) {
             match i {
                 Event::Input(Input::Key(e)) => host.key(e),

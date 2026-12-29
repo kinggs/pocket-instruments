@@ -264,7 +264,7 @@ impl Live {
         let cmds = self.t.bytes(bytes);
         let mut ev = [Event::default(); 8];
         self.e.process(1, &cmds, &mut ev, None, PI_AUDIO_NONE);
-        self.t.host.view = self.e.view();
+        self.t.host.see(self.e.view(), true);
     }
     fn swing(&self) -> u8 {
         self.t.host.view[PI_VIEW_SWING]
@@ -272,6 +272,45 @@ impl Live {
     fn bpm(&self) -> u32 {
         u32_at(&self.t.host.view, PI_VIEW_TEMPO) / 1000
     }
+}
+
+#[test]
+fn choosing_a_sound_moves_the_caps_to_its_own_and_its_keys_go_from_there() {
+    // ENGINE.md section 20, D194: each sound keeps its own slider positions.
+    let mut l = Live::new();
+    let mid = l.t.host.cap(0);
+    let choose = |l: &mut Live, k: char| {
+        l.send(&kitty_bytes('7', false, Kind::Press));
+        l.send(&kitty_bytes(k, false, Kind::Press));
+        l.send(&kitty_bytes(k, false, Kind::Release));
+        l.send(&kitty_bytes('7', false, Kind::Release));
+    };
+    let (first, third) = ('1', '3');
+    for _ in 0..3 {
+        l.send(b"t");
+    }
+    assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1, three steps up");
+    choose(&mut l, third);
+    assert_eq!(l.t.host.view[PI_VIEW_SEL], 2);
+    assert_eq!(l.t.host.cap(0), mid, "sound 3 is where it was");
+    l.send(b"g");
+    assert_eq!(l.t.host.cap(0), mid - 1024, "and its key goes from there");
+    choose(&mut l, first);
+    assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1 as it was left");
+    // Two quick presses, and between them a view that shows the choice and not yet the first press:
+    // the second goes on from the first.
+    choose(&mut l, third);
+    l.t.host.see(l.e.view(), true);
+    let mut c = l.t.bytes(b"t");
+    l.t.host.see(l.e.view(), false);
+    c.extend(l.t.bytes(b"t"));
+    assert_eq!(
+        c,
+        vec![
+            Cmd::new(PI_CMD_PARAM, 0, 0, mid as u32),
+            Cmd::new(PI_CMD_PARAM, 0, 0, mid as u32 + 1024)
+        ]
+    );
 }
 
 #[test]
@@ -575,7 +614,7 @@ impl Band {
     fn cmds(&mut self, cmds: &[Cmd]) {
         let mut ev = [Event::default(); 64];
         self.e.process(1, cmds, &mut ev, None, PI_AUDIO_NONE);
-        self.t.host.view = self.e.view();
+        self.t.host.see(self.e.view(), true);
     }
     /// Bytes from the terminal; returns what the host sent.
     fn send(&mut self, bytes: &[u8]) -> Vec<Cmd> {
@@ -609,7 +648,7 @@ impl Band {
             self.e.process(n, &[], &mut ev, None, PI_AUDIO_NONE);
             left -= n;
         }
-        self.t.host.view = self.e.view();
+        self.t.host.see(self.e.view(), true);
     }
     fn v(&self) -> &[u8; PI_VIEW_SIZE] {
         &self.t.host.view

@@ -20,6 +20,7 @@ pub struct Shared {
     tail: AtomicUsize, // written by the consumer
     seq: AtomicU32,
     view: [AtomicU32; PI_VIEW_SIZE / 4],
+    shown: AtomicUsize, // `tail` when the view was last published: what that view holds
     pub generation: AtomicU32,
     pub dropped: AtomicU32,
     pub xruns: AtomicU32,
@@ -46,6 +47,7 @@ impl Shared {
             tail: AtomicUsize::new(0),
             seq: AtomicU32::new(0),
             view: std::array::from_fn(|_| AtomicU32::new(0)),
+            shown: AtomicUsize::new(0),
             generation: AtomicU32::new(0),
             dropped: AtomicU32::new(0),
             xruns: AtomicU32::new(0),
@@ -94,6 +96,13 @@ impl Shared {
             w.store(u32_at(v, i * 4), Ordering::Relaxed);
         }
         self.seq.store(s.wrapping_add(2), Ordering::Release);
+    }
+
+    /// The terminal's thread: the latest view, and whether it holds every command queued so far.
+    /// `shown` is read before the view, so the view is at least as new as the answer.
+    pub fn view_held(&self) -> ([u8; PI_VIEW_SIZE], bool) {
+        let all = self.shown.load(Ordering::Acquire) == self.head.load(Ordering::Relaxed);
+        (self.view(), all)
     }
 
     /// The latest view, never torn.
@@ -202,6 +211,8 @@ impl Runner {
             .store(self.engine.generation(), Ordering::Release);
         sh.dropped.store(self.engine.dropped(), Ordering::Relaxed);
         sh.publish(&self.engine.view());
+        sh.shown
+            .store(sh.tail.load(Ordering::Relaxed), Ordering::Release);
     }
 }
 

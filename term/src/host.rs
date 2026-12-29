@@ -558,8 +558,10 @@ pub struct Host {
     /// Grid keys that went down with Shift: when such a press ends, a latched pattern stays
     /// latched (D135 item 1), so a chain can be built one key at a time.
     shifted: u16,
-    /// Where the hand left each slider (§20): None until it moves one.
+    /// Where the hand left each slider of the chosen sound (§20): None until it moves one.
     pub hand: [Option<u16>; 2],
+    /// The sound `hand` is about (D194).
+    hand_of: u8,
     pub view: [u8; PI_VIEW_SIZE],
     pub overlay: Overlay,
     /// What the colon's list needs from outside (D157); main.rs sets it.
@@ -576,6 +578,7 @@ impl Host {
             latched: 0,
             shifted: 0,
             hand: [None, None],
+            hand_of: 0,
             view: [0; PI_VIEW_SIZE],
             overlay: Overlay::None,
             menu: MenuInfo::default(),
@@ -731,6 +734,18 @@ impl Host {
 
     fn held_in_view(&self, k: u8) -> bool {
         u32_at(&self.view, PI_VIEW_HELD) >> k & 1 != 0
+    }
+
+    /// The engine's latest view, and whether it holds everything this host has sent. §20 (D194):
+    /// each sound has its own slider positions, so when it shows another sound chosen the hand's
+    /// were the last sound's, and this one's are the view's. Not before the view holds all that was
+    /// sent, so that two quick presses of a slider's key add up.
+    pub fn see(&mut self, view: [u8; PI_VIEW_SIZE], all: bool) {
+        self.view = view;
+        if all && view[PI_VIEW_SEL] != self.hand_of {
+            self.hand = [None, None];
+            self.hand_of = view[PI_VIEW_SEL];
+        }
     }
 
     /// A slider's cap: the view's value while bpm is held (swing and tempo) or before the hand
