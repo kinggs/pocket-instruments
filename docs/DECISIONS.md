@@ -5287,7 +5287,8 @@ first. The entry and the note above stand as written; where they differ, this no
    MixMaster) stays closed until the breakout exists. **Each build starts only when Kenny says
    go:** merging this design starts nothing. This drawing now counts as "Kenny asks" (D161 item
    7) for issues 13 and 18, not for 14. The effect sends (D179, O56) stay parked until Rack 3's
-   expander API is known (R60).
+   expander API is known (R60). *(Corrected 2026-12-29 by D187: issue 18 is about audio cables to
+   other makers' modules, not the editor; it is parked again.)*
 2. **The editor on the left, consistently.** Kenny: "I think we want editor on left
    consistently." Every text that places the editor on Rhythm's right now says left, or, in an
    entry that is appended to and never rewritten, is annotated. The EdRack board, drawn on the
@@ -5447,6 +5448,9 @@ and the notes above stand as written; where they differ, this note is right.
    existing behaviour for each, lists its choices marked ⚠ in its pull request, and Kenny rules
    them on the pull request's preview.
 4. **Where it is built:** on the `expanders` branch, every host (D180).
+
+*(2026-12-29: D187 says how item 1's read gets the whole grid, and that issue 18 is no part of this
+build.)*
 
 O54 has nothing open.
 
@@ -5637,7 +5641,7 @@ Kenny: "I don't want this affecting our alpha releases. So all expander work wil
 separate branch for now until we are in the Rack store."
 
 1. **One long-lived branch, `expanders`,** created from main when Kenny says go on the first
-   build. Every build for issues 5 (the editor on every host: Rack, the page and the
+   build. *(Issue 18, named below, is parked again: D187.)* Every build for issues 5 (the editor on every host: Rack, the page and the
    terminal), 13 (the breakout) and 18 (the neighbour connection) happens there. It has one
    draft pull request to main.
 2. **main stays releasable for the alpha releases.** Nothing from `expanders` reaches a release
@@ -5953,6 +5957,47 @@ and its files are the ones played. The same day Kenny said: "I don't have a part
 viewpoint on which dry run we use. I just want simple, clean, efficient processes." What is
 above is the entry as it was written; where it says "proposed", read "ruled". First used for
 `v2.0.0-alpha.4`.
+
+### D187 — Issue 18 is not the editor's: it goes back to parked; the editor finds Rhythm with Rack's own expander pointer, and reads the whole grid through one locked read in Rhythm
+**2026-12-29 · items 1 and 2 ruled, item 3 the session's method at Kenny's word (Kenny, told of both faults: "Just fix both of your problems") and Kenny's to overrule · corrects D176's note "Ruled 2026-12-07, later the same day", item 1, D177's note of that name and D180 item 1, where they name issue 18 · completes D177's third pass, item 1 (O54 (2)) · issues 5 and 18 · the core does not change · nothing built by this entry**
+
+Two faults in what was written on 2026-12-07, found on 2026-12-29 by reading issue 18 and
+`rack/src/Rhythm.cpp` before the editor's build:
+
+1. **Issue 18 was reopened for a reason that is not its own.** D176's later note took "the
+   neighbour connection" to mean how the editor finds Rhythm. Issue 18 is D40 item 1 and D41:
+   vendoring `sst-rackhelpers` (R37), so that a right-click "connect to" on Rhythm's AUDIO makes
+   cables to other makers' modules. The editor moves no audio and needs none of it. **Issue 18 is
+   parked again** (issue 133), back when Kenny asks. The builds are issue 5, then issue 13, each
+   when Kenny says go; the `expanders` branch holds those two.
+2. **How the editor finds Rhythm needs no library.** Rack 2 keeps a pointer to the touching module
+   on each side (`Module::rightExpander.module`, `engine/Module.hpp`). The editor is on Rhythm's
+   left, so it reads its own right one and checks that the module's model is Rhythm. This is part
+   of issue 5.
+3. **How the editor gets the whole grid.** D177's third pass has the editor read only through
+   Rhythm's widget. The widget holds the view (`viewOut`), which carries the chosen sound's row
+   only. The other fifteen rows are in the snapshot, `saved`, a `pi::Latest` with one reader, and
+   the save path (`currentSnapshot()`) is that reader. So:
+   - **Rhythm gets one function that copies the newest snapshot out,** under a `std::mutex` held
+     only for `saved.latest()` and the copy. The save path, the self-tests' threads and the widget
+     all read `saved` through it, so there is one reader at a time, whatever thread each is on.
+   - **The audio thread never takes that lock.** It publishes as today, so its work does not grow.
+   - **The widget never calls `currentSnapshot()`,** which can wait 50 ms for a save. It takes the
+     last one published, up to 250 ms old (E2, as ruled).
+   - The chosen row and the playhead come from the view the widget already keeps. The editor does
+     not call `viewOut.take()`.
+
+   Why a lock, when Rack's saves appear to be on the drawing thread already: in Rack 2.6.6's source
+   the periodic autosave is called from `Scene::step` (R177), so there the widget and the autosave
+   cannot overlap. But the self-tests read from threads of their own, and Rack as a plugin inside a
+   DAW is closed source, so which thread saves there is not known ⚠. The lock makes that not matter.
+
+Not chosen: a second `Latest` for the editor (O54 (2) (a), passed over by the ruling: more work on
+the audio thread); relying on the autosave's thread alone (true of the source read, not known in a
+DAW).
+
+⚠ Not built and not run. The build tests it: the race harness covers `pi::Latest` today, so a
+second locked reader belongs in it.
 
 ## Open
 
