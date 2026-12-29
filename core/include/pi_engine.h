@@ -174,12 +174,13 @@ extern "C" {
 #define PI_CMD_KEY_DOWN 32u /* a: PI_KEY_*. A key already down, or a number past 22: ignored */
 #define PI_CMD_KEY_UP 33u   /* a: PI_KEY_*. A key not down: ignored */
 #define PI_CMD_PARAM 34u    /* a: 0 slider A, 1 slider B; value: 0..65535, clamped. That slider
-                               of every sound (ABI 8: the hand's); with bpm held, swing (A) and
+                               of the chosen sound (section 20, D194); with bpm held, swing (A) and
                                tempo (B). A value equal to the one pi_view shows for that slider
                                changes nothing. A grid key in write mode that turns a step on
                                also keeps the chosen sound's A and B for it. With write down
                                while playing, the move is recorded (section 20, D188): until
-                               write comes up or PARAM_END, each step of the chosen sound that
+                               write comes up, PARAM_END, or another sound
+                               is chosen, each step of the chosen sound that
                                arrives and is on keeps that slider's value, and write mode is as
                                it was before write went down */
 #define PI_CMD_PARAM_END 35u /* a: 0 slider A, 1 slider B. ABI 20 (section 20, D193): the hand has

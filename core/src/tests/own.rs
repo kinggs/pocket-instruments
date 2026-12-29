@@ -213,3 +213,25 @@ fn a_beat_that_holds_one_position_sixteen_times_opens_so_and_a_move_changes_one(
     assert_eq!(own(&h, KICK), [5, 2_000]);
     assert!((1..16).all(|t| own(&h, t) == [1_000, 2_000]));
 }
+
+#[test]
+fn a_step_written_while_stopped_is_heard_at_the_chosen_sound_s_own_positions() {
+    // D191 and D195 with D194: the sliders were last moved for the kick; the hat's step, on and
+    // off, is heard at the hat's.
+    let mut h = Host::new(SR, 1);
+    h.block(1, &choose(HAT));
+    h.block(1, &[param(0, 111), param(1, 222)]);
+    h.block(1, &choose(KICK));
+    h.block(1, &[param(0, 60_000), param(1, 50_000)]);
+    h.block(1, &choose(HAT));
+    h.block(1, &[down(WRITE), up(WRITE), param(1, 333)]);
+    let fires = |h: &Host| h.view()[32 + HAT as usize];
+    let before = fires(&h);
+    h.block(1, &[down(4), up(4)]);
+    assert_eq!((fires(&h), hit(&h, HAT)), (before + 1, [111, 333]), "on");
+    assert_eq!(kept(&h, HAT, 4), Some([111, 333]));
+    h.block(1, &[param(0, 444)]);
+    h.block(1, &[down(4), up(4)]);
+    assert_eq!((fires(&h), hit(&h, HAT)), (before + 2, [444, 333]), "off");
+    assert_eq!(own(&h, KICK), [60_000, 50_000]);
+}
