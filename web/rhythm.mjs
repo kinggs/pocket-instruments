@@ -210,6 +210,7 @@ async function start() {
     if (d.view) {
       latest.view = new Uint8Array(d.view);
       latest.taken = d.taken;
+      letLooseGo(latest.view);
       schedule();
     }
     if (d.snapshot) {
@@ -286,8 +287,12 @@ function release(k, who) {
   // key pressed with Shift keeps pattern's latch (⚠ pattern's alone: write, latched for a
   // copy, lets go as the others do; D135 names only pattern).
   const keep = shifted.delete(`${k} ${who}`);
+  // D199: choosing a sound keeps write's latch, so that the new sound can be recorded.
+  const choosing = k === KEY.sound || (k < 16 && holders[KEY.sound].size > 0);
   if (who !== "L")
-    [...latched].filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern)).forEach(unlatch);
+    [...latched]
+      .filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern) && !(choosing && j === KEY.write))
+      .forEach(unlatch);
 }
 // D60, D61, D113: Shift+click or Shift+key (Ctrl+click until D113) holds sound, pattern, bpm or
 // function down ("L") until a press ends or it is latched again. Play is left out: it stays
@@ -420,10 +425,29 @@ function shortcut(e) {
     if (v) send([CMD.swing, 0, 0, Math.max(0, Math.min(48, v[29] + d))]);
   }
 }
+// §20 (D199): a key has nothing to let go of, and write mode stays on. So when it is write mode that
+// records and write is not down, a key's move is let go once a step has arrived since: that
+// step takes it and the next does not. `after`: the messages a view must hold to show the move; then
+// the step it was made in.
+const loose = [null, null]; // { after, step }
+function letLooseGo(v) {
+  for (const which of [0, 1]) {
+    const l = loose[which];
+    if (!l || latest.taken < l.after) continue;
+    const step = Math.floor(u32(v, 0) / 96);
+    if (!(v[24] & 1) || !(v[24] & 2) || (u32(v, 8) >> KEY.write) & 1) loose[which] = null;
+    else if (l.step === null) l.step = step;
+    else if (step !== l.step) {
+      loose[which] = null;
+      send([CMD.paramEnd, which, 0, 0]);
+    }
+  }
+}
 // The slider from where the hand is (§20), as a drag would move it.
 function nudge(which, d) {
   const from = latest.view ? capOf(latest.view, which) : 32768;
   slide(which, from + d);
+  loose[which] = finger[which] ? null : { after: sent, step: null };
   placeCap(which, Math.max(0, Math.min(65535, from + d)));
 }
 // The volume has no edit of its own: it is bpm held and a key (ENGINE.md §13), and that use of

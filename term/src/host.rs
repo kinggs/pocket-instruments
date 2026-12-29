@@ -562,6 +562,9 @@ pub struct Host {
     pub hand: [Option<u16>; 2],
     /// The sound `hand` is about (D194).
     hand_of: u8,
+    /// A slider a key moved, to be let go once a step has arrived since (D199): 0 no, 1 moved, else
+    /// 2 and the step it was moved in.
+    loose: [u64; 2],
     pub view: [u8; PI_VIEW_SIZE],
     pub overlay: Overlay,
     /// What the colon's list needs from outside (D157); main.rs sets it.
@@ -579,6 +582,7 @@ impl Host {
             shifted: 0,
             hand: [None, None],
             hand_of: 0,
+            loose: [0; 2],
             view: [0; PI_VIEW_SIZE],
             overlay: Overlay::None,
             menu: MenuInfo::default(),
@@ -669,11 +673,18 @@ impl Host {
         // grid key that ends went down with Shift (D135 item 1).
         if who != LATCH {
             let keep = k < 16 && self.shifted >> k & 1 != 0;
+            // D199: choosing a sound keeps write's latch, so that the new sound can be recorded.
+            let choosing =
+                k == PI_KEY_SOUND || (k < 16 && self.holders[PI_KEY_SOUND as usize] != 0);
             if k < 16 {
                 self.shifted &= !(1 << k);
             }
             for j in 0..PI_KEYS as u8 {
-                if j != PI_KEY_FX && self.is_latched(j) && !(keep && j == PI_KEY_PATTERN) {
+                if j != PI_KEY_FX
+                    && self.is_latched(j)
+                    && !(keep && j == PI_KEY_PATTERN)
+                    && !(choosing && j == PI_KEY_WRITE)
+                {
                     self.unlatch(j);
                 }
             }
@@ -746,6 +757,33 @@ impl Host {
             self.hand = [None, None];
             self.hand_of = view[PI_VIEW_SEL];
         }
+        if all {
+            self.let_loose_go();
+        }
+    }
+
+    /// §20 (D199): a key has nothing to let go of, and write mode stays on. So when it is write mode
+    /// that records and write is not down, a key's move is let go once a step has arrived since:
+    /// that step takes it and the next does not.
+    fn let_loose_go(&mut self) {
+        let (flags, on) = (
+            self.view[PI_VIEW_FLAGS],
+            PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_WRITE,
+        );
+        let records = flags & on == on && !self.held_in_view(PI_KEY_WRITE);
+        let step = 2 + u32_at(&self.view, PI_VIEW_TICK) as u64 / 96;
+        for which in 0..2 {
+            match self.loose[which] {
+                0 => {}
+                _ if !records => self.loose[which] = 0,
+                1 => self.loose[which] = step,
+                was if was != step => {
+                    self.loose[which] = 0;
+                    self.send(Cmd::new(PI_CMD_PARAM_END, which as u8, 0, 0));
+                }
+                _ => {}
+            }
+        }
     }
 
     /// A slider's cap: the view's value while bpm is held (swing and tempo) or before the hand
@@ -797,6 +835,7 @@ impl Host {
             self.bpm_slide(which, d);
         } else {
             self.nudge(which, d * SLIDER_STEP);
+            self.loose[which] = 1;
         }
     }
 

@@ -539,6 +539,10 @@ struct Rhythm : Module {
     // whether it moved or not (R182): what the slider was at when the module moved it, or -1 when
     // the last to move it was a hand. That value again is not a move.
     float before[2] = {-1.f, -1.f};
+    // §20 (D199): a slider moved by nothing that holds it, while write mode records and write is not
+    // down, is let go once a step has arrived since. -1: none; -2: moved; else the step it was in.
+    int64_t loose[2] = {-1, -1};
+    bool looseEnd[2] = {false, false};
     float rateSeen = 0.f;
     uint32_t msFrames = 48;  // 1 ms at the rate: a trigger's length, and RESET's mask on CLOCK
     uint32_t viewFrames =
@@ -1104,6 +1108,9 @@ struct Rhythm : Module {
         if (!on && (before & who) && who != LATCH && (latched & ~(1u << PI_KEY_FX))) {
             uint32_t keep = 1u << PI_KEY_FX;
             if (k < 16 && (shiftKeys >> k & 1)) keep |= 1u << PI_KEY_PATTERN;
+            // D199: choosing a sound keeps write's latch, so that the new sound can be recorded.
+            if (k == int(PI_KEY_SOUND) || (k < 16 && holders[PI_KEY_SOUND]))
+                keep |= 1u << PI_KEY_WRITE;
             for (int j = 0; j < 23; j++)
                 if ((latched >> j & 1) && !(keep >> j & 1)) unlatch(j);
         }
@@ -1150,6 +1157,8 @@ struct Rhythm : Module {
             sliderSeen[s] = 32768.f;
             hand[s] = capAt[s] = 32768;
             before[s] = -1.f;
+            loose[s] = -1;
+            looseEnd[s] = sliderHeld[s] = false;
         }
         reseat = true;
         sourceSent = -1;
@@ -1319,6 +1328,11 @@ struct Rhythm : Module {
                 dragEnded(int(p.param));
             else
                 params[p.param].setValue(p.value);
+            // A slider the fixture lets go later is a drag: a pointer is on it until then.
+            if (!p.end && p.param >= SLIDER_A)
+                for (const FixCmd& c : FIXTURES[fixture].cmds)
+                    if (c.type == PI_CMD_PARAM_END && c.a == p.param - SLIDER_A && c.at >= m)
+                        sliderHeld[c.a] = true;
             pressed++;
         }
     }
@@ -1419,6 +1433,10 @@ struct Rhythm : Module {
     //   29    A back to 50000, as MIDI-Map writes a still controller's value: sound 2 stays.
     //   30    A to 41000, as a controller that moved: sound 2 takes it.
     //   31    sound + key 1: A goes to 50000, where sound 1 was left.
+    // And D199:
+    //   33    Shift+click write.  34, 35  sound + key 2, let go: write is latched still.
+    //   36    Shift+click write: it comes up, and write mode is on. sound + key 1.
+    //   37    A to 20000 with no pointer on it: step 7 takes it and step 8, the next, does not.
     void patternLoopStart(pi_cmd* cmds, uint32_t& n) {
         cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, 120000};
         cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_TABLE};
@@ -1455,7 +1473,7 @@ struct Rhythm : Module {
         }
     }
     void patternLoop(pi_cmd* cmds, uint32_t& n) {
-        const uint32_t STEPS = loop == LOOP_PATTERNS ? 24 : loop == LOOP_DRAG ? 32 : 28;
+        const uint32_t STEPS = loop == LOOP_PATTERNS ? 24 : loop == LOOP_DRAG ? 40 : 28;
         if (!loopRunning) {
             if (!rate || (loop == LOOP_RESET && !inputs[RESET_INPUT].isConnected())) return;
             fresh(SEED);
@@ -1649,6 +1667,28 @@ struct Rhythm : Module {
                     case 30:
                         params[SLIDER_A].setValue(41000.f);
                         break;
+                    case 32:
+                    case 37:
+                        hold(0, KEYBOARD, false);
+                        hold(PI_KEY_SOUND, KEYBOARD, false);
+                        if (loopStep == 37) params[SLIDER_A].setValue(20000.f);
+                        break;
+                    case 33:
+                        toggleLatch(PI_KEY_WRITE);
+                        break;
+                    case 34:
+                        hold(PI_KEY_SOUND, KEYBOARD, true);
+                        hold(1, KEYBOARD, true);
+                        break;
+                    case 35:
+                        hold(1, KEYBOARD, false);
+                        hold(PI_KEY_SOUND, KEYBOARD, false);
+                        break;
+                    case 36:
+                        toggleLatch(PI_KEY_WRITE);
+                        hold(PI_KEY_SOUND, KEYBOARD, true);
+                        hold(0, KEYBOARD, true);
+                        break;
                 }
             if (loopStep >= 28 && loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
                 uint8_t v[PI_VIEW_SIZE];
@@ -1661,6 +1701,19 @@ struct Rhythm : Module {
                                    params[SLIDER_A].getValue() == cap[i],
                                "a sound chosen did not have its own slider position, or a value "
                                "put back as MIDI-Map does was taken for a move (D194)");
+                bool mode = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE;
+                uint32_t held = u32(v, PI_VIEW_HELD);
+                if (loopStep == 35)
+                    loopExpect(v[PI_VIEW_SEL] == 1 && held == 1u << PI_KEY_WRITE,
+                               "choosing a sound let a latched write go (D199)");
+                if (loopStep == 37)
+                    loopExpect(
+                        v[PI_VIEW_SEL] == 0 && held == 0 && mode && u16(v, PI_VIEW_A) == 20000,
+                        "write mode was not on with nothing held (D199)");
+                if (loopStep == 38 || loopStep == 39)
+                    loopExpect(u16(v, PI_VIEW_HIT_A) == (loopStep == 38 ? 20000 : 10000),
+                               "in write mode a move that nothing holds was not recorded into the "
+                               "next step alone (D199)");
             } else if (loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
                 uint8_t v[PI_VIEW_SIZE];
                 pi_view(e, v, sizeof v);
@@ -1701,7 +1754,7 @@ struct Rhythm : Module {
             return;  // no passes: it runs until the module goes
         }
         if (boundary && loopStep == STEPS) {
-            uint32_t need = loop == LOOP_PATTERNS ? 10u : loop == LOOP_DRAG ? 58u : 3u;
+            uint32_t need = loop == LOOP_PATTERNS ? 10u : loop == LOOP_DRAG ? 62u : 3u;
             if (!loopBad && loopActedPass >= need)
                 loopPassed++;
             else {
@@ -2290,6 +2343,10 @@ struct Rhythm : Module {
             // its last value here too; and the value sent first. The other way round, a value read
             // late would arm the slider again with nothing left to let it go.
             uint32_t ends = sliderEnds[s].load(std::memory_order_acquire);
+            if (looseEnd[s] && n < PI_EVENTS_MIN + 32) {  // before a move, which begins it again
+                cmds[n++] = pi_cmd{0, PI_CMD_PARAM_END, uint8_t(s), 0, 0, 0};
+                looseEnd[s] = false;
+            }
             float pv = params[SLIDER_A + s].getValue();
             if (pv != sliderSeen[s]) {
                 sliderSeen[s] = pv;
@@ -2304,6 +2361,9 @@ struct Rhythm : Module {
                     cmds[n++] = pi_cmd{0, PI_CMD_PARAM, uint8_t(s), 0, 0, v};
                     sliderSent[s] = capAt[s] = v;
                     before[s] = -1.f;
+                    loose[s] = sliderHeld[s].load(std::memory_order_relaxed) || ends != endsSeen[s]
+                                   ? -1
+                                   : -2;
                     if (!keyDown[PI_KEY_BPM])
                         hand[s] = v;  // with bpm held it is swing or tempo (§13)
                 }
@@ -2440,6 +2500,19 @@ struct Rhythm : Module {
             }
         }
         if (viewRead) reseat = false;
+        const uint8_t RECORDS = PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_WRITE;
+        for (int s = 0; s < 2 && viewRead; s++) {
+            if (loose[s] == -1) continue;
+            int64_t step = u32(view, PI_VIEW_TICK) / 96;
+            if ((view[PI_VIEW_FLAGS] & RECORDS) != RECORDS || keyDown[PI_KEY_WRITE] || bpmHeld)
+                loose[s] = -1;
+            else if (loose[s] == -2)
+                loose[s] = step;
+            else if (step != loose[s]) {
+                loose[s] = -1;
+                looseEnd[s] = true;
+            }
+        }
 
         // The jacks, out (jacks.hpp). VOICES is worked out only while patched (Session 39);
         // TRIGGERS' timers count every frame and only its live channels are written, patched or

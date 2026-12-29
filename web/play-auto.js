@@ -1352,6 +1352,95 @@ async function phaseRecord() {
   };
   shiftWrite();
   await settle((x) => u32(x, 8) === 0, "write let go after a moving drag");
+  // 6. D199, Kenny's sequence (2026-12-29): record one sound, choose another, record that, by a mouse.
+  // Once with a plain click on write, which holds nothing, and once latched; in both orders, each
+  // from a cleared pattern with both sounds on all sixteen steps. Then one press of t.
+  const click = (el, shiftKey = false) => {
+    for (const type of ["pointerdown", "pointerup"])
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerType: "mouse",
+          shiftKey,
+        }),
+      );
+  };
+  const keptOf = async (t) => {
+    const got = next("snapshot");
+    r.post({ save: true });
+    const s = new DataView((await got).snapshot);
+    return Array.from({ length: 16 }, (_, i) =>
+      (s.getUint16(272 + 304 + 2 * t, true) >> i) & 1
+        ? [0, 2].map((o) => s.getUint16(272 + 336 + 64 * t + 4 * i + o, true))
+        : null,
+    );
+  };
+  const state = (x) => ({ held: u32(x, 8), write: (x[24] >> 1) & 1, latched: [...r.latched] });
+  R.sounds = [];
+  for (const shift of [false, true])
+    for (const order of [
+      [0, 7],
+      [7, 0],
+    ]) {
+      const f = pid++;
+      hold(r.fkeys[3], f);
+      tap(r.fkeys[1], pid++);
+      lift(r.fkeys[3], f);
+      tap(r.fkeys[6], pid++);
+      for (const n of [7, 0]) {
+        await choose(n);
+        for (const k of r.keys) tap(k, pid++);
+      }
+      tap(r.fkeys[6], pid++);
+      await settle(
+        (x) => u16(x, 12) === 0xffff && !(x[24] & 2),
+        "a sound on every step, write off",
+      );
+      const one = { shift, order, was: [await keptOf(0), await keptOf(7)], drags: [] };
+      for (const [i, n] of order.entries()) {
+        click(r.fkeys[0], true);
+        click(r.keys[n]);
+        let x = await settle((y) => y[26] === n, `sound ${n + 1} chosen by mouse`);
+        if (i === 0) {
+          click(r.fkeys[6], shift);
+          x = await settle((y) => y[24] & 2, "write on");
+        }
+        const s = runSteps();
+        await s.at(1);
+        const d = drag(1, 1, "mouse");
+        d("pointerdown", 0);
+        for (let m = 1; m < 400 && s.views.length < 8; m++) {
+          d("pointermove", (i ? -1 : 1) * Math.min(travel, 4 + m));
+          await sleep(10);
+        }
+        d("pointerup", 0);
+        const end = await settle();
+        one.drags.push({
+          n,
+          before: state(x),
+          after: state(end),
+          steps: s.views.slice(2).map((y) => [y[25], u16(y, 62)]),
+        });
+        s.stop();
+      }
+      one.kept = [await keptOf(0), await keptOf(7)];
+      // One press of t: the next step takes it, and no other.
+      if (!shift) {
+        const s = runSteps();
+        await s.at(1);
+        press("KeyT", "t");
+        await s.at(5);
+        one.key = { step: s.views[2][25], to: u16(s.views[4], 20) };
+        s.stop();
+        one.keyed = await keptOf(order[1]);
+        click(r.fkeys[6]);
+      } else press("Escape", "Escape");
+      await settle((x) => u32(x, 8) === 0 && !(x[24] & 2), "write off again");
+      R.sounds.push(one);
+    }
   tap(r.fkeys[5], pid++);
   await settle((x) => !(x[24] & 1), "stopped");
 }

@@ -904,6 +904,81 @@ fn a_change_lands_at_the_end_of_the_bar_in_hold_and_in_tap() {
     lands_at_the_end_of_the_bar(Mode::Tap, &[b"8", b"3"]);
 }
 
+/// D199: choosing a sound keeps a latched write, by a held `sound`, a latched one and in tap mode;
+/// any other press that ends lets it go (D60).
+#[test]
+fn choosing_a_sound_keeps_a_latched_write_and_any_other_press_lets_it_go() {
+    let shift = |c| {
+        let mut v = kitty_bytes(c, true, Kind::Press);
+        v.extend(kitty_bytes(c, true, Kind::Release));
+        v
+    };
+    let held = |c| {
+        let mut v = kitty_bytes('7', false, Kind::Press);
+        v.extend(kitty_bytes(c, false, Kind::Press));
+        v.extend(kitty_bytes(c, false, Kind::Release));
+        v.extend(kitty_bytes('7', false, Kind::Release));
+        v
+    };
+    let mut latched = shift('7');
+    latched.extend(kitty_bytes('r', false, Kind::Press));
+    latched.extend(kitty_bytes('r', false, Kind::Release));
+    let ways = [
+        ("7 held", Mode::Hold, shift('p'), held('r')),
+        ("7 latched", Mode::Hold, shift('p'), latched),
+        ("tap", Mode::Tap, b"P".to_vec(), b"7r".to_vec()),
+    ];
+    for (way, mode, write, choose) in ways {
+        let mut b = Band::new(mode);
+        b.send(&write);
+        b.send(&choose);
+        assert_eq!(b.v()[PI_VIEW_SEL], 7, "{way}");
+        assert!(b.t.host.is_latched(PI_KEY_WRITE), "{way}: write latched");
+        assert!(!b.t.host.is_latched(PI_KEY_SOUND), "{way}: sound let go");
+        let one = if mode == Mode::Tap {
+            b"1".to_vec()
+        } else {
+            let mut v = kitty_bytes('1', false, Kind::Press);
+            v.extend(kitty_bytes('1', false, Kind::Release));
+            v
+        };
+        b.send(&one);
+        assert!(
+            !b.t.host.is_latched(PI_KEY_WRITE),
+            "{way}: a step lets it go"
+        );
+    }
+}
+
+/// D199: with write mode on and write not down, a slider key's move is let go once a step has
+/// arrived since; with write held, not at all.
+#[test]
+fn in_write_mode_a_slider_key_is_let_go_after_the_next_step() {
+    let mut b = Band::new(Mode::Hold);
+    b.key('p');
+    b.key('o');
+    b.run(100);
+    assert_eq!(b.press('t').len(), 1);
+    b.release('t');
+    b.run(1000);
+    assert_eq!(b.t.host.take_cmds(), vec![], "the same step");
+    b.run(STEP_FRAMES);
+    let end = Cmd::new(PI_CMD_PARAM_END, 0, 0, 0);
+    let sent = b.t.host.take_cmds();
+    assert_eq!(sent, vec![end], "the next step has it");
+    b.cmds(&sent);
+    b.run(2 * STEP_FRAMES);
+    assert_eq!(b.t.host.take_cmds(), vec![], "once");
+    b.press('p');
+    b.press('y');
+    b.run(3 * STEP_FRAMES);
+    assert_eq!(
+        b.t.host.take_cmds(),
+        vec![],
+        "write held: until it comes up"
+    );
+}
+
 /// §20, D188 (issue 315): with write down while the beat plays, a slider key is recorded into the
 /// steps that arrive. The host sends what it always did; a slider key lets no latch go. Held `p`,
 /// Shift+`p` in hold, and Shift+`p` in tap, which has no key-up: there it stays until Shift+`p`

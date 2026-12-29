@@ -178,16 +178,17 @@ extern "C" {
                                tempo (B). A value equal to the one pi_view shows for that slider
                                changes nothing. A grid key in write mode that turns a step on
                                also keeps the chosen sound's A and B for it. With write down
-                               while playing, the move is recorded (section 20, D188): until
-                               write comes up, PARAM_END, or another sound
+                               or write mode on while playing, the move is recorded (section 20, D188): until
+                               write goes down or up, PARAM_END, or another sound
                                is chosen, each step of the chosen sound that
                                arrives and is on keeps that slider's value, and write mode is as
-                               it was before write went down */
+                               it was before a held write went down */
 #define PI_CMD_PARAM_END 35u /* a: 0 slider A, 1 slider B. ABI 20 (section 20, D193): the hand has
                                let that slider go, so it is no longer being recorded; its next
                                PARAM under write records again. No edit, and nothing else moves.
-                               Sent after the drag's last PARAM, and only for a drag: a slider
-                               moved by a key is recorded until write comes up */
+                               Sent after the drag's last PARAM; and, when it is write mode that
+                               records and write is not down, for a slider that nothing holds (a
+                               key's move), once the next step has arrived (D199) */
 
 /* Keys. 0..15 are the grid, left to right, top to bottom. */
 #define PI_KEY_SOUND 16u

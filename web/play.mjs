@@ -512,6 +512,42 @@ function judge(phases) {
     );
   for (const [name, ok] of Object.entries(recordChecks))
     if (!ok) bad.push(`D188, ${name}: ${JSON.stringify(R)}`);
+  // D199: a sound recorded, another chosen and recorded, by a mouse: a plain click on write or a
+  // latched one, in both orders. Each sound's steps keep what they were heard with as the drag
+  // passed them, and no other step or slider moves.
+  const alike = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  if (R.sounds?.length !== 4) bad.push(`D199: ${R.sounds?.length} of 4 sequences ran`);
+  for (const q of R.sounds || []) {
+    const how = `D199, ${q.shift ? "Shift+click" : "a plain click"} on write, sound ${q.order.map((n) => n + 1).join(" then ")}`;
+    for (const [i, d] of q.drags.entries()) {
+      const took = new Map(d.steps),
+        j = d.n === 0 ? 0 : 1;
+      const want = q.was[j].map((ab, s) => (took.has(s) ? [ab[0], took.get(s)] : ab));
+      if (
+        !(
+          took.size >= 5 &&
+          took.size < 16 &&
+          new Set(took.values()).size > 3 &&
+          alike(q.kept[j], want)
+        )
+      )
+        bad.push(
+          `${how}: sound ${d.n + 1} (${i ? "second" : "first"}) kept ${JSON.stringify(q.kept[j])}, not ${JSON.stringify(want)}`,
+        );
+      const down =
+        d.before.held === 1 << 22 && d.after.held === 1 << 22 && d.after.latched.includes(22);
+      if (!(q.shift ? down && !d.after.write : !d.before.held && !d.after.held && d.after.write))
+        bad.push(`${how}: write was not as it was left: ${JSON.stringify([d.before, d.after])}`);
+    }
+    if (!q.shift) {
+      const j = q.order[1] === 0 ? 0 : 1;
+      const want = q.kept[j].map((ab, s) => (s === q.key.step ? [q.key.to, ab[1]] : ab));
+      if (!alike(q.keyed, want) || alike(q.keyed, q.kept[j]))
+        bad.push(
+          `${how}: one press of t kept ${JSON.stringify(q.keyed)}, not ${JSON.stringify(want)}`,
+        );
+    }
+  }
   // Session 19: the effects.
   const P = p.punch?.punch || {};
   if (!P.want?.length || P.got?.join("\n") !== P.want.join("\n"))

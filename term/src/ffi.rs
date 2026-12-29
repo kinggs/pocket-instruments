@@ -43,7 +43,8 @@ pub const PI_CMD_COPY: u8 = 29;
 pub const PI_CMD_KEY_DOWN: u8 = 32;
 pub const PI_CMD_KEY_UP: u8 = 33;
 pub const PI_CMD_PARAM: u8 = 34;
-/// Never sent by this host: a key's move has no hand to let go of (`ENGINE.md` §20, D193).
+/// A key's move has no hand to let go of (`ENGINE.md` §20, D193): sent only when write mode records
+/// it, once a step has taken it (D199).
 pub const PI_CMD_PARAM_END: u8 = 35;
 
 pub const PI_KEY_SOUND: u8 = 16;
@@ -63,6 +64,7 @@ pub const PI_VIEW_BAR: usize = 16;
 pub const PI_VIEW_SAMPLED: usize = 18;
 pub const PI_VIEW_A: usize = 20;
 pub const PI_VIEW_B: usize = 22;
+pub const PI_VIEW_TICK: usize = 0;
 pub const PI_VIEW_FLAGS: usize = 24;
 pub const PI_VIEW_STEP: usize = 25;
 pub const PI_VIEW_SEL: usize = 26;

@@ -669,3 +669,94 @@ fn over_20_000_presses_with_write_held_and_sliders_moving_the_generation_moves_w
         "the sequence tried each: {moved} moved, {still} did not, {recorded} recorded"
     );
 }
+
+// ---- D199: write mode on records as a held write does. ----
+
+/// Sound 1 on all sixteen steps, each keeping (1000, 2000); playing, with write clicked once.
+fn clicked() -> Host {
+    let mut h = Host::new(SR, 1);
+    let mut c = vec![down(WRITE), up(WRITE)];
+    for s in 0..16 {
+        c.extend([step(0, s, 1), keep(0, s, 1000, 2000)]);
+    }
+    c.push(play());
+    h.block(1, &c);
+    h
+}
+
+#[test]
+fn write_mode_on_with_nothing_held_records_a_slider_until_it_is_let_go_and_stays_on() {
+    let mut h = clicked();
+    to(&mut h, 1, 1);
+    h.block(1, &[param(0, 111)]);
+    assert!(write_mode(&h), "the move leaves write mode on");
+    to(&mut h, 3, 1); // held still at 3
+    h.block(1, &[cmd(CMD_PARAM_END, 0, 0, 0)]);
+    to(&mut h, 5, 1);
+    h.block(1, &[param(1, 222)]);
+    to(&mut h, 6, 1);
+    let (was, a, b) = (Some((1000, 2000)), Some((111, 2000)), Some((1000, 222)));
+    let all: Vec<_> = (0..8).map(|s| kept(&h, 0, s)).collect();
+    assert_eq!(all, [was, was, a, a, was, was, b, was]);
+    assert!(write_mode(&h));
+}
+
+#[test]
+fn turning_write_mode_off_ends_the_recording_and_then_a_move_records_nothing() {
+    let mut h = clicked();
+    h.block(1, &[param(0, 111)]);
+    to(&mut h, 1, 1);
+    h.block(1, &[down(WRITE), up(WRITE)]);
+    assert!(!write_mode(&h));
+    to(&mut h, 2, 1);
+    h.block(1, &[param(0, 333)]);
+    to(&mut h, 4, 1);
+    assert_eq!(kept(&h, 0, 1), Some((111, 2000)));
+    assert!((2..5).all(|s| kept(&h, 0, s) == Some((1000, 2000))));
+}
+
+#[test]
+fn a_hold_in_write_mode_puts_it_back_on_and_after_it_the_next_move_records() {
+    let mut h = clicked();
+    h.block(1, &[down(WRITE)]);
+    assert!(!write_mode(&h), "write flips on the press (D188 item 9)");
+    h.block(1, &[param(0, 111)]);
+    assert!(write_mode(&h), "and the first recorded move puts it back");
+    to(&mut h, 1, 1);
+    h.block(1, &[up(WRITE)]);
+    to(&mut h, 2, 1);
+    assert_eq!(kept(&h, 0, 2), Some((1000, 2000)), "a rest after the hold");
+    h.block(1, &[param(0, 222)]);
+    to(&mut h, 3, 1);
+    assert_eq!(kept(&h, 0, 1), Some((111, 2000)));
+    assert_eq!(kept(&h, 0, 3), Some((222, 2000)));
+}
+
+#[test]
+fn in_write_mode_a_sound_chosen_waits_for_a_move_and_then_records_that_sound() {
+    let mut h = clicked();
+    let c: Vec<Cmd> = (0..16)
+        .flat_map(|s| [step(7, s, 1), keep(7, s, 3000, 4000)])
+        .collect();
+    h.block(1, &c);
+    h.block(1, &[param(1, 111)]);
+    to(&mut h, 1, 1);
+    h.block(1, &[down(SOUND), down(7), up(7), up(SOUND)]);
+    to(&mut h, 2, 1);
+    h.block(1, &[param(1, 222)]);
+    to(&mut h, 3, 1);
+    let (one, eight) = (Some((1000, 2000)), Some((3000, 4000)));
+    let all = |t| (0..5).map(|s| kept(&h, t, s)).collect::<Vec<_>>();
+    assert_eq!(all(0), [one, Some((1000, 111)), one, one, one]);
+    assert_eq!(all(7), [eight, eight, eight, Some((3000, 222)), eight]);
+}
+
+#[test]
+fn write_mode_on_records_nothing_while_stopped_nor_with_bpm_held() {
+    let mut h = clicked();
+    h.block(1, &[down(BPM), param(0, 111), up(BPM)]);
+    to(&mut h, 2, 1);
+    h.block(1, &[stop(), param(0, 222), play()]);
+    h.run(3 * STEP, 128, &[]);
+    assert!((0..16).all(|s| kept(&h, 0, s) == Some((1000, 2000))));
+}

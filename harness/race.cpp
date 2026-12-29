@@ -139,7 +139,7 @@ struct Allowed {
     // model's does. Each step alone: that two neighbours could not both hold what they do, given
     // the order steps arrive in, is not caught.
     std::map<uint32_t, std::vector<Kept>> steps;
-    uint8_t rec = 0;  // the sliders moved in this hold of write: bit 0 A, bit 1 B
+    uint8_t rec = 0;                     // the sliders being recorded: bit 0 A, bit 1 B
     bool write = false, before = false;  // write mode, and what it was before write went down
 
     static uint32_t at(uint32_t p, uint32_t t, uint32_t st) { return p << 8 | t << 4 | st; }
@@ -161,10 +161,11 @@ struct Allowed {
             rec = 0;
         else if (c.type == PI_CMD_PARAM_END)
             rec &= uint8_t(~(1u << c.a));  // D193: that slider alone; write and write mode stay
-        else if (c.type == PI_CMD_PARAM && (held >> PI_KEY_WRITE & 1) &&
+        else if (c.type == PI_CMD_PARAM && (held >> PI_KEY_WRITE & 1 || write) &&
                  !(held >> PI_KEY_BPM & 1) && playing &&
                  c.value != u16_at(view.b + (c.a ? PI_VIEW_B : PI_VIEW_A))) {
-            if (rec == 0) write = before;  // D188 item 9
+            // D188 item 9, a hold's; since D199 write mode on records too, and stays on.
+            if (rec == 0 && (held >> PI_KEY_WRITE & 1)) write = before;
             rec |= uint8_t(1 << c.a);
         }
         // D194: another sound chosen, whichever way; its sliders have not been moved.
