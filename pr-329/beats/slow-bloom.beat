@@ -1,0 +1,80 @@
+pocket-instruments beat 1
+name Slow Bloom
+credit Pocket Instruments contributors, 2026; CC0
+tempo 124
+swing 6
+volume 11
+seed 5
+sound 1 b 26000
+sound 3 b 14000
+sound 8 a 60000 b 3000
+sound 15 b 14000
+sound 16 a 34072 b 14000
+value a 23148 14000
+value b 53189 14000
+value c 47727 14000
+value d 42265 14000
+value e 28610 14000
+value f 34072 14000
+value g 30000 9000
+value h 40000 14000
+value i 65535 14000
+chain 1 2 3 4 5 6 5 6 7 7 8 5 6 5 6 4
+
+pattern 1
+1  kick    x...x...x...x...
+8  noise   xxxxxxxxxxxxxxxx prob 2=50 4=70 6=50 8=70 10=50 12=70 14=50 16=70
+
+pattern 2
+1  kick    x...x...x...x...
+4  openhat ..x...x...x...x.
+8  noise   xxxxxxxxxxxxxxxx prob 2=50 4=70 6=50 8=70 10=50 12=70 14=50 16=70
+16 bass    ..xx..xx..xx..xx
+
+pattern 3
+1  kick    x...x...x...x...
+4  openhat ..x...x...x...x.
+8  noise   xxxxxxxxxxxxxxxx prob 2=50 4=70 6=50 8=70 10=50 12=70 14=50 16=70
+9  clap    ....x.......x...
+16 bass    ..aa..aa..aa..aa
+
+pattern 4
+1  kick    x...x...x...x...
+4  openhat ..x...x...x...x.
+8  noise   xxxxxxxxxxxxxxxx prob 2=50 4=70 6=50 8=70 10=50 12=70 14=50 16=70
+9  clap    ....x.......x...
+15 tone    ..b...c...d...e.
+16 bass    ..dd..dd..ee..ee
+
+pattern 5
+1  kick    x...x...x...x...
+3  hat     .x...x...x...x..
+4  openhat ..x...x...x...x.
+8  noise   xxxxxxxxxxxxxxxx prob 2=50 4=70 6=50 8=70 10=50 12=70 14=50 16=70
+9  clap    ....x.......x...
+15 tone    f..d..b.f..d..b.
+16 bass    ..xx..xx..xx..xx
+
+pattern 6
+1  kick    x...x...x...x...
+3  hat     .x...x...x...x..
+4  openhat ..x...x...x...x.
+8  noise   xxxxxxxxxxxxxxxx prob 2=50 4=70 6=50 8=70 10=50 12=70 14=50 16=70
+9  clap    ....x.......x...
+15 tone    f..d..c.f..d..c.
+16 bass    ..aa..aa..aa..aa
+
+pattern 7
+7  cymbal  x...............
+15 tone    b..d..f.b..c..d.
+16 bass    ..xx......aa....
+fx 1=4 2=4 3=4 4=4 5=4 6=4 7=4 8=4 9=4 10=4 11=4 12=4 13=4 14=4 15=4 16=4
+
+pattern 8
+2  snare   ........g.g.gghh
+4  openhat ..x...x...x...x.
+11 lowtom  .............x.x
+12 hitom   ............x.x.
+15 tone    e..c..e.c..e.c.i
+16 bass    ..ee..ee..ee..ee
+fx 13=8 14=8 15=8 16=8
