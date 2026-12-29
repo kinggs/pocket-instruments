@@ -145,7 +145,22 @@ and a high one on step 9: turn write mode on, move slider A down, press key 1, m
 up, press key 9.
 
 To change what a written step keeps, take the step off and put it back with the sliders where
-you want them.
+you want them. Or record a move into the steps while the beat plays.
+
+**To record a slider's movement,** play the beat, hold `write` and move a slider. Each step of
+the chosen sound that arrives takes the slider's position as it is then. You hear it at once,
+and again each time round.
+
+- Only steps that are on are changed, and only the chosen sound's, in the pattern playing.
+- Only a slider you move is recorded. If you move just A, a step that kept its own B still has it.
+- Once you have moved a slider, it goes on being recorded until you let go of `write`, even
+  while it rests. So to flatten a recording, hold `write`, nudge the slider, and keep holding
+  for the whole bar.
+- The step already playing when you first move is not changed. The next one is.
+- `write` changes write mode as you press it. Your first move puts it back to what it was.
+- The other sounds still follow the slider as they always do, on steps that keep no positions
+  of their own and when you tap them.
+- While the beat is stopped, nothing is recorded.
 
 A sound reads the sliders when it is hit. Moving a slider never changes a note that is already
 sounding.
@@ -215,13 +230,16 @@ With a mouse or a computer keyboard, on the page and in Rack, **Shift latches a 
 - Shift+click a latched key again to let it go.
 - `esc` lets every latch go.
 
-Two gestures need more than one press after the latch:
+Three gestures need more than one press after the latch:
 
 - **To chain with one finger:** Shift+click `pattern`. Shift+click each pattern's key but the
   last: Shift on a grid key keeps `pattern` latched. Then click the last key plainly, and
   `pattern` lets go.
 - **To copy with one finger:** Shift+click `write` and Shift+click `pattern`, in either order.
   Then click the key of the slot to copy to.
+- **To record a slider with one finger:** while the beat plays, Shift+click `write`, then move
+  the slider. Moving a slider does not let `write` go. Shift+click `write` again, or press
+  `esc`, when you are done.
 
 The same works with the computer keys: Shift+`8` latches `pattern`, Shift+`p` latches `write`.
 
@@ -261,6 +279,7 @@ in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
 | Write or remove a step | A grid key, write mode on | The chosen sound's step turns on, keeping the sliders as they are now, or turns off |
 | Start and stop | `play` | Starts from step 1 of the chain's first pattern. Stops at once |
 | Shape the sounds | Move slider A or B | Sets that slider for every sound, from the next hit |
+| Record a slider's movement | Playing, hold `write` + move slider A or B | Each step of the chosen sound that arrives, if it is on, keeps that slider's position. Write mode goes back to what it was |
 | Next tempo preset | `bpm`, under half a second | 80, 120, 140, then 80 again |
 | Fine tempo | Hold `bpm` + slider B | 60 to 240 bpm |
 | Swing | Hold `bpm` + slider A | 0 to 48 |
@@ -276,8 +295,8 @@ Two orders matter:
 
 - **Clear is `function` first, then `pattern`.** `pattern` first and then `function` does
   nothing.
-- **`write` changes write mode as soon as you press it,** in a copy too. The copy puts write
-  mode back when it lands.
+- **`write` changes write mode as soon as you press it,** in a copy and in a recording too.
+  The copy puts write mode back when it lands, and the recording when the slider first moves.
 
 Holding `function` and pressing a grid key does nothing.
 
@@ -934,6 +953,7 @@ them. Keys are held as on the other hosts. Shift and a function key latches it.
 | `8`, then Shift with each grid key but the last | Chains patterns |
 | `8`, then `p`, then a grid key | Copies the pattern |
 | `u`, then `8` | Clears the pattern |
+| Shift+`p`, then `t` `g` `y` `h`, while playing | Records the slider into the steps that arrive. Shift+`p` again, or `esc`, ends it |
 | `esc` | Lets everything go |
 
 `--keys hold` and `--keys tap` force either mode.
@@ -1013,7 +1033,7 @@ for now.
 | Our own sixteen sounds, in the same roles on the same keys | Nothing is sampled from the hardware |
 | Each sound can play a public-domain sample instead | A choice the hardware does not have |
 | Each sound has a switch for going through the effects | So one sound can stay clean. With every switch on, the effects reach everything |
-| A step's sliders change only by writing the step again | The simple rule first |
+| A step's sliders change only by writing the step again, or by recording a slider's movement | The simple rule first |
 | A thin line on each slider shows what the chosen sound was last played with | A drawn slider can show it |
 | A sound firing and the step playing are two lights | The hardware flashes one key for both |
 | The display names the pattern, the chain's place and the pattern that waits | A screen can say it |
@@ -1028,7 +1048,6 @@ for now.
 **Not built yet:**
 
 - Recording live: holding `write` and playing keys while the beat runs.
-- Recording a slider's movement into the steps.
 - Changing one held step's sliders without rewriting it.
 - Repeating a step within itself.
 

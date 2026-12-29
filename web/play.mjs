@@ -34,6 +34,10 @@
 //     (the mark goes there) and the cap stays; the hand's move and a step written by key
 //     keep what they were written with, and played, the mark shows both; every drawing's
 //     cap and mark are held to the view (or to the hand where the phase moved it apart);
+//   - D188 (issue 315): write held and slider A dragged while playing, by touch: each step
+//     takes its own A and leaves its B, write mode is as it was, and the next bar plays it with
+//     the hand elsewhere; write latched by Shift+click, `t` and a drag let nothing go and a bar
+//     at rest flattens the steps; esc lets write go;
 //   - the effects (added in Session 19; D69, D78, D81): every drawing's effect block, lane
 //     ticks and "through fx" switches are held to the view's bytes 55 to 59, as the rest is;
 //     fx-repeat-punch (format 3) played on the page, fx and key 11 by touch and fx alone by
@@ -317,6 +321,7 @@ function judge(phases) {
     "bpm",
     "latch",
     "keep",
+    "record",
     "punch",
     "shuffle",
     "written",
@@ -436,6 +441,32 @@ function judge(phases) {
     K.kept?.step1?.join() === "60000,32768" &&
     K.kept?.step5?.join() === "20000,32768";
   if (!keepOk) bad.push(`§20, the hand and what a step keeps: ${JSON.stringify(K)}`);
+  // D188 (issue 315): a slider's movement recorded. A little over a bar at 120 bpm under a drag
+  // that climbs all the way, so every step was written, each higher than the last to arrive but
+  // where the bar's end wrote over its start.
+  const R = p.record?.record || {};
+  const rec = R.kept?.map((ab) => ab?.[0] ?? 0) || [];
+  const recordChecks = {
+    "write held shows write mode on until a slider moves, then as it was":
+      R.pressed === 1 && R.moved?.write === 0 && R.moved.held === 1 << 22 && R.after === 0,
+    "every step took its own A, one rise round the bar":
+      rec.length === 16 &&
+      rec.every((x) => x > 32768) &&
+      new Set(rec).size >= 14 &&
+      rec.filter((x, i) => x < rec[(i + 15) % 16]).length === 1,
+    "slider B, never moved, left each step's B": R.kept?.every((ab) => ab?.[1] === 32768),
+    "the next bar plays what was recorded, the hand at 1000":
+      R.marks?.length === 17 &&
+      R.marks.every(([s, a, b]) => a === R.kept?.[s]?.[0] && b === 32768) &&
+      JSON.stringify(R.keptAfter) === JSON.stringify(R.kept),
+    "write latched: t and a drag of B let nothing go":
+      R.latched?.held === 1 << 22 && R.latched.latched?.join() === "22" && R.latched.write === 0,
+    "a bar with both sliders at rest flattens every step":
+      R.flat?.length === 16 && R.flat.every((ab) => ab?.join() === R.rest?.join()),
+    "esc lets write go, write mode as it was": R.esc?.latched?.length === 0 && R.esc.write === 0,
+  };
+  for (const [name, ok] of Object.entries(recordChecks))
+    if (!ok) bad.push(`D188, ${name}: ${JSON.stringify(R)}`);
   // Session 19: the effects.
   const P = p.punch?.punch || {};
   if (!P.want?.length || P.got?.join("\n") !== P.want.join("\n"))

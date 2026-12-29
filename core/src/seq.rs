@@ -96,6 +96,16 @@ impl Pattern {
         had
     }
 
+    /// §20: step `s` of track `t` keeps this A and B from now on: what `KEEP` writes, and what a
+    /// recorded slider writes. Says whether that changed anything.
+    pub fn keep_ab(&mut self, t: usize, s: usize, ab: [u16; 2]) -> bool {
+        let bit = 1u16 << (s & 15);
+        let old = (self.keep[t & 15] & bit != 0, self.kept[t & 15][s & 15]);
+        self.keep[t & 15] |= bit;
+        self.kept[t & 15][s & 15] = ab;
+        old != (true, ab)
+    }
+
     /// A cleared pattern: every step off, every probability 100, the lane empty, nothing
     /// kept, sixteen steps long. The tests' (`clear` and `cleared` are held to it); the core
     /// builds and checks one with loops instead.
@@ -477,6 +487,37 @@ impl Seq {
         if self.playing {
             self.new_cloth();
         }
+    }
+
+    /// §20, designed 2026-12-29 (D188): tick `k` has just been played by `tick`, and a slider is
+    /// armed (`rec`: bit 0 A, bit 1 B). If a step arrived on it and sound `t` is on there, the
+    /// step keeps `own`, the sound's own value, for each armed slider, and for the other what it
+    /// kept, or the sound's own if it kept nothing. Says whether that changed anything.
+    ///
+    /// Beside `tick`, not in it, and out of line: nothing in `tick` reads what a step keeps (the
+    /// frame's hits do, after its ticks), and passed into `tick` it cost every frame 0.4 to 1 ns.
+    #[inline(never)]
+    pub fn record(&self, k: u32, bank: &mut Bank, rec: u8, t: usize, own: [u16; 2]) -> bool {
+        // A step's tick 0, played and begun: `tick`'s boundary. On one edge a beat, a pattern
+        // still waiting for its beat has not begun.
+        if !k.is_multiple_of(TICKS_PER_STEP) || !self.started() {
+            return false;
+        }
+        let (pat, t, s) = (bank.pat_mut(), t & 15, (self.cur & 15) as usize);
+        if pat.on[t] >> s & 1 == 0 {
+            return false;
+        }
+        let mut ab = if pat.keep[t] >> s & 1 == 1 {
+            pat.kept[t][s]
+        } else {
+            own
+        };
+        for (i, v) in ab.iter_mut().enumerate() {
+            if rec >> i & 1 == 1 {
+                *v = own[i];
+            }
+        }
+        pat.keep_ab(t, s, ab)
     }
 
     /// One tick. `write` is what an arriving step takes into the lane (`NO_WRITE` while fx

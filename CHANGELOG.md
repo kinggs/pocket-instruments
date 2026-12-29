@@ -14,6 +14,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ### Added
 
+- Record a slider's movement into the beat: while it plays, hold `write` and move slider A or B,
+  and each step of the chosen sound that arrives keeps the slider's position. In Rack, on the
+  page and in the terminal. With a mouse, Shift+click `write` first (D188; #319).
 - Two more beats in the bank, which now has nine: Psy Roller, a rolling bass at 145, and Slow
   Bloom, a slow build at 124, each eight patterns chained into sixteen bars (D189; #320).
 - On the page, `Patterns` in the menu shows every sound's steps at once, with the chain and the
