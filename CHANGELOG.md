@@ -22,11 +22,18 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
   key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192; #330).
 
-### Fixed
+### Changed
 
 - The terminal program's download and `.deb` no longer carry a separate
-  `cpal-LICENSE-Apache-2.0.txt`; cpal's Apache-2.0 licence is in `THIRD-PARTY-LICENSES.txt`
-  (#282).
+  `cpal-LICENSE-Apache-2.0.txt`: cpal's Apache-2.0 licence, with its full text, is in
+  `THIRD-PARTY-LICENSES.txt`, as before (D162; #331, thanks @mbogdanov).
+
+### Fixed
+
+- On the page, `Save the beat` and the line that says what happened stay in view while you scroll
+  the bank. Choosing a beat far down the list looked as if it had done nothing (D141; #329).
+- On the page, a new player who opens the menu's `Beat` before pressing any key finds the bank's
+  beats there. The list was empty until a first press (D142; #329).
 
 ## [2.0.0-alpha.4] - 2026-12-09
 
