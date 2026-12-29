@@ -1027,6 +1027,10 @@ fn a_step_written_while_stopped_takes_the_slider_input_as_a_tap_does_and_keeps_i
         &mut [0f32; SLIDERS],
     );
     assert_eq!(h.save(), by_edit.save(), "kept: the sound's own");
+    // Turned off, the same (D195 item 3): the input as it is now.
+    io[A_OUT] = 0.75;
+    frame(&h, &[kd, ku], &mut io);
+    assert_eq!(mark(&h), (49_151, 32_768), "off: heard at the input");
 }
 
 #[test]

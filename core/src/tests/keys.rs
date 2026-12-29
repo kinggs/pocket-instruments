@@ -247,7 +247,7 @@ fn fx_or_function_held_a_grid_key_does_nothing() {
 }
 
 #[test]
-fn write_on_a_grid_key_flips_that_step_and_stopped_a_step_turned_on_is_heard_once() {
+fn write_on_a_grid_key_flips_that_step_and_stopped_it_is_heard_once_on_or_off() {
     let mut h = fresh();
     send(
         &mut h,
@@ -285,9 +285,9 @@ fn write_on_a_grid_key_flips_that_step_and_stopped_a_step_turned_on_is_heard_onc
         ],
     );
     assert_eq!(h.save(), by_edit.save());
-    // A second press takes it off, and forgets what it kept: one edit, and silent.
+    // A second press takes it off, and forgets what it kept: one edit, and heard too (D195).
     let ev = send(&mut h, &[down(9), up(9)]);
-    assert!(ev.is_empty(), "a step turned off is silent");
+    assert_eq!(trig_tracks(&ev), [3], "a step turned off is heard, once");
     assert_eq!(V::of(&h).field(), 0);
     assert_eq!(h.save(), unwritten);
     assert_eq!(h.generation(), g + 3);
@@ -344,6 +344,21 @@ fn a_step_written_while_stopped_is_heard_at_the_values_it_keeps() {
         ],
     );
     assert_eq!(h.save(), by_edit.save());
+}
+
+#[test]
+fn a_step_turned_off_while_stopped_is_heard_where_the_sliders_are_not_at_what_it_kept() {
+    // D195 item 2: the hit is a tap's, so the step's own (111, 222) is not what is heard.
+    let mut h = fresh();
+    send(&mut h, &[down(WRITE), up(WRITE)]);
+    send(&mut h, &[param(0, 111), param(1, 222), down(6), up(6)]);
+    assert_eq!(last_hit(&h), (111, 222));
+    send(&mut h, &[param(0, 40_000), param(1, 50_000)]);
+    assert_eq!(last_hit(&h), (111, 222), "a slider moved is not a hit");
+    let ev = send(&mut h, &[down(6), up(6)]);
+    assert_eq!(trig_tracks(&ev), [0]);
+    assert_eq!(V::of(&h).field(), 0);
+    assert_eq!(last_hit(&h), (40_000, 50_000));
 }
 
 #[test]
