@@ -22,6 +22,12 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 - On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
   key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192; #330).
 
+### Changed
+
+- With the beat stopped and write mode on, pressing a step plays the chosen sound once, where the
+  sliders are, whether the step turns on or off. While the beat plays, writing a step stays silent.
+  In Rack, on the page and in the terminal (D191, D195; #338).
+
 ### Fixed
 
 - On the page, `Save the beat` and the line that says what happened stay in view while you scroll

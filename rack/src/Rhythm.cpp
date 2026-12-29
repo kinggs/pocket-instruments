@@ -260,8 +260,8 @@ const char* const FX_NAMES[PI_TRACKS] = {
     "repeat, 4 a beat", "repeat, 3 a beat", "repeat, 8 a beat", "repeat, 6 a beat",
     "note shuffle",     "feedback",         "parameter lfo",    "vibrato"};
 // The loop self-tests (selftest.sh): which of the module's own cables a patch has looped.
-const char* const LOOP_NAMES[9] = {"none",     "return", "fx",   "sliders", "latch",
-                                   "patterns", "reset",  "save", "drag"};
+const char* const LOOP_NAMES[10] = {"none",     "return", "fx",   "sliders", "latch",
+                                    "patterns", "reset",  "save", "written", "drag"};
 enum Loop {
     LOOP_NONE,
     LOOP_RETURN,
@@ -271,6 +271,7 @@ enum Loop {
     LOOP_PATTERNS,
     LOOP_RESET,
     LOOP_SAVE,
+    LOOP_WRITTEN,
     LOOP_DRAG,
     LOOP_LAST = LOOP_DRAG
 };
@@ -484,6 +485,8 @@ struct Rhythm : Module {
     bool loopRunning = false, loopBad = false;
     uint64_t loopFrame = 0;
     uint32_t loopStep = 0, loopActedPass = 0, fires1 = 0;
+    uint32_t writtenPulses = 0;  // "written": pulses on TRIGGERS this pass
+    bool writtenHigh = false;
     float prevVoices[PI_TRACKS] = {}, prevSend[PI_TRACKS] = {}, prevA[PI_TRACKS] = {},
           prevB[PI_TRACKS] = {};
     float shadowIo[PI_AUDIO_LOOP_SLIDERS] =
@@ -1747,7 +1750,134 @@ struct Rhythm : Module {
         }
     }
 
+    // "written": D191 (ENGINE.md §13; issue 322), worked from it before the code ran. The module's A
+    // OUT is in its own B IN and its B OUT in its A IN (selftest.sh), so what a hit takes from the
+    // cables is not what the hand holds. By the module's own parameters: stopped, write on, key 5
+    // turns its step on: one hit, a pulse on TRIGGERS' first channel, at the crossed values. Key 5
+    // again, the sliders moved to 20000 and 40000: another (D195), from the cables still, which carry
+    // the hit before (§19: out and back in is one hit late). Then play on, on edges, with no edge:
+    // key 9 on and off, none. Stopped: one more, at the off-press's own values, crossed.
+    void writtenLoop(pi_cmd* cmds, uint32_t& n) {
+        const uint32_t MBPM = 120000, STEPS = 13;
+        if (!loopRunning) {
+            if (!rate || inputs[A_INPUT].getChannels() != int(PI_TRACKS) ||
+                inputs[B_INPUT].getChannels() != int(PI_TRACKS))
+                return;
+            fresh(SEED);
+            for (int k = 0; k < 23; k++) {
+                holders[k] = 0;
+                params[KEY_PARAMS + k].setValue(0.f);
+            }
+            latched = 0;
+            cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, MBPM};
+            cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_TABLE};
+            sourceSent = 0;
+            writtenPulses = 0;
+            writtenHigh = true;  // a pulse left from the pass before is not this one's
+            loopRunning = true;
+            loopBad = false;
+            loopFrame = 0;
+            loopStep = 0;
+            loopActedPass = 0;
+            return;
+        }
+        loopFrame++;
+        // TRIGGERS as the frame before left it, on every channel.
+        bool high = false;
+        for (uint32_t t = 0; t < PI_TRACKS; t++)
+            high = high || outputs[TRIGGERS_OUTPUT].getVoltage(t) > 0.f;
+        if (high && !writtenHigh) writtenPulses++;
+        writtenHigh = high;
+        bool boundary = loopFrame == stepFrame(loopStep + 1, rate, MBPM);
+        if (boundary) loopStep++;
+        bool after = loopFrame == stepFrame(loopStep, rate, MBPM) + 1;
+        auto key = [&](int k, float to) { params[KEY_PARAMS + k].setValue(to); };
+        if (after) switch (loopStep) {
+                case 1:
+                    params[SLIDER_A].setValue(10000.f);
+                    params[SLIDER_B].setValue(50000.f);
+                    key(PI_KEY_WRITE, 1.f);
+                    break;
+                case 2:
+                    key(PI_KEY_WRITE, 0.f);
+                    break;
+                case 3:
+                case 5:
+                    key(4, 1.f);
+                    break;
+                case 4:
+                    key(4, 0.f);
+                    params[SLIDER_A].setValue(20000.f);
+                    params[SLIDER_B].setValue(40000.f);
+                    break;
+                case 6:
+                    key(4, 0.f);
+                    cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_EDGES};
+                    cmds[n++] = pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1};
+                    break;
+                case 7:
+                case 9:
+                case 11:
+                    key(8, 1.f);
+                    break;
+                case 8:
+                    key(8, 0.f);
+                    break;
+                case 10:
+                    key(8, 0.f);
+                    cmds[n++] = pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 0};
+                    break;
+            }
+        if (boundary) {
+            uint8_t v[PI_VIEW_SIZE];
+            pi_view(e, v, sizeof v);
+            bool playing = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING;
+            uint32_t field = u16(v, PI_VIEW_FIELD), fires = v[PI_VIEW_FIRES];
+            auto hits = [&](uint32_t want) { return fires == want && writtenPulses == want; };
+            switch (loopStep) {
+                case 4:
+                    loopExpect(!playing && field == 1u << 4 && hits(1) &&
+                                   u16(v, PI_VIEW_HIT_A) == 50000 && u16(v, PI_VIEW_HIT_B) == 10000,
+                               "stopped, a step turned on was not one hit, one pulse on TRIGGERS, "
+                               "at A IN and B IN");
+                    break;
+                case 6:
+                    loopExpect(!playing && field == 0 && hits(2) &&
+                                   u16(v, PI_VIEW_HIT_A) == 50000 && u16(v, PI_VIEW_HIT_B) == 10000,
+                               "stopped, a step turned off was not one hit, one pulse on TRIGGERS, "
+                               "at A IN and B IN");
+                    break;
+                case 8:
+                    loopExpect(playing && field == 1u << 8 && hits(2),
+                               "play on and no edge: a step turned on was heard, or did not go on");
+                    break;
+                case 10:
+                    loopExpect(playing && field == 0 && hits(2),
+                               "play on and no edge: a step turned off was heard, or did not go");
+                    break;
+                case 12:
+                    loopExpect(!playing && field == 1u << 8 && hits(3) &&
+                                   u16(v, PI_VIEW_HIT_A) == 40000 && u16(v, PI_VIEW_HIT_B) == 20000,
+                               "stopped again, a step turned on was not heard once");
+                    break;
+            }
+        }
+        if (boundary && loopStep == STEPS) {
+            if (!loopBad && loopActedPass == 5)
+                loopPassed++;
+            else {
+                if (!loopBad) noteMismatch("loop: %s%s", "the pass ended short of its checks", "");
+                loopFailed++;
+            }
+            loopRunning = false;
+        }
+    }
+
     void loopTest(pi_cmd* cmds, uint32_t& n) {
+        if (loop == LOOP_WRITTEN) {
+            writtenLoop(cmds, n);
+            return;
+        }
         if (loop == LOOP_PATTERNS || loop == LOOP_RESET || loop == LOOP_SAVE || loop == LOOP_DRAG) {
             patternLoop(cmds, n);
             return;

@@ -243,6 +243,12 @@ impl Engine {
                 let [a, b] = self.voices.params[sel];
                 self.edit(CMD_KEEP, sel, n, (a as u32) << 16 | b as u32, out);
             }
+            // §13, D191, D195: stopped, the key also plays the chosen sound, the step going on or
+            // off, at its own A and B. On edges too it is the play flag that counts, not whether
+            // edges arrive.
+            if !self.seq.playing() {
+                self.edit(CMD_FIRE, sel, 0, 0, out);
+            }
         } else {
             self.edit(CMD_FIRE, n, 0, 0, out); // a tap plays key n's sound and chooses nothing
         }

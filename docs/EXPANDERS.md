@@ -53,10 +53,10 @@ also comes to the page (a panel opened by a ninth menu row, "Patterns") and the 
 one rule of room holds on every host. Where there is room it sits beside the whole instrument: in
 Rack, in a desktop page's window, in a terminal large enough. Where there is not, it is the pattern
 or the keys, never both: on a phone it takes the sixteen keys' square. Its cells are pressed on the
-phone and the page too, and a step turned on while stopped is heard once. On the Rack expander's
+phone and the page too, and a step turned on while stopped is heard once (off too: D195, ⚠ for a cell O65 (2)). On the Rack expander's
 face nothing changes. What a cell sends is `docs/ENGINE.md` §13,
 "designed 2026-12-29" (D191): the cells are built here, on `expanders`, and the key's own rule on
-main. What is left to design is O60 and O61 (1).
+main (built the same day, pull request 338). What is left to design is O60 and O61 (1).
 
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 
