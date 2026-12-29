@@ -1246,3 +1246,36 @@ commit of its own, and it passed at the first run. Numbers are the trace's: trac
 Not in this fixture, and held by rule tests in `core/src/tests/record.rs`: slider B, both sliders
 at once, a stopped engine, bpm held, a change of sound or pattern while write is held, swing, and
 a sound's own B that is not the middle when a step first keeps.
+
+## Format 8, and `records-while-dragged` (2026-12-29: `ENGINE.md` §20, D193; issue 324; in `designed/` until the build)
+
+Format 4, and:
+
+| Field | Meaning |
+|---|---|
+| `format` | 8 |
+| `commands` | one more, `param_end` (`slider`, 0 or 1): the hand has let that slider go. It lands with the keys and sliders, a frame after its run step's boundary |
+| `views` | format 4's line, unchanged |
+
+### `records-while-dragged`, worked by hand
+
+`ENGINE.md` §20's table, "Worked by hand: two drags under one write", laid out as a fixture by a
+throwaway script, with every tick, count and value in it typed in. Numbers are the trace's: track
+and step from 0. What the table does not say:
+
+- **The beat** is `records-a-slider`'s without its second track, so `stitch=0000` throughout.
+- **The hits** (`fires`): one on each of the six steps that are on, so 1, 2, 3, 4, 4, 5, 6, 6 in the
+  first pass and 7, 8, 9, 10, 10, 11, 12 in the second.
+- **Write mode** is on at 0 only: the first move, on 1, puts it back, and the second drag's first
+  move, on 4, puts it back again, which changes nothing.
+- **`held`** is write alone, `400000`, from 0 to 8.
+
+`records-a-slider` does not change. It holds no `param_end`, and so is the case of the computer keys.
+
+### One check of the page that changes with it (`web/play.mjs`), worked by hand
+
+"A bar with both sliders at rest flattens every step" latched `write`, moved A by `t` and B by a
+drag that was let go, and wanted both resting values in all sixteen steps. By D193 the drag ends when
+it is let go and the key's move does not. So over the bar that follows A is 1000 + 4096 = 5096 on every
+step, as before, and B is what every step already kept, 32768, in place of B's resting value. The check
+takes a new name for it. No other expectation in the page's tests moves.
