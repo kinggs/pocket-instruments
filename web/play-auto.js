@@ -236,7 +236,6 @@ function cloth(v) {
 const CAP = 44;
 const topFor = (which, value) =>
   (1 - value / 65535) * Math.max(0, r.sliders[which].querySelector(".tr").clientHeight - CAP);
-let capWant = null; // where the hand is, when a phase moves it apart from the chosen sound's own
 
 // Every drawing is read back off the face and held to the view it was drawn from. This reads
 // the classes the CSS lights and rebuilds the masks; it shares nothing with draw().
@@ -309,17 +308,15 @@ r.afterDraw = (v) => {
     (m, row, t) => m | (row.fx.classList.contains("through") ? 1 << t : 0),
     0,
   );
-  // §20: the second mark is drawn from bytes 60 to 63, always. The cap is drawn from 20 to
-  // 23 while bpm is held; otherwise it is the hand's, which equals 20 to 23 unless a phase
-  // says (capWant) where the hand is. Held only on a view that holds everything sent: a cap
-  // moved by the hand is ahead of the view until then.
+  // §20: the second mark is drawn from bytes 60 to 63, always. The cap is the chosen sound's own
+  // (D194), or swing and tempo while bpm is held: bytes 20 to 23 either way. Held only on a view
+  // that holds everything sent: a cap moved by the hand is ahead of the view until then.
   for (const which of [0, 1]) {
     const key = which ? "b" : "a";
     want[`hit ${key}`] = topFor(which, u16(v, 60 + 2 * which)) + CAP / 2 - 1; // the 2 px mark's middle on the cap's (+12 at 26 px)
     got[`hit ${key}`] = parseFloat(r.sliders[which].querySelector(".hit").style.top);
     if (r.latest.taken >= r.sent) {
-      const hand = !(u32(v, 8) & (1 << 18)) && capWant ? capWant[which] : u16(v, 20 + 2 * which);
-      want[`cap ${key}`] = topFor(which, hand);
+      want[`cap ${key}`] = topFor(which, u16(v, 20 + 2 * which));
       got[`cap ${key}`] = parseFloat(r.sliders[which].querySelector(".cap").style.top);
     }
   }
@@ -1093,17 +1090,16 @@ async function phaseKeep() {
   await frames2();
   K.loadedCap =
     Math.abs(parseFloat(r.sliders[0].querySelector(".cap").style.top) - topFor(0, 1000)) < 0.01;
-  capWant = [1000, 32768]; // from here the hand is not the chosen sound's own
   await choose(1);
   v = await settle((x) => x[26] === 1 && u16(x, 60) === 60000, "sound 2 chosen and sounded");
   await frames2();
   K.chosen = {
     a: u16(v, 20),
     mark: u16(v, 60),
-    capStayed:
-      Math.abs(parseFloat(r.sliders[0].querySelector(".cap").style.top) - topFor(0, 1000)) < 0.01,
+    // D194: the cap goes to sound 2's own position (it stayed at 1000, the hand's, under D75).
+    capMoved:
+      Math.abs(parseFloat(r.sliders[0].querySelector(".cap").style.top) - topFor(0, 60000)) < 0.01,
   };
-  capWant = [20000, 32768];
   r.slide(0, 20000);
   tap(r.fkeys[6], pid++); // write on
   tap(r.keys[4], pid++); // sound 2's step 5
@@ -1132,6 +1128,38 @@ async function phaseKeep() {
     step1: [s.getUint16(P + 336 + 4 * 16, true), s.getUint16(P + 338 + 4 * 16, true)],
     step5: [s.getUint16(P + 336 + 4 * 20, true), s.getUint16(P + 338 + 4 * 20, true)],
   };
+  // D194: each sound where the hand left it. Sound 1 again, two quick presses of t on it, sound 2
+  // again, and bpm held over it (key 12 there: the volume it has) and let go.
+  const cap = async () => {
+    await frames2();
+    return Math.round(
+      65535 *
+        (1 -
+          parseFloat(r.sliders[0].querySelector(".cap").style.top) /
+            (r.sliders[0].querySelector(".tr").clientHeight - CAP)),
+    );
+  };
+  const own = (K.own = []);
+  const look = async (what) => own.push([what, u16(v, 20), await cap()]);
+  await choose(0);
+  v = await settle();
+  await look("sound 1 again");
+  for (let i = 0; i < 2; i++)
+    for (const type of ["keydown", "keyup"])
+      window.dispatchEvent(new KeyboardEvent(type, { code: "KeyT", key: "t", bubbles: true }));
+  v = await settle((x) => u16(x, 20) !== 1000, "t twice");
+  await look("t twice");
+  await choose(1);
+  v = await settle();
+  await look("sound 2 again");
+  const b = pid++;
+  hold(r.fkeys[2], b);
+  tap(r.keys[11], pid++);
+  v = await settle((x) => u32(x, 8) === 1 << 18, "bpm held");
+  await look("bpm held");
+  lift(r.fkeys[2], b);
+  v = await settle((x) => u32(x, 8) === 0, "bpm let go");
+  await look("bpm let go");
 }
 
 // §20 (D188; issue 315): a slider's movement recorded. Sound 1 on all sixteen steps by keys,

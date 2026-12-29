@@ -420,11 +420,29 @@ function judge(phases) {
     K.loadedCap === true &&
     K.chosen?.a === 60000 &&
     K.chosen?.mark === 60000 &&
-    K.chosen?.capStayed === true &&
+    K.chosen?.capMoved === true &&
     K.marks?.join() === "20000,60000" &&
     K.kept?.keep === 0b10001 &&
     K.kept?.step1?.join() === "60000,32768" &&
     K.kept?.step5?.join() === "20000,32768";
+  // D194, the view's A and the drawn cap (to a pixel of the slider's travel) in each case.
+  const ownWant = {
+    "sound 1 again": 1000,
+    "t twice": 9192,
+    "sound 2 again": 20000,
+    "bpm let go": 20000,
+  };
+  for (const [what, a] of Object.entries(ownWant)) {
+    const got = K.own?.find(([w]) => w === what);
+    if (!(got?.[1] === a && Math.abs(got[2] - a) < 2))
+      bad.push(
+        `D194, each sound's own slider positions: ${what}: view and cap ${got?.slice(1)}, not ${a}`,
+      );
+  }
+  if (!K.own?.some(([w, a]) => w === "bpm held" && a !== 20000))
+    bad.push(
+      `D194: with bpm held the cap did not leave the sound's position: ${JSON.stringify(K.own)}`,
+    );
   if (!keepOk) bad.push(`§20, the hand and what a step keeps: ${JSON.stringify(K)}`);
   // D188 (issue 315): a slider's movement recorded. A little over a bar at 120 bpm under a drag
   // that climbs all the way, so every step was written, each higher than the last to arrive but
