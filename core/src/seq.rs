@@ -96,6 +96,40 @@ impl Pattern {
         had
     }
 
+    /// §20: step `s` of track `t` keeps this A and B from now on: what `KEEP` writes, and what a
+    /// recorded slider writes. Says whether that changed anything.
+    pub fn keep_ab(&mut self, t: usize, s: usize, ab: [u16; 2]) -> bool {
+        let bit = 1u16 << (s & 15);
+        let old = (self.keep[t & 15] & bit != 0, self.kept[t & 15][s & 15]);
+        self.keep[t & 15] |= bit;
+        self.kept[t & 15][s & 15] = ab;
+        old != (true, ab)
+    }
+
+    /// §20, designed 2026-12-29 (D188): step `s` arrives while a slider is armed. If the chosen
+    /// sound is on there, the step keeps the sound's own value for each armed slider, and for
+    /// the other what it kept, or the sound's own if it kept nothing. Says whether that changed
+    /// anything. Out of line: only a boundary with write held after a slider moved comes here.
+    #[inline(never)]
+    fn record(&mut self, s: usize, hand: &Hand) -> bool {
+        let t = hand.sel as usize & 15;
+        if self.on[t] >> (s & 15) & 1 == 0 {
+            return false;
+        }
+        let own = hand.own[t];
+        let mut ab = if self.keep[t] >> (s & 15) & 1 == 1 {
+            self.kept[t][s & 15]
+        } else {
+            own
+        };
+        for (i, v) in ab.iter_mut().enumerate() {
+            if hand.rec >> i & 1 == 1 {
+                *v = own[i];
+            }
+        }
+        self.keep_ab(t, s, ab)
+    }
+
     /// A cleared pattern: every step off, every probability 100, the lane empty, nothing
     /// kept, sixteen steps long. The tests' (`clear` and `cleared` are held to it); the core
     /// builds and checks one with loops instead.
@@ -153,6 +187,15 @@ impl Pattern {
         }
         any != 0
     }
+}
+
+/// §20, designed 2026-12-29 (D188): what an arriving step may record: the armed sliders (bit 0
+/// A, bit 1 B; `Keys::rec`), the chosen sound, and every sound's own A and B, read at the
+/// boundary.
+pub struct Hand<'a> {
+    pub rec: u8,
+    pub sel: u8,
+    pub own: &'a [[u16; 2]; TRACKS],
 }
 
 /// §21: the sixteen patterns, the one playing (`active`), the chain and the next chain. One
@@ -480,8 +523,8 @@ impl Seq {
     }
 
     /// One tick. `write` is what an arriving step takes into the lane (`NO_WRITE` while fx
-    /// is up). Returns whether the lane changed, which moves the generation. Since ABI 16
-    /// (§21) it plays the bank's active pattern, and moves the chain on where it wraps; the
+    /// is up), and `hand` what it takes from an armed slider (§20, D188). Returns whether the lane
+    /// or what a step keeps changed, which moves the generation. Since ABI 16 (§21) it plays the bank's active pattern, and moves the chain on where it wraps; the
     /// swing and `fx_sounds` are the beat's.
     #[inline]
     #[allow(
@@ -497,11 +540,12 @@ impl Seq {
         rng: &mut Rng,
         out: &mut Out,
         write: u8,
+        hand: &Hand,
     ) -> bool {
         if !self.playing {
             return false;
         }
-        let mut lane_changed = false;
+        let mut changed = false;
         let g = k / TICKS_PER_STEP;
         let t = (k % TICKS_PER_STEP) as u8;
         // §4, ruled 2026-11-25 (D101 item 1): a pattern not yet started begins on a tick that is
@@ -523,7 +567,7 @@ impl Seq {
             let pat = bank.pat_mut();
             if !self.fresh && repeat_period(write) != 0 && pat.fx[at] != write {
                 pat.fx[at] = write;
-                lane_changed = true;
+                changed = true;
             }
         }
 
@@ -594,7 +638,12 @@ impl Seq {
             let cur = (self.cur & 15) as usize;
             if write != NO_WRITE && pat.fx[cur] != write {
                 pat.fx[cur] = write;
-                lane_changed = true;
+                changed = true;
+            }
+            // §20 (D188): beside it, an armed slider is written by the steps that arrive, before
+            // the step's hits read what it keeps.
+            if hand.rec != 0 {
+                changed |= pat.record(cur, hand);
             }
             self.eff = pat.fx[cur];
             if self.eff != self.last {
@@ -624,7 +673,7 @@ impl Seq {
                 if self.eff == SHUFFLE {
                     // §17, designed 2026-11-24: effect 13 takes the plain firing's place.
                     shuffle(k, cur, pat, fx_sounds, rng, out);
-                    return lane_changed;
+                    return changed;
                 }
                 for track in 0..TRACKS {
                     if pat.on[track] >> cur & 1 == 1 {
@@ -638,7 +687,7 @@ impl Seq {
         } else {
             self.repeat(k, t, pat, fx_sounds, rng, out);
         }
-        lane_changed
+        changed
     }
 
     /// §17's four repeats. A sound in the effects fires from the run's column on the run's

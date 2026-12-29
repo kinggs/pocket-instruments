@@ -10,7 +10,7 @@
 use crate::abi::*;
 use crate::clock::SOURCE_TABLE;
 use crate::engine::Engine;
-use crate::seq::{NO_WRITE, STEPS, TRACKS};
+use crate::seq::{Hand, NO_WRITE, STEPS, TRACKS};
 use crate::weave::{CLOTH_AT, ENTRY, SHED_AT};
 
 pub const KEYS: usize = 23;
@@ -66,8 +66,11 @@ pub struct Keys {
     /// the punch (0 for fx alone). Kept here so the sequencer is handed one byte.
     pub lane_write: u8,
     /// §21: write mode as it was before write last went down, which a copy puts back
-    /// (D133 item 6 ⚠).
+    /// (D133 item 6 ⚠), and so does the first recorded move (§20, D188 item 9 ⚠).
     write_was: bool,
+    /// §20, designed 2026-12-29 (D188): the sliders armed, bit 0 A and bit 1 B: moved while write
+    /// is down and the beat plays. Each step that arrives takes them, until write comes up.
+    rec: u8,
     /// §21: a grid key has begun a chain since pattern last went down, so the next one adds.
     chained: bool,
 }
@@ -85,6 +88,7 @@ impl Keys {
             npunched: 0,
             lane_write: NO_WRITE,
             write_was: false,
+            rec: 0,
             chained: false,
         }
     }
@@ -103,6 +107,16 @@ impl Keys {
         } else {
             NO_WRITE
         };
+    }
+
+    /// §20 (D188): what a step arriving now records, for the sequencer.
+    #[inline]
+    pub fn hand<'a>(&self, own: &'a [[u16; 2]; TRACKS]) -> Hand<'a> {
+        Hand {
+            rec: self.rec,
+            sel: self.sel,
+            own,
+        }
     }
 
     fn down(&self, key: usize) -> bool {
@@ -163,6 +177,7 @@ impl Engine {
                 // On the press, not the release ⚠; and (§21) what it was, for a copy to put back.
                 self.keys.write_was = self.keys.write;
                 self.keys.write = !self.keys.write;
+                self.keys.rec = 0; // §20 (D188): a new hold; no slider has moved in it
             }
             KEY_PATTERN => {
                 // §21: a new press of pattern begins a new chain at its first grid key.
@@ -284,6 +299,8 @@ impl Engine {
                 k.npunched -= 1;
                 k.update_lane_write();
             }
+        } else if key == KEY_WRITE {
+            k.rec = 0; // §20 (D188): the recording ends with the hold
         }
         // D130: down for fewer than half a second of frames is a press; longer is a hold.
         let held = self
@@ -325,6 +342,15 @@ impl Engine {
             // §20 (D75): the sliders are the hand's. A move sets that slider for every sound.
             for t in 0..TRACKS {
                 self.edit(CMD_SOUND, t, slider, v, out);
+            }
+            // §20, designed 2026-12-29 (D188): with write down while the beat plays, the move is a
+            // recording, and arms this slider alone. The hold was not a tap, so its first move
+            // puts write mode back to what it was (item 9 ⚠).
+            if self.keys.down(KEY_WRITE) && self.seq.playing() {
+                if self.keys.rec == 0 {
+                    self.keys.write = self.keys.write_was;
+                }
+                self.keys.rec |= 1 << slider;
             }
         }
     }
