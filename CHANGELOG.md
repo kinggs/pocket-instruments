@@ -19,6 +19,8 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   page and in the terminal. With a mouse, Shift+click `write` first (D188; #319).
 - Two more beats in the bank, which now has nine: Psy Roller, a rolling bass at 145, and Slow
   Bloom, a slow build at 124, each eight patterns chained into sixteen bars (D189; #320).
+- On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
+  key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192).
 
 ## [2.0.0-alpha.4] - 2026-12-09
 

@@ -6084,6 +6084,29 @@ when built by").
 Not chosen: a bank test that lets a peak pass 1, since the hosts bend what does (the bar would
 move for one step of one beat); Psy Roller alone, a bank of eight.
 
+### D192 — On the page, resting the mouse on a control shows its computer key, in the browser's own hint
+**2026-12-29 · ruled (Kenny: "can we have the keyboard shortcut show when I hover over a button? It'll help me a lot."); items 2 to 4 are the build's readings, for Kenny to overrule · item 1's look is a stand-in ⚠ · builds on D28, D116 and D119 · issue 328 · R180 · built in the same pull request; no file of the engine, Rack or the terminal changes**
+
+1. **The hint is the browser's own** (`title`), in the browser's type and after the browser's
+   delay: `keyboard: q` on key 5, `keyboard: 7` on `sound`. ⚠ A stand-in until Kenny rules a
+   look on the design canvas.
+2. **What has one:** the sixteen grid keys and the seven function keys (`play` names both of
+   its keys, `o or space`); each slider (`t up, g down`; `y up, h down`); `menu`, which no key
+   presses, names the two sheets a key opens (`m for Sounds, ? for Keys`); in the menu, `Keys`
+   (`?`); and the buttons `esc` stands for. The tempo, swing and volume keys press no one
+   control, so nothing shows them: they stay in the Keys sheet.
+3. **It is written from the page's own key map,** so a key that moves takes its hint with it. The
+   letters are a US keyboard's, as the manual's are. ⚠ On another layout the letter printed on
+   the key can differ (the keys are read by place).
+4. **Only a mouse or a pen brings it up.** The `title` is put on when one arrives and taken off
+   when a finger does, because holding a key is how the instrument is played by touch. Each
+   button a key presses also carries `aria-keyshortcuts`. No control's accessible name changes;
+   under a mouse the hint is its description.
+
+Not chosen: a drawn hint, or the letter printed on each key (each is a look); hints always there
+(a long press could then bring one up on a phone); a list of hints beside the key map (the two
+would drift apart). Rack and the terminal are not changed.
+
 ## Open
 
 | ID | Question | Needs |
