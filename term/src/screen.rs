@@ -1351,10 +1351,31 @@ fn bank(g: &mut Grid, lines: &[String], y0: usize, h: usize) {
         Tok::Lilac,
         Tok::Display,
     );
-    for (i, l) in lines.iter().enumerate().take(h.saturating_sub(1)) {
-        let l: String = l.chars().take(w.saturating_sub(3)).collect();
-        g.text(2, y0 + 1 + i, &l, Tok::Ecru, Tok::Display);
+    let rows = bank_rows(lines, h.saturating_sub(1), w.saturating_sub(3));
+    for (i, l) in rows.iter().enumerate() {
+        g.text(2, y0 + 1 + i, l, Tok::Ecru, Tok::Display);
     }
+}
+
+/// The bank's beats in `rows` rows of `width` cells: one column while they fit, else as many as
+/// they need, each read downwards. ⚠ The second column is a stand-in, as the list is.
+fn bank_rows(lines: &[String], rows: usize, width: usize) -> Vec<String> {
+    let columns = lines.len().div_ceil(rows.max(1)).max(1);
+    let each = width / columns;
+    // Beside another column a name leaves a cell between them.
+    let room = if columns > 1 {
+        each.saturating_sub(1)
+    } else {
+        each
+    };
+    (0..rows.min(lines.len()))
+        .map(|r| {
+            let row: String = (lines.iter().skip(r).step_by(rows))
+                .map(|l| format!("{:<each$}", l.chars().take(room).collect::<String>()))
+                .collect();
+            row.trim_end().to_string()
+        })
+        .collect()
 }
 
 fn sheet(g: &mut Grid, s: &Scene, y0: usize, h: usize) {
@@ -1492,12 +1513,12 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
             } else {
                 lines.push((words.into(), Tok::Lilac));
             }
+            let beats: Vec<String> = s.host.menu.bank.iter().map(|l| format!(" {l}")).collect();
+            let rows = h.saturating_sub(1 + lines.len());
             lines.extend(
-                s.host
-                    .menu
-                    .bank
-                    .iter()
-                    .map(|l| (format!(" {l}"), Tok::Ecru)),
+                bank_rows(&beats, rows, room)
+                    .into_iter()
+                    .map(|l| (l, Tok::Ecru)),
             );
         }
         't' => {
