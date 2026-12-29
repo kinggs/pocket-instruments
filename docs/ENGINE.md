@@ -3803,6 +3803,7 @@ gesture puts it back. No press is timed.
 
 Not armed: with bpm held, where a `PARAM` is swing or tempo (§13); while stopped, where a
 `PARAM` with write held does what it does today and write mode stays flipped.
+*(Since D199, below: write mode on arms a slider too, with write not held.)*
 
 #### The steps that arrive take the armed sliders
 
@@ -3961,7 +3962,7 @@ that has no such moment sends none, and is recorded until write comes up, as bui
 | A mouse or a finger drags a slider, on the page or in Rack | When it is let go, write held or latched alike ⚠ |
 | A double-click puts a slider back to the middle | The same |
 | `t` `g` `y` `h`, on the page, in Rack and in the terminal | When write comes up, as built ⚠ |
-| In Rack, a value from anywhere else: typed in the slider's menu, the wheel, MIDI-Map, undo | When write comes up, as built ⚠ |
+| In Rack, a value from anywhere else: typed in the slider's menu, the wheel, MIDI-Map, undo | When write comes up, as built ⚠ *(under write mode alone, after the next step: D199)* |
 | `A IN` and `B IN` in Rack (§19) | Never recorded, as built |
 
 Why the keys keep the built rule: a tap is over in about a tenth of a second (⚠ a guess, not
@@ -4280,6 +4281,67 @@ Not edited here. ⚠ The words, for the build to check against the code:
 - **The table row "Shape the sounds":** "Choose a sound, then move slider A or B. Sets that slider for
   that sound, from its next hit."
 - The page's own help (`web/rhythm.html`) says the sliders "set every sound"; it changes too.
+
+### §20, amended 2026-12-29: write mode records a slider too (D199)
+
+`PARAM`, bpm not held, a real move, while playing. D188's condition, "write is down", becomes:
+
+```
+if write is down, or write mode is on:
+    if write is down and rec is 0:  write mode = what it was before write went down   (D188 item 9)
+    arm this slider in rec
+```
+
+`rec` is cleared as before: by write going down or coming up, by another sound chosen, and a slider's
+own bit by `PARAM_END`. Write mode goes off only by a press of write, so turning it off ends a
+recording. A write that comes up with write mode on ends what was armed; the next move arms again.
+Nothing else in the engine changes: no command, no view field, no ABI number, no snapshot version.
+
+**The hosts:**
+
+- **A latched write stays** when the press that ends is a grid key pressed with `sound` down, or `sound`
+  itself. Every other press that ends lets it go (D60).
+- **A slider moved by nothing that holds it** (`t` `g` `y` `h`; in Rack also a typed value, the wheel, undo
+  and MIDI-Map), playing, with write mode on and write not down: the host sends `PARAM_END` for it once
+  the view, holding that move, shows a later step than it did then. So the next step that arrives
+  takes the value and the one after does not. A move in between starts the wait again. ⚠ On the page and
+  in the terminal the host learns of the step from a view, some milliseconds after it.
+- **A drag** ends as D193 has it.
+
+#### Worked by hand: a click on write, two sounds
+
+120 bpm, length 8, every slider at 32768. Sound 1 is on at steps 0, 2, 4 and 6, each keeping (11000,
+12000); sound 8 on 1, 3, 5 and 7, each keeping (21000, 22000). `write` is pressed and let go at 0, so
+nothing is held at any time. A command lands a frame after its run step's boundary.
+
+| Run | Step | Sent | Chosen | write | a, b | ea, eb |
+|---|---|---|---|---|---|---|
+| 0 | 0 | write down, up | 1 | 1 | 32768, 32768 | 11000, 12000 |
+| 1 | 1 | A to 10000 | 1 | 1 | 10000, 32768 | 11000, 12000 |
+| 2 | 2 | | 1 | 1 | 10000, 32768 | **10000**, 12000 |
+| 3 | 3 | `param_end` A | 1 | 1 | 10000, 32768 | 10000, 12000 |
+| 4 | 4 | sound + key 8 | 8 | 1 | 32768, 32768 | 32768, 32768 |
+| 5 | 5 | B to 50000 | 8 | 1 | 32768, 50000 | 21000, 22000 |
+| 6 | 6 | | 8 | 1 | 32768, 50000 | 21000, 22000 |
+| 7 | 7 | `param_end` B | 8 | 1 | 32768, 50000 | 21000, **50000** |
+| 8 | 0 | write down, up; B to 1000 | 8 | 0 | 32768, 1000 | 21000, 50000 |
+| 9 | 1 | | 8 | 0 | 32768, 1000 | 21000, 22000 |
+| 10 | 2 | sound + key 1 | 1 | 0 | 10000, 32768 | 10000, 32768 |
+| 11 | 3 | | 1 | 0 | 10000, 32768 | 10000, 32768 |
+| 12 | 4 | | 1 | 0 | 10000, 32768 | **11000, 12000** |
+| 13 | 5 | sound + key 8 | 8 | 0 | 32768, 1000 | 32768, 1000 |
+| 14 | 6 | | 8 | 0 | 32768, 1000 | 32768, 1000 |
+| 15 | 7 | | 8 | 0 | 32768, 1000 | 21000, **50000** |
+
+- **2 and 7** are Kenny's case: both sounds record, with nothing held.
+- **4:** sound 1's step was let go before, so it keeps what it had (12 again).
+- **8 and 9:** write mode is off, so B's move is recorded nowhere.
+
+**No old line moves:** no fixture moves a slider while playing with write mode on and write up.
+**Proven when built by:** the table as a format 8 fixture, `records-with-write-on`; a rule test for each
+line of the rule; the page's play test with Kenny's sequence in both orders, by a plain click and by
+Shift+click, and a slider key; the terminal's and Rack's own tests of the latch and of a move no
+hand holds; the race harness's model with the new condition.
 
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 

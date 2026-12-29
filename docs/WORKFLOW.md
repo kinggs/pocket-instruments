@@ -275,6 +275,7 @@ tiny" departures. This is the one list; the README links here.
 | With the beat stopped, a step turned on or off is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191, D195 |
 | A slider dragged by a mouse or a finger is recorded until it is let go, not until write comes up | ⚠ Probably until write comes up: "when I let go of write, they save that movement" (R178). Whether a resting knob goes on being recorded has not been watched | D193 |
 | Each sound keeps its own slider positions, and choosing a sound moves the sliders to them | One knob for every sound: a new step takes it as it stands, whichever sound it was last turned for (R181). A recorded movement is each sound's own there, as here | D194 |
+| With write mode on, a slider moved while the beat plays is recorded, though `write` is not held | ⚠ Not known: a knob turned with nothing held did nothing with write mode off (R178); with it on, not tried | D199 |
 
 Every difference, those of sound, look and host included. D22 asks for each to be listed and
 explained. So far:
@@ -298,7 +299,7 @@ explained. So far:
 | An empty chosen pattern flickers while pattern is held ⚠ | Ours (§21's ⚠ open (empty flicker)), so a player always sees where they are; not seen on the PO-12 |
 | The flicker is a quarter of a second lit and dark, drawn by each host | The PO-12's rate was not measured; a light of ours is drawn by the host from the view |
 | After a copy, write mode is as it was before write went down ⚠ | Ours: write is a modifier in the copy; what the PO-12 does is not known |
-| With a mouse or the keys, Shift on a grid key keeps pattern latched (a chain), and Shift latches write (a copy) | D135, D23: a mouse is one finger; D60 had write ignore the latch |
+| With a mouse or the keys, Shift on a grid key keeps pattern latched (a chain), and Shift latches write (a copy, or a slider's recording, for which choosing a sound keeps it latched: D199) | D135, D23: a mouse is one finger; D60 had write ignore the latch |
 | The terminal's tap mode holds write down after a tap while pattern is latched | D135 item 3: no key-up to hold it with (D117 item 4) |
 | The display says which pattern plays, the chain's place and the one waiting | Ours: a screen can say it; the hardware blinks one LED (R86) |
 | Rack's reset restarts the chain from its first pattern | Rack has a reset jack; the hardware has none |
