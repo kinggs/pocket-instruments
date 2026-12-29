@@ -20,7 +20,7 @@ hardware business with no meaning in software.
 | ☑ | Choose a pattern | hold pattern + a grid key. The active pattern's light blinks. **Kenny's PO-12 (R90):** it lands at the end of the bar; the chosen pattern flickers, a pattern with steps glows, an empty one is dark | ~~later~~ designed (D133, `ENGINE.md` §21; issue 4) |
 | ☐ | Start and stop | play | in |
 | ☐ | Turn write mode on or off | write. A record mark shows on the display | in |
-| ☐ | Put the chosen sound on a step | in write mode, a grid key. Silent today. **Designed, not built (D191):** stopped, a step turned on is heard, a deliberate departure (below) | in |
+| ☐ | Put the chosen sound on a step | in write mode, a grid key. Stopped, the key is heard, the step going on or off; playing, it is silent (D191, D195; built 2026-12-29), a deliberate departure (below) | in |
 | ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
 | ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ ~~designed~~ built 2026-12-29 (D188, `ENGINE.md` §20; issue 315). **Designed, not built (D193, issue 324):** a slider that is dragged stops being recorded when it is let go, write still down |
@@ -272,7 +272,7 @@ tiny" departures. This is the one list; the README links here.
 | Each sound can be kept out of the effects | The effects are on everything (R50) | D66 item 4 |
 | The key that fires and the playhead are two lights | One flash for both (D71) | D36, D72 item 3 |
 | **Designed, not built:** the pattern, all sixteen sounds by sixteen steps, seen at once and its cells pressed | One sound's steps at a time, on the sixteen keys (D71) | D190 |
-| **Designed, not built:** with the beat stopped, a step turned on is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191 |
+| With the beat stopped, a step turned on or off is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191, D195 |
 | **Designed, not built:** a slider dragged by a mouse or a finger is recorded until it is let go, not until write comes up | ⚠ Probably until write comes up: "when I let go of write, they save that movement" (R178). Whether a resting knob goes on being recorded has not been watched | D193 |
 | **Designed, not built:** each sound keeps its own slider positions, and choosing a sound moves the sliders to them | One knob for every sound: a new step takes it as it stands, whichever sound it was last turned for (R181). A recorded movement is each sound's own there, as here | D194 |
 
@@ -306,7 +306,7 @@ explained. So far:
 | A seventeenth pattern in a chain is ignored ⚠ | R86: "up to 16"; what the PO-12 does with a seventeenth is not known |
 | All sixteen sounds' steps seen at once, as a pattern whose cells are pressed. **Designed, not built** | D190: the keys show one sound, the pattern shows all sixteen |
 | A slider dragged by a mouse or a finger stops being recorded when it is let go, though write is still down. **Designed, not built** ⚠ | D193: one pointer cannot let go of both at once. Probably a departure: on the PO-12 the recording reads as ending with write (R178), but nobody has watched whether a resting knob goes on being recorded |
-| With the beat stopped, a step turned on is heard. **Designed, not built** ⚠ | D191, accepted by Kenny as a departure. What the PO-12 does is not checked: stopped, write on, press an empty step and listen |
+| With the beat stopped, a step turned on or off is heard ⚠ | D191, accepted by Kenny as a departure; off too since D195. What the PO-12 does is not checked: stopped, write on, press an empty step and listen, then press it again |
 | Our own sixteen sounds, in the same roles on the same keys | D31: synthesised by us, close in character, never sampled. (Since D35 and D50: or a public-domain sample, per key. Still nothing from the hardware) |
 | Each sound has a switch, through the effects or not; the hardware's effects are on everything (R50) | D66 item 4: Kenny's "per channel". All in at the start, so untouched it is the hardware |
 | In Rack the effect being heard goes out as a gate, and the effects' bus goes out and comes back | D68: so a punch can drive, or be, a Rack effect |
