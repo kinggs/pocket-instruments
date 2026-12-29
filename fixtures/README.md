@@ -1310,3 +1310,23 @@ core had it: a step turned off while stopped is heard too. Its lines say so.
   key's own frame, and had `ea=10000` there. The core gave 60000. §20 decides, and the core is right:
   a hit's values are "read after the frame's commands". The step still kept 10000. The move is now at
   4, a step later; the trace did not change.
+
+## Format 9, and `cells-choose-and-write` in `designed/` (2026-12-29: a cell of the pattern, `ENGINE.md` §13, D198; issue 322)
+
+Format 5, and two commands that land where a key does, a frame after their step's boundary: format 8's
+`param_end` (D193), and `cell` (`track`, `step`, and `pattern`, the pattern on show). The view's line is
+format 5's.
+
+**Written by hand before any core had the command,** from the table in §13 and the lights of §14 (write
+off: `field` is the chosen sound's steps, `stitch` the other sounds'). 11 run steps, 13 trace lines (5
+steps, 8 hits), 11 views.
+
+- Hits of the cells: 0, 96, 192, 288 and 960. One each: choosing the row makes none.
+- The beat's own: 480 (sound 1, step 1), 576 (sound 3, step 2, written at 5 while playing) and 768
+  (sound 1, step 4, written at 7).
+- `960 trig 2 4`: the third number is where the playhead stopped, as for any `FIRE`.
+- `used` goes to `0000` at 1, when the pattern's only step goes off.
+
+**It waits in `designed/` for D194's build** (pull request 336): a slider moved for sound 3 must leave
+sound 1 where it was, and on a core without that rule some of its views would differ. No harness reads
+that folder. Until then the rule tests in `core/src/tests/cells.rs` hold the command.
