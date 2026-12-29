@@ -194,8 +194,15 @@ like it ignores me. However, when I re-select the sound, then move them, then e.
 off and on one of the sounds, it records it in the new way." Not understood; not followed.
 
 Ours, by D75: the sliders are where the hand left them, for every sound; a step keeps the
-positions it was written with; nothing else. To look at again on the hardware when there
-is time, none of it blocking:
+positions it was written with; nothing else. *(Changed 2026-12-29, designed, not built: below.)*
+
+**2026-12-29, two more checks on Kenny's unit (R181).** Each sound keeps its own recorded movement. And
+the knob is one hand across the sounds, as D75 has it: a new kick came out short because the knob had
+been turned for the hats. **Ours will differ on the second, on purpose (D194; designed, not built):**
+each sound keeps its own slider positions, and choosing a sound moves the caps to them, which a knob
+cannot do.
+
+To look at again on the hardware when there is time, none of it blocking:
 
 | ☐ | Do | It would tell us |
 |---|---|---|
@@ -267,6 +274,7 @@ tiny" departures. This is the one list; the README links here.
 | **Designed, not built:** the pattern, all sixteen sounds by sixteen steps, seen at once and its cells pressed | One sound's steps at a time, on the sixteen keys (D71) | D190 |
 | **Designed, not built:** with the beat stopped, a step turned on is heard | ⚠ Believed silent; not checked, and the guides do not say (R26, R28) | D190 item 7, D191 |
 | **Designed, not built:** a slider dragged by a mouse or a finger is recorded until it is let go, not until write comes up | ⚠ Probably until write comes up: "when I let go of write, they save that movement" (R178). Whether a resting knob goes on being recorded has not been watched | D193 |
+| **Designed, not built:** each sound keeps its own slider positions, and choosing a sound moves the sliders to them | One knob for every sound: a new step takes it as it stands, whichever sound it was last turned for (R181). A recorded movement is each sound's own there, as here | D194 |
 
 Every difference, those of sound, look and host included. D22 asks for each to be listed and
 explained. So far:
@@ -278,6 +286,7 @@ explained. So far:
 | ~~In Rack the tempo preset is two clicks on bpm: one latches it, one lets it go~~ The tempo preset is one click on bpm, with a mouse as with a finger | D57 made it two clicks; D60 made the click a hold again |
 | In Rack each sound's trigger and its audio go out on sixteen channels, and come back in through RETURN to take that sound's place in the mix | D62: the module's showpiece. Rack has cables; the hardware does not |
 | ~~The slider caps move by themselves to the chosen sound's settings, and to swing and tempo while bpm is held~~ The caps are the hand's, as knobs are, and move by themselves only to show swing and tempo while bpm is held, and to what a loaded beat holds (a knob cannot be moved by a load; a drawn slider can, and the beat's sound is then where the cap is). A second mark on each slider shows the value the chosen sound was last hit with. Built in Session 21, on the page and in Rack; the mark is a stand-in until `design/DESIGN.md` draws it ⚠ | D75 replaced D54 once the hardware was understood: the knobs act on every sound. The second mark is ours: a knob cannot show it (D40's idea from Surge XT) |
+| Each sound keeps its own slider positions, and the caps go to them when it is chosen. **Designed, not built** | D194: Kenny finds it more intuitive, and a drawn slider can move where a knob cannot. The PO-12's knob is one hand across the sounds (R181). It replaces D75's one hand in the row above |
 | A step's slider values can only be changed by taking the step off and putting it back; or by recording a slider's movement (since 2026-12-29); the hardware can also change one held step | D75 item 3: the simple rule first. Built in Session 21. ~~Recording a slider's movement is designed (D188, 2026-12-29), not built; this row loses it when it is.~~ Built the same day. Changing one held step did nothing on Kenny's unit (R178) |
 | A beat saved before Session 21 plays as it did: each step that is on keeps its sound's own values from the beat, so moving the sliders does not change it | D75 item 6. The hardware has no such thing to load |
 | While bpm is held the grid shows the volume as a row of lit keys | D51: glowing keys can say it; ⚠ what the hardware shows is not known |
