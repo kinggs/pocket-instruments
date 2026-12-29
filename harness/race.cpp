@@ -243,6 +243,7 @@ struct Other {
     std::vector<Core> models{Core{48000, 1}};
     Core checker{48000, 1};
     uint32_t pushedEdits = 0, pushedLoads = 0, x = 2463534242u;
+    uint32_t down = 0;  // the keys down, by the messages sent
     uint64_t reads = 0, torn = 0, wrong = 0, rounds = 0, views = 0, holds = 0;
     explicit Other(Shared& shared) : s(shared) {}
 
@@ -320,6 +321,8 @@ struct Other {
         Published scratch;
         while (!s.msgs.push(Msg{false, c})) read(scratch);  // full: the audio thread will catch up
         pushedEdits++;
+        if (c.type == PI_CMD_KEY_DOWN) down |= 1u << c.a;
+        if (c.type == PI_CMD_KEY_UP) down &= ~(1u << c.a);
         pi_event ev[64];
         if (c.type == PI_CMD_KEY_UP && c.a == PI_KEY_BPM) {
             // Both readings of the release: as it comes (a press, if nothing used bpm), and after
@@ -415,6 +418,12 @@ struct Other {
                         edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
                         break;
                     case 7:
+                        // A slider moved with write down while playing is recorded into the steps
+                        // that arrive (section 20, D188), at the audio thread's pace: as with fx,
+                        // the model cannot know which. So write comes up first, but with bpm down
+                        // too, where a slider is swing or tempo and records nothing.
+                        if ((down >> PI_KEY_WRITE & 1) && !(down >> PI_KEY_BPM & 1))
+                            edit(pi_cmd{0, PI_CMD_KEY_UP, PI_KEY_WRITE, 0, 0, 0});
                         edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
                         break;
                     case 0:

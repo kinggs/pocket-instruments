@@ -100,7 +100,7 @@ jobs:
           curl -fsSL -o sdk/sdk.zip "https://vcvrack.com/downloads/Rack-SDK-${RACK_SDK_VERSION}-${{ matrix.platform }}.zip"
           sum=sha256sum; command -v sha256sum >/dev/null || sum="shasum -a 256"
           echo "${{ matrix.sdk_sha256 }}  sdk/sdk.zip" | $sum -c -
-          unzip -q sdk/sdk.zip -d sdk
+          [ "$RUNNER_OS" = Windows ] || unzip -q sdk/sdk.zip -d sdk # Windows: after MSYS2, below
 
       # The image is Ubuntu 16.04 with the tools in it (rack/ci-linux.Dockerfile), kept in
       # GitHub's container registry under a tag that is a hash of the files it is made from.
@@ -144,6 +144,13 @@ jobs:
           install: >-
             make tar zstd unzip jq
             mingw-w64-x86_64-gcc
+
+      # With the unzip installed just above. Git Bash's came with the runner's image and went
+      # with it, unannounced, in December 2026 (docs/REFERENCES.md R179).
+      - name: Rack SDK unpacked (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: unzip -q sdk/sdk.zip -d sdk
 
       - name: Build (Windows)
         if: runner.os == 'Windows'

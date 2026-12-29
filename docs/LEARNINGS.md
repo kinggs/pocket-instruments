@@ -2221,3 +2221,13 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   policy check did not name the policy without `'wasm-unsafe-eval'`. DevTools' issues named it. Firefox's console reaches stdout only for
   `console.log`; its refusals came only through WebDriver BiDi. Lesson: plant the fault in every
   script that carries the check, not one; a plant that fails one script proves that script.
+
+## 2026-12-29 — the Windows job lost `unzip` between two runs, with nothing of ours changed
+
+- **A tool a runner has is not a tool it promises.** `rack.yml` unpacked the Rack SDK with Git
+  Bash's `unzip`, before the MSYS2 step that installs one. GitHub's image dropped Git Bash's
+  between 2026-12-09, our last green run, and 2026-12-29 (R179). It showed on a pull request
+  that had not touched the workflow, a rerun could not pass, and a version tag would have failed
+  the same way, since `release.yml` calls `rack.yml`. Lesson: on a runner, use a tool the
+  workflow installs, or one the image's own list names; and when a job fails in seconds, compare
+  the image's version in the two logs before reading the diff.
