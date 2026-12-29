@@ -8,16 +8,25 @@
 // crowds the most blocks against each edit. A real callback is idle most of the time, so a
 // burst from the other thread lands whole inside one block: 50 runs it that way.
 //
-// Three checks, each independent of the other two:
+// Four checks, each independent of the others:
 //   1. ThreadSanitizer reports nothing (it exits 66 itself when it does).
 //   2. Every snapshot the second thread takes is whole: a private engine loads it (the CRC).
 //   3. Nothing is lost or reordered: the second thread keeps a model engine, gives it every
 //      edit and load in the order it sent them, and after each round the published snapshot
 //      must be the model's, byte for byte.
+//   4. (Issue 325) After each round the audio thread's view has the keys, write mode, playing, the
+//      chosen sound and the caps the messages make, and its snapshot saves again as the same bytes.
 // Since ABI 4 the messages include keys and sliders (ENGINE.md §13), which reach the pattern
 // through the workflow: the model is pressed the same keys in the same order. And the audio
 // thread hands a view out after every block, the way a module's drawing thread will get it;
 // the second thread reads each one and holds it to what a view can be (check 2's kind).
+// Since issue 325 the second thread also records sliders (section 20, D188): write held, a slider
+// moved, the beat playing. Which steps arrive meanwhile is the audio thread's pace, so the model
+// stays the reading in which none did, and Allowed keeps, for each step, every pair the rule could
+// have left there; check 3 holds each step to that, and every other byte to the model as before.
+// (Pull request 319 built the recording and let write go before each slider move here, since the
+// model could not say which steps took a value. So from c67a9fc to issue 325 nothing was recorded
+// under a race. docs/PROOFS.md, P6, has the bar and the result.)
 // At the end each fixture's pattern is entered as edits while the core plays, and the
 // snapshot taken is written to <out file>. The Makefile then looks for those bytes in the
 // Node report: the wasm host loaded the same snapshot and gave that fixture's trace.
@@ -34,6 +43,10 @@
 //   drop-edit     the audio thread loses one edit in a thousand
 //   torn          one published snapshot in five hundred has a bit flipped
 //   torn-view     one view in five hundred is handed over with its volume byte cleared
+//   bare-slider   a slider's value goes to the audio thread beside the queue, in a plain variable
+//   loose-slider  the same in an atomic: no data race, but the audio thread may read a value
+//                 newer than the message, one moved after write came up. It starts on a queue
+//                 six blocks after it last found it empty, so that it is behind in every run
 //
 // SPDX-License-Identifier: MIT
 #include "fixture.hpp"
@@ -44,9 +57,20 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <map>
 #include <thread>
 
-enum Mode { SAFE, TWO_BUFFERS, DIRECT_SAVE, SPLIT_LOAD, DROP_EDIT, TORN, TORN_VIEW };
+enum Mode {
+    SAFE,
+    TWO_BUFFERS,
+    DIRECT_SAVE,
+    SPLIT_LOAD,
+    DROP_EDIT,
+    TORN,
+    TORN_VIEW,
+    BARE_SLIDER,
+    LOOSE_SLIDER
+};
 
 // Since ABI 16 (ENGINE.md section 21) a snapshot is as long as pi_save says, up to
 // PI_SNAPSHOT_SIZE: the length travels with the bytes, and only that many are compared.
@@ -66,6 +90,152 @@ struct Published {
 struct Seen {
     uint8_t b[PI_VIEW_SIZE];
 };
+
+// Where a snapshot keeps what the recording check reads (ENGINE.md section 21, version 5; the
+// table is core/src/snapshot_layout.rs). The harness's own reading, not the core's.
+static uint16_t u16_at(const uint8_t* b) { return uint16_t(b[0] | b[1] << 8); }
+struct Layout {
+    static const uint32_t CHOSEN = 22, SLIDERS = 24, WRITTEN = 92, CHAIN_LEN = 94, CHAIN = 96,
+                          BLOCKS = 272;
+    static const uint32_t KEEPS = 304, VALUES = 336, LENGTH = 1360;  // from a pattern's block
+
+    // Pattern p's block, or null if the snapshot does not write it (a cleared pattern).
+    static const uint8_t* block(const Snap& s, uint32_t p) {
+        uint32_t written = u16_at(s.b + WRITTEN), at = BLOCKS;
+        if (!(written >> p & 1)) return nullptr;
+        for (uint32_t i = 0; i < p; i++) at += (written >> i & 1) * PI_SNAPSHOT_PATTERN;
+        return s.b + at;
+    }
+    static uint32_t active(const Snap& s) {
+        // The chain's one entry: no pattern key is pressed here, and no fixture entered leaves a
+        // longer chain. Were one to, the audio thread's pace would choose the pattern edited.
+        if (s.b[CHAIN_LEN] != 1) die("race.cpp expects a chain of one pattern");
+        return s.b[CHAIN];
+    }
+};
+
+// What one step keeps: nothing, or a pair.
+struct Kept {
+    bool keeps;
+    uint16_t v[2];
+    bool operator==(const Kept& o) const {
+        return keeps == o.keeps && v[0] == o.v[0] && v[1] == o.v[1];
+    }
+};
+static Kept kept_at(const uint8_t* block, uint32_t t, uint32_t st) {
+    if (!block) return Kept{false, {0, 0}};
+    const uint8_t* v = block + Layout::VALUES + 4 * (16 * t + st);
+    return Kept{bool(u16_at(block + Layout::KEEPS + 2 * t) >> st & 1), {u16_at(v), u16_at(v + 2)}};
+}
+
+// Section 20, "designed 2026-12-29" (D188), written from the document: what a recording may have
+// left in each step, whichever steps arrived. `sent` follows each message, told the model's
+// snapshot and view before and after it; the model itself never has a step arrive.
+struct Allowed {
+    // Every pair a step may keep now, by (pattern, track, step). A step not here keeps what the
+    // model's does. Each step alone: that two neighbours could not both hold what they do, given
+    // the order steps arrive in, is not caught.
+    std::map<uint32_t, std::vector<Kept>> steps;
+    uint8_t rec = 0;  // the sliders moved in this hold of write: bit 0 A, bit 1 B
+    bool write = false, before = false;  // write mode, and what it was before write went down
+
+    static uint32_t at(uint32_t p, uint32_t t, uint32_t st) { return p << 8 | t << 4 | st; }
+
+    void loaded() { steps.clear(); }
+
+    void sent(const pi_cmd& c, const Snap& was, const Snap& now, const Seen& view) {
+        uint32_t held = u16_at(view.b + PI_VIEW_HELD) | uint32_t(u16_at(view.b + PI_VIEW_HELD + 2))
+                                                            << 16;  // before the message
+        bool playing = view.b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING;
+        uint32_t p = Layout::active(now);
+
+        // The keys' table. When a recording stops is here and nowhere else (issue 324 changes it).
+        if (c.type == PI_CMD_KEY_DOWN && c.a == PI_KEY_WRITE && !(held >> PI_KEY_WRITE & 1)) {
+            rec = 0;
+            before = write;
+            write = !write;
+        } else if (c.type == PI_CMD_KEY_UP && c.a == PI_KEY_WRITE)
+            rec = 0;
+        else if (c.type == PI_CMD_PARAM && (held >> PI_KEY_WRITE & 1) &&
+                 !(held >> PI_KEY_BPM & 1) && playing &&
+                 c.value != u16_at(view.b + (c.a ? PI_VIEW_B : PI_VIEW_A))) {
+            if (rec == 0) write = before;  // D188 item 9
+            rec |= uint8_t(1 << c.a);
+        }
+
+        // What the message itself does to what a step keeps: as today, whatever was recorded.
+        if (c.type == PI_CMD_COPY && c.value != p) {
+            for (uint32_t i = 0; i < 256; i++) {
+                auto from = steps.find(p << 8 | i);
+                if (from == steps.end())
+                    steps.erase(c.value << 8 | i);
+                else
+                    steps[c.value << 8 | i] = from->second;
+            }
+        } else if (c.type == PI_CMD_KEEP || (c.type == PI_CMD_STEP && c.value == 0)) {
+            steps.erase(at(p, c.a, c.b));  // a pair set, or forgotten
+        } else {
+            // A grid key in write mode: the step it put on keeps the hand, or off, forgets.
+            const uint8_t *a = Layout::block(was, p), *b = Layout::block(now, p);
+            for (uint32_t t = 0; t < 16; t++) {
+                uint32_t moved = (a ? u16_at(a + 2 * t) : 0u) ^ (b ? u16_at(b + 2 * t) : 0u);
+                for (uint32_t st = 0; moved >> st; st++)
+                    if (moved >> st & 1) steps.erase(at(p, t, st));
+            }
+        }
+        arrive(now);
+    }
+
+    // Any step may arrive now, or none: the pseudo-code of section 20, for each it could be.
+    void arrive(const Snap& now) {
+        uint32_t p = Layout::active(now), t = now.b[Layout::CHOSEN];
+        const uint8_t* b = Layout::block(now, p);
+        if (rec == 0 || !b) return;
+        uint16_t own[2] = {u16_at(now.b + Layout::SLIDERS + 4 * t),
+                           u16_at(now.b + Layout::SLIDERS + 4 * t + 2)};
+        for (uint32_t st = 0; st < b[Layout::LENGTH]; st++) {
+            if (!(u16_at(b + 2 * t) >> st & 1)) continue;
+            auto& may =
+                steps.emplace(at(p, t, st), std::vector<Kept>{kept_at(b, t, st)}).first->second;
+            for (size_t i = 0, n = may.size(); i < n; i++) {
+                Kept k = may[i];
+                for (int s = 0; s < 2; s++)
+                    if (!k.keeps || rec >> s & 1) k.v[s] = own[s];
+                k.keeps = true;
+                if (std::find(may.begin(), may.end(), k) == may.end()) may.push_back(k);
+            }
+        }
+    }
+
+    // Holds the audio thread's snapshot to this. Puts each pair it may keep into `want`, the
+    // model's, so that the rest can be compared byte for byte, and goes on from what was found.
+    // Returns how many steps kept something they may not; `took` counts the recorded ones.
+    uint64_t settle(const Snap& got, Snap& want, uint64_t& took) {
+        uint64_t strayed = 0;
+        for (auto it = steps.begin(); it != steps.end();) {
+            uint32_t p = it->first >> 8, t = it->first >> 4 & 15, st = it->first & 15;
+            const uint8_t *g = Layout::block(got, p), *w = Layout::block(want, p);
+            Kept k = kept_at(g, t, st), plain = kept_at(w, t, st);
+            if (std::find(it->second.begin(), it->second.end(), k) == it->second.end()) strayed++;
+            if (g && w) {
+                uint8_t* to = want.b + (w - want.b);
+                uint32_t bits = Layout::KEEPS + 2 * t + st / 8,
+                         v = Layout::VALUES + 4 * (16 * t + st);
+                to[bits] = uint8_t((to[bits] & ~(1u << st % 8)) | (g[bits] & 1u << st % 8));
+                std::memcpy(to + v, g + v, 4);
+            }
+            if (k == plain)
+                it = steps.erase(it);
+            else {
+                took += !(k == it->second[0]);  // [0]: what it kept when the round began
+                it->second.assign(1, k);
+                ++it;
+            }
+        }
+        return strayed;
+    }
+};
+
 // What the second thread sends: an edit, or "load the next snapshot in `loads`", in one
 // queue so that the order is the order they were sent in.
 struct Msg {
@@ -135,10 +305,13 @@ struct Shared {
     Published two[2];             // two-buffers only
     std::atomic<int> twoIndex{0};
     std::atomic<uint32_t> edits{0},
-        loadsDone{0};  // direct-save only: the counts, without a snapshot
+        loadsDone{0};                     // direct-save only: the counts, without a snapshot
+    uint32_t bare[2] = {};                // bare-slider only: where the sliders are
+    std::atomic<uint32_t> loose[2] = {};  // loose-slider only
     std::atomic<bool> stop{false};
     int idle = 0;
     uint64_t blocks = 0, publishes = 0;  // the audio thread's; read after join
+    uint64_t recorded = 0;               // its blocks in which a step that arrived took a slider
     explicit Shared(Mode m) : mode(m) {}
 };
 
@@ -149,6 +322,7 @@ static void audio(Shared& s) {
     core.process(1, &play, 1, ev, 256);
     uint32_t edits = 0, loads = 0, generation = core.generation();
     bool dirty = true, held = false;
+    int behind = 0;  // loose-slider only: blocks before the queue is read again
     Msg hold{};
     Snap snap;
 
@@ -160,13 +334,18 @@ static void audio(Shared& s) {
                 std::chrono::microseconds(s.idle));  // idle, then the callback
         pi_cmd cmds[2];
         uint32_t n = 0;
-        for (;;) {
+        if (behind > 0) behind--;
+        while (behind == 0) {
             Msg m;
             if (held) {
                 m = hold;
                 held = false;
-            } else if (n == 2 || !s.msgs.pop(m))
+            } else if (n == 2)
                 break;
+            else if (!s.msgs.pop(m)) {
+                if (s.mode == LOOSE_SLIDER) behind = 6;
+                break;
+            }
             if (m.load) {
                 // A load happens between blocks. If this block already has edits before it,
                 // it waits for the next one: pi_process cannot be asked to apply them first.
@@ -183,11 +362,19 @@ static void audio(Shared& s) {
                 edits++;
                 dirty = true;
                 if (s.mode == DROP_EDIT && edits % 1000 == 0) continue;
+                if (m.cmd.type == PI_CMD_PARAM && s.mode == BARE_SLIDER)
+                    m.cmd.value = s.bare[m.cmd.a];
+                if (m.cmd.type == PI_CMD_PARAM && s.mode == LOOSE_SLIDER)
+                    m.cmd.value = s.loose[m.cmd.a].load(std::memory_order_relaxed);
                 cmds[n++] = m.cmd;
             }
         }
+        uint32_t from = core.generation();
         core.process(64, cmds, n, ev, 256);
         s.blocks++;
+        // With no message in the block, only a step that arrived can move the generation: the
+        // lane's write (section 17), and fx is never held here, or a recorded slider's (20).
+        if (n == 0 && core.generation() != from) s.recorded++;
         // The view, after every block: pi_view on this thread, the copy handed over.
         core.view(s.seen.write());
         if (s.mode == TORN_VIEW && s.blocks % 500 == 0) s.seen.write().b[PI_VIEW_VOLUME] = 0;
@@ -240,12 +427,24 @@ struct Other {
     // one model, a frame a message, which a slow second thread proved wrong: issue 139's
     // 2 to 10 rounds in 6 400, and after bpm was pressed only as a used hold, one round in
     // some hundred runs, when the grid key that should have used it was already down.)
+    // Since issue 325 the model plays when the audio thread does, so that a slider moved with write
+    // down does to write mode what it does there; but on edges, and none is ever sent, so no step
+    // arrives in it and it records nothing. (Until then it was stopped while the other played.)
     std::vector<Core> models{Core{48000, 1}};
     Core checker{48000, 1};
     uint32_t pushedEdits = 0, pushedLoads = 0, x = 2463534242u;
-    uint32_t down = 0;  // the keys down, by the messages sent
+    Allowed allowed;
+    Snap plain;   // the model's snapshot after the last message
+    Seen last{};  // the last view taken
     uint64_t reads = 0, torn = 0, wrong = 0, rounds = 0, views = 0, holds = 0;
-    explicit Other(Shared& shared) : s(shared) {}
+    uint64_t strayed = 0, modes = 0, reloads = 0, took = 0, gestures = 0;
+    explicit Other(Shared& shared) : s(shared) {
+        pi_cmd start[2] = {pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_EDGES},
+                           pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1}};
+        pi_event ev[4];
+        models[0].process(1, start, 2, ev, 4);
+        models[0].save(plain);
+    }
 
     uint32_t rnd() {
         x ^= x << 13;
@@ -286,6 +485,7 @@ struct Other {
         const Seen* v = s.seen.take();
         if (!v) return;
         views++;
+        last = *v;
         const uint8_t* b = v->b;
         uint32_t held = uint32_t(b[PI_VIEW_HELD]) | uint32_t(b[PI_VIEW_HELD + 1]) << 8 |
                         uint32_t(b[PI_VIEW_HELD + 2]) << 16 | uint32_t(b[PI_VIEW_HELD + 3]) << 24;
@@ -319,10 +519,13 @@ struct Other {
 
     void edit(const pi_cmd& c) {
         Published scratch;
+        if (c.type == PI_CMD_PARAM && s.mode == BARE_SLIDER) s.bare[c.a] = c.value;
+        if (c.type == PI_CMD_PARAM && s.mode == LOOSE_SLIDER)
+            s.loose[c.a].store(c.value, std::memory_order_relaxed);
         while (!s.msgs.push(Msg{false, c})) read(scratch);  // full: the audio thread will catch up
         pushedEdits++;
-        if (c.type == PI_CMD_KEY_DOWN) down |= 1u << c.a;
-        if (c.type == PI_CMD_KEY_UP) down &= ~(1u << c.a);
+        Seen view;
+        models[0].view(view);
         pi_event ev[64];
         if (c.type == PI_CMD_KEY_UP && c.a == PI_KEY_BPM) {
             // Both readings of the release: as it comes (a press, if nothing used bpm), and after
@@ -339,11 +542,20 @@ struct Other {
             if (models.size() > 64) die("the model forked past 64 states");
         } else
             for (Core& m : models) m.process(1, &c, 1, ev, 64);
+        // The first model stands for all: they differ in the tempo alone.
+        Snap was = plain;
+        models[0].save(plain);
+        allowed.sent(c, was, plain, view);
         read(scratch);  // a saver may look at any moment
     }
 
     void load(const Snap& snap) {
         if (s.mode == SPLIT_LOAD) {
+            // The channel keeps the newest alone, so the load before this one is taken first. (Until
+            // issue 325 `enter` sent two together, and half the runs ended on settle's 20 s limit:
+            // the right exit, but not by the check this fault is here for.)
+            Published p{};
+            while (!read(p) || p.loads != pushedLoads) std::this_thread::yield();
             s.inbox.write() = snap;
             s.inbox.publish();
         } else {
@@ -353,6 +565,9 @@ struct Other {
         pushedLoads++;
         for (Core& m : models)
             if (m.load(snap) != PI_OK) die("the model refused a snapshot");
+        models[0].save(plain);
+        allowed.loaded();
+        allowed.arrive(plain);  // a hold goes on over a load
     }
 
     // Wait until the audio thread has taken everything sent, then compare with the model.
@@ -364,12 +579,27 @@ struct Other {
         // Any state the model allows; that one goes on. A model whose snapshot matches but whose
         // engine differs (frames run, the playhead) differs only in what the next bpm release
         // reads, and both readings of that are kept again.
+        // Each step the recording may have reached is held to what it may keep, and put into the
+        // model's snapshot; then every byte must be the model's. The four of the CRC are left out
+        // where a step was put in: the checker has loaded this snapshot, which reads them.
         size_t match = models.size();
+        Allowed found;
+        uint64_t bad = 0, more = 0;
         for (size_t i = 0; i < models.size() && match == models.size(); i++) {
             Snap want;
             models[i].save(want);
-            if (want == got.snap) match = i;
+            bool exact = allowed.steps.empty();
+            found = allowed;
+            more = 0;
+            bad = found.settle(got.snap, want, more);
+            if (exact ? want == got.snap
+                      : want.len == got.snap.len &&
+                            std::memcmp(want.b, got.snap.b, want.len - 4) == 0)
+                match = i;
         }
+        allowed = found;
+        strayed += bad;
+        took += more;
         if (match == models.size()) {
             wrong++;
             match = 0;
@@ -377,8 +607,125 @@ struct Other {
             holds++;
         Core kept = models[match];
         models.assign(1, kept);
+        models[0].save(plain);
+        allowed.arrive(plain);  // write may still be held, and steps still arriving
+        // The last view taken is of the block that published this snapshot, or a later one: with
+        // no message since, what it says of the keys and of write mode is what they made it.
+        Seen view;
+        models[0].view(view);
+        const uint8_t flags = PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_WRITE;
+        if (std::memcmp(view.b + PI_VIEW_HELD, last.b + PI_VIEW_HELD, 4) != 0 ||
+            std::memcmp(view.b + PI_VIEW_A, last.b + PI_VIEW_A, 4) != 0 ||
+            ((view.b[PI_VIEW_FLAGS] ^ last.b[PI_VIEW_FLAGS]) & flags) != 0 ||
+            view.b[PI_VIEW_SEL] != last.b[PI_VIEW_SEL] ||
+            bool(last.b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE) != allowed.write)
+            modes++;
+        Snap again;
+        if (checker.load(got.snap) != PI_OK) torn++;
+        checker.save(again);
+        if (!(again == got.snap)) reloads++;
         rounds++;
         return got;
+    }
+
+    // One edit or press, as a player or an editor might.
+    void any() {
+        uint8_t a = uint8_t(rnd() % 16), b = uint8_t(rnd() % 16);
+        // Half edits, half what a finger does: any key down or up, a tap, a slider.
+        // Any key but fx (ABI 6): held while playing, it lets the steps that arrive
+        // write the lane (§17), and when they arrive is the audio thread's pace, which
+        // the model, a frame an edit, does not keep. The lane is edited by FX instead.
+        // Nor pattern (ABI 16, section 21), for the same reason: the audio thread plays,
+        // so a choice there waits for the end of the bar, and the model, stopped, takes
+        // it at once. Patterns are reached by COPY instead, which does not wait.
+        // Bpm is pressed as any key: tapped, held alone over other messages, held over a
+        // slider (swing and tempo). Its release, timed in the engine's frames (D130), is
+        // the one press whose result the model cannot know, so it keeps both (above).
+        // (Issue 139's build pressed bpm only as a used hold, which issue 169 undid.)
+        uint8_t key = uint8_t(rnd() % 22);
+        if (key == PI_KEY_FX || key == PI_KEY_PATTERN) key = PI_KEY_WRITE;
+        uint32_t how = rnd() % 8;
+        switch (how) {
+            case 4:
+                edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
+                break;
+            case 5:
+                edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
+                break;
+            case 6:
+                edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
+                edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
+                break;
+            case 7:
+                // With write down while playing, recorded into the steps that arrive (section 20,
+                // D188): Allowed says which pairs each may then keep.
+                edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
+                break;
+            case 0:
+                edit(pi_cmd{0, PI_CMD_STEP, a, b, 0, rnd() % 2});
+                break;
+            case 1:
+                // A probability, or (ABI 8) what a step keeps.
+                if (rnd() % 4)
+                    edit(pi_cmd{0, PI_CMD_PROB, a, b, 0, rnd() % 101});
+                else
+                    edit(pi_cmd{0, PI_CMD_KEEP, a, b, 0, rnd()});
+                break;
+            case 2:
+                // Swing, or (ABI 6) one of the effects' two edits.
+                // Since ABI 16, or the active pattern copied to a slot (section 21), so the
+                // snapshots handed over grow to several patterns and shrink back.
+                if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_SWING, 0, 0, 0, rnd() % 49});
+                else if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_FX, a, 0, 0, rnd() % 17});
+                else if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_FXSOUND, a, 0, 0, rnd() % 2});
+                else
+                    edit(pi_cmd{0, PI_CMD_COPY, 0, 0, 0, b});
+                break;
+            default:
+                edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
+                break;
+        }
+    }
+
+    // The recording as a player does it (section 20, D188): the beat playing and write held, a
+    // slider moved until three steps have arrived, among other edits. The random edits above reach
+    // it too, but seldom hold write and move a slider for as long as a step lasts.
+    void record() {
+        Published scratch;
+        gestures++;
+        for (uint8_t k : {PI_KEY_BPM, PI_KEY_PLAY, PI_KEY_WRITE})
+            edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
+        Seen v;
+        models[0].view(v);
+        if (!(v.b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING))
+            edit(pi_cmd{0, PI_CMD_KEY_DOWN, PI_KEY_PLAY, 0, 0, 0});
+        edit(pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, 300000});  // the fastest: the least time waiting
+        for (uint32_t i = 0; i < 8; i++)
+            edit(pi_cmd{0, PI_CMD_STEP, v.b[PI_VIEW_SEL], uint8_t(rnd() % 16), 0, 1});
+        edit(pi_cmd{0, PI_CMD_KEY_DOWN, PI_KEY_WRITE, 0, 0, 0});
+        uint32_t sliders = 1 + rnd() % 3, arrived = 0, step = last.b[PI_VIEW_STEP];
+        for (uint32_t i = 0; i < 64 && arrived < 3; i++) {
+            uint8_t slider = sliders == 3 ? uint8_t(rnd() % 2) : uint8_t(sliders - 1);
+            edit(pi_cmd{0, PI_CMD_PARAM, slider, 0, 0, rnd() % 65536});
+            if (rnd() % 8 == 0) any();
+            for (uint64_t until = views + 4; views < until;) read(scratch);
+            if (last.b[PI_VIEW_STEP] != step) arrived++;
+            step = last.b[PI_VIEW_STEP];
+            if (i % 8 == 7) settle();  // a save in the middle of a recording
+        }
+        // And quickly: the last moves, write let go, and the hand still moving. What it moves to
+        // after write came up must be in no step.
+        for (int i = 0; i < 4; i++) {
+            edit(pi_cmd{0, PI_CMD_KEY_DOWN, PI_KEY_WRITE, 0, 0, 0});
+            for (int j = 0; j < 6; j++)
+                edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
+            if (i == 3 && rnd() % 2) break;  // or held, into the edits that follow
+            edit(pi_cmd{0, PI_CMD_KEY_UP, PI_KEY_WRITE, 0, 0, 0});
+            edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
+        }
     }
 
     void churn(int n) {
@@ -390,70 +737,8 @@ struct Other {
                 load(kept);
                 edit(pi_cmd{0, PI_CMD_STEP, uint8_t(rnd() % 16), uint8_t(rnd() % 16), 0, 1});
             }
-            for (uint32_t i = 0, count = 1 + rnd() % 8; i < count; i++) {
-                uint8_t a = uint8_t(rnd() % 16), b = uint8_t(rnd() % 16);
-                // Half edits, half what a finger does: any key down or up, a tap, a slider.
-                // Any key but fx (ABI 6): held while playing, it lets the steps that arrive
-                // write the lane (§17), and when they arrive is the audio thread's pace, which
-                // the model, a frame an edit, does not keep. The lane is edited by FX instead.
-                // Nor pattern (ABI 16, section 21), for the same reason: the audio thread plays,
-                // so a choice there waits for the end of the bar, and the model, stopped, takes
-                // it at once. Patterns are reached by COPY instead, which does not wait.
-                // Bpm is pressed as any key: tapped, held alone over other messages, held over a
-                // slider (swing and tempo). Its release, timed in the engine's frames (D130), is
-                // the one press whose result the model cannot know, so it keeps both (above).
-                // (Issue 139's build pressed bpm only as a used hold, which issue 169 undid.)
-                uint8_t key = uint8_t(rnd() % 22);
-                if (key == PI_KEY_FX || key == PI_KEY_PATTERN) key = PI_KEY_WRITE;
-                uint32_t how = rnd() % 8;
-                switch (how) {
-                    case 4:
-                        edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
-                        break;
-                    case 5:
-                        edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
-                        break;
-                    case 6:
-                        edit(pi_cmd{0, PI_CMD_KEY_DOWN, key, 0, 0, 0});
-                        edit(pi_cmd{0, PI_CMD_KEY_UP, key, 0, 0, 0});
-                        break;
-                    case 7:
-                        // A slider moved with write down while playing is recorded into the steps
-                        // that arrive (section 20, D188), at the audio thread's pace: as with fx,
-                        // the model cannot know which. So write comes up first, but with bpm down
-                        // too, where a slider is swing or tempo and records nothing.
-                        if ((down >> PI_KEY_WRITE & 1) && !(down >> PI_KEY_BPM & 1))
-                            edit(pi_cmd{0, PI_CMD_KEY_UP, PI_KEY_WRITE, 0, 0, 0});
-                        edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
-                        break;
-                    case 0:
-                        edit(pi_cmd{0, PI_CMD_STEP, a, b, 0, rnd() % 2});
-                        break;
-                    case 1:
-                        // A probability, or (ABI 8) what a step keeps.
-                        if (rnd() % 4)
-                            edit(pi_cmd{0, PI_CMD_PROB, a, b, 0, rnd() % 101});
-                        else
-                            edit(pi_cmd{0, PI_CMD_KEEP, a, b, 0, rnd()});
-                        break;
-                    case 2:
-                        // Swing, or (ABI 6) one of the effects' two edits.
-                        // Since ABI 16, or the active pattern copied to a slot (section 21), so the
-                        // snapshots handed over grow to several patterns and shrink back.
-                        if (rnd() % 2)
-                            edit(pi_cmd{0, PI_CMD_SWING, 0, 0, 0, rnd() % 49});
-                        else if (rnd() % 2)
-                            edit(pi_cmd{0, PI_CMD_FX, a, 0, 0, rnd() % 17});
-                        else if (rnd() % 2)
-                            edit(pi_cmd{0, PI_CMD_FXSOUND, a, 0, 0, rnd() % 2});
-                        else
-                            edit(pi_cmd{0, PI_CMD_COPY, 0, 0, 0, b});
-                        break;
-                    default:
-                        edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
-                        break;
-                }
-            }
+            for (uint32_t i = 0, count = 1 + rnd() % 8; i < count; i++) any();
+            if (r % 50 == 7) record();
             Published got = settle();
             if (r % 11 == 0) kept = got.snap;
         }
@@ -555,16 +840,19 @@ struct Other {
 int main(int argc, char** argv) {
     if (argc < 3)
         die("usage: race <fixtures dir> <out file> "
-            "[safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view] [idle us]");
+            "[safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view|bare-slider|"
+            "loose-slider] [idle us]");
     std::string m = argc > 3 ? argv[3] : "safe";
-    Mode mode = m == "safe"          ? SAFE
-                : m == "two-buffers" ? TWO_BUFFERS
-                : m == "direct-save" ? DIRECT_SAVE
-                : m == "split-load"  ? SPLIT_LOAD
-                : m == "drop-edit"   ? DROP_EDIT
-                : m == "torn"        ? TORN
-                : m == "torn-view"   ? TORN_VIEW
-                                     : (die("unknown mode " + m), SAFE);
+    Mode mode = m == "safe"           ? SAFE
+                : m == "two-buffers"  ? TWO_BUFFERS
+                : m == "direct-save"  ? DIRECT_SAVE
+                : m == "split-load"   ? SPLIT_LOAD
+                : m == "drop-edit"    ? DROP_EDIT
+                : m == "torn"         ? TORN
+                : m == "torn-view"    ? TORN_VIEW
+                : m == "bare-slider"  ? BARE_SLIDER
+                : m == "loose-slider" ? LOOSE_SLIDER
+                                      : (die("unknown mode " + m), SAFE);
 
     std::vector<std::filesystem::path> files;
     for (auto& entry : std::filesystem::directory_iterator(argv[1]))
@@ -610,5 +898,21 @@ int main(int argc, char** argv) {
         (unsigned long long)other.reads, (unsigned long long)other.views,
         (unsigned long long)other.torn, (unsigned long long)other.wrong,
         (unsigned long long)other.holds);
-    return other.torn == 0 && other.wrong == 0 ? 0 : 1;
+    std::printf(
+        "race (%s, idle %d): sliders recorded: %llu holds of write, %llu blocks in which a step "
+        "took "
+        "a slider, %llu recorded steps judged; %llu steps kept what they may not, %llu rounds "
+        "where "
+        "the keys or write mode were not the model's, %llu snapshots that saved as other bytes\n",
+        m.c_str(), shared.idle, (unsigned long long)other.gestures,
+        (unsigned long long)shared.recorded, (unsigned long long)other.took,
+        (unsigned long long)other.strayed, (unsigned long long)other.modes,
+        (unsigned long long)other.reloads);
+    // A run that recorded next to nothing has not checked it (docs/PROOFS.md, P6: the bar).
+    bool blind = shared.recorded < 100 || other.took < 100;
+    if (blind) std::printf("race: too few sliders were recorded for the check to mean anything\n");
+    return other.torn == 0 && other.wrong == 0 && other.strayed == 0 && other.modes == 0 &&
+                   other.reloads == 0 && !blind
+               ? 0
+               : 1;
 }
