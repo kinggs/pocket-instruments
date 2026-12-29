@@ -25,8 +25,9 @@
 //     padding box runs from x 10 to 380 and from y 10. A press at its centre and 2 px inside its
 //     corners is the menu; just left of it (x 330) and just under it (y 60), nothing. The
 //     tempo's numerals 34 px. Opened, the menu is the board's box: (8, 144) to (382, 836), 374
-//     by 692, a border of 2 and a head of 56, so eight rows of 370 by 64 from (10, 202), in the
-//     order Playing it, Keys, Beat, Sounds, Settings, Share, Watch a PO-12 played, Credits;
+//     by 692, a border of 2 and a head of 56, so nine rows of 370 by 64 from (10, 202), in the
+//     order Playing it, Keys, Beat, Patterns (the ninth: D177, "third pass"; eight until then),
+//     Sounds, Settings, Share, Watch a PO-12 played, Credits;
 //     each answers at its centre and 2 px inside its corners; the head's esc 48 by 48;
 //   - every target the page shows (a button, a link, an input, a slider), shut, open and on each
 //     sheet, and on the link's prompt and the share's sheet, is at least 48 by 48 px; and no word
@@ -44,8 +45,9 @@
 //       A 844 by 390, screen 844 by 390, display-mode fullscreen: sideways; key 92 at
 //         (8 + 94c, 8 + 94r); the display at (394, 8), 442 by 124; the menu target at (786, 10) 48
 //         by 48; the top function keys 106.67 by 117, the lower 79 by 117; the menu open over the
-//         whole instrument at (8, 8) 828 by 374, two columns of four rows 411 by 64 from (10, 66)
-//         and (423, 66), Playing it, Keys, Beat, Sounds down the first;
+//         whole instrument at (8, 8) 828 by 374, two columns, 411 wide, from (10, 66) and (423,
+//         66), Playing it, Keys, Beat, Patterns, Sounds down the first. Five rows since D177 (four
+//         of 64 until then), so each is what is left of the box, (374 - 4 - 56) / 5 = 62.8;
 //       B 844 by 340, screen 844 by 390 (a tab): the key would be 79.5, under 82.8: the ask, with
 //         the install words; the menu target 48 by 48 and the menu opens; a beat played at A
 //         plays on (the clock moves under the ask);
@@ -63,6 +65,17 @@
 //     every sheet, is at least 48 by 48 and no menu word is cut; nothing scrolls; no text under
 //     16 px in the ask. ⚠ Chromium 158 may not emulate display-mode: the run says whether it did,
 //     and no layout depends on it.
+//   - (issue 5; D177; design/DESIGN.md, "The row and chain editor"; worked from it and the boards
+//     EdPage and EdPhone) the patterns panel, opened from its row. The ask has no such row. Beside
+//     (F, 1280 by 800): the table goes from x 198 to x 8, the panel 374 wide from x 898, 6 px from
+//     it; a tab 48 by 48, 1 and 2 at (898, y) and (1224, y), pairs 50 apart; a cell 14 by 21; a
+//     slot 92 by 48, `duplicate` and `copy to` 185 by 48; nothing in it scrolls; shut, the table is
+//     back at 198. The sheet (390 by 844): the menu's box, tabs and the two copies 48 or more and
+//     the slots disabled; at 1024 by 768 it is 374 by 692 at (78, 38). On its side (A, C with the
+//     notch, D) it is the menu's box over the instrument: the sixteen keys and the two copies 48
+//     or more, inside the insets, nothing scrolling. At each, every target answers at its centre
+//     and 2 px inside its corners, a cell answers as no target, all 256 cells are in sight, no
+//     word is cut and the page does not scroll.
 //   - (D185 item 7) Chromium reports nothing of the page's Content Security Policy (its console
 //     and DevTools' issues, web/browsers.mjs), at any size, upright, on its side or with a notch.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
@@ -343,11 +356,12 @@ points.forEach(([x, y], i) => {
   hold(`a press at (${x}, ${y}) reached ${got[i]}, not ${want[i]}`, got[i] === want[i]);
 });
 
-// Opened: the box, the head's esc and the eight rows by position.
+// Opened: the box, the head's esc and the nine rows by position.
 const ROWS = [
   "rowPlaying",
   "rowKeys",
   "rowBeat",
+  "rowPatterns",
   "rowSounds",
   "rowSettings",
   "rowShare",
@@ -496,6 +510,82 @@ hold(
   `390 by 600: the list does not scroll inside itself (${s600.inside.list})`,
   s600.inside.list === true,
 );
+// The patterns panel (issue 5; the bar is in the header), at whatever size the window is now.
+let panelPresses = 0;
+const panelCase = async (name, want, ins = { top: 0, right: 0, bottom: 0, left: 0 }) => {
+  const g = await run(`
+    await Promise.race([window.rhythm.ready.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+    const $ = (id) => document.getElementById(id), P = $("patterns");
+    const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+    const before = box(document.querySelector(".table"));
+    $("menumark").click(); $("rowPatterns").click();
+    for (let i = 0; i < 100 && !window.rhythm.latest.view; i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const vis = (el) => el.getClientRects().length > 0;
+    const targets = [...P.querySelectorAll("button")].filter((b) => vis(b) && !b.disabled);
+    const cells = [...P.querySelectorAll(".pc")].filter(vis);
+    const reach = (el) => { const b = box(el); return [[b.x + b.w / 2, b.y + b.h / 2], [b.x + 2, b.y + 2], [b.x + b.w - 2, b.y + 2], [b.x + 2, b.y + b.h - 2], [b.x + b.w - 2, b.y + b.h - 2]]
+      .every(([x, y]) => document.elementFromPoint(x, y)?.closest("button") === el); };
+    const body = $("patBody"), d = document.scrollingElement;
+    const said = { place: window.rhythm.patterns().place, before, table: box(document.querySelector(".table")), panel: box(P),
+      targets: targets.map((el) => ({ id: el.id || el.className.replace(" chosen", "") + " " + el.textContent, ...box(el), hit: reach(el) })),
+      cells: cells.map(box), cellHit: cells.filter((el) => { const b = box(el); return document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2)?.closest("button"); }).length,
+      disabled: P.querySelectorAll("button:disabled").length,
+      scrolls: (vis(body) && body.scrollHeight > body.clientHeight) || P.scrollHeight > P.clientHeight,
+      page: d.scrollHeight > innerHeight || d.scrollWidth > innerWidth,
+      cut: [...P.querySelectorAll("b, i, button, span")].filter((el) => vis(el) && el.textContent && el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.className || el.textContent) };
+    window.rhythm.patterns().open && $("patClose").click();
+    return { ...said, after: box(document.querySelector(".table")), shut: P.hidden };`);
+  hold(`${name}: the panel is ${g.place}, not ${want.place}`, g.place === want.place);
+  if (want.panel)
+    hold(
+      `${name}: the panel at (${g.panel.x}, ${g.panel.y}) ${g.panel.w} by ${g.panel.h}, not ${want.panel}`,
+      [g.panel.x, g.panel.y, g.panel.w, g.panel.h].every((v, i) => near(v, want.panel[i])),
+    );
+  for (const t of g.targets) {
+    hold(`${name}: ${t.id} is ${t.w} by ${t.h}, under 48`, t.w >= 47.99 && t.h >= 47.99);
+    hold(`${name}: ${t.id} does not answer where it is drawn`, t.hit);
+    hold(
+      `${name}: ${t.id} at (${t.x}, ${t.y}) is under an inset`,
+      t.x >= ins.left &&
+        t.y >= ins.top &&
+        t.x + t.w <= want.w - ins.right + 0.01 &&
+        t.y + t.h <= want.h - ins.bottom + 0.01,
+    );
+  }
+  panelPresses += 5 * g.targets.length;
+  hold(
+    `${name}: ${g.targets.length} targets, not ${want.targets}`,
+    g.targets.length === want.targets,
+  );
+  hold(
+    `${name}: ${g.disabled} slots are for seeing, not ${want.disabled}`,
+    g.disabled === want.disabled,
+  );
+  hold(
+    `${name}: ${g.cells.length} cells in sight inside the window, not 256`,
+    g.cells.length === 256 &&
+      g.cells.every((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= want.w && c.y + c.h <= want.h),
+  );
+  hold(`${name}: ${g.cellHit} cells are under a target`, g.cellHit === 0);
+  hold(`${name}: the panel scrolls inside itself: ${g.scrolls}`, g.scrolls === !!want.scrolls);
+  hold(`${name}: the page scrolls under the panel`, !g.page);
+  hold(`${name}: a word is cut: ${g.cut.join("; ")}`, g.cut.length === 0);
+  hold(
+    `${name}: shut, the instrument is not back where it was: ${JSON.stringify([g.before, g.after])}`,
+    g.shut && near(g.before.x, g.after.x) && near(g.before.y, g.after.y),
+  );
+  return g;
+};
+await reload(390, 844);
+await panelCase("the panel at 390 by 844", {
+  place: "sheet",
+  panel: [8, 144, 374, 692],
+  w: 390,
+  h: 844,
+  targets: 19, // sixteen tabs, the two copies, esc
+  disabled: 16,
+});
 // On its side (issue 205; the bar is in the header).
 const side = async ({
   w,
@@ -687,7 +777,7 @@ const A = await sideCase(
   },
 );
 const fullEmulated = A.g.full;
-// The menu on its side (D158 item 9): over the whole instrument, two columns of four.
+// The menu on its side (D158 item 9): over the whole instrument, two columns, five and four.
 const om = await run(`
   document.getElementById("menumark").click();
   const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
@@ -699,11 +789,15 @@ hold(
 const mPts = [],
   mWant = [];
 om.rows.forEach((r, i) => {
-  const x = i < 4 ? 10 : 423,
-    y = 66 + 64 * (i % 4);
+  const x = i < 5 ? 10 : 423,
+    y = 66 + 62.8 * (i % 5);
   hold(
-    `A: ${r.id} at (${r.x}, ${r.y}) ${r.w} by ${r.h}, not (${x}, ${y}) 411 by 64`,
-    near(r.x, x) && near(r.y, y) && near(r.w, 411) && near(r.h, 64) && r.id === ROWS[i],
+    `A: ${r.id} at (${r.x}, ${r.y}) ${r.w} by ${r.h}, not (${x}, ${y}) 411 by 62.8`,
+    near(r.x, x) &&
+      Math.abs(r.y - y) < 0.05 &&
+      near(r.w, 411) &&
+      Math.abs(r.h - 62.8) < 0.05 &&
+      r.id === ROWS[i],
   );
   for (const p of corners(r)) {
     mPts.push(p);
@@ -719,6 +813,8 @@ mPts.forEach(([x, y], i) => {
 });
 sidePresses += mPts.length;
 await run(`document.getElementById("menuClose").click();`);
+const OVER = { place: "over", targets: 19, disabled: 16 }; // sixteen keys, the two copies, esc
+await panelCase("A: the panel", { ...OVER, panel: [8, 8, 828, 374], w: 844, h: 390 });
 // Play at A, by a touch on the play key, then the tab's bars come: the ask, and the beat plays on.
 const play = A.g.fkeys[5],
   px = play.x + play.w / 2,
@@ -731,6 +827,10 @@ const clock = () =>
   );
 await new Promise((r) => setTimeout(r, 500));
 await side({ w: 844, h: 340, sw: 844, sh: 390, keep: true });
+hold(
+  "B: the ask offers Patterns, which it cannot show",
+  await run(`return !document.getElementById("rowPatterns").getClientRects().length;`),
+);
 const c1 = await clock();
 await new Promise((r) => setTimeout(r, 1000));
 const c2 = await clock();
@@ -761,17 +861,63 @@ await sideCase(
   { w: 844, h: 390, full: true, insets: { top: 0, right: 47, bottom: 21, left: 47 } },
   { mode: "side", key: 87.25, x0: 53, y0: 8, lower: 61.25 },
 );
+await panelCase(
+  "C: the panel",
+  { ...OVER, w: 844, h: 390 },
+  { top: 0, right: 47, bottom: 21, left: 47 },
+);
 await sideCase(
   "D 800 by 360, full screen",
   { w: 800, h: 360, full: true },
   { mode: "side", key: 84.5, x0: 8, y0: 8 },
 );
+await panelCase("D: the panel", { ...OVER, w: 800, h: 360 });
 await sideCase("E 667 by 375", { w: 667, h: 375 }, { mode: "ask", words: "upright" });
 await sideCase(
   "F 1280 by 800, a desktop window",
   { w: 1280, h: 800, sw: 1920, sh: 1080, mobile: false },
   { mode: "side", key: 102, x0: 206, y0: 193, table: [198, 185, 884, 430] },
 );
+const F = await panelCase("F: the panel", {
+  place: "beside",
+  panel: [896, 1, 378, 798], // 374 by 794 and a hem of 2
+  w: 1280,
+  h: 800,
+  targets: 35, // sixteen tabs, sixteen slots, the two copies, esc
+  disabled: 0,
+});
+const fBox = (id) => F.targets.find((t) => t.id === id) ?? {};
+const fSize = (id, w, h, x) =>
+  hold(
+    `F: ${id} at x ${fBox(id).x}, ${fBox(id).w} by ${fBox(id).h}, not ${x}, ${w} by ${h}`,
+    near(fBox(id).w, w) && near(fBox(id).h, h) && near(fBox(id).x, x),
+  );
+hold(
+  `F: beside the panel the instrument is at x ${F.table.x}, ${F.table.w} wide, not 8, 884`,
+  near(F.table.x, 8) && near(F.table.w, 884) && near(F.table.y, 185),
+);
+fSize("ptab odd 1", 48, 48, 898);
+fSize("ptab even 2", 48, 48, 1224);
+fSize("pslot 5", 92, 48, 898);
+fSize("patDuplicate", 185, 48, 898);
+fSize("patCopy", 185, 48, 1087);
+hold(
+  `F: tabs 1 and 3 are ${fBox("ptab odd 3").y - fBox("ptab odd 1").y} apart, not 50`,
+  near(fBox("ptab odd 3").y - fBox("ptab odd 1").y, 50),
+);
+hold(
+  `F: a cell is ${F.cells[0].w} by ${F.cells[0].h}, not 14 by 21`,
+  F.cells.every((c) => near(c.w, 14) && near(c.h, 21)),
+);
+await side({ w: 1024, h: 768, sw: 1920, sh: 1080, mobile: false });
+await panelCase("G 1024 by 768, a desktop window: the panel", {
+  place: "sheet",
+  panel: [78, 38, 374, 692],
+  w: 1024,
+  h: 768,
+  targets: 19,
+  disabled: 16,
+});
 // Back upright: the screenshot, if asked, is the phone's as before.
 await cdp("Emulation.setSafeAreaInsetsOverride", {
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -796,6 +942,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the patterns panel at 390 by 844 and at five sizes on its side: ${panelPresses} more; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);

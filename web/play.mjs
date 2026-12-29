@@ -96,7 +96,7 @@
 //   menu is a modal dialog named by its head, Tab goes round inside it both ways and comes in
 //   from outside; back leads to the list with focus on the row it left; while it is open a grid
 //   key's computer key sends nothing. Each row but Share opens its own sheet alone, named in the
-//   head, in the order Playing it, Keys, Beat, Sounds, Settings, Share, Watch a PO-12 played,
+//   head, in the order Playing it, Keys, Beat, (Patterns,) Sounds, Settings, Share, Watch a PO-12 played,
 //   Credits; the ids inside Beat and Sounds (and the build line) are in those sheets; Playing it
 //   starts with five lines; Settings holds three choices; the two videos are links to R53's two
 //   addresses, named "Ricky Tinez, 2018" and "XNB, 2022", in a new tab, rel "noopener
@@ -107,6 +107,24 @@
 //   flag 1 and no white drawn; off, woven with flag 0 and white drawn, whatever the browser asks;
 //   each kept in the page's storage; on is still on after a reload; back to the system's, the
 //   page follows the browser.
+// Added for issue 5 (D177; ENGINE.md §22, "ruled 2026-12-07"; the row order is EdPage's): the menu
+//   has a ninth row, Patterns, after Beat; it opens the patterns panel, not a sheet.
+//   - every drawing of the panel is held to the view and the snapshot: the sixteen rows, the bar on
+//     the chosen one, the playhead's column by its place on the screen, a core only on the
+//     playhead's set cell of a sound sounding, the chain, the next chain, the slots, the head;
+//   - a tab sends sound down, key n down and up, sound up, and nothing else; a cell sends nothing;
+//     straight-sixteenths entered by tabs and keys is what the rows show and its trace is the
+//     fixture's `expect`, line for line;
+//   - duplicate sends COPY into the lowest unused slot alone and shows it; a slot pressed while
+//     playing sends nothing, and shows that pattern; `copy to` sends nothing, nor does the active
+//     slot; an unused slot is one COPY, a used one a COPY on its second press only; with all
+//     sixteen used duplicate sends nothing and the head says why;
+//   - ⚠ (the build's readings, for Kenny) a slot pressed while stopped sends PATTERN and is active
+//     at once; esc lets `copy to` go, then goes back to the active pattern, then shuts the panel;
+//   - beside, space with a tab focused is play; as a sheet it is a modal dialog whose slots are no
+//     targets and which a computer key does not pass; a tab there shuts it; `copy to` there shuts
+//     it and the next grid key is one COPY and no finger, the display saying so; esc or a function
+//     key lets it go.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -305,6 +323,7 @@ function judge(phases) {
     "fxlatch",
     "keys",
     "still",
+    "panel",
     "pchoose",
     "pchain",
     "pcopy",
@@ -540,6 +559,7 @@ function judge(phases) {
     ["rowPlaying", "Playing it"],
     ["rowKeys", "Keys"],
     ["rowBeat", "Beat"],
+    ["rowPatterns", "Patterns"], // the ninth (D177, "third pass", item 2)
     ["rowSounds", "Sounds"],
     ["rowSettings", "Settings"],
     ["rowShare", "Share"],
@@ -559,11 +579,14 @@ function judge(phases) {
     l.ref === "no-referrer" &&
     l.text === text;
   const menuChecks = {
-    "the menu: eight rows, Playing it first, in the order ruled":
+    "the menu: nine rows, Playing it first, in the order ruled":
       JSON.stringify(MN.rows) === JSON.stringify(ROWS),
-    "the menu: each row but Share opens its own sheet alone, named in the head":
-      ROWS.filter(([id]) => id !== "rowShare").every(([id, head]) => oneSheet(id, head)) &&
-      !MN.sheets?.rowShare,
+    "the menu: each row but Share and Patterns opens its own sheet alone, named in the head":
+      ROWS.filter(([id]) => !["rowShare", "rowPatterns"].includes(id)).every(([id, head]) =>
+        oneSheet(id, head),
+      ) &&
+      !MN.sheets?.rowShare &&
+      !MN.sheets?.rowPatterns,
     "the menu: the ids inside Beat and Sounds, and the build line in Credits":
       MN.beatIds === true && MN.soundIds === true && MN.credits === true,
     "the menu: Playing it starts with five lines; Settings holds three choices":
@@ -612,6 +635,93 @@ function judge(phases) {
   };
   for (const [name, ok] of Object.entries(menuChecks))
     if (!ok) bad.push(`${name}: ${JSON.stringify({ MN, MO, MK }).slice(0, 1500)}`);
+  // Issue 5: the patterns panel (D177; ENGINE.md §22).
+  const PT = p.panel?.pat || {},
+    PD = p.panel?.panel || {};
+  for (const r of phases)
+    for (const d of r.panel?.bad || []) bad.push(`phase ${r.phase}: the panel: ${d}`);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const viewed = (x, re) => re.test(x?.view || "");
+  const panelChecks = {
+    "opens from its row, the menu shut, beside and no dialog, focus on its esc":
+      PT.opened?.open === true &&
+      PT.opened.place === "beside" &&
+      PT.opened.menu === false &&
+      PT.opened.role === "region" &&
+      PT.opened.focus === "patClose",
+    "a tab sends sound and key n, and chooses that sound":
+      PT.tabs?.length === 3 &&
+      PT.tabs.every(
+        ([t, sel, s]) =>
+          sel === t && eq(s, ["32 16 0 0", `32 ${t} 0 0`, `33 ${t} 0 0`, "33 16 0 0"]),
+      ),
+    "a cell is for seeing: it sends nothing": eq(PT.cells, []),
+    "its rows are the steps entered, a set cell ecru and an unset one tile":
+      PT.rows?.length === 16 &&
+      eq(PT.rows, PT.wantRows) &&
+      eq(PT.colours, ["rgb(242, 232, 208)", "rgb(43, 41, 66)"]),
+    "the steps entered beside it are the steps the engine plays": eq(PT.trace, sixteenths.expect),
+    "duplicate copies into the lowest unused slot and shows the copy":
+      eq(PT.duplicate?.sent, ["29 0 0 1"]) &&
+      PT.duplicate.slot === 1 &&
+      PT.duplicate.says[0] === "showing 2 · 1 plays" &&
+      viewed(PT.duplicate, / pat=0 .*used=0003$/) &&
+      eq(PT.copyRows, PT.wantRows),
+    "a slot pressed while playing shows that pattern and sends nothing":
+      eq([PT.back?.sent, PT.back?.slot], [[], null]) &&
+      eq([PT.show?.sent, PT.show?.slot], [[], 1]) &&
+      eq([PT.showEmpty?.sent, PT.showEmpty?.slot], [[], 8]) &&
+      eq(PT.emptyRows, new Array(16).fill(0)),
+    "copy to: nothing by itself, nothing onto the active slot, one COPY into an unused one":
+      eq(PT.armed?.sent, []) &&
+      PT.armed.says[0] === "copy 1 to: choose a slot" &&
+      eq([PT.own?.sent, PT.own?.copying], [[], { again: null }]) &&
+      eq([PT.unused?.sent, PT.unused?.copying, PT.unused?.slot], [["29 0 0 4"], null, 4]),
+    "copy to: a used slot needs a second press":
+      eq([PT.used1?.sent, PT.used1?.copying], [[], { again: 1 }]) &&
+      PT.used1.says[0] === "2 is used" &&
+      eq([PT.used2?.sent, PT.used2?.copying], [["29 0 0 1"], null]),
+    "esc lets copy to go, then shows the active pattern, then shuts it, focus on the menu target":
+      eq(PT.escs, [
+        [true, 1, false],
+        [true, null, false],
+        [false, null, false],
+      ]) && PT.focus === "menumark",
+    "beside, space with a tab focused is play": eq(PT.space, ["32 21 0 0", "33 21 0 0"]),
+    "a slot pressed while stopped chooses it, at once":
+      eq(PT.stoppedSays, ["pattern 1 · stopped", "16 steps · play starts at 1"]) &&
+      eq([PT.stopped?.sent, PT.stopped?.slot], [["27 0 0 4"], null]) &&
+      viewed(PT.stopped, / pat=4 pos=0 chain=4 next=- /) &&
+      eq(PT.stoppedOwn?.sent, []),
+    "a long next chain is counted in the head": PT.long?.[1] === "chain 1 of 12, next 16 wait",
+    "over the keys it is a modal dialog, its slots no targets, and no key passes it":
+      eq(PT.sheet, { role: "dialog", modal: "true", slots: 16 }) && eq(PT.sheetKeys, []),
+    "over the keys a tab chooses the sound and shuts it":
+      eq(PT.sheetTab?.sent, ["32 16 0 0", "32 9 0 0", "33 9 0 0", "33 16 0 0"]) &&
+      viewed(PT.sheetTab, / sel=9 /) &&
+      PT.sheetTab.open === false,
+    "over the keys copy to shuts it and the display asks":
+      eq([PT.handed?.sent, PT.handed?.open], [[], false]) &&
+      PT.handed.line === "copy 1 to: choose a slot",
+    "then an unused key is one COPY and no finger":
+      eq(PT.handedUnused?.slice(0, 2), [["29 0 0 6"], false]) &&
+      PT.handedUnused[2] === "pattern 1 1/12 → 5",
+    "then a used key needs a second press":
+      eq(PT.handedUsed, [[], 6, "7 is used: press again"]) &&
+      eq(PT.handedAgain, [["29 0 0 6"], false]),
+    "then esc lets it go, and a function key lets it go and is itself":
+      eq(PT.handedEsc, [[], false]) && eq(PT.handedFn, [["32 16 0 0", "33 16 0 0"], false]),
+    "with all sixteen used duplicate sends nothing and the head says why":
+      eq(PT.full?.sent, []) && PT.full.says[1] === "all 16 slots used" && PT.shut === false,
+    "its drawings were held to the view, the playhead, a core and another pattern among them":
+      PD.checked > 50 && PD.heads > 20 && PD.cores > 5 && PD.others > 5,
+  };
+  // Said without its trace and views, which would push the rest out of the message.
+  const panelSaid = JSON.stringify({ PT, PD }, (k, x) =>
+    k === "trace" || k === "view" ? undefined : x,
+  );
+  for (const [name, ok] of Object.entries(panelChecks))
+    if (!ok) bad.push(`the patterns panel: ${name}: ${panelSaid}`);
   // Session 14: the weave. Every drawing's cells held to pi_weave; then what moves.
   const woven = phases.reduce((n, r) => n + (r.weave?.checked ?? 0), 0);
   if (woven <= 50) bad.push(`only ${woven} drawings of the weave checked`);
@@ -895,7 +1005,7 @@ function judge(phases) {
   if (p6.stored !== p6.hex)
     bad.push("P6: what the browser kept is not the snapshot the page was sent");
   const whites = phases.reduce((n, r) => n + (r.core ? 1 : 0), 0);
-  return { bad, drawn, p6, pw, whites, woven, S, D };
+  return { bad, drawn, p6, pw, whites, woven, S, D, PD };
 }
 
 // One launch in a throwaway profile, at `at`, until the page says it is done: its phases in
@@ -1046,7 +1156,7 @@ for (const name of browsers) {
   }
   ran++;
   const ok = await runIn(name, url);
-  const { bad, drawn, p6, pw, whites, woven, S, D } = judge(results);
+  const { bad, drawn, p6, pw, whites, woven, S, D, PD } = judge(results);
   if (!ok) bad.unshift("the page did not finish within two minutes");
   // Issue 7: the link Share made, opened in a fresh profile (a new player), then over a beat.
   const main = results;
@@ -1087,6 +1197,7 @@ for (const name of browsers) {
       `the weave held to pi_weave in ${woven} drawings${REDUCED ? " (the browser asking for reduced motion)" : ""}: moving, ${S.moving?.glides} gliding and ${S.moving?.travel} drawings in a step; ` +
       `reduced, ${S.reduced?.glides} and ${S.reduced?.travel}; stopped, ${S.stoppedPaints} paints; ` +
       `patterns: the flicker ${D?.flickerPlaying?.inner?.join("/") ?? "-"} ms, held while playing ${D?.hidden?.framesHidden ?? 0} drawings with no frame; ` +
+      `the patterns panel held to the view and the snapshot in ${PD.checked ?? 0} drawings; ` +
       `a drag of ${D?.throttle?.params ?? 0} changes in ${D?.throttle?.dragMs ?? 0} ms saved ${D?.throttle?.saves ?? 0} times; ` +
       `the Content Security Policy: ${policySeen} reports from the browser`,
   );
