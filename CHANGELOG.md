@@ -12,6 +12,13 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
 
 ## [Unreleased]
 
+### Added
+
+- On the page, `Patterns` in the menu shows every sound's steps at once, with the chain and the
+  sixteen pattern slots, beside the instrument in a wide window and over the keys on a phone.
+  Press a sound's number to choose it; `duplicate` and `copy to` copy the pattern playing
+  (D177; #321).
+
 ## [2.0.0-alpha.4] - 2026-12-09
 
 ### Changed
