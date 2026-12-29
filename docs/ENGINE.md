@@ -1031,7 +1031,7 @@ all). A new press of bpm starts unused.
 | bpm is held | `volume` becomes *n* + 1. Uses bpm |
 | sound is held | the chosen sound becomes track *n*, and it fires as `FIRE` does ⚠ |
 | pattern, fx or function is held | nothing (later rows of `WORKFLOW.md`). Designed, not built: fx held punches an effect (§17). **Designed 2026-11-27 (§21):** pattern held chooses or chains, pattern and write held copies |
-| write is on | step *n* of the chosen sound flips, as `STEP` would. No sound. **Designed 2026-12-29, not built (below, D191; D195):** stopped, the chosen sound also fires, ~~for a step turned on~~ whether the step goes on or off |
+| write is on | step *n* of the chosen sound flips, as `STEP` would. ~~No sound.~~ **Stopped, the chosen sound also fires, whether the step goes on or off; playing, no sound** (below; D191, D195; built 2026-12-29) |
 | otherwise | track *n* fires, as `FIRE` does. The chosen sound does not change |
 
 **`KEY_DOWN` on a function key.**
@@ -1092,7 +1092,7 @@ a host's edit, so "as `STEP` would" and "as `FIRE` does" are literally that. Pro
 `fixtures/keys-*.json` (worked by hand before the code; all three passed at the first run,
 on all three harnesses) and `core/src/tests/keys.rs`, a test for each row above.
 
-### §13, designed 2026-12-29: a step written while stopped is heard (D191; issue 322; not built)
+### §13, designed 2026-12-29: a step written while stopped is heard (D191, D195; issue 322; the key's rule built the same day, the cells not)
 
 D190 item 7: with the beat stopped, a step turned on plays its sound once at the sliders'
 positions, by a grid key with write on and by a cell of the pattern. ~~Turning a step off is silent~~ (D195: it
@@ -1133,6 +1133,18 @@ The views at 0 and 1 do not move, and in the others only `fires` does.
 that a step turned off while stopped is one hit at the hand's values and not the kept ones, and that it
 goes out and takes the slider inputs as a tap does; playing, and with a dead clock, silent both ways;
 every other trace and every render file as before; and the page, the terminal and Rack each pressed.
+
+**Built 2026-12-29 (pull request 338): the key's rule, D191 and D195 together.** `grid_down` in
+`core/src/keys.rs`: the `FIRE` after the `STEP` and `KEEP`, when the play flag is off. No host has any
+of it: each sends the key, as before. The four fixtures were worked and committed before the core. The
+three that move passed at the first run, and D195's lines did too; one view of the new fixture was
+worked wrong for D191 (a slider moved on the key's own frame), and `fixtures/README.md` says how. Every
+other trace and all 456 render files are as before, every old snapshot loads, and no ABI number moves.
+The old rule's test is now `write_on_a_grid_key_flips_that_step_and_stopped_it_is_heard_once_on_or_off`,
+in `core/src/tests/keys.rs`, with four beside it and one in `route.rs`. Each host is pressed: the page's play test (phase
+`heard`), `term/tests/keys.rs`, and Rack's self-test (`written`: one pulse on TRIGGERS for each press, the
+values from A IN and B IN). Two faults planted, the hit while playing too and D191's silent off, each
+caught by named tests. `make pairs`: no case moves by more than 0.2 ns a frame.
 
 #### The key (the table above, one row changed)
 
@@ -5001,7 +5013,7 @@ What it asks of the engine:
   cell and by a grid key with write on. Playing, it is silent; ~~turning a step off is silent~~ stopped,
   turning a step off is heard too, by a key (D195) and ⚠ by a cell (O65 (2)).
 
-**The second is a change to the engine: §13, "designed 2026-12-29" (D191), not built.** It holds the
+**The second is a change to the engine: §13, "designed 2026-12-29" (D191), ~~not built~~ the key's rule built the same day.** It holds the
 key's rule, what a cell sends, and what counts as stopped on an external clock. ⚠ One thing there is
 open: choosing a row with the fingers E7 names (sound + a key) is heard, playing or stopped, which
 the ruling's silences do not allow for. O61 (1) settles it before the cells are built.
