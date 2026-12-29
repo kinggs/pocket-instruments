@@ -6349,8 +6349,8 @@ the sound when I switch off the sound. So if I [press] one to start a kick, and 
 put it off, it should sound again ... This is only while [write] is on and while we're not playing."
 The words in brackets are the coordinating session's reading of the dictation.
 
-**One pull request, not two.** A design change and its build are two pull requests by our rule. Kenny
-ruled that this one goes in with its build: "This is such a small change, the last one that I don't
+**One pull request, not two.** A design change and its build were two pull requests by our rule
+(D196, the same day, makes this case the rule). Kenny ruled that this one goes in with its build: "This is such a small change, the last one that I don't
 think we need to design pull request first, please. Just like merge it into three three eight
 directly." The order inside it is kept: this entry, then the lines worked by hand, then the code.
 
@@ -6378,6 +6378,73 @@ Not chosen: the kept values (item 2: a second way to be hit, for one press); a s
 for off, to tell it from on (the light says which; Kenny asked for the sound).
 
 For Kenny (O65): items 2 to 4 as read. Merging pull request 338 accepts them.
+
+### D196 — A small change of rule is one pull request with its build, and a build may start on a draft before its design merges
+**2026-12-29 · asked for (Kenny, while trying the day's previews); the four tests and part 2's terms are the coordinating session's proposal: merging the pull request that adds this entry rules them, amending it rules otherwise · narrows "design before build, as two pull requests" (`CONTRIBUTING.md`), which stands for everything over the cutoff, the design still merging first · `AGENTS.md`, `docs/README.md`, the pull request template and the design issue form point to it · no code changes**
+
+One decision in two parts: how fast a ruled change reaches a preview.
+
+**Part 1. The cutoff: a small change of rule is one pull request with its build**
+
+Kenny, dictated: "This is such a small change, the last one that I don't think we need to design
+pull request first, please. Just like merge it into three three eight directly. I think overall we
+should have some kind of a cutoff of complexity where we don't need a design pull request, please.
+So maybe we need an update on our AGENTS.md, I'm not sure what's causing that to happen every time."
+
+**What caused it:** the rule itself. `CONTRIBUTING.md` and `AGENTS.md` said two pull requests for
+any change of behaviour, whatever its size.
+
+**What it cost this day:** Kenny, trying a preview, asked that turning a step off while stopped
+sound too. That reverses one line of D191 item 1. The coordinating session sent it to a design pull
+request of its own first, so Kenny had to write a second time for a change already ruled.
+
+A change of rule goes in the same pull request as its build when all four hold:
+
+1. **Ruled in Kenny's words,** and the decision quotes them. An agent's reading of a silence is not
+   a ruling.
+2. **It amends a rule already designed,** and adds no feature, no command and no control.
+3. **It moves no saved format and no contract:** no snapshot version, no beat file version, no ABI
+   number, nothing in `core/include/pi_engine.h` or `beat/include/pi_beat.h`.
+4. **The pull request names every fixture, view, pass bar and page check it moves,** with why.
+
+Anything else, or anything in doubt, is two pull requests, and part 2 applies.
+
+**What the cutoff still protects.** The saved formats and the contracts: players' beats and the
+hosts depend on them, and a mistake there outlives the pull request. And that no agent decides
+anything: with the ruling already given, a design pull request had nothing left to ask Kenny. The
+record is as full as before, because the decision and the `docs/ENGINE.md` change are still written,
+in their own commit before the code, and expected output is still worked by hand before the core
+runs it.
+
+**Read against this day's cases:** the step turned off that sounds (D195, in pull request 338) is
+under it. D193's `PARAM_END` is over it, by tests 2 and 3: a new command and an ABI number.
+
+**Part 2. Over the cutoff: a build may start on a draft while its design is open**
+
+Kenny, dictated, on waiting for a design to merge and then for a build before there was a preview:
+"This is onerous to go through the steps so slowly, and it uses up a lot of credits and a lot of my
+time." Asked whether to add this part: "And yes, just add whatever you need to 340. I need to move a
+little bit faster. So add it, fix the conflict, and let's move forward, please."
+
+**Why:** nearly every reading Kenny ruled that day was one best judged by playing a preview. Waiting
+for a design to merge before any build began put a merge and a wait between Kenny and each preview.
+
+1. **The build's pull request stays a draft,** and is not merged, until its design is merged.
+2. **It follows the design as written in the open design pull request, and decides nothing.** If
+   Kenny changes the design after trying the preview, the design pull request changes first, or in
+   the same sitting, and the build follows it.
+3. **Expected output is still worked by hand** and committed before the code, and no trace or pass
+   bar is edited to pass.
+4. **The draft's description** puts the preview link first, and says which design pull request it
+   builds.
+5. **The build's branch is cut from `main`, not from the design's.** Merges are squashed, so a stacked
+   branch conflicts with itself. The build carries no copy of the design's document changes, and
+   merges `main` in once the design has merged.
+
+Not chosen: a cutoff by size, in lines or files (a one-line change can move a saved format, and a
+long one can move nothing); leaving "small" to the agent's judgement (it would be argued each time);
+dropping the design pull request altogether (a new feature's readings are cheaper to overrule before
+they are built).
 
 ## Open
 
