@@ -203,14 +203,14 @@ fn fixtures() -> Vec<(String, Json)> {
             let fx = Parser { s: &text, i: 0 }.value();
             let format = fx.n("format");
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
-            assert!(matches!(format, 1..=5 | 7) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
+            assert!(matches!(format, 1..=5 | 7 | 9) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
         .collect()
 }
 
 fn is_key(name: &str) -> bool {
-    matches!(name, "key_down" | "key_up" | "param")
+    matches!(name, "key_down" | "key_up" | "param" | "cell")
 }
 
 fn is_edit(name: &str) -> bool {
@@ -262,6 +262,11 @@ fn to_cmd(c: &Json) -> Cmd {
 /// A finger, through the terminal: the bytes foot sends, read and mapped by this host.
 fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
     match c.s("cmd") {
+        // This host has no cells yet, so the engine is given the press directly (§13, D198).
+        "cell" => {
+            let (track, step) = (c.n("track") as u8, c.n("step") as u8);
+            return vec![Cmd::new(PI_CMD_CELL, track, step, c.n("pattern") as u32)];
+        }
         "param" => host.slide(c.n("slider") as usize, c.n_or("value", 0) as i32),
         name => {
             let kind = if name == "key_down" {
@@ -352,6 +357,7 @@ fn schedule(
 }
 
 fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
+    let format = if format == 9 { 5 } else { format }; // two more commands, not one more field
     let flags = b[PI_VIEW_FLAGS];
     let fl = |bit: u8| if flags & bit != 0 { 1 } else { 0 };
     let step = if flags & PI_VIEW_FLAG_STEP != 0 {

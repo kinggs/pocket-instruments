@@ -126,7 +126,7 @@ static pi_cmd cmd(uint8_t type, uint8_t a = 0, uint8_t b = 0, uint32_t value = 0
 
 // Format 2: what a finger did. These land a frame after their step's boundary.
 [[maybe_unused]] static bool is_key(const std::string& name) {
-    return name == "key_down" || name == "key_up" || name == "param";
+    return name == "key_down" || name == "key_up" || name == "param" || name == "cell";
 }
 
 static bool is_edit(const std::string& name) {
@@ -156,6 +156,8 @@ static pi_cmd to_cmd(const Json& c) {
     if (name == "key_down") return cmd(PI_CMD_KEY_DOWN, uint8_t(c.n("key")));
     if (name == "key_up") return cmd(PI_CMD_KEY_UP, uint8_t(c.n("key")));
     if (name == "param") return cmd(PI_CMD_PARAM, uint8_t(c.n("slider")), 0, value);
+    if (name == "cell")  // format 9 (section 13, D198)
+        return cmd(PI_CMD_CELL, track, step, uint32_t(c.n("pattern")));
     if (name == "sound")
         return cmd(PI_CMD_SOUND, track, uint8_t(c.n_or("param", 0)), value);        // P7 only
     if (name == "route") return cmd(PI_CMD_ROUTE, uint8_t(c.n("what")), 0, value);  // P7 only (§19)
@@ -172,9 +174,10 @@ static Json read_fixture(const std::string& path) {
     Json fx = p.value();
     uint64_t format = fx.n("format");
     // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (section 16, D167).
-    if (format < 1 || format > 7 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
+    if (format < 1 || format > 9 || format == 6 || format == 8 ||
+        fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
         die(path + ": not a format this harness runs");
-    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 7's");
+    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 9's");
     // A fixture's "beat" (issue 140) is read by harness.cpp with the beat reader; race.cpp leaves
     // such a fixture out.
     if (fx.find("beat") && fx.at("beat").kind != Json::Str) die(path + ": beat names a file");
@@ -184,6 +187,7 @@ static Json read_fixture(const std::string& path) {
 // ENGINE.md section 14's text line for a view block: what a format 2 fixture holds. For
 // format 3, section 17's three fields on its end; for format 4, then section 20's two.
 [[maybe_unused]] static std::string view_text(const uint8_t* b, uint64_t format = 2) {
+    if (format == 9) format = 5;  // format 9 is two more commands, not one more field
     auto u16 = [&](unsigned i) { return unsigned(b[i] | b[i + 1] << 8); };
     auto u32 = [&](unsigned i) {
         return uint32_t(b[i]) | uint32_t(b[i + 1]) << 8 | uint32_t(b[i + 2]) << 16 |

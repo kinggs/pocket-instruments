@@ -221,24 +221,38 @@ impl Engine {
         } else if self.keys.down(KEY_FUNCTION) {
             // Function held: nothing.
         } else if self.keys.write {
-            let sel = self.keys.sel as usize;
-            let on = self.bank.pat().on[sel] >> n & 1;
-            self.edit(CMD_STEP, sel, n, 1 - on as u32, out); // a second tap takes it off ⚠
-            if on == 0 {
-                // §20: the step keeps the chosen sound's own A and B as they are now, which
-                // are the hand's. Off is `STEP` 0, which forgets.
-                let [a, b] = self.voices.params[sel];
-                self.edit(CMD_KEEP, sel, n, (a as u32) << 16 | b as u32, out);
-            }
-            // §13, D191, D195: stopped, the key also plays the chosen sound, the step going on or
-            // off, at its own A and B. On edges too it is the play flag that counts, not whether
-            // edges arrive.
-            if !self.seq.playing() {
-                self.edit(CMD_FIRE, sel, 0, 0, out);
-            }
+            self.flip(self.keys.sel as usize, n, out);
         } else {
             self.edit(CMD_FIRE, n, 0, 0, out); // a tap plays key n's sound and chooses nothing
         }
+    }
+
+    /// §13: a finger on step `s` of sound `t`, by a grid key with write on or by a cell.
+    fn flip(&mut self, t: usize, s: usize, out: &mut Out) {
+        let on = self.bank.pat().on[t] >> s & 1;
+        self.edit(CMD_STEP, t, s, 1 - on as u32, out); // a second tap takes it off ⚠
+        if on == 0 {
+            // §20: the step keeps that sound's own A and B as they are now. Off is `STEP` 0,
+            // which forgets.
+            let [a, b] = self.voices.params[t];
+            self.edit(CMD_KEEP, t, s, (a as u32) << 16 | b as u32, out);
+        }
+        // D191, D195: stopped, the press also plays the sound, the step going on or off, at its own
+        // A and B. On edges too it is the play flag that counts, not whether edges arrive.
+        if !self.seq.playing() {
+            self.edit(CMD_FIRE, t, 0, 0, out);
+        }
+    }
+
+    /// §13 (D198), `CELL`: the row becomes the chosen sound without a sound of its own, and the
+    /// step flips. No key's hold changes what it does, nor does it count as one's grid key.
+    pub(crate) fn cell(&mut self, t: usize, s: usize, out: &mut Out) {
+        let old = core::mem::replace(&mut self.keys.sel, t as u8);
+        if old != self.keys.sel {
+            self.saved_if(true);
+            self.keys.rec = 0; // as choosing by the keys (D194): nobody has moved this sound's sliders
+        }
+        self.flip(t, s, out);
     }
 
     /// §15: the volume and the chosen sound are in the snapshot, but no edit sets them, so

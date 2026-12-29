@@ -30,10 +30,10 @@ pub(super) fn fixtures() -> Vec<(String, Json)> {
         .map(|n| {
             let j = parse(&std::fs::read_to_string(format!("{dir}/{n}")).unwrap());
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (D167).
-            assert!(matches!(j.num("format"), 1..=5 | 7), "{n}");
+            assert!(matches!(j.num("format"), 1..=5 | 7 | 9), "{n}");
             assert!(
                 j.num("format") >= 2 || j.get("views").is_none(),
-                "{n}: views are format 2's to 7's"
+                "{n}: views are format 2's to 9's"
             );
             if let Some(b) = j.get("beat") {
                 let Json::Str(file) = b else {
@@ -69,7 +69,7 @@ fn is_edit(name: &str) -> bool {
 
 /// Format 2: what a finger did. These land a frame after their step's boundary.
 fn is_key(name: &str) -> bool {
-    matches!(name, "key_down" | "key_up" | "param")
+    matches!(name, "key_down" | "key_up" | "param" | "cell")
 }
 
 fn to_cmd(c: &Json) -> Cmd {
@@ -96,6 +96,7 @@ fn to_cmd(c: &Json) -> Cmd {
         "key_down" => cmd(CMD_KEY_DOWN, t("key"), 0, 0),
         "key_up" => cmd(CMD_KEY_UP, t("key"), 0, 0),
         "param" => cmd(CMD_PARAM, t("slider"), 0, v),
+        "cell" => cmd(CMD_CELL, t("track"), t("step"), c.num("pattern") as u32), // format 9 (§13, D198)
         other => panic!("unknown fixture command {other}"),
     }
 }
@@ -190,8 +191,8 @@ fn play(h: &mut Host, plan: &Plan, block: u32, label: &str) -> (Vec<(u64, Event)
     for (frame, want) in &plan.views {
         events.extend(h.run(frame - h.now, block, &plan.cmds));
         let got = match plan.format {
-            7.. => view_text_cloth(&h.view()),
-            5 => view_text_pat(&h.view()),
+            7 => view_text_cloth(&h.view()),
+            5 | 9 => view_text_pat(&h.view()),
             4 => view_text_keep(&h.view()),
             3 => view_text_fx(&h.view()),
             _ => view_text(&h.view()),

@@ -8,7 +8,7 @@ use crate::snapshot;
 use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::weave;
 
-pub const ABI_VERSION: u32 = 19;
+pub const ABI_VERSION: u32 = 21;
 
 pub const CMD_CLOCK: u8 = 1;
 pub const CMD_RESET: u8 = 2;
@@ -34,6 +34,8 @@ pub const CMD_COPY: u8 = 29;
 pub const CMD_KEY_DOWN: u8 = 32;
 pub const CMD_KEY_UP: u8 = 33;
 pub const CMD_PARAM: u8 = 34;
+/// §13 (D198, ABI 21): a finger on the cell of track `a` and step `b`, in the pattern `value`.
+pub const CMD_CELL: u8 = 36;
 
 pub const EV_STEP: u8 = 1;
 pub const EV_TRIG: u8 = 2;

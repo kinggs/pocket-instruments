@@ -482,6 +482,11 @@ impl Engine {
                 self.param(a, v, out);
                 false
             }
+            // §13 (D198): a cell of the pattern on show, which must be the active one.
+            CMD_CELL if a < TRACKS && b < STEPS && v == self.bank.active as u32 => {
+                self.cell(a, b, out);
+                false
+            }
             // Anything else is unknown, and ignored.
             _ => false,
         };

@@ -3,6 +3,7 @@
 
 mod beat;
 mod bus;
+mod cells;
 mod clock;
 mod fixtures;
 mod fx;
