@@ -1279,3 +1279,39 @@ drag that was let go, and wanted both resting values in all sixteen steps. By D1
 it is let go and the key's move does not. So over the bar that follows A is 1000 + 4096 = 5096 on every
 step, as before, and B is what every step already kept, 32768, in place of B's resting value. The check
 takes a new name for it. No other expectation in the page's tests moves.
+
+## A slider position a sound: ten view lines worked again, and `each-sound-its-own-sliders` (2026-12-29: `ENGINE.md` §20, D194; issue 337)
+
+Kenny ruled that each sound keeps its own slider positions, where the hand last left them while it was
+chosen. Until now a move set that slider for all sixteen (D75). Ten view lines say what the old rule
+gave, so they were worked again by hand and committed before the code. No trace line moves, and no
+command.
+
+- **`keys-tap-and-choose`, six views.** A was moved to 10000 while sound 1 was chosen, and B to 65535
+  while sound 4 was. At 6, 7 and 10 another sound is chosen, whose A nobody has moved: `a=32768` for
+  10000. At 12, 13 and 15 a sound is chosen whose B nobody has moved: `b=32768` for 65535.
+- **`records-a-slider`, the last four views.** The hand went to 5000 while sound 1 was chosen, and at
+  15 sound 2 is chosen, whose A nobody has moved: `a=32768` for 5000 at 15, 18, 19 and 20. At 15
+  choosing it also plays it, at its own position: `ea=32768` for 5000. On 18, 19 and 20 its steps play
+  what they keep, as before. Its `about` still says that sound 2 "sounds with the hand's 5000": true
+  of the rule it was designed for, and kept as it was written.
+
+### `each-sound-its-own-sliders`, worked by hand (format 4; in `designed/` until the build)
+
+`ENGINE.md` §20's table, "Worked by hand: two sounds, one recording each", laid out by a throwaway
+script with every tick, count and value typed in. A view shows the chosen sound only, so its `ea` and
+`eb` are the kick's while the kick is chosen and the hat's while the hat is; the other's column is held
+by a rule test. What the table does not say:
+
+- **The keys:** `field` is the chosen sound's steps and `stitch` the other's: `0055` the kick's, `00aa`
+  the hat's; `bar` is `0001` or `0004`.
+- **The hits:** one a step that is on, and one more for each choice, which plays its sound: the hat's
+  second at 7 (two `672 trig 2 7` lines) and the kick's at 16 (two `1536 trig 0 0`).
+- **`eb`** is 32768 but for the hat's step 5, kept: 22000 at 13 and 14.
+- **Write mode** shows on at 0 only. At 15 write goes down and A moves on the same frame, so the view
+  after it has write mode back off.
+- **`bare_steps`: 1,** a field no other fixture has. Every harness also runs each fixture from a
+  *kept* snapshot ("From a kept snapshot", above), in which every step that is on is first given its
+  sound's own A and B to keep. That cannot be this beat: the kick's step 6 keeps nothing, and at 6 and
+  14 it plays the 60000 its slider was left at, which it could not if it kept the middle. So the
+  harnesses leave out that one run where the field is 1, and count what they left out.

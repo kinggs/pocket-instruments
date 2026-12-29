@@ -420,11 +420,29 @@ function judge(phases) {
     K.loadedCap === true &&
     K.chosen?.a === 60000 &&
     K.chosen?.mark === 60000 &&
-    K.chosen?.capStayed === true &&
+    K.chosen?.capMoved === true &&
     K.marks?.join() === "20000,60000" &&
     K.kept?.keep === 0b10001 &&
     K.kept?.step1?.join() === "60000,32768" &&
     K.kept?.step5?.join() === "20000,32768";
+  // D194, the view's A and the drawn cap (to a pixel of the slider's travel) in each case.
+  const ownWant = {
+    "sound 1 again": 1000,
+    "t twice": 9192,
+    "sound 2 again": 20000,
+    "bpm let go": 20000,
+  };
+  for (const [what, a] of Object.entries(ownWant)) {
+    const got = K.own?.find(([w]) => w === what);
+    if (!(got?.[1] === a && Math.abs(got[2] - a) < 2))
+      bad.push(
+        `D194, each sound's own slider positions: ${what}: view and cap ${got?.slice(1)}, not ${a}`,
+      );
+  }
+  if (!K.own?.some(([w, a]) => w === "bpm held" && a !== 20000))
+    bad.push(
+      `D194: with bpm held the cap did not leave the sound's position: ${JSON.stringify(K.own)}`,
+    );
   if (!keepOk) bad.push(`§20, the hand and what a step keeps: ${JSON.stringify(K)}`);
   // D188 (issue 315): a slider's movement recorded. A little over a bar at 120 bpm under a drag
   // that climbs all the way, so every step was written, each higher than the last to arrive but
@@ -472,6 +490,21 @@ function judge(phases) {
     recordChecks[`${who}: write stays down between and after, write mode as it was`] =
       x?.held === 1 << 22 && x.write === 0 && x.end === 0 && x.lit === (x === R.mouse);
   }
+  const V = R.moving;
+  recordChecks[
+    "a slider moving while eight steps arrive, let go: two bars on, write still latched, each step plays what it took"
+  ] =
+    V?.drag?.length === 8 &&
+    new Set(V.drag.map(([, a]) => a)).size === 8 &&
+    V.drag.every(([, a]) => a !== V.rest) &&
+    V.held === 1 << 22 &&
+    V.after.length === 33 &&
+    V.drag.every(
+      ([step, a]) =>
+        V.kept?.[step]?.[0] === a &&
+        V.after.filter(([t]) => t === step).length >= 2 &&
+        V.after.every(([t, b]) => t !== step || b === a),
+    );
   for (const [name, ok] of Object.entries(recordChecks))
     if (!ok) bad.push(`D188, ${name}: ${JSON.stringify(R)}`);
   // Session 19: the effects.
