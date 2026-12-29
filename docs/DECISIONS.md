@@ -4128,6 +4128,7 @@ weave's cells are the board's own drawing, not the engine's.
    still opens the keys at once on both. Rack is not changed.
    *(Amended 2026-12-07: a ninth row, "Patterns", opens the row and chain editor on the page;
    D177, "Ruled 2026-12-07, third pass", item 2.)*
+   *(Amended 2026-12-29: the pattern's cells on a phone are under 48 px; D190.)*
 4. **On its side** (issue 7). The sideways layout (the grid left; the display, the sliders
    and the function keys right; the keys 92 px as D139) is for the installed, full-screen
    app and for a wide desktop window. In a browser tab on its side the page asks to be
@@ -5452,6 +5453,8 @@ and the notes above stand as written; where they differ, this note is right.
 *(2026-12-29: D187 says how item 1's read gets the whole grid, and that issue 18 is no part of this
 build.)*
 
+*(Amended 2026-12-29 by D190: direction A, the ruling's item 3 (10), and items 6 and 8.)*
+
 O54 has nothing open.
 
 ### D178 — The voice breakout (issue 13): a plain cabled splitter, 11 HP, jack n level with key n; D33 against D86 item 4 stays open
@@ -6084,6 +6087,66 @@ when built by").
 Not chosen: a bank test that lets a peak pass 1, since the hosts bend what does (the bar would
 move for one step of one beat); Psy Roller alone, a bank of eight.
 
+### D190 — The pattern editor on every host: beside the instrument where there is room, in the keys' place where there is not; its cells are pressed; a step turned on while stopped is heard
+**2026-12-29 · ruled (Kenny, on the design canvas: boards RuledEd and PropEdE) · issue 322, part of issue 5 · amends D177 (direction A; the ruling's item 3 (10); items 6 and 8) and D155 item 3 · builds on D75 and D188 · opens O60, what the ruling leaves to be designed · nothing built by this entry**
+
+Kenny looked again at the editor's phone and terminal (D177), was shown four options (PropEdA to
+PropEdD), and set two rules: it is the pattern or the keys, never both, and the sliders stay. The
+board drawn from them, E, was ruled the same day. The record is
+[RuledEd](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd), the drawing
+[PropEdE](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1, on the
+canvas's page [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor).
+Issue 322 carries the same eight items; where the two differ, both are given and marked ⚠.
+
+1. **Its name is pattern.** The keys show one sound; the pattern shows all sixteen.
+2. **Where there is room, the pattern sits beside the whole instrument,** as in Rack, so both are
+   used at once: a desktop page's window, and a terminal large enough.
+3. **Where there is not, it is the pattern or the keys, never both.** On a phone the pattern takes
+   the sixteen keys' square. The display, both sliders and all seven function keys stay where they
+   are.
+4. **On the phone, layout 1:** all 256 cells in that square, a cell 21 px (3.5 mm ⚠). If thumbs miss
+   too often in use, layout 2 is the fallback: 8 sounds by 8 steps at 45 px, the whole pattern small
+   in the display. It is not built now.
+5. **The sliders are always in reach where a step is written.** A step keeps A and B as they stand
+   (D75). In Rack, Rhythm's own sliders govern what the expander writes.
+6. **A cell is pressed:** a tap on the phone, a mouse click on the page, a click in Rack. It sets or
+   clears the step, and its row becomes the chosen sound (E7, `ENGINE.md` §22).
+7. **A step you can hear.** With the beat stopped, a step turned on plays its sound once at the
+   sliders' positions: by a cell, and by a grid key with write on. Playing, it is silent. Turning a
+   step off is silent.
+8. **The swap on the phone is one tap on the display.** The canvas adds that this is "accepted as a
+   first answer". ⚠ **The backquote key** (left of `1`) as the swap on a keyboard: the canvas records
+   it as "not answered"; issue 322 says "build it, Kenny tests it". Both are recorded here and
+   neither is chosen (O60 (7)).
+
+**What this amends.** The older entries stand as written, each with a pointer here.
+
+- **D177, direction A, "the grid is for seeing"** (its ruling's item 1): cells are pressed on the
+  phone and on the page, not in Rack alone.
+- **D177's ruling, item 3 (10),** the phone's sheet over the keys: replaced by items 3 and 4 above.
+- **D177 item 6:** the page's cells are targets under a mouse.
+- **D177 item 8:** a terminal large enough shows the pattern beside the instrument, not over it.
+- **D155 item 3:** the pattern's cells on a phone are under its 48 px floor. Every other target
+  keeps it.
+
+**What does not change:** the Rack expander, on Rhythm's left, and how it reads and writes (D176,
+D177, D187); the page's panel in a window 1280 px wide or more, and its Patterns menu row; another
+pattern is shown, not edited (E1); chains are appended on the instrument (E5); a cell's lights
+(D177 item 3).
+
+**Not ruled here:** how item 7 is made in the engine, the terminal's sizes and its swap, where
+duplicate, copy to, the chain and the slots go on a phone, and the rest of O60. Issue 322's step 1
+proposes, Kenny rules, and a design entry of its own follows before any build. Until then the
+engine does what `ENGINE.md` says today: a grid key with write on makes no sound (§13).
+
+Not chosen: A, the display turns over; B, the sheet with the chosen row in the hand; C, the pattern
+under the keys, where the sliders and function keys are; D, turn the phone (PropEdA to PropEdD);
+and of E, layout 3, the pattern with the phone on its side.
+
+⚠ Every size is arithmetic from the drawing; nothing was tried on a phone. ⚠ Item 7 is believed to
+depart from the PO-12, whose write presses are thought to be silent; nobody has checked it on the
+unit.
+
 ## Open
 
 | ID | Question | Needs |
@@ -6147,3 +6210,4 @@ move for one step of one beat); Psy Roller alone, a bank of eight.
 | O57 | Should a listing in a terminal store also be a condition for merging the `expanders` branch into main, beside Rhythm's listing in the VCV Library (D180 item 3)? | Kenny. Raised by him 2026-12-07 and left open; until ruled, the VCV Library listing is the only condition |
 | O58 | ~~Which release dry run by hand stays, now that one a release is enough (D186 item 2): the one on the changelog branch, with its files the ones played, or the one on the played commit before the changelog commit, or one on the merged commit~~ | **Answered 2026-12-09: Kenny merged pull request 310** (D186 item 2 as recommended: the changelog branch's run stays, and its files are the ones played). Was: Kenny. Recommended: the changelog branch's. Merging the pull request that adds D186 rules it as recommended; amending it rules otherwise |
 | O59 | What D188 reads for a recorded slider (issue 315), most consequential first: (1) write mode flips on the press and goes back at the first recorded move, not a write key that waits for its release (item 9); (2) a slider that has moved goes on writing its resting value until write is let go, so one nudge and a held key flattens a bar (item 7); (3) the step playing when the slider first moves is not rewritten (item 8); (4) nothing is recorded while stopped (item 10); (5) should the display say a slider is being recorded? It needs a view field and an ABI number; proposed: no, the second mark shows it as it plays back (item 11); (6) a terminal with no key-up: Shift+`p` latches write | Kenny. Recommended: accept (1) to (4) and (6), and judge (5) once it is built and played. A look at the PO-12 would settle (2) and (3): hold write, nudge A once at the start of a bar and rest; and start turning A in the middle of a long note. Merging the pull request that adds D188 rules them as read; amending it rules otherwise |
+| O60 | What D190 leaves to be designed (issue 322, step 1), what blocks the build first: (1) how a written step is heard while stopped: a rule in the core for a grid key with write on, and which commands a host's cell sends, or a new one; its fixtures; whether the ABI number moves; and whether it is built on main or on `expanders`; (2) how a cell on another row chooses that sound in silence, since choosing by sound + a key plays it (§13), playing or stopped; (3) what counts as stopped on an external clock in Rack (D100, D101); (4) the terminal: at what size the pattern sits beside, and under it whether the pattern takes the keys' place or the display's rows; (5) where duplicate, copy to, the chain and the slots go on a phone; (6) what the phone's square shows while pattern is held; (7) the backquote as the swap on a keyboard: the canvas says "not answered", issue 322 "build it, Kenny tests it"; (8) the page's width where beside becomes the swap: issue 322 says any window under 1280 px, the canvas leaves it to the design; and a tablet either way up, not tried | Kenny, on the proposals of issue 322's step 1. ⚠ One check on the PO-12 would say whether (1) departs from it: stopped, write on, press an empty step and listen |
