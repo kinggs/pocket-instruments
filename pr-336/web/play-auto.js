@@ -22,6 +22,8 @@
 //   record  (issue 315, D188) write held and slider A dragged while playing, by touch, then with
 //           write latched by a mouse and the keys: what each step keeps, and the next bar.
 //   written keeps-what-it-was-written-with (format 4) by touch: its views.
+//   heard   (issue 322, D191) writes-are-heard-stopped (format 4) by touch: its views and trace;
+//           then, stopped with write on, a step turned on and off again: what the engine fired (D195).
 //   fxlatch D78 by a mouse, fx + key by the computer keys, and the sounds sheet's "through
 //           fx" switch (D69); each gesture held to the commands it sent.
 //   keys    the one-key shortcuts and the keys helper (D116, D119 items 3 and 6), in the menu
@@ -1544,8 +1546,9 @@ async function playFixture(name) {
   await r.ready;
   await r.ctx.resume();
   const fx = await (await fetch(`../fixtures/${name}.json`)).json();
-  if (fx.format !== 5 || fx.mbpm !== 120000 || fx.seed !== 1)
-    throw new Error(`${name} is not the format 5 fixture this phase was written for`);
+  if (![4, 5].includes(fx.format) || fx.mbpm !== 120000 || fx.seed !== 1)
+    throw new Error(`${name} is not the format 4 or 5 fixture this phase was written for`);
+  const text = (v) => viewText(v, fx.format);
   const F = { want: fx.views.map((x) => `${x.at} ${x.view}`), got: [], wantTrace: [], trace: [] };
   const viewAt = new Map(fx.views.map((x) => [x.at, x.view]));
   const ids = {};
@@ -1573,7 +1576,7 @@ async function playFixture(name) {
     t.stop();
     for (const [at] of viewAt)
       if (at >= base && at < end)
-        F.got[at] = `${at} ${t.views[at - base] ? viewText(t.views[at - base], 5) : "no view"}`;
+        F.got[at] = `${at} ${t.views[at - base] ? text(t.views[at - base]) : "no view"}`;
     r.post({ trace: true });
     const tr = traceLines((await next("trace")).trace);
     const first = tr.length ? +tr[0].split(" ")[0] : 0;
@@ -1597,25 +1600,31 @@ async function playFixture(name) {
         }
         send(c);
       }
-      if (!t && viewAt.has(at)) F.got[at] = `${at} ${viewText(await settle(), 5)}`;
+      if (!t && viewAt.has(at)) F.got[at] = `${at} ${text(await settle())}`;
       continue;
     }
     if (!cmds.length) continue;
     if (cmds.some((c) => isPlay(c, 0))) {
-      // A stop: sent during run step at − 1, so the stretch ends there.
+      // A stop: sent during run step at − 1, so the stretch ends there. What the fixture sends
+      // after it, in the same run step, goes once the stretch's trace is taken: a key may fire.
       await t.at(at - 1 - base);
-      for (const c of cmds) send(c);
+      const last = cmds.findIndex((c) => isPlay(c, 0));
+      for (const c of cmds.slice(0, last + 1)) send(c);
       await settle((v) => !(v[24] & 1), "stopped");
       await endStretch(at, false);
-      if (viewAt.has(at)) F.got[at] = `${at} ${viewText(await settle(), 5)}`;
+      for (const c of cmds.slice(last + 1)) send(c);
+      if (viewAt.has(at)) F.got[at] = `${at} ${text(await settle())}`;
       continue;
     }
     await t.at(at - base);
     for (const c of cmds) send(c);
   }
-  if (t) await endStretch(fx.steps, true);
-  r.send([5, 0, 0, 0]);
-  await settle((v) => !(v[24] & 1), "stopped");
+  if (t) {
+    await endStretch(fx.steps, true);
+    // Only when it plays: the worklet posts no view for an edit that changes nothing.
+    r.send([5, 0, 0, 0]);
+    await settle((v) => !(v[24] & 1), "stopped");
+  }
   // The fixture's expect, cut the same way: each stretch's events, counted from its first.
   for (const [a, b] of stretches) {
     const tr = fx.expect.filter((l) => {
@@ -1631,6 +1640,27 @@ async function playFixture(name) {
 const phasePatterns = (name, key) => async () => {
   out[key] = await playFixture(name);
 };
+
+// D191, D195 (ENGINE.md §13; issue 322): stopped, a step turned on or off is heard. The fixture by touch,
+// then the gesture alone, stopped, write on and sound 3 chosen as the fixture leaves them: step 3
+// turned on, then off, by the drawn key, and the engine's own events for each.
+async function phaseHeard() {
+  const H = await playFixture("writes-are-heard-stopped");
+  out.heard = H;
+  const press = async (n, on) => {
+    r.post({ mark: true });
+    tap(r.keys[n], pid++);
+    const v = await settle(
+      (x) => ((u16(x, 12) >> n) & 1) === on,
+      `step ${n + 1} ${on ? "on" : "off"}`,
+    );
+    r.post({ trace: true });
+    const events = traceLines((await next("trace")).trace);
+    return { fired: events.map((l) => l.split(" ").slice(1, 3).join(" ")), playing: v[24] & 1 };
+  };
+  H.on = await press(2, 1);
+  H.off = await press(2, 0);
+}
 
 // The flicker (§21): the drawings recorded while pattern was down, from `since`, cut into runs
 // of the active key's field lit or dark. Each run between the first and the last lasts from its
@@ -2836,7 +2866,8 @@ const PHASES = {
   record: [phaseRecord, "punch"],
   punch: [phasePunch, "shuffle"],
   shuffle: [phaseShuffle, "written"],
-  written: [phaseWritten, "fxlatch"],
+  written: [phaseWritten, "heard"],
+  heard: [phaseHeard, "fxlatch"],
   fxlatch: [phaseFxLatch, "keys"],
   keys: [phaseKeys, "menu"],
   menu: [phaseMenu, "motion"],
