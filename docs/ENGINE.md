@@ -1061,7 +1061,7 @@ the one at the release.
 |---|---|
 | its value is the one the view shows for that slider now (§14) | nothing. This is what lets a host move a cap to follow the view without an echo |
 | bpm is held | A: swing = `(value × 48 + 32767) / 65535`. B: tempo = 60 + `(value × 180 + 32767) / 65535` whole bpm. Uses bpm |
-| otherwise | ~~`SOUND` on the chosen sound: that slider, that value~~ Since ABI 8 (§20, D75): `SOUND` on all sixteen sounds, that slider, that value |
+| otherwise | ~~`SOUND` on the chosen sound: that slider, that value~~ Since ABI 8 (§20, D75): `SOUND` on all sixteen sounds, that slider, that value. *(D194, designed in §20, not built: the chosen sound again)* |
 
 A slider is read when its voice is next hit and never moves one that is sounding (§11;
 ruled in D56).
@@ -3615,6 +3615,7 @@ it keeps (a u16 each).
   itself: a host's edit is not a hand.
 - **`PARAM`** with bpm not held: `SOUND` on **all sixteen** sounds, that slider, that
   value. (With bpm held, and "a value the view already shows is nothing", as §13.)
+  *(Changed 2026-12-29 by D194, designed below, not built: the chosen sound only.)*
 - **A grid key in write mode that turns a step on** also sends `KEEP` for it, with the
   chosen sound's own A and B as they are on that frame. Turning it off is `STEP` 0, which
   forgets.
@@ -3773,6 +3774,8 @@ That is the whole of recording. In words:
 - **Only the chosen sound,** in the pattern that is playing, as it is at that boundary (D188
   items 2 and 3; hardware: "saved per channel"). Choosing another sound or landing on another
   pattern while write is held moves the recording there from the next boundary.
+  *(Amended 2026-12-29 by D194, designed below, not built: choosing another sound ends it until a
+  slider is moved again.)*
 - **Only a step that is on** (D188 item 4). A step that is off keeps what it kept, or nothing.
 - **Sixteen values a bar.** One A and one B a step, read when the sound is hit; a note that
   is sounding is never moved (D56 stands; D188 item 5).
@@ -4013,6 +4016,198 @@ against the code:
   `write`, then drag the slider. Let the slider go and the recording stops, but `write` stays
   latched: drag again to record again. Shift+click `write` again, or press `esc`, when you are
   done."
+
+### §20, designed 2026-12-29 (later still): each sound keeps its own slider positions (D194; issue 337; not built)
+
+Kenny's ruling: a sound remembers where the hand last left each slider while that sound was chosen.
+Until now a move set that slider for all sixteen sounds (D75), so while one sound's movement was
+being recorded the others followed it. D194 has the words, the reasons and what was not taken; O63
+lists the readings, each marked ⚠ here.
+
+#### What was heard: today's rule, checked
+
+A recording writes only into the chosen sound's steps (D188 item 2), and that holds: read in
+`Seq::record`, and seen again in the table below, where the other sound's steps keep what they kept.
+What follows the slider is the other sounds' **own** A and B, which a `PARAM` sets on all sixteen.
+They are heard in two places, from the next hit after each move:
+
+- **a step that keeps no positions.** A beat file's `x` steps are these. Every beat of the bank has
+  some, and in Floor, Two Step and Stutter no step keeps any;
+- **a tap.**
+
+A step entered with a key keeps both its positions and never follows. So a beat made by hand does
+not show it, and a beat from the bank does.
+
+#### The rule
+
+| The command | Until now | From this build |
+|---|---|---|
+| `PARAM`, §13's row "otherwise" (bpm not held, and not the value the view shows) | `SOUND` on all sixteen sounds | `SOUND` on **the chosen sound only**. The rest of the row, D188's arming, is unchanged |
+| sound + a grid key (§13), when it chooses another sound than the chosen one | the sound is chosen and plays | the same, **and `rec` becomes 0** ⚠ |
+
+That is the whole change in the core. A sound's own A and B exist already, in the engine, in the
+snapshot and in the beat file; nothing else sets them but `SOUND`, a load and `pi_init`.
+
+- **What a sound remembers** is where the hand last left each slider while it was chosen, recording or
+  not. After a recording that is where the slider was let go, not what any step took.
+- **Every hit reads what it reads today** (the table "Which values a hit uses"), and "the sound's
+  own" now means that sound's positions:
+  - a step that keeps nothing plays at its own sound's positions, and moves only when that sound is
+    chosen and its slider moved;
+  - ⚠ a tap of a sound that is not chosen plays at **its own** positions and not at the caps'. A tap
+    still chooses nothing. So: snare chosen, a slider moved, the kick tapped: the kick has not changed.
+- **A step entered with a key** keeps the chosen sound's own A and B, as now. The PO-12 differs: R181.
+- **A sound never touched** is where the beat put it: the middle (32768) from `pi_init` or in a beat
+  that says nothing, or the beat's own `sliders` and `sound` lines.
+- **bpm held** is unchanged: the sliders are swing and tempo, for the whole beat, and set no sound.
+  When bpm comes up the caps go back to the chosen sound's positions.
+- **Both sliders** follow the rule one by one. The one that is not moved changes for no sound.
+- **Stopped, and with write mode on or off,** a move sets the chosen sound, recording or not.
+- ⚠ **Choosing another sound ends what was being recorded,** though write is still down, and the next
+  real move of a slider records again, for the sound now chosen. Until now the recording went on into
+  the new sound at the next boundary (D188). With a position a sound, that would write the new
+  sound's own resting position over its steps though nobody had moved its slider; D188 item 7 has a
+  slider recorded from its first move. Choosing the sound already chosen ends nothing.
+- **`PARAM_END`** (D193) is unchanged. A hand that lets write go first and the slider after it now
+  moves only the chosen sound, so the rest of the beat does not jump.
+
+#### What does not change
+
+- **No beat sounds different when it is loaded.** The snapshot (version 5) has had an A and a B for
+  each sound since version 2, and the beat file has `sliders` and `sound <key> a <A> b <B>`
+  (`docs/BEAT.md`). Every version ever written loads by the rule it has, and plays the same bytes.
+  What differs is what a slider does **after** the load: one sound, where it was all sixteen.
+- **A beat saved under D75** holds one position sixteen times over, and opens so.
+- **No new snapshot version, beat file version, command, event or view field.** ⚠ Read as no new ABI
+  number either, as with D120, D168 and D188 item 11: pull request 336 takes 20 for `PARAM_END`, and
+  the cell command of O61 (1) has the next.
+- **The view's bytes 20 to 23** are the chosen sound's own A and B, as in the code today. They were
+  the hand's (D75); they are now the place for the cap whenever no hand is on it.
+- **The second mark** is what the chosen sound was last hit with. Choosing a sound by the keys plays it
+  at its own positions, so the cap and the mark then agree.
+- **What a recording writes, and when** (D188, D193): each step that is on and arrives takes the chosen
+  sound's own A or B. Nothing pull request 336 builds changes but its test of a sound chosen in the
+  middle of a drag (below).
+
+#### The hosts
+
+A host sends what it sends now. What changes is the cap: **it goes to the chosen sound's positions when
+a sound is chosen,** beside the two moves it has (bpm held, and after a load).
+
+- **The page and the terminal** remember where the hand is (`hand` in both), so that two quick key
+  presses add up before the view comes back. That memory is dropped when the view shows another sound
+  chosen, as it is after a load, and only once the view holds everything sent.
+- **Rack:** the module moves its own two parameters already, while bpm is held and after a load, and
+  never while a pointer is on them. Choosing a sound becomes the third case.
+- ⚠ **A slider under a hand does not move.** If a sound is chosen with a finger still on the slider,
+  the cap stays under the finger, and the next move gives the new sound the finger's position.
+- ⚠ **MIDI-Map in Rack.** It writes the controller's value into the parameter again every 32 frames,
+  moving or not (R182). Left alone, it would undo each move of the cap, and every sound would take the
+  controller's position on being chosen. So: **when the module has moved a slider itself, a value that
+  only puts it back to where it was before is not a move,** and nothing is sent. A sound keeps its
+  position until the controller really moves; the drawn cap may stand at the controller's. Not tried:
+  the build tries it in Rack with a mapped controller, on choosing and on holding bpm.
+- ⚠ **Undo in Rack** of a slider's drag sets the sound that is chosen when it is undone.
+- **A IN and B IN** do not change: channel *n* takes the place of sound *n*'s slider at its hit,
+  whatever that sound's position is, and is not added to it. A OUT and B OUT say what each sound was
+  last hit with, so a sound that keeps still no longer moves its channel.
+- **The pattern editor** (D190): a cell on another row chooses its sound, so the caps move and a
+  recording ends, as with the keys. §13's "A cell pressed while a slider is being recorded" has it
+  moving to the new row: from this build it waits for the next move of a slider. The cell command of
+  O61 (1) must do as sound + a key does here.
+
+#### Worked by hand: two sounds, one recording each
+
+120 bpm, length 8, write off, every slider at 32768. The kick (track 0, chosen) is on at steps 0, 2, 4
+and 6 and keeps nothing. The hat (track 2) is on at 1, 3, 5 and 7 and keeps (21000, 22000) on 5 only.
+Run step *n* is pattern step *n* mod 8. A command lands a frame after its run step's boundary, and a
+row is read after it. `a` is the view's; "kick" and "hat" are the A each was last hit with. B never
+moves.
+
+| Run | Step | Sent | Chosen | a | kick | hat | Today's a, kick, hat |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | write down | kick | 32768 | 32768 | none yet | the same |
+| 1 | 1 | A to 10000 | kick | 10000 | 32768 | 32768 | the same |
+| 2 | 2 | | kick | 10000 | 10000 | 32768 | the same |
+| 3 | 3 | A to 60000 | kick | 60000 | 10000 | **32768** | 60000, 10000, 10000 |
+| 4 | 4 | | kick | 60000 | 60000 | 32768 | 60000, 60000, 10000 |
+| 5 | 5 | write up | kick | 60000 | 60000 | 21000 | the same |
+| 6 | 6 | | kick | 60000 | 60000 | 21000 | the same |
+| 7 | 7 | sound + the hat's key | hat | **32768** | 60000 | **32768** | 60000, 60000, 60000 |
+| 8 | 0 | | hat | 32768 | 60000 | 32768 | 60000, 60000, 60000 |
+| 9 | 1 | A to 5000 | hat | 5000 | 60000 | **32768** | 5000, 60000, 60000 |
+| 10 | 2 | | hat | 5000 | 10000 | 32768 | 5000, 10000, 60000 |
+| 11 | 3 | | hat | 5000 | 10000 | 5000 | the same |
+| 12 | 4 | | hat | 5000 | 60000 | 5000 | the same |
+| 13 | 5 | | hat | 5000 | 60000 | 21000 | the same |
+| 14 | 6 | | hat | 5000 | **60000** | 21000 | 5000, 5000, 21000 |
+| 15 | 7 | write down, A to 40000 | hat | 40000 | 60000 | 5000 | 40000, 5000, 5000 |
+| 16 | 0 | sound + the kick's key | kick | **60000** | **60000** | 5000 | 40000, 40000, 5000 |
+| 17 | 1 | | kick | 60000 | 60000 | 40000 | 40000, 40000, 40000 |
+| 18 | 2 | write up | kick | 60000 | **10000** | 40000 | 40000, 40000, 40000 |
+
+- **3 and 4:** the hat does not follow the kick's recording. This is what issue 337 asks for.
+- **6:** the recording is over and step 6 took nothing. It keeps nothing, so it plays the kick's own.
+- **7:** the cap goes to the hat's position, and choosing the hat plays it there.
+- **14:** the hat's slider moved at 9; the kick stays where the hand left it at 3.
+- **16 and 18:** choosing the kick ends the recording of the hat. Step 2 arrives with write still down
+  and keeps its 10000. By today's rule it is written over with 40000, the hat's position.
+- **At the end** the kick keeps (10000, 32768) on step 2 and (60000, 32768) on 4, and the hat its one
+  pair on 5. Today's kick keeps 40000 on step 2.
+- **Checked after it was worked, 2026-12-29,** in a scratch copy, not kept: both columns are what the
+  engine gives, line for line, today's as built and the new one with the two rows of "The rule".
+
+#### What moves at the build, and why
+
+Found with the same scratch copy, on `main` and on pull request 336's branch, which agree. Every
+change comes from a sound chosen after a slider was moved for another. **No trace line moves.**
+
+- **`keys-tap-and-choose`, six views.** A was moved for sound 1, B for sound 4. The views at 6, 7 and
+  10 have `a=32768` for 10000; those at 12, 13 and 15 have `b=32768` for 65535. They go back to what
+  D54 had, for D54's reason.
+- **`records-a-slider`, the last four views,** where sound 2 is chosen: `a=32768` for 5000 at 15, 18,
+  19 and 20, and at 15 `ea=32768` too, because choosing sound 2 plays it. Its steps' own values stand.
+- **Pull request 336's `records-while-dragged`** does not move: it chooses one sound.
+- **No render file should move** ⚠ read, not run: only `render-keep` and `render-record` move a slider,
+  each for one sound, chosen first.
+- **Rule tests in `core/src/tests/`,** worked again from this section: three in `keep.rs`, two in
+  `keys.rs`, one in `snapshot.rs`, two in `record.rs`, and 336's
+  `a_sound_chosen_during_a_drag_takes_the_recording_until_the_slider_is_let_go`.
+- **The page's checks:** the `keep` phase of `web/play-auto.js`, where the cap "stays at 1000" when
+  sound 2 is chosen: it goes to 60000. ⚠ The terminal's kept pictures: any scene that chooses a sound
+  after moving a slider; `make term-pictures` says.
+- **The race harness's** model of a recording (`harness/race.cpp`): choosing another sound ends it.
+
+**What it costs.** Nothing on a frame with no command: no line of the frame's loop changes. A slider's
+move does one edit in place of sixteen. ⚠ An estimate; the build runs `make bench` before and after.
+
+**Proven when built by:** the ten view lines above worked again and committed before any code; the
+table as a format 4 fixture, `each-sound-its-own-sliders`, in `fixtures/designed/` first (a view shows
+only the chosen sound, so the other sound's column is held by a rule test); a rule test for each row
+and bullet of "The rule"; a render pair, native and `.wasm` the same bytes, in which one sound's
+recorded rise leaves another sound's bare steps as they were; every snapshot version's fixtures
+loading as before; on the page and in the terminal, the caps on choosing a sound, with two quick
+key presses after it, and on letting bpm go; Rack's self-test with the caps held to the view, and
+a slider written back to its old value as MIDI-Map does; the race harness passing with its planted
+faults still caught; `make bench` before and after.
+
+**The order.** After pull request 336, whose code and tests it changes. It does not wait for the build
+of D191 or for the cell command, nor they for it: D191's hit plays the sound's own A and B, which are
+what the step has just kept, under either rule.
+
+#### What the manual will say when it is built
+
+Not edited here. ⚠ The words, for the build to check against the code:
+
+- **"The sliders":** "Each sound has its own slider positions. Moving a slider changes the sound you
+  have chosen, and no other. Choose another sound and the sliders go to where you last left them for
+  that one." And in the recording's list, in place of "The other sounds still follow the slider":
+  "The other sounds are left alone. If you choose another sound, recording waits until you move a
+  slider."
+- **"The cap moves by itself"** in three cases, not two: when you choose a sound as well.
+- **The table row "Shape the sounds":** "Choose a sound, then move slider A or B. Sets that slider for
+  that sound, from its next hit."
+- The page's own help (`web/rhythm.html`) says the sliders "set every sound"; it changes too.
 
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 
