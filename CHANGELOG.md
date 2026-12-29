@@ -19,6 +19,15 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   page and in the terminal. With a mouse, Shift+click `write` first (D188; #319).
 - Two more beats in the bank, which now has nine: Psy Roller, a rolling bass at 145, and Slow
   Bloom, a slow build at 124, each eight patterns chained into sixteen bars (D189; #320).
+- On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
+  key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192; #330).
+
+### Fixed
+
+- On the page, `Save the beat` and the line that says what happened stay in view while you scroll
+  the bank. Choosing a beat far down the list looked as if it had done nothing (D141; #329).
+- On the page, a new player who opens the menu's `Beat` before pressing any key finds the bank's
+  beats there. The list was empty until a first press (D142; #329).
 
 ## [2.0.0-alpha.4] - 2026-12-09
 

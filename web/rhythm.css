@@ -593,6 +593,24 @@ button {
   gap: 8px;
   margin: 12px 0;
 } /* the bank's list (issue 164): a stand-in ⚠ */
+/* Open, Save, the question and the line that says what happened stay in view while the bank's
+   list scrolls under them (issue 326). ⚠ A stand-in until Kenny rules it. */
+.beattop {
+  display: flow-root;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--ground);
+}
+/* A very long file name scrolls in four lines, or its question would be taller than a small sheet. */
+#beatAskText {
+  max-height: 96px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.beats button {
+  scroll-margin-top: 144px; /* a key reached by Tab is not left under it: a line of words, or two */
+}
 .msheet button {
   min-height: 64px;
   padding: 6px 10px;
