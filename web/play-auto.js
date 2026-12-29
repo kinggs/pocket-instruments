@@ -1516,9 +1516,12 @@ async function playFixture(name) {
     await t.at(at - base);
     for (const c of cmds) send(c);
   }
-  if (t) await endStretch(fx.steps, true);
-  r.send([5, 0, 0, 0]);
-  await settle((v) => !(v[24] & 1), "stopped");
+  if (t) {
+    await endStretch(fx.steps, true);
+    // Only when it plays: the worklet posts no view for an edit that changes nothing.
+    r.send([5, 0, 0, 0]);
+    await settle((v) => !(v[24] & 1), "stopped");
+  }
   // The fixture's expect, cut the same way: each stretch's events, counted from its first.
   for (const [a, b] of stretches) {
     const tr = fx.expect.filter((l) => {
