@@ -93,6 +93,10 @@
 //     `t` `g` `y` `h` send PARAM 4096 up or down from where the hand is; esc lets every latch
 //     go, fx's too.
 //   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
+//   - D192: with a mouse over it, each key's hint names the computer key that sends it (pressed,
+//     that key goes down first), each slider's the two that move it up and down, the menu target's
+//     the two sheets, the Keys row's `?` and the close buttons' esc; no button or slider of the
+//     face is without one; none is there before a mouse comes, nor under a finger.
 // Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
 //   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
 //   shuts it, and focus goes back to the menu target; the target, 48 by 48 px, is in the display's
@@ -582,6 +586,56 @@ function judge(phases) {
   };
   for (const [name, ok] of Object.entries(keyChecks))
     if (!ok) bad.push(`${name}: ${JSON.stringify(KY)}`);
+  // D192: the hint under a mouse is the key the map sends for it.
+  const HN = KY.hints || {};
+  const SPOKEN = { space: "Space", esc: "Escape", "?": "Shift+/" };
+  const spoken = (hint) =>
+    (hint || "")
+      .split(" or ")
+      .map((c) => SPOKEN[c] || c)
+      .join(" ");
+  // Each: whether it holds, and what to print when it does not.
+  const wrongKeys = (HN.keys || []).filter(
+    (h) => !h.downs.every((d) => d === `32 ${h.key} 0 0`) || h.spoken !== spoken(h.hint),
+  );
+  const hintChecks = {
+    "hints: the computer key each of the 23 names presses it, play's two both": [
+      HN.keys?.length === 23 && HN.keys[21].downs.length === 2 && wrongKeys.length === 0,
+      wrongKeys,
+    ],
+    "hints: each slider's two keys move it up and down": [
+      HN.sliders?.length === 2 &&
+        HN.sliders.every(
+          ({ up, down }, n) =>
+            up?.way === "up" &&
+            down?.way === "down" &&
+            up.which === n &&
+            down.which === n &&
+            up.value > down.value,
+        ),
+      HN.sliders,
+    ],
+    "hints: the menu target's keys open the sheets they name": [
+      HN.menu?.length === 2 && HN.menu.every((m) => m.opened === m.sheet) && HN.ask === true,
+      [HN.menu, HN.ask],
+    ],
+    "hints: ? on the Keys row, esc on the buttons that shut": [
+      HN.row?.opened === "helper" &&
+        HN.row.spoken === spoken(HN.row.hint) &&
+        HN.close?.shut === true &&
+        HN.close.spoken === spoken(HN.close.hint) &&
+        HN.notice?.shut === true &&
+        HN.keep === "esc",
+      [HN.row, HN.close, HN.notice, HN.keep],
+    ],
+    "hints: every button and slider of the face has one": [HN.bare?.length === 0, HN.bare],
+    "hints: none before a mouse comes, none under a finger": [
+      HN.before === 0 && HN.touch === 0,
+      [HN.before, HN.touch],
+    ],
+  };
+  for (const [name, [ok, saw]] of Object.entries(hintChecks))
+    if (!ok) bad.push(`${name}: ${JSON.stringify(saw)}`);
   // Issue 178: the menu's rows and sheets (D157 items 2 to 4), and Settings (item 3).
   const MN = p.menu?.menu || {},
     MO = p.motion?.motion || {},

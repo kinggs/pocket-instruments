@@ -26,6 +26,7 @@
 //           fx" switch (D69); each gesture held to the commands it sent.
 //   keys    the one-key shortcuts and the keys helper (D116, D119 items 3 and 6), in the menu
 //           since D157: ? and m at once, esc, the target's corner, focus kept in and given back.
+//           And the hints (D192): a mouse over each control, then the key its hint names, pressed.
 //   menu    (issue 178; D157 items 2 to 4) every row opens its sheet; the ids inside Beat and
 //           Sounds; the two videos as links out.
 //   panel   (issue 5; D177, ENGINE.md §22) the patterns panel, each press held to what it sent:
@@ -1085,7 +1086,83 @@ async function phaseKeys() {
   await frames2();
   K.esc.after = [...r.latched];
   K.esc.lit = r.fkeys.some((el) => el.classList.contains("latched"));
+  K.hints = hintsPressed(take);
   r.onPost = null;
+}
+
+// The hints (D192): rest a mouse on each control, read the browser's hint off it, press the key it
+// names and report what went down. The key is found from the printed character by this file's own
+// US keyboard, never from the page's map.
+function hintsPressed(take) {
+  const H = {};
+  const body = [...document.querySelectorAll("#body button, #body [role=slider]")];
+  H.before = document.querySelectorAll("[title]").length; // no mouse has been over anything yet
+  const over = (el, pointerType) => {
+    el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType }));
+    return el.getAttribute("title");
+  };
+  const US = {
+    space: { code: "Space", key: " " },
+    esc: { code: "Escape", key: "Escape" },
+    "?": { code: "Slash", key: "?", shiftKey: true },
+  };
+  const event = (c) =>
+    US[c] || { code: /\d/.test(c) ? `Digit${c}` : `Key${c.toUpperCase()}`, key: c };
+  const strike = (c) => {
+    take();
+    const { code, ...more } = event(c);
+    key("keydown", code, more);
+    const down = take();
+    key("keyup", code, more);
+    return down;
+  };
+  const named = (el) => (over(el, "mouse") || "").replace(/^keyboard: /, "");
+  const spoken = (el) => el.getAttribute("aria-keyshortcuts");
+  H.keys = [...r.keys, ...r.fkeys].map((el) => ({
+    key: +el.dataset.key,
+    hint: named(el),
+    spoken: spoken(el),
+    downs: named(el)
+      .split(" or ")
+      .map((c) => strike(c)[0]),
+  }));
+  H.sliders = r.sliders.map((el) => {
+    const hint = named(el);
+    const [up, down] = hint.split(", ").map((w) => {
+      const [c, way] = w.split(" ");
+      const [, which, , value] = (strike(c)[0] || "").split(" ").map(Number);
+      return { way, which, value };
+    });
+    return { hint, up, down };
+  });
+  // Every button and slider of the instrument's face has a hint; a finger over one leaves none.
+  H.bare = body.filter((el) => !over(el, "mouse")).map((el) => el.id || el.textContent);
+  H.touch = body.filter((el) => over(el, "touch") !== null).length;
+  // The menu target names the two sheets a key opens; in the menu, the Keys row and esc.
+  const shut = () => byId("menu").hidden;
+  H.menu = named(byId("menumark"))
+    .split(", ")
+    .map((w) => {
+      const [c, sheet] = w.split(" for ");
+      strike(c);
+      const opened = !shut() && byId("menuHead").textContent;
+      byId("menuClose").click();
+      return { c, sheet, opened };
+    });
+  H.ask = named(byId("askMenu")) === named(byId("menumark"));
+  byId("menumark").click();
+  H.row = { hint: named(byId("rowKeys")), spoken: spoken(byId("rowKeys")) };
+  strike(H.row.hint);
+  H.row.opened = r.menuSheet();
+  H.close = { hint: named(byId("menuClose")), spoken: spoken(byId("menuClose")) };
+  strike(H.close.hint);
+  H.close.shut = shut();
+  byId("notice").hidden = false;
+  H.notice = { hint: named(byId("noticeClose")) };
+  strike(H.notice.hint);
+  H.notice.shut = byId("notice").hidden;
+  H.keep = named(byId("linkKeep")); // that esc is Keep mine is phase linkask's check
+  return H;
 }
 
 // §20 (D75). A beat saved before Session 21 has each sound's own sliders: here sound 1's A

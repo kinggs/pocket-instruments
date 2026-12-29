@@ -73,6 +73,15 @@ const CODES = {
   KeyO: 21,
   KeyP: 22,
 };
+// The other keys that press something a mouse can rest on, by place too. shortcut() and the
+// dialogs act on these, and the hints (below) are written from them, so the two cannot differ.
+const NUDGE = 4096;
+const NUDGES = { KeyT: [0, NUDGE], KeyG: [0, -NUDGE], KeyY: [1, NUDGE], KeyH: [1, -NUDGE] }; // slider, how far
+const PLAYS = "Space",
+  SOUNDS_AT = "KeyM",
+  KEYS_AT = "Slash", // with Shift: `?`
+  SHUTS = "Escape";
+const asksKeys = (e) => e.key === "?" || (e.code === KEYS_AT && e.shiftKey);
 const STORE = "pocket-instruments/rhythm/beat"; // the snapshot, base64
 const PREVIOUS = "pocket-instruments/rhythm/previous"; // the beat a load from the bank replaced, once (D141)
 const SEED = 1; // keys cannot set a probability, so no draw depends on it
@@ -239,6 +248,9 @@ async function start() {
   // not asked; over a beat of the player's own it asks. A refused link changes nothing: a new
   // player still opens on the bank (⚠ the build's reading: LINK.md does not say).
   const link = readsLinks ? linkInAddress() : null;
+  // The Beats list, not waited for. Before the first beat below, whose load waits for the first
+  // press to start the sound: the menu is no such press, and the list was empty (issue 327).
+  bankList();
   if (snapshot === null && person) {
     const got = link ? await linkRead(link) : null;
     if (got?.snap) await openLinkNew(got);
@@ -252,7 +264,6 @@ async function start() {
       const l = linkInAddress();
       if (l) offerLink(l);
     });
-  bankList(); // the Beats list, not waited for
 }
 
 // Sound starts on the first touch (and that touch is a press: its message is queued for the
@@ -349,14 +360,14 @@ addEventListener("keydown", (e) => {
   // The link's sheets take no key but esc: on the prompt it is Keep mine (⚠ the build's reading).
   // They lie over the menu, so they come first.
   if (!$("linkAsk").hidden) {
-    if (e.code === "Escape") {
+    if (e.code === SHUTS) {
       e.preventDefault();
       keepMine();
     }
     return;
   }
   if (!$("notice").hidden) {
-    if (e.code === "Escape") {
+    if (e.code === SHUTS) {
       e.preventDefault();
       notice(null);
     }
@@ -365,10 +376,10 @@ addEventListener("keydown", (e) => {
   // The menu (D157 item 6): esc shuts it, whatever is open in it; ? shows Keys, or shuts Keys as
   // it did the helper; Tab stays inside. Every other key is the menu's, as it was the helper's.
   if (!$("menu").hidden) {
-    if (e.code === "Escape") {
+    if (e.code === SHUTS) {
       e.preventDefault();
       closeMenu();
-    } else if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) {
+    } else if (asksKeys(e)) {
       e.preventDefault();
       if (menuSheet === "helper") closeMenu();
       else showSheet("helper");
@@ -378,7 +389,7 @@ addEventListener("keydown", (e) => {
   // The patterns panel over the keys is a dialog, as the menu is; beside them it takes no key but
   // esc (below), so the instrument plays on.
   if (patModal()) {
-    if (e.code === "Escape") {
+    if (e.code === SHUTS) {
       e.preventDefault();
       if (!e.repeat) patternsBack();
     } else if (e.code === "Tab") trapFocus(e, $("patterns"));
@@ -403,19 +414,15 @@ addEventListener("keyup", (e) => {
 // D116 item 2, D119 item 3: one key each, the same on every host. ⚠ How far one press moves
 // is the build's reading, not ruled: a slider 4096 (a sixteenth), the tempo one bpm, the swing
 // one, the volume one. By the key's place (e.code), as CODES; `?` by its character too.
-const NUDGE = 4096;
 const vol = () => (latest.view ? latest.view[27] : 12); // before the first view, pi_init's (D168)
 function shortcut(e) {
   const c = e.code,
     sh = e.shiftKey,
     v = latest.view;
   const act =
+    (NUDGES[c] && (() => nudge(...NUDGES[c]))) ||
     {
-      KeyT: () => nudge(0, NUDGE),
-      KeyG: () => nudge(0, -NUDGE),
-      KeyY: () => nudge(1, NUDGE),
-      KeyH: () => nudge(1, -NUDGE),
-      Space: () => {
+      [PLAYS]: () => {
         if (e.repeat) return;
         press(KEY.play, "s");
         release(KEY.play, "s");
@@ -424,10 +431,10 @@ function shortcut(e) {
       Period: () => (sh ? swing(1) : tempo(1000)),
       Minus: () => volume(vol() - 1),
       Equal: () => volume(vol() + 1),
-      KeyM: () => !e.repeat && openMenu("sheetSounds"), // D157 item 6: Sounds, at once (it scrolled to the sheet until then)
-      Escape: () => !e.repeat && letGo(),
+      [SOUNDS_AT]: () => !e.repeat && openMenu("sheetSounds"), // D157 item 6: Sounds, at once (it scrolled to the sheet until then)
+      [SHUTS]: () => !e.repeat && letGo(),
     }[c] ||
-    ((e.key === "?" || (c === "Slash" && sh)) && (() => !e.repeat && helper(true)));
+    (asksKeys(e) && (() => !e.repeat && helper(true)));
   if (!act) return false;
   e.preventDefault();
   wake();
@@ -465,6 +472,35 @@ function letGo() {
   if (pat.open && pat.place) patternsBack();
   else pat.copying = null;
 }
+// The computer key that presses what the mouse rests on (D192), in the browser's own hint, `title`.
+// Only while a mouse (or a pen) is over it: a finger holding a key must bring up nothing. The
+// letters are a US keyboard's, as the manual's are, for keys read by place. aria-keyshortcuts says
+// the same to assistive technology where the key does press the button.
+const GLYPHS = { [PLAYS]: "space", [SHUTS]: "esc", [KEYS_AT]: "?" };
+const SPOKEN = { [PLAYS]: "Space", [SHUTS]: "Escape", [KEYS_AT]: "Shift+/" };
+const glyph = (code) => GLYPHS[code] || code.replace(/^(Key|Digit)/, "").toLowerCase();
+const hints = new Map(); // element: its hint
+function pressedBy(el, ...codes) {
+  hints.set(el, `keyboard: ${codes.map(glyph).join(" or ")}`);
+  el.setAttribute("aria-keyshortcuts", codes.map((c) => SPOKEN[c] || glyph(c)).join(" "));
+}
+for (const [code, k] of Object.entries(CODES))
+  pressedBy([...keys, ...fkeys][k], code, ...(k === KEY.play ? [PLAYS] : []));
+sliders.forEach((el, n) => {
+  const ways = Object.entries(NUDGES).filter(([, [which]]) => which === n);
+  const say = ([code, [, d]]) => `${glyph(code)} ${d > 0 ? "up" : "down"}`;
+  hints.set(el, `keyboard: ${ways.map(say).join(", ")}`);
+});
+for (const id of ["menumark", "askMenu"]) // no key opens the list itself, only these two sheets
+  hints.set($(id), `keyboard: ${glyph(SOUNDS_AT)} for Sounds, ${glyph(KEYS_AT)} for Keys`);
+pressedBy($("rowKeys"), KEYS_AT);
+for (const id of ["menuClose", "noticeClose", "linkKeep"]) pressedBy($(id), SHUTS);
+addEventListener("pointerover", (e) => {
+  const el = e.target.closest?.("button, .sl");
+  if (!hints.has(el)) return;
+  if (e.pointerType === "touch") el.removeAttribute("title");
+  else el.title = hints.get(el);
+});
 // The keys helper (D116 item 3, D119 item 6): the menu's Keys sheet since D157.
 function helper(open) {
   if (open) openMenu("helper");
