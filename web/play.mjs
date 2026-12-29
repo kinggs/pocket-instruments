@@ -154,7 +154,7 @@
 //   - a finger on a key when the pattern returns, or when the display swaps, sends its release when it
 //     lifts and not before;
 //   - while pattern is held or latched, the pattern up or not, the display holds the chain, or a
-//     next chain that waits (both, as the board draws them, where they are six places or fewer), and
+//     next chain that waits (both, as the board draws them, where they are five places or fewer), and
 //     `duplicate` and `copy to`, which act on the press: a second finger brings no click;
 //   - duplicate is one COPY into the lowest unused slot, on an empty pattern too; after `copy to` the
 //     keys stay slots with pattern let go, lit as pattern keys; an unused one is one COPY and no
@@ -873,6 +873,7 @@ function judge(phases) {
     "under a held pattern duplicate is one COPY into the lowest unused slot": eq(PT.heldDuplicate, [
       "29 0 0 6",
     ]),
+    "the held display is drawn in the frame it comes up in": eq(PT.heldAtOnce, 1),
     "after copy to the keys stay slots, and an unused one is one COPY and no finger": eq(
       PT.heldCopy,
       [
@@ -901,8 +902,8 @@ function judge(phases) {
       [false, 0],
     ]),
     "a window made narrower lets copy to and the pattern shown go": eq(PT.narrowed, [
-      ["beside", 8, true],
-      ["square", null, false],
+      [true, "beside", 8, true],
+      [true, "square", null, false],
     ]),
     "its drawings in the keys' place were held to the view, an effect heard among them":
       PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,

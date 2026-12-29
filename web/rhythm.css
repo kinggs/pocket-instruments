@@ -102,6 +102,95 @@ button {
 .soundno[hidden] {
   display: none;
 }
+/* Under a held pattern (D200; the board PropEdCopy): over the display's readouts, under `menu`. A
+     place 24 by 24 at a 28 px pitch from 72 px in, past the word; the two copies 172 by 48, or what
+     fits a display narrower than 358 px inside (⚠ 158 at 360 px). */
+.held {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--display);
+  font-size: 16px;
+}
+.held[hidden],
+.held [hidden] {
+  display: none;
+}
+.heldline {
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  display: flex;
+  gap: 16px;
+}
+#heldWords {
+  top: 6px;
+  display: block;
+  line-height: 22px;
+}
+#heldWords[hidden] {
+  display: none;
+}
+#heldWords b,
+#heldWords i {
+  display: block;
+  font: inherit;
+  white-space: nowrap;
+}
+.heldline i {
+  font-style: normal;
+  color: var(--lilac);
+}
+.heldchain {
+  position: relative;
+  box-sizing: content-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  max-width: 220px; /* eight places */
+  padding-left: 62px;
+}
+.heldchain.next {
+  padding-left: 48px;
+}
+.heldchain i {
+  position: absolute;
+  left: 0;
+  line-height: 24px;
+}
+.heldchain .pplace {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.heldchain .pplace.now {
+  background: var(--ochre);
+  color: var(--ground);
+  box-shadow: none;
+}
+.heldcopy {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 68px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 172px));
+  gap: 4px;
+}
+.heldcopy button {
+  height: 48px;
+  background: var(--tile);
+  font-size: 16px;
+  touch-action: none;
+}
+.heldcopy button.lit {
+  background: var(--ecru);
+  color: var(--ground);
+}
+.heldcopy button.none {
+  background: none;
+  border: 2px dashed var(--thread);
+}
 .soundno {
   position: absolute;
   top: 4px;
@@ -377,6 +466,10 @@ button {
 }
 .k.dash .mk {
   display: block;
+}
+/* While `copy to` waits (D200): a used slot pressed once. */
+.k.again {
+  box-shadow: inset 0 0 0 4px var(--madder);
 }
 /* Pressed: white, pulled in by the frame. A finger, and nothing else. */
 .k.press {

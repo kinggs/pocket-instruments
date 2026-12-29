@@ -65,6 +65,13 @@
            and the swap, a target over all of the display but `menu`. -->
       <span class="soundno" id="soundno">sound 1</span>
       <button class="swap" id="swap" aria-label="the pattern in the keys' place" aria-pressed="false"></button>
+      <!-- While pattern is held in a window under 1280 px (D200): the chain, or the next one, and the
+           two copies, over the display but for `menu`. -->
+      <div class="held" id="held" hidden>
+        <div class="heldline" id="heldChains"><div class="heldchain" id="heldChain"><i>chain</i></div><div class="heldchain next" id="heldNext"><i>next</i></div></div>
+        <div class="heldline" id="heldWords"><b></b><i></i></div>
+        <div class="heldcopy"><button id="heldDuplicate">duplicate</button><button id="heldCopy" aria-pressed="false">copy to</button></div>
+      </div>
       <button class="menumark" id="menumark" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
     </div>
     <div class="grid" id="grid"><div class="square" id="square" role="img" hidden></div></div>

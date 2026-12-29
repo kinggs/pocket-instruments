@@ -98,7 +98,9 @@
 //     at its centre and 2 px inside its corners, as does menu; at 360 by 640, where two of 172 do not
 //     fit, 158 by 48 at (20, 78) and (182, 78) ⚠; at A at (406, 78) and (582, 78). A second finger on
 //     `copy to` with the first still down arms it, the keys stay when the first lifts, and a tap on
-//     key 7 is a copy into pattern 7; the pattern is back. Nothing else moves.
+//     an unused slot's key (16, 15 and 14 here) is a copy into it; the pattern is back. Nothing else moves.
+//     With a chain of four and one waiting, a chain of sixteen, and sixteen waiting, every place shown
+//     (5, 16 and 16) is 24 by 24 inside the display, off `menu` and off the two copies.
 //   - (issue 326) in the Beat sheet, at each of these sizes that shows the instrument: scrolled to
 //     the bank's last beat and that beat pressed, the line that says what happened and Save the
 //     beat are inside the sheet's visible part, Save answers at its centre and 2 px inside its
@@ -701,7 +703,7 @@ const panelCase = async (name, want) => {
 // The pattern in the keys' square (issue 322; the bar is in the header): `first` is the first cell's
 // x, y, width and height, `pitch` across and down.
 let squarePresses = 0;
-const squareCase = async (name, { first, pitch, touch = true, copies = null }) => {
+const squareCase = async (name, { first, pitch, touch = true, copies = null, slot = 16 }) => {
   const LOOK = `
     const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     const all = (q) => [...document.querySelectorAll(q)];
@@ -786,11 +788,11 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null }) =
   const HELD = `
     const held = document.getElementById("held");
     return { ...(await (async () => { ${LOOK} })()), shown: !held.hidden, armed: !!window.rhythm.patterns().copying,
-      seven: (window.rhythm.latest.view[68] >> 6) & 1,
+      last: (window.rhythm.latest.view[69] >> ${slot - 9}) & 1,
       boxes: ["#heldChain .pplace", "#heldDuplicate", "#heldCopy"].map((q) => { const el = held.querySelector(q), b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }),
       answer: ["heldDuplicate", "heldCopy"].filter((id) => { const el = document.getElementById(id), b = el.getBoundingClientRect(); return [[b.left + b.width / 2, b.top + b.height / 2], [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2], [b.right - 2, b.bottom - 2]].every(([x, y]) => el.contains(document.elementFromPoint(x, y))); }).length };`;
   const fn = before.rest.slice(5, 12)[1], // the function keys follow the display's and the sliders' five
-    key7 = before.rest.slice(12)[6],
+    slotKey = before.rest.slice(12)[slot - 1], // unused: the beat, and so a copy, is kept across the sizes
     copyTo = { x: copies[2][0], y: copies[2][1], w: copies[2][2], h: copies[2][3] };
   await touches("touchStart", [1, fn]);
   const h = await run(HELD);
@@ -805,6 +807,32 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null }) =
     `${name}, pattern held: the first place, duplicate and copy to at ${JSON.stringify(h.boxes)}, not ${JSON.stringify(copies)}`,
     copies.every((b, i) => b.every((v, j) => near(v, h.boxes[i][j]))),
   );
+  for (const [what, chain, next, count] of [
+    ["a chain of four and one waiting", [0, 1, 0, 3], [2], 5],
+    ["a chain of sixteen", Array.from({ length: 16 }, (_, i) => i), [], 16],
+    ["sixteen waiting", [0], Array.from({ length: 16 }, (_, i) => 15 - i), 16],
+  ]) {
+    const list = ([p, ...more]) => [[27, 0, 0, p], ...more.map((q) => [28, 0, 0, q])];
+    const g = await run(`
+      const r = window.rhythm, until = async (pred) => { for (let i = 0; i < 400 && !pred(r.latest.view); i++) await new Promise((x) => setTimeout(x, 10)); };
+      r.send([5, 0, 0, 0], ...${JSON.stringify(list(chain))}, [5, 0, 0, 1]);
+      await until((v) => v[24] & 1 && v[24] & 8 && v[25] >= 1 && v[66] === ${chain.length});
+      ${next.length ? `r.send(...${JSON.stringify(list(next))});` : ""}
+      await until((v) => v[67] === ${next.length});
+      await new Promise((x) => requestAnimationFrame(() => requestAnimationFrame(x)));
+      const box = (el) => el.getBoundingClientRect(), held = document.getElementById("held"), H = box(held), M = box(document.getElementById("menumark"));
+      const seen = [...held.querySelectorAll(".pplace, .heldchain i")].map((el) => [el, box(el)]).filter(([, b]) => b.width);
+      const out = { said: [r.latest.view[66], r.latest.view[67]], places: seen.filter(([el]) => el.matches(".pplace")).length,
+        small: seen.filter(([el, b]) => el.matches(".pplace") && (b.width !== 24 || b.height !== 24)).length,
+        off: seen.filter(([, b]) => b.left < H.left || b.right > H.right || (b.right > M.left && b.top < M.bottom) || b.bottom > box(document.getElementById("heldCopy")).top).map(([el]) => el.textContent) };
+      r.send([5, 0, 0, 0], [27, 0, 0, 0]);
+      await until((v) => !(v[24] & 1) && v[64] === 0 && v[66] === 1);
+      return out;`);
+    hold(
+      `${name}, pattern held, ${what}: ${JSON.stringify(g)}, not ${count} places, 24 by 24, clear of menu and the copies`,
+      g.places === count && g.small === 0 && g.off.length === 0,
+    );
+  }
   await touches("touchStart", [1, fn], [2, copyTo]);
   await touches("touchEnd", [1, fn]);
   await touches("touchEnd");
@@ -813,12 +841,12 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null }) =
     `${name}: copy to by a second finger, pattern let go: ${JSON.stringify([c.armed, c.keys])}`,
     c.armed && c.keys === 16,
   );
-  await touches("touchStart", [3, key7]);
+  await touches("touchStart", [3, slotKey]);
   await touches("touchEnd");
   const d = await run(HELD);
   hold(
-    `${name}: then key 7: ${JSON.stringify([d.seven, d.armed, d.shown, d.place, d.reached])}, not pattern 7 used and the pattern back`,
-    d.seven === 1 && !d.armed && !d.shown && d.place === "square" && d.reached === 0,
+    `${name}: then key ${slot}: ${JSON.stringify([d.last, d.armed, d.shown, d.place, d.reached])}, not pattern ${slot} used and the pattern back`,
+    d.last === 1 && !d.armed && !d.shown && d.place === "square" && d.reached === 0,
   );
   await swap();
 };
@@ -841,6 +869,7 @@ await squareCase("the pattern at 390 by 844", {
     [20, 78, 172, 48],
     [196, 78, 172, 48],
   ],
+  slot: 15,
 });
 // On its side (issue 205; the bar is in the header).
 const side = async ({
@@ -1078,6 +1107,7 @@ await squareCase("A: the pattern", {
     [406, 78, 172, 48],
     [582, 78, 172, 48],
   ],
+  slot: 14,
 });
 // Play at A, by a touch on the play key, then the tab's bars come: the ask, and the beat plays on.
 const play = A.g.fkeys[5],

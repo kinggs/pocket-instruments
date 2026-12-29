@@ -147,9 +147,12 @@ NAMES.forEach((name, t) => {
 const sliders = [$("slA"), $("slB")];
 // The pattern's state (issues 5 and 322; its code is under "The pattern"): up or not; `place`,
 // where the window has room for it ("beside" the instrument, the keys' "square", or null where it
-// cannot show, undefined until it is first placed); and, beside only, the slot shown in place of the active one, or null, and, while
-// `copy to` is on, `copying`, with the used slot pressed once (`again`), or null.
+// cannot show, undefined until it is first placed); beside only, the slot shown in place of the
+// active one, or null; and, while `copy to` is on, `copying`, with the used slot pressed once
+// (`again`), or null.
 const pat = { open: false, place: undefined, shown: null, copying: null };
+// `copy to` in a window under 1280 px: the grid keys are the slots until one is copied to (D200).
+const asking = () => !!pat.copying && pat.place === "square";
 
 // --- The engine: the worklet, as listen.html starts it, with the instrument's messages. ---
 const ctx = new AudioContext({ latencyHint: "interactive" });
@@ -278,11 +281,21 @@ const gridDown = () => holders.slice(0, 16).some((s) => s.size > 0);
 const shifted = new Set();
 function press(k, who, shift = false) {
   if (holders[k].has(who)) return;
+  // `copy to` waits on the keys: a grid key is its slot and sends no finger, and a latched key lets
+  // go as after any other; a function key lets the copy go and is itself (⚠ the build's reading).
+  if (asking()) {
+    if (k < 16) {
+      copyTo(k);
+      return gestureEnds(shift);
+    }
+    pat.copying = null;
+  }
   // D78: while fx is latched it goes down before a grid key, so each press punches.
   if (k < 16 && latched.has(KEY.fx)) press(KEY.fx, "L");
   if (k < 16 && shift) shifted.add(`${k} ${who}`);
   holders[k].add(who);
   if (holders[k].size === 1) send([CMD.keyDown, k, 0, 0]);
+  settleSquare();
 }
 function release(k, who) {
   if (!holders[k].delete(who)) return;
@@ -294,8 +307,11 @@ function release(k, who) {
   // key pressed with Shift keeps pattern's latch (⚠ pattern's alone: write, latched for a
   // copy, lets go as the others do; D135 names only pattern).
   const keep = shifted.delete(`${k} ${who}`);
-  if (who !== "L")
-    [...latched].filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern)).forEach(unlatch);
+  if (who !== "L") gestureEnds(keep);
+  settleSquare();
+}
+function gestureEnds(keepPattern) {
+  [...latched].filter((j) => j !== KEY.fx && !(keepPattern && j === KEY.pattern)).forEach(unlatch);
 }
 // D60, D61, D113: Shift+click or Shift+key (Ctrl+click until D113) holds sound, pattern, bpm or
 // function down ("L") until a press ends or it is latched again. Play is left out: it stays
@@ -308,11 +324,13 @@ const latched = new Set();
 function latch(k) {
   latched.add(k);
   if (k !== KEY.fx || gridDown()) press(k, "L");
+  settleSquare();
   schedule();
 }
 function unlatch(k) {
   latched.delete(k);
   release(k, "L");
+  settleSquare();
   schedule();
 }
 function releaseAll(prefix) {
@@ -449,7 +467,7 @@ function volume(n) {
 // esc: every latch lets go, fx's too (D119 item 3). With none latched, the pattern goes back a step.
 function letGo() {
   if (latched.size) return [...latched].forEach(unlatch);
-  if (pat.open && pat.place) patternsBack();
+  if (pat.place && (pat.open || pat.copying)) patternsBack();
 }
 // The computer key that presses what the mouse rests on (D192), in the browser's own hint, `title`.
 // Only while a mouse (or a pen) is over it: a finger holding a key must bring up nothing. The
@@ -493,6 +511,8 @@ let menuSheet = null; // the sheet shown (its id), or null for the list
 const rows = [...document.querySelectorAll("#menuList .mrow")];
 function openMenu(sheet = null) {
   releaseAll("c"); // a computer key held now would never see its release
+  if (asking()) pat.copying = null;
+  settleSquare();
   $("menu").hidden = false;
   $("menumark").setAttribute("aria-expanded", "true");
   showSheet(sheet);
@@ -995,7 +1015,10 @@ function draw() {
   // twill (R90: "it stops the normal playing views"). The active pattern's key (byte 64)
   // flickers: its field lit and dark in turn, a quarter of a second each, from the moment
   // pattern went down, used or not (⚠ open (empty flicker): the recommended default).
-  const patternDown = !!((held >> KEY.pattern) & 1) || latched.has(KEY.pattern);
+  // While `copy to` waits on the keys they stay lit as pattern keys (D200): the slots used, the
+  // chain's stitch, the bar on the active one.
+  const slots = asking() ? patternsNow(v) : null;
+  const patternDown = !!((held >> KEY.pattern) & 1) || latched.has(KEY.pattern) || !!slots;
   if (patternDown && flickerFrom === null) flickerFrom = now;
   if (!patternDown) flickerFrom = null;
   const flickerLit = patternDown && Math.floor((now - flickerFrom) / FLICKER_MS) % 2 === 0;
@@ -1009,10 +1032,14 @@ function draw() {
     lastFires[n] = fires;
     const core = !patternDown && now < coreUntil[n];
     const c = keys[n].classList;
-    c.toggle("on", patternDown && n === active ? flickerLit : !!((field >> n) & 1));
-    c.toggle("ghost", !!((stitch >> n) & 1));
-    c.toggle("bar", !!((bar >> n) & 1));
-    c.toggle("ochre", !!((held >> KEY.pattern) & 1));
+    c.toggle(
+      "on",
+      patternDown && n === active ? flickerLit : !!(((slots ? slots.used : field) >> n) & 1),
+    );
+    c.toggle("ghost", !!(((slots ? slots.chained : stitch) >> n) & 1));
+    c.toggle("bar", slots ? n === active : !!((bar >> n) & 1));
+    c.toggle("ochre", !!((held >> KEY.pattern) & 1) || !!slots);
+    c.toggle("again", !!slots && pat.copying.again === n);
     c.toggle("play", !patternDown && !!(playing && stepped && step === n));
     c.toggle("press", !!((held >> n) & 1));
     c.toggle("core", core);
@@ -1039,8 +1066,9 @@ function draw() {
   $("patline").textContent = patternLine(v);
   // The chosen row, said while its number is not on a key (issue 322; the board PropEdE). ⚠ It has
   // the effect's place, so the effect's word takes it while one is heard.
-  $("soundno").hidden = !(pat.open && pat.place === "square") || !!heard;
+  $("soundno").hidden = $("square").hidden || !!heard;
   $("soundno").textContent = `sound ${v[26] + 1}`;
+  if (!$("held").hidden) drawHeld(v);
   if (pat.open && pat.place) drawPatterns(v, now);
   weave(v);
   // §20: after a load, the hand is what was loaded; until the first view, likewise.
@@ -1198,40 +1226,66 @@ function swapPatterns() {
   if (pat.open) closePatterns();
   else openPatterns();
 }
-$("swap").addEventListener("click", swapPatterns);
+// A target pressed while other fingers hold keys acts as it goes down, as a key does: a browser makes
+// no click of a second finger. A click with no pointer behind it is a keyboard's, or a reader's.
+function onPress(el, act) {
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    wake();
+    act();
+  });
+  el.addEventListener("click", (e) => {
+    wake(); // some browsers start the sound only on a click
+    if (e.detail === 0) act();
+  });
+}
+onPress($("swap"), swapPatterns);
 // esc, its key or the head's: one step back at a time (⚠ the build's reading of EdPage's "back:
 // press 2, or esc"): `copy to` lets go, then the active pattern is shown, then it shuts.
 function patternsBack() {
   if (pat.copying) pat.copying = null;
   else if (pat.shown !== null && pat.shown !== latest.view?.[64]) pat.shown = null;
   else return closePatterns();
+  settleSquare();
   schedule();
 }
 // Where it goes, by what fits (D177 item 6, D190 items 2 and 3): beside from 1280 px, else in the
 // keys' place. The ask shows neither: it waits for the instrument.
 const BESIDE_W = 1280;
 function placePatterns(mode = document.documentElement.dataset.layout) {
-  const root = document.documentElement;
+  const root = document.documentElement,
+    was = pat.place;
   pat.place =
     rhythm.patternsAt ?? (mode === "ask" ? null : innerWidth >= BESIDE_W ? "beside" : "square");
-  const beside = pat.open && pat.place === "beside",
-    square = pat.open && pat.place === "square";
-  // A window made narrower: the slots are gone, and with them another pattern shown or a copy.
-  if (!beside) pat.shown = pat.copying = null;
+  const beside = pat.open && pat.place === "beside";
+  // A window that crosses 1280 px: another pattern shown, or a copy waiting, is let go.
+  if (pat.place !== was) pat.shown = pat.copying = null;
   $("patterns").hidden = !beside;
-  $("square").hidden = !square;
   $("swap").hidden = pat.place === "beside"; // there the keys stay: nothing to swap
-  $("swap").setAttribute("aria-pressed", square);
-  if (pat.open && pat.place) root.dataset.patterns = pat.place;
+  $("swap").setAttribute("aria-pressed", pat.open);
+  if (beside) root.dataset.patterns = "beside";
   else delete root.dataset.patterns;
-  if (square) {
-    // The keys go: a finger on one has nothing under it now. The computer keys play on.
-    holders.slice(0, 16).forEach((set, k) => {
-      for (const who of [...set]) if (who.startsWith("p")) release(k, who);
-    });
-    fitSquare();
-  }
+  settleSquare();
+  if (pat.place === "square") fitSquare();
   schedule();
+}
+// What the keys' square holds, and the display over it, by what the fingers do (D200): sound,
+// pattern, bpm or fx, held or latched, needs the keys and brings them back, as `copy to` does;
+// under pattern, and while `copy to` waits, the display holds the chain and the copies. By the page's
+// own fingers, not the view's, so the key a finger wants is there at once. A finger already on a key,
+// or on nothing, keeps what it had: only the drawing changes.
+const NEEDS_KEYS = [KEY.sound, KEY.pattern, KEY.bpm, KEY.fx];
+const down = (k) => holders[k].size > 0 || latched.has(k);
+function settleSquare() {
+  const here = pat.place === "square",
+    up = here && pat.open && !NEEDS_KEYS.some(down) && !asking();
+  const held = here && (down(KEY.pattern) || asking());
+  // Drawn in the frame it comes up in, from the view there is: the next is a block or more away.
+  if (up === $("square").hidden || held === $("held").hidden) schedule();
+  $("square").hidden = !up;
+  $("held").hidden = !held;
+  if (up) document.documentElement.dataset.patterns = "square";
+  else if (here) delete document.documentElement.dataset.patterns;
 }
 // The cells in whole pixels (DESIGN.md, "The phone"): at 374 by 374 a pitch of 23, a cell 21. What
 // goes into the keys' square less its margins, 1 px more after every fourth step; the rest is margin.
@@ -1278,27 +1332,67 @@ function copyTo(n) {
   else {
     send([CMD.copy, 0, 0, n]);
     pat.copying = null;
-    pat.shown = n;
+    if (pat.place === "beside") pat.shown = n;
   }
+  settleSquare();
   schedule();
 }
-$("patDuplicate").addEventListener("click", () => {
-  wake();
+function duplicate() {
   if (!latest.view) return;
   const { free } = patternsNow(latest.view);
   if (free === null) return; // all sixteen used: the head says so
   pat.copying = { again: null };
   copyTo(free);
-});
-$("patCopy").addEventListener("click", () => {
-  wake();
+}
+function armCopy() {
   pat.copying = pat.copying ? null : { again: null };
+  settleSquare();
   schedule();
-});
+}
+for (const [id, act] of [
+  ["patDuplicate", duplicate],
+  ["patCopy", armCopy],
+])
+  $(id).addEventListener("click", () => {
+    wake();
+    act();
+  });
+onPress($("heldDuplicate"), duplicate);
+onPress($("heldCopy"), armCopy);
 $("patClose").addEventListener("click", patternsBack);
+// The display while pattern is held, or `copy to` waits (D200; the board PropEdCopy). The chain, or a
+// next one that waits: ⚠ both, as the board draws them, where they fit one line clear of `menu`, five places in all;
+// more than eight places go on two lines.
+const HELD_BOTH = 5;
+const heldChains = [$("heldChain"), $("heldNext")].map((el) =>
+  Array.from({ length: 16 }, () => make("span", "pplace", el)),
+);
+function drawHeld(v) {
+  const g = patternsNow(v),
+    copying = !!pat.copying;
+  $("heldChains").hidden = copying;
+  $("heldWords").hidden = !copying;
+  const both = g.chain.length + g.next.length <= HELD_BOTH;
+  [g.next.length && !both ? [] : g.chain, g.next].forEach((list, i) => {
+    heldChains[i][0].parentElement.hidden = !list.length;
+    heldChains[i].forEach((el, k) => {
+      el.hidden = k >= list.length;
+      el.textContent = k < list.length ? list[k] + 1 : "";
+      el.classList.toggle("now", i === 0 && k === g.place);
+    });
+  });
+  const [line, more] = $("heldWords").children;
+  line.textContent = `copy pattern ${g.active + 1} to a slot`;
+  more.textContent =
+    copying && pat.copying.again !== null ? `${pat.copying.again + 1} is used: press it again` : "";
+  $("heldDuplicate").classList.toggle("none", g.free === null);
+  $("heldCopy").classList.toggle("lit", copying);
+  $("heldCopy").setAttribute("aria-pressed", copying);
+}
 function drawPatterns(v, now) {
   const g = patternsNow(v, pat.shown);
   if (pat.place === "square") {
+    if ($("square").hidden) return;
     $("square").setAttribute("aria-label", `pattern ${g.p + 1}: every sound's steps`);
     return drawSquare(g, now);
   }

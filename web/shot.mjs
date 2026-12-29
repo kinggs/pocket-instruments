@@ -341,6 +341,26 @@ await run(
   `document.getElementById("patCopy").click(); document.querySelectorAll("#patSlots button")[0].click();`,
 );
 await shoot("page-patterns-copy.png");
+// Pattern held by the page's own finger (D200), one waiting; then `copy to`, pattern let go, and a used
+// slot pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
+await turn(390, 844, 390, 844);
+await run(`${prelude}
+  delete performance.now; delete r.ctx.resume; await r.ctx.resume();
+  dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
+  r.send([5, 0, 0, 0], [27, 0, 0, 0], [28, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
+  await until((v) => v[64] === 1 && v[25] === 1);
+  window.finger = (type, el, id = 7) => el.dispatchEvent(new PointerEvent("pointer" + type, { pointerId: id, button: 0, bubbles: true }));
+  finger("down", r.fkeys[1]);
+  r.send([27, 0, 0, 2]);
+  await until((v) => v[67] === 1 && v[10] & 2 && v[25] === 6);
+  await sleep(20);
+  await r.ctx.suspend();
+  r.ctx.resume = async () => {};
+  await sleep(200);`);
+await shoot("page-patterns-held.png");
+await run(`finger("down", document.getElementById("heldCopy"), 8); finger("up", rhythm.fkeys[1]);
+  finger("down", rhythm.keys[0], 9);`);
+await shoot("page-patterns-copy-keys.png");
 ws.close();
 chrome.kill();
 server.close();

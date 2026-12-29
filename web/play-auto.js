@@ -294,7 +294,7 @@ const drawnRows = () => {
   return Array.from({ length: 16 }, (_, t) => has(cells.slice(16 * t, 16 * t + 16), "on"));
 };
 // The display while pattern is held in a window under 1280 px (D200): shown exactly then, and what the
-// two rows of places say. ⚠ Both chains where six places or fewer, the build's reading.
+// two rows of places say. ⚠ Both chains where five places or fewer, the build's reading.
 function heldDrawn(v) {
   const el = byId("held"),
     { place, copying } = r.patterns(),
@@ -309,10 +309,10 @@ function heldDrawn(v) {
   P.helds++;
   const digits = (id) =>
     [...document.querySelectorAll(`#${id} .pplace`)]
-      .filter(shown)
+      .filter((x) => x.getClientRects().length)
       .map((x) => (+x.textContent - 1).toString(16))
       .join("");
-  const both = v[66] + v[67] <= 6;
+  const both = v[66] + v[67] <= 5;
   bad("the chain", digits("heldChain"), copying || (v[67] && !both) ? "" : nibbles(v, 72, v[66]));
   bad("the next chain", digits("heldNext"), copying ? "" : nibbles(v, 80, v[67]));
   if (!copying && v[67]) P[both ? "heldBoth" : "heldNexts"]++;
@@ -2918,6 +2918,7 @@ async function phasePanel() {
   const tab = (t) => panelEl(".ptab")[t],
     slot = (n) => panelEl(".pslot")[n];
   const open = async (at) => {
+    if (r.patterns().open) byId("swap").click(); // the row is the swap: from shut, it opens
     r.patternsAt = at;
     byId("menumark").click();
     byId("rowPatterns").click();
@@ -3053,7 +3054,7 @@ async function phasePanel() {
   await settle((v) => v[24] & 1 && v[24] & 8 && v[25] >= 8, "it plays under the pattern");
   key("keydown", "KeyI");
   key("keydown", "KeyR");
-  await settle((v) => v[55] === 8, "an effect is heard");
+  await settle((v) => v[55] === 8 && u16(v, 56), "an effect is heard, and kept on a step");
   await frames2();
   key("keyup", "KeyR");
   key("keyup", "KeyI");
@@ -3120,7 +3121,7 @@ async function phasePanel() {
   finger(() => lift(r.keys[5], f2));
   await saved();
   // Under a held pattern: patterns 1, 2 and 5 are used, and so 3, 4 and 6 here.
-  r.send([29, 0, 0, 2], [29, 0, 0, 3], [29, 0, 0, 5]);
+  r.send([27, 0, 0, 0], [29, 0, 0, 2], [29, 0, 0, 3], [29, 0, 0, 5]);
   await saved();
   const words = () => [...document.querySelectorAll("#heldWords > *")].map((el) => el.textContent);
   const act = async (what) => {
@@ -3130,7 +3131,15 @@ async function phasePanel() {
     return [...log];
   };
   const f = pid++;
-  N.heldCopy = [await act(() => hold(r.fkeys[1], f))];
+  log = [];
+  hold(r.fkeys[1], f);
+  // Before the engine has said a word: the frame it comes up in already has the chain's one place.
+  await new Promise((res) => requestAnimationFrame(res));
+  N.heldAtOnce = [...document.querySelectorAll("#heldChain .pplace")].filter(
+    (el) => el.getClientRects().length,
+  ).length;
+  await saved();
+  N.heldCopy = [[...log]];
   N.heldDuplicate = await act(() => tap(byId("heldDuplicate"), pid++));
   N.heldCopy.push([await act(() => tap(byId("heldCopy"), pid++)), ...words()]);
   N.heldCopy.push([await act(() => lift(r.fkeys[1], f)), keysShown(), !byId("held").hidden]);
@@ -3183,15 +3192,16 @@ async function phasePanel() {
   ];
   // A chain of two with one waiting, and then a next one of nine: the display holds each.
   r.send([27, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
-  await settle((v) => v[24] & 1 && v[66] === 2, "a chain of two plays");
+  // Past the bar's first step: a pattern sent before it starts at once and never waits.
+  await settle((v) => v[24] & 1 && v[24] & 8 && v[25] >= 2 && v[66] === 2, "a chain of two plays");
   const g = pid++;
   hold(r.fkeys[1], g);
   r.send([27, 0, 0, 2]);
   await settle((v) => v[67] === 1, "one waits");
-  await frames2();
-  r.send(...Array.from({ length: 8 }, () => [28, 0, 0, 2]));
+  await sleep(300); // past a turn of the flicker, which draws
+  r.send([27, 0, 0, 2], ...Array.from({ length: 8 }, () => [28, 0, 0, 2]));
   await settle((v) => v[67] === 9, "nine wait");
-  await frames2();
+  await sleep(300);
   lift(r.fkeys[1], g);
   r.send([5, 0, 0, 0]);
   await settle((v) => !(v[24] & 1), "stopped");
@@ -3204,8 +3214,8 @@ async function phasePanel() {
   await press(slot(8));
   await press(byId("patCopy"));
   const whole = () => {
-    const { place, shown: sh, copying } = r.patterns();
-    return [place, sh, !!copying];
+    const { open: o, place, shown: sh, copying } = r.patterns();
+    return [o, place, sh, !!copying];
   };
   N.narrowed = [whole()];
   r.patternsAt = "square";
