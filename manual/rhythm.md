@@ -264,6 +264,9 @@ The keys are read by their place on the keyboard, not by the letter printed on t
 another layout, the key where `q` sits on a US keyboard is still key 5. A terminal that does
 not report key places reads the letters themselves.
 
+On the page, rest the mouse on a key, a slider or `menu` and a small hint names its computer
+key: `keyboard: q` on key 5, `keyboard: o or space` on `play`. A finger brings up no hint.
+
 One press of `t`, `g`, `y` or `h` moves a slider by a sixteenth of its travel on the page and
 in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
 
