@@ -1010,8 +1010,8 @@ built.
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
 2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
 
-- **What follows alpha.2:** issue 5, the editor, then issue 13, the breakout, with issue 18's
-  neighbour connection alongside issue 5. Each build starts only when Kenny says go; merging the
+- **What follows alpha.2:** issue 5, the editor, then issue 13, the breakout. (Issue 18, once named
+  beside issue 5, is no part of it: D187.) Each build starts only when Kenny says go; merging the
   design starts nothing. Issue 14 (MixMaster) stays closed until the breakout exists. (The first
   interview's "none built" meant only that nothing should start by itself.)
 - **The editor on Rhythm's left edge (G), consistently;** the right edge kept for the sends.

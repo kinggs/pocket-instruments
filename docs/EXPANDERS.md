@@ -4,12 +4,12 @@ The one place for what we know and have ruled about modules beside Rhythm in VCV
 points to the decisions rather than repeating them: where this page and `docs/DECISIONS.md`
 differ, the decisions are right. Written 2026-12-07 at Kenny's request.
 
-Rulings: [D176 to D180](DECISIONS.md) (each with its "Ruled 2026-12-07" notes), Open rows O53 to
+Rulings: [D176 to D180 and D187](DECISIONS.md) (each with its "Ruled 2026-12-07" notes), Open rows O53 to
 O57. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
 canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders).
 Issues: [5](https://github.com/kinggs/pocket-instruments/issues/5) (the row and chain editor),
 [13](https://github.com/kinggs/pocket-instruments/issues/13) (the voice breakout),
-[18](https://github.com/kinggs/pocket-instruments/issues/18) (the neighbour connection),
+[18](https://github.com/kinggs/pocket-instruments/issues/18) (audio cables to other makers' modules by right-click; not the editor's, parked),
 [14](https://github.com/kinggs/pocket-instruments/issues/14) (MixMaster, closed until the breakout exists).
 
 ## The builds live on their own branch (D180)
@@ -18,7 +18,7 @@ Kenny, 2026-12-07: "I don't want this affecting our alpha releases. So all expan
 remain in separate branch for now until we are in the Rack store."
 
 - **One long-lived branch, `expanders`,** made from main when Kenny says go on the first build.
-  All building for issues 5 (the editor on every host: Rack, the page, the terminal), 13 and 18
+  All building for issues 5 (the editor on every host: Rack, the page, the terminal) and 13
   happens there. It has one draft pull request to main.
 - **main stays releasable** for the alphas. Nothing on `expanders` reaches a release until it
   merges.
@@ -31,7 +31,9 @@ remain in separate branch for now until we are in the Rack store."
 - **Design stays on main:** the decisions, this page, ENGINE §22 and DESIGN's Expanders section.
   They change no release.
 
-The order of builds: issue 5 with issue 18, then issue 13, each only when Kenny says go (D176).
+The order of builds: issue 5, then issue 13, each only when Kenny says go (D176). Issue 18 (a
+right-click that cables Rhythm's audio to other makers' modules) is not part of either and is
+parked again (D187).
 
 ## What sits beside Rhythm (D176, ruled; O53 closed)
 
@@ -50,7 +52,14 @@ also comes to the page (a panel opened by a ninth menu row, "Patterns") and the 
 - **It writes** through Rhythm's widget: the editor's widget finds its neighbour, checks it is
   Rhythm, and pushes a `pi_cmd` into Rhythm's menu queue (`pi::Queue<pi_cmd, 64>`), which the
   audio thread takes at its next block. Every edit is one a finger can already send (D51).
-- **It reads** through Rhythm's widget too, on the drawing thread.
+- **It finds Rhythm** by Rack's own pointer to the touching module, the editor's
+  `rightExpander.module`, checked to be Rhythm (D187). No library.
+- **It reads** through Rhythm's widget too, on the drawing thread: the chosen row and the playhead
+  from the view the widget keeps; the other fifteen rows from the last snapshot published, up to
+  250 ms old.
+- **The snapshot is read through one locked function in Rhythm** (D187, item 3), which the save
+  path uses too. The audio thread never takes the lock. Never `currentSnapshot()` from the widget:
+  it can wait 50 ms.
 - **Why:** Rhythm's `viewOut` and `saved` are `pi::Latest` (`rack/src/handoff.hpp`), one
   writer and one reader each, and each reader is taken. A second reader is the fault P6 found
   (D43). Reading through the widget adds no reader and no work on the audio thread, and goes

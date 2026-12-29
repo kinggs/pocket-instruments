@@ -4339,7 +4339,8 @@ O53 (1)). Still open: how the Rack editor reads Rhythm, (a) to (c) under "Rack: 
 Kenny clarified the ruling above: the issues are built next, but nothing starts by itself
 (D176, "Ruled 2026-12-07, later the same day"). The paragraph above's "chose to build nothing
 now" is superseded: issue 5, the editor, then issue 13, the breakout, each when Kenny says go,
-with issue 18's neighbour connection alongside issue 5.
+with issue 18's neighbour connection alongside issue 5. *(Corrected 2026-12-29, D187: issue 18 is
+about audio cables, not the editor, and is parked again.)*
 
 - **The editor sits on Rhythm's left,** consistently. Where "Rack: two paths" above has EdRack
   drawn on Rhythm's right, the board is being redrawn to the left (2026-12-07).
@@ -4358,7 +4359,8 @@ No command, view byte, snapshot byte, call, trace or fixture changes.
 
 - **The Rack editor reads through Rhythm's widget, on the drawing thread** (O54 (2), option (c)
   under "Rack: two paths"; D177, "Ruled 2026-12-07, third pass"). `viewOut` and `saved` keep
-  one reader each; Rhythm's `process` does no more work. ⚠ One widget finding another is
+  one reader at a time; Rhythm's `process` does no more work. `saved`, which has the whole grid, is
+  read by the save path and the widget through one locked function (D187, item 3). ⚠ One widget finding another is
   outside Rack's documented API, as the write path already is.
 - **The breakout:** REST is on its first face, beside IN; a mono cable into IN reaches output 1
   only, the rest 0 V, as Fundamental's Split (O55 (8); D178, third pass; R158). Both are the
