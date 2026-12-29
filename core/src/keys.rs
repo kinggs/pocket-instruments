@@ -69,7 +69,8 @@ pub struct Keys {
     /// (D133 item 6 ⚠), and so does the first recorded move (§20, D188 item 9 ⚠).
     write_was: bool,
     /// §20, designed 2026-12-29 (D188): the sliders armed, bit 0 A and bit 1 B: moved while write
-    /// is down and the beat plays. Each step that arrives takes them, until write comes up.
+    /// is down and the beat plays. Each step that arrives takes them, until write comes up or, for a
+    /// slider that was dragged, until it is let go (D193, `PARAM_END`).
     pub rec: u8,
     /// §21: a grid key has begun a chain since pattern last went down, so the next one adds.
     chained: bool,
@@ -90,6 +91,13 @@ impl Keys {
             write_was: false,
             rec: 0,
             chained: false,
+        }
+    }
+
+    /// §20 (D193), `PARAM_END`: the hand has let `slider` go. Write and write mode stay.
+    pub fn param_end(&mut self, slider: usize) {
+        if slider <= 1 {
+            self.rec &= !(1 << slider);
         }
     }
 

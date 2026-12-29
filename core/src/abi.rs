@@ -8,7 +8,7 @@ use crate::snapshot;
 use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::weave;
 
-pub const ABI_VERSION: u32 = 19;
+pub const ABI_VERSION: u32 = 20;
 
 pub const CMD_CLOCK: u8 = 1;
 pub const CMD_RESET: u8 = 2;
@@ -34,6 +34,8 @@ pub const CMD_COPY: u8 = 29;
 pub const CMD_KEY_DOWN: u8 = 32;
 pub const CMD_KEY_UP: u8 = 33;
 pub const CMD_PARAM: u8 = 34;
+/// §20 (D193, ABI 20): the hand has let slider `a` go; it is no longer recorded.
+pub const CMD_PARAM_END: u8 = 35;
 
 pub const EV_STEP: u8 = 1;
 pub const EV_TRIG: u8 = 2;

@@ -168,6 +168,153 @@ fn stopped_a_slider_with_write_held_does_what_it_did_and_play_does_not_arm_it() 
     assert_eq!((kept(&h, 0, 0), kept(&h, 0, 1)), (None, None));
 }
 
+// ---- `PARAM_END`: a dragged slider let go (D193) ----
+
+fn end(slider: u8) -> Cmd {
+    cmd(CMD_PARAM_END, slider, 0, 0)
+}
+
+#[test]
+fn a_slider_let_go_is_recorded_no_more_and_write_stays_as_it_is() {
+    let mut h = sixteen();
+    let all: Vec<Cmd> = (0..16).map(|s| keep(0, s, 10, 20)).collect();
+    h.block(1, &all);
+    h.block(1, &[down(WRITE), param(0, 500)]);
+    to(&mut h, 1, 1);
+    let (snap, generation) = (h.snap(), h.generation());
+    let ev = h.block(1, &[end(0)]);
+    assert!(ev.is_empty(), "no event");
+    assert_eq!((h.snap(), h.generation()), (snap, generation), "no edit");
+    assert_eq!(h.view()[8..12], (1u32 << WRITE).to_le_bytes(), "write down");
+    assert!(
+        !write_mode(&h),
+        "write mode as it was before write went down"
+    );
+    to(&mut h, 3, 1);
+    let got: Vec<_> = (0..4).map(|s| kept(&h, 0, s).unwrap()).collect();
+    assert_eq!(got, [(10, 20), (500, 20), (10, 20), (10, 20)]);
+}
+
+#[test]
+fn the_next_drag_records_again_under_the_same_write_and_moves_write_mode_nowhere() {
+    for before in [false, true] {
+        let mut h = sixteen();
+        if before {
+            h.block(1, &[down(WRITE), up(WRITE)]);
+        }
+        h.block(1, &[down(WRITE), param(0, 500), end(0)]);
+        to(&mut h, 2, 1);
+        h.block(1, &[param(0, 700)]);
+        assert_eq!(write_mode(&h), before);
+        to(&mut h, 3, 1);
+        h.block(1, &[end(0), up(WRITE)]);
+        assert_eq!(write_mode(&h), before, "and after write");
+        to(&mut h, 4, 1);
+        let got: Vec<_> = (0..5).map(|s| kept(&h, 0, s)).collect();
+        assert_eq!(got, [None, None, None, Some((700, MID)), None]);
+    }
+}
+
+#[test]
+fn a_dragged_slider_held_still_goes_on_being_recorded() {
+    let mut h = sixteen();
+    h.block(1, &[down(WRITE), param(1, 700)]);
+    to(&mut h, 16, 1);
+    assert!((0..16).all(|s| kept(&h, 0, s) == Some((MID, 700))));
+}
+
+#[test]
+fn both_sliders_dragged_and_one_let_go_leaves_the_other_recording() {
+    for gone in [0u8, 1] {
+        let mut h = sixteen();
+        let all: Vec<Cmd> = (0..16).map(|s| keep(0, s, 10, 20)).collect();
+        h.block(1, &all);
+        h.block(1, &[down(WRITE), param(0, 500), param(1, 700)]);
+        to(&mut h, 1, 1);
+        h.block(1, &[end(gone)]);
+        to(&mut h, 2, 1);
+        assert_eq!(kept(&h, 0, 1), Some((500, 700)));
+        let want = [(10, 700), (500, 20)][gone as usize];
+        assert_eq!(kept(&h, 0, 2), Some(want), "slider {gone} let go");
+    }
+}
+
+#[test]
+fn a_slider_a_key_moved_goes_on_when_the_other_one_is_dragged_and_let_go() {
+    // The keys send no end, so A is recorded until write comes up (D193 item 4).
+    let mut h = sixteen();
+    h.block(1, &[down(WRITE), param(0, 500)]);
+    h.block(1, &[param(1, 700), end(1)]);
+    to(&mut h, 2, 1);
+    h.block(1, &[up(WRITE)]);
+    to(&mut h, 3, 1);
+    let got: Vec<_> = (1..4).map(|s| kept(&h, 0, s)).collect();
+    assert_eq!(got, [Some((500, 700)), Some((500, 700)), None]);
+}
+
+#[test]
+fn a_let_go_on_the_boundary_s_own_frame_is_before_it_and_a_drag_between_two_steps_is_lost() {
+    let mut h = sixteen();
+    h.block(1, &[down(WRITE), param(0, 500)]);
+    to(&mut h, 1, 0);
+    h.block(1, &[end(0)]);
+    assert_eq!(h.view()[25], 1, "the step arrived on that frame");
+    assert_eq!(kept(&h, 0, 1), None);
+    h.block(1, &[param(0, 900)]);
+    h.block(1, &[end(0)]);
+    to(&mut h, 3, 1);
+    assert_eq!((kept(&h, 0, 2), kept(&h, 0, 3)), (None, None));
+}
+
+#[test]
+fn an_end_with_nothing_armed_or_a_slider_past_1_does_nothing() {
+    let mut h = Host::new(SR, 1);
+    for c in [
+        vec![end(0), end(1)],
+        vec![play()],
+        vec![end(0)],
+        vec![down(WRITE)],
+        vec![end(0), end(1)],
+    ] {
+        let ends = c[0].kind == CMD_PARAM_END;
+        let (snap, view) = (h.snap(), h.view());
+        h.block(1, &c);
+        if ends {
+            assert_eq!(h.snap(), snap);
+            assert_eq!(h.view()[4..], view[4..]);
+        }
+    }
+    assert!(
+        write_mode(&h),
+        "write mode stays flipped: nothing was recorded"
+    );
+    let mut h = sixteen();
+    h.block(1, &[down(WRITE), param(0, 500), end(2), end(8), end(255)]);
+    to(&mut h, 1, 1);
+    assert_eq!(kept(&h, 0, 1), Some((500, MID)));
+}
+
+#[test]
+fn a_sound_chosen_during_a_drag_takes_the_recording_until_the_slider_is_let_go() {
+    // Issue 322's question: the drag, not the sound, is what records.
+    let mut h = Host::new(SR, 1);
+    let mut c: Vec<Cmd> = (0..5)
+        .flat_map(|s| [step(0, s, 1), step(5, s, 1)])
+        .collect();
+    c.push(play());
+    h.block(1, &c);
+    h.block(1, &[down(WRITE), param(0, 111)]);
+    to(&mut h, 1, 1);
+    h.block(1, &[down(SOUND), down(5), up(5), up(SOUND)]);
+    to(&mut h, 2, 1);
+    h.block(1, &[end(0)]);
+    h.block(1, &[down(SOUND), down(0), up(0), up(SOUND)]);
+    to(&mut h, 4, 1);
+    let got: Vec<_> = (0..5).map(|s| (kept(&h, 0, s), kept(&h, 5, s))).collect();
+    let (v, n) = (Some((111, MID)), None);
+    assert_eq!(got, [(n, n), (v, n), (n, v), (n, n), (n, n)]);
+}
+
 // ---- The steps that arrive ----
 
 #[test]
@@ -463,7 +610,9 @@ fn over_20_000_presses_with_write_held_and_sliders_moving_the_generation_moves_w
         let c = match rnd(12) {
             0 => keep(small(rnd(4)), small(rnd(4)), rnd(3) as u16, rnd(3) as u16),
             1 | 2 => step(small(rnd(4)), small(rnd(4)), rnd(3).min(1)),
-            3..=5 => param(rnd(2) as u8, rnd(3) * 30_000),
+            3 | 4 => param(rnd(2) as u8, rnd(3) * 30_000),
+            5 if rnd(3) == 0 => end(rnd(2) as u8),
+            5 => param(rnd(2) as u8, rnd(3) * 30_000),
             6 | 7 => [down(WRITE), down(WRITE), up(WRITE)][rnd(3) as usize],
             8 => down(small(rnd(4))),
             9 => up(small(rnd(4))),

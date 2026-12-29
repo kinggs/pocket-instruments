@@ -55,7 +55,7 @@
 extern "C" {
 #endif
 
-#define PI_ABI_VERSION 19u
+#define PI_ABI_VERSION 20u
 
 #define PI_TICKS_PER_STEP 96u /* a step is a sixteenth note */
 #define PI_TRACKS 16u         /* one per grid key: key n plays track n (D30) */
@@ -179,9 +179,14 @@ extern "C" {
                                changes nothing. A grid key in write mode that turns a step on
                                also keeps the chosen sound's A and B for it. With write down
                                while playing, the move is recorded (section 20, D188): until
-                               write comes up, each step of the chosen sound that arrives and is
-                               on keeps that slider's value, and write mode is as it was before
-                               write went down */
+                               write comes up or PARAM_END, each step of the chosen sound that
+                               arrives and is on keeps that slider's value, and write mode is as
+                               it was before write went down */
+#define PI_CMD_PARAM_END 35u /* a: 0 slider A, 1 slider B. ABI 20 (section 20, D193): the hand has
+                               let that slider go, so it is no longer being recorded; its next
+                               PARAM under write records again. No edit, and nothing else moves.
+                               Sent after the drag's last PARAM, and only for a drag: a slider
+                               moved by a key is recorded until write comes up */
 
 /* Keys. 0..15 are the grid, left to right, top to bottom. */
 #define PI_KEY_SOUND 16u
