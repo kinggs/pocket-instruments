@@ -867,6 +867,77 @@ fn a_change_lands_at_the_end_of_the_bar_in_hold_and_in_tap() {
     lands_at_the_end_of_the_bar(Mode::Tap, &[b"8", b"3"]);
 }
 
+/// §20, D188 (issue 315): with write down while the beat plays, a slider key is recorded into the
+/// steps that arrive. The host sends what it always did; a slider key lets no latch go. Held `p`,
+/// Shift+`p` in hold, and Shift+`p` in tap, which has no key-up: there it stays until Shift+`p`
+/// again or esc.
+#[test]
+fn write_held_or_latched_and_a_slider_key_records_into_the_steps_that_arrive() {
+    let p = |shift, kind| kitty_bytes('p', shift, kind);
+    let tapped = vec![b"P".to_vec()];
+    let latched = vec![p(true, Kind::Press), p(true, Kind::Release)];
+    type Bytes = Vec<Vec<u8>>;
+    let ways: [(&str, Mode, Bytes, Bytes); 5] = [
+        (
+            "p held",
+            Mode::Hold,
+            vec![p(false, Kind::Press)],
+            vec![p(false, Kind::Release)],
+        ),
+        (
+            "Shift+p twice",
+            Mode::Hold,
+            latched.clone(),
+            latched.clone(),
+        ),
+        ("Shift+p, esc", Mode::Hold, latched, vec![b"\x1b".to_vec()]),
+        (
+            "tap, Shift+p twice",
+            Mode::Tap,
+            tapped.clone(),
+            tapped.clone(),
+        ),
+        (
+            "tap, Shift+p, esc",
+            Mode::Tap,
+            tapped,
+            vec![b"\x1b".to_vec()],
+        ),
+    ];
+    for (way, mode, down_, up_) in ways {
+        let mut b = Band::new(mode);
+        let all: Vec<Cmd> = (0..16).map(|s| Cmd::new(PI_CMD_STEP, 0, s, 1)).collect();
+        b.cmds(&all);
+        b.cmds(&[Cmd::new(PI_CMD_PLAY, 0, 0, 1)]);
+        let sent: Vec<Cmd> = down_.iter().flat_map(|x| b.send(x)).collect();
+        assert_eq!(sent, vec![down(PI_KEY_WRITE)], "{way}");
+        assert!(b.write(), "{way}: write flips on the press");
+        let mid = u16_at(b.v(), PI_VIEW_A);
+        assert_eq!(b.send(b"t").len(), 1, "{way}: the slider and no key up");
+        assert!(
+            !b.write(),
+            "{way}: write mode as it was, once a slider moved"
+        );
+        b.run(STEP_FRAMES); // step 1 arrives (play waits for the clock's next step) and takes it
+        b.send(b"t");
+        b.run(STEP_FRAMES); // step 2
+        let sent: Vec<Cmd> = up_.iter().flat_map(|x| b.send(x)).collect();
+        assert_eq!(sent, vec![up(PI_KEY_WRITE)], "{way}");
+        assert!(!b.write(), "{way}");
+        for _ in 0..8 {
+            b.send(b"g"); // the hand somewhere else
+        }
+        b.run(STEP_FRAMES); // step 3, not recorded
+        let hand = u16_at(b.v(), PI_VIEW_A);
+        assert_eq!(u16_at(b.v(), PI_VIEW_HIT_A), hand, "{way}: step 3");
+        b.run(14 * STEP_FRAMES); // round to step 1
+        let one = (b.v()[PI_VIEW_STEP], u16_at(b.v(), PI_VIEW_HIT_A));
+        b.run(STEP_FRAMES);
+        let two = (b.v()[PI_VIEW_STEP], u16_at(b.v(), PI_VIEW_HIT_A));
+        assert_eq!((one, two), ((0, mid + 1024), (1, mid + 2048)), "{way}");
+    }
+}
+
 /// The bank's words (D141, D142, proposed; the words are for Kenny ⚠): `:bank` lists it,
 /// `:bank <n>` loads one, `:new` empties; the list closes on esc and takes no key.
 #[test]

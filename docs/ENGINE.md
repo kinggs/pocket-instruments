@@ -843,7 +843,7 @@ it is not, as the hardware runs alone.
 | A master level, a limiter, a mute mask for D33's expander | nothing summed until the drums | the level is done (D48). A master volume, a level per track and the mute mask: with the instrument |
 | ~~Keys and sliders doing anything~~ | ~~the workflow is not confirmed on hardware~~ | Done in Session 10: §13, ABI 4. Built from `WORKFLOW.md` as it stands (D29) |
 | Sixteen patterns, chains | scope to decide | ~~snapshot version 2~~ Designed 2026-11-27: §21, ABI 16, snapshot version 5 (D133) |
-| Parameter locks, step multiplier, ~~effects~~ | same | same. Effects: designed in Session 15, §17 to §19. A step's own slider values: §20 (D75). **A slider's movement recorded into the steps: designed 2026-12-29, §20 (D188)** |
+| Parameter locks, step multiplier, ~~effects~~ | same | same. Effects: designed in Session 15, §17 to §19. A step's own slider values: §20 (D75). **A slider's movement recorded into the steps: designed and built 2026-12-29, §20 (D188)** |
 | A command in the middle of a step, in a fixture | on edges, a flush is one indivisible burst, so the position cannot be matched | with live recording: fixture format 3. (Format 2, Session 10, puts a key one frame after its step's boundary, no further.) **Not needed by D188** (§20, designed 2026-12-29): a recorded slider is written at a step boundary, as the lane is, so where in a step the slider moved changes nothing |
 | A tempo change inside a fixture | the harness would need to re-anchor its step frames, as it now does for a reset (`fixtures/README.md`) | when a fixture needs one. Until then the Rust rule tests cover it (`core/src/tests/rules.rs`) |
 
@@ -3757,6 +3757,18 @@ above, each ⚠ among them; a render pair in which a recorded rise is the same b
 and in `.wasm`; the 20 000-press generation test with a held write and sliders in it;
 `make bench` before and after, since a boundary now does two more tests; every existing
 trace the same lines and every render file the same bytes.
+
+**Built (2026-12-29, issue 315; no ABI change).** As above, on every host; the heading's "not
+built" is the design's day. `Keys::rec`; `Seq::record`, called by the engine straight after
+each tick while a slider is armed. It sits beside `Seq::tick` and not in it: passed into the
+tick, it cost every frame 0.4 to 1 ns, boundary or not; beside it, `make pairs` puts no
+case's median more than 0.1 ns over the build before. Nothing in the tick reads what a step keeps, and
+the hits are reckoned after it, so the order above holds. The fixture is `records-a-slider`,
+the rule tests `core/src/tests/record.rs`, the render pair `harness/render-record.json`. No
+host needed a change to send or to latch. ⚠ In the terminal's tap mode Shift+`p` is D135's
+latch, so a grid key also lets write go there, as it does for every latch but `fx`; the design
+names only Shift+`p` and esc. ⚠ The race harness lets write go before a slider moves: its model
+engine is stopped and cannot know which steps a recording reached.
 
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 

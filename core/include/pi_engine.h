@@ -177,7 +177,11 @@ extern "C" {
                                of every sound (ABI 8: the hand's); with bpm held, swing (A) and
                                tempo (B). A value equal to the one pi_view shows for that slider
                                changes nothing. A grid key in write mode that turns a step on
-                               also keeps the chosen sound's A and B for it */
+                               also keeps the chosen sound's A and B for it. With write down
+                               while playing, the move is recorded (section 20, D188): until
+                               write comes up, each step of the chosen sound that arrives and is
+                               on keeps that slider's value, and write mode is as it was before
+                               write went down */
 
 /* Keys. 0..15 are the grid, left to right, top to bottom. */
 #define PI_KEY_SOUND 16u

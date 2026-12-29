@@ -19,6 +19,8 @@
 //           by touch, fx alone by the computer key; its views and its trace.
 //   shuffle §17, effect 13 (Session 28): fx-shuffle (format 3) played on the page by its
 //           edits; its views and its trace.
+//   record  (issue 315, D188) write held and slider A dragged while playing, by touch, then with
+//           write latched by a mouse and the keys: what each step keeps, and the next bar.
 //   written keeps-what-it-was-written-with (format 4) by touch: its views.
 //   fxlatch D78 by a mouse, fx + key by the computer keys, and the sounds sheet's "through
 //           fx" switch (D69); each gesture held to the commands it sent.
@@ -1053,6 +1055,123 @@ async function phaseKeep() {
     step1: [s.getUint16(P + 336 + 4 * 16, true), s.getUint16(P + 338 + 4 * 16, true)],
     step5: [s.getUint16(P + 336 + 4 * 20, true), s.getUint16(P + 338 + 4 * 20, true)],
   };
+}
+
+// §20 (D188; issue 315): a slider's movement recorded. Sound 1 on all sixteen steps by keys,
+// playing. By touch: a finger holds write (write mode shows on), another drags slider A up for a
+// little over a bar (write mode goes back to off at the first move), and both lift. Each step
+// has its own A, rising, and the B it had. The hand then goes to 1000 and a bar is watched: the
+// mark on each step is what that step was recorded with. By a mouse and the computer keys:
+// Shift+click write latches it, `t` and a drag of slider B let nothing go, a bar flattens every
+// step to where the two sliders rest, and esc lets write go.
+async function phaseRecord() {
+  await r.ready;
+  await r.ctx.resume();
+  const R = {};
+  out.record = R;
+  await settle();
+  const keptNow = async () => {
+    const got = next("snapshot");
+    r.post({ save: true });
+    const s = new DataView((await got).snapshot);
+    const at = 272 + 336; // version 5 (§21): pattern 1's values, sound 1's first
+    return Array.from({ length: 16 }, (_, i) =>
+      (s.getUint16(272 + 304, true) >> i) & 1
+        ? [s.getUint16(at + 4 * i, true), s.getUint16(at + 2 + 4 * i, true)]
+        : null,
+    );
+  };
+  const drag = (which, id) => {
+    const el = r.sliders[which],
+      box = el.querySelector(".tr").getBoundingClientRect(),
+      y0 = box.top + box.height / 2;
+    return (type, dy) =>
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: id,
+          bubbles: true,
+          cancelable: true,
+          isPrimary: false,
+          pointerType: "touch",
+          clientX: box.left + 3,
+          clientY: y0 - dy,
+        }),
+      );
+  };
+  tap(r.fkeys[6], pid++);
+  for (const k of r.keys) tap(k, pid++);
+  tap(r.fkeys[6], pid++);
+  await settle((x) => u16(x, 12) === 0xffff && !(x[24] & 2), "sixteen steps, write off");
+  tap(r.fkeys[5], pid++);
+  await settle((x) => x[24] & 1 && x[24] & 8, "playing");
+  // 1. Two fingers.
+  const w = pid++,
+    a = drag(0, pid++);
+  hold(r.fkeys[6], w);
+  let v = await settle((x) => u32(x, 8) === 1 << 22, "write held");
+  R.pressed = (v[24] >> 1) & 1;
+  a("pointerdown", 0);
+  const travel = r.sliders[0].querySelector(".tr").clientHeight / 2 - 24;
+  for (let i = 1; i <= 230; i++) {
+    a("pointermove", (i / 230) * travel);
+    if (i === 20) {
+      v = await settle((x) => u16(x, 20) > 32768, "slider A moved");
+      R.moved = { write: (v[24] >> 1) & 1, held: u32(v, 8) };
+    }
+    await sleep(10);
+  }
+  a("pointerup", travel);
+  lift(r.fkeys[6], w);
+  v = await settle((x) => u32(x, 8) === 0, "write let go");
+  R.after = (v[24] >> 1) & 1;
+  R.kept = await keptNow();
+  // 2. The next bar, with the hand somewhere else.
+  r.slide(0, 1000);
+  await settle((x) => u16(x, 20) === 1000, "the hand at 1000");
+  const t = runSteps();
+  await t.at(18);
+  t.stop();
+  R.marks = t.views.slice(1, 18).map((x) => [x[25], u16(x, 60), u16(x, 62)]);
+  R.keptAfter = await keptNow();
+  // 3. One hand: write latched, and the sliders let nothing go.
+  const shiftWrite = () => {
+    const say = (type) =>
+      r.fkeys[6].dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerType: "mouse",
+          shiftKey: true,
+        }),
+      );
+    say("pointerdown");
+    say("pointerup");
+  };
+  const press = (code, key) => {
+    for (const type of ["keydown", "keyup"])
+      window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
+  };
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 1 << 22, "write latched");
+  press("KeyT", "t");
+  const b = drag(1, pid++);
+  b("pointerdown", 0);
+  b("pointermove", 20);
+  b("pointerup", 20);
+  v = await settle((x) => u16(x, 20) === 1000 + 4096 && u16(x, 22) > 32768, "both sliders moved");
+  R.latched = { held: u32(v, 8), latched: [...r.latched], write: (v[24] >> 1) & 1 };
+  R.rest = [u16(v, 20), u16(v, 22)];
+  const u = runSteps();
+  await u.at(17);
+  u.stop();
+  press("Escape", "Escape");
+  v = await settle((x) => u32(x, 8) === 0, "esc let write go");
+  R.esc = { latched: [...r.latched], write: (v[24] >> 1) & 1 };
+  R.flat = await keptNow();
+  tap(r.fkeys[5], pid++);
+  await settle((x) => !(x[24] & 1), "stopped");
 }
 
 // Run steps as the views show them while playing: one more each time the playhead moves,
@@ -2529,7 +2648,8 @@ const PHASES = {
   reload: [phaseReload, "bpm"],
   bpm: [phaseBpm, "latch"],
   latch: [phaseLatch, "keep"],
-  keep: [phaseKeep, "punch"],
+  keep: [phaseKeep, "record"],
+  record: [phaseRecord, "punch"],
   punch: [phasePunch, "shuffle"],
   shuffle: [phaseShuffle, "written"],
   written: [phaseWritten, "fxlatch"],
