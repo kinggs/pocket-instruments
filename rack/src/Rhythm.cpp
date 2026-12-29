@@ -64,8 +64,8 @@
 // what those cables should carry ("fx" in whichever of the three settings the patch gives);
 // "latch" plays D78's gestures; "patterns" D135's, with a mouse and the keys; "reset" holds
 // RESET restarting a chain, from the module's own TRIGGERS; "save" drags a slider over sixteen
-// patterns and holds the saves to four a second, and each patch save to the last move.
-// rack/selftest.sh.
+// patterns and holds the saves to four a second, and each patch save to the last move; "drag"
+// drags a slider twice under one latched write, as a mouse does (§20, D193). rack/selftest.sh.
 //
 // Nothing on the audio thread allocates, locks or logs.
 // SPDX-License-Identifier: MIT
@@ -260,8 +260,8 @@ const char* const FX_NAMES[PI_TRACKS] = {
     "repeat, 4 a beat", "repeat, 3 a beat", "repeat, 8 a beat", "repeat, 6 a beat",
     "note shuffle",     "feedback",         "parameter lfo",    "vibrato"};
 // The loop self-tests (selftest.sh): which of the module's own cables a patch has looped.
-const char* const LOOP_NAMES[8] = {"none",  "return",   "fx",    "sliders",
-                                   "latch", "patterns", "reset", "save"};
+const char* const LOOP_NAMES[9] = {"none",     "return", "fx",   "sliders", "latch",
+                                   "patterns", "reset",  "save", "drag"};
 enum Loop {
     LOOP_NONE,
     LOOP_RETURN,
@@ -271,7 +271,8 @@ enum Loop {
     LOOP_PATTERNS,
     LOOP_RESET,
     LOOP_SAVE,
-    LOOP_LAST = LOOP_SAVE
+    LOOP_DRAG,
+    LOOP_LAST = LOOP_DRAG
 };
 // The keys Shift latches (D61, D113); write since D135 item 2, as a modifier for copy.
 const uint32_t LATCHING = 1u << PI_KEY_SOUND | 1u << PI_KEY_PATTERN | 1u << PI_KEY_BPM |
@@ -295,6 +296,7 @@ uint32_t u32(const uint8_t* v, unsigned i) {
 // format 3 fixture with §17's three fields on its end, and for format 4 (§20) two more; format
 // 5 the patterns, format 7 the weave's cloth (ABI 18; format 6, ABI 17's colour, is retired).
 void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
+    if (format == 8) format = 4;  // format 8 is one more command, not one more field
     unsigned flags = b[PI_VIEW_FLAGS];
     char step[4] = "-";
     if (flags & PI_VIEW_FLAG_STEP)
@@ -412,7 +414,10 @@ struct Rhythm : Module {
     // D120: the ROUTE masks last sent (sounds, effects, A, B, inserts), for the source marks the
     // drawing thread draws. Written only when one changes.
     std::atomic<uint32_t> routeShown[5];
-    std::atomic<bool> sliderHeld[2];       // a pointer is on the slider: its cap does not follow
+    std::atomic<bool> sliderHeld[2];  // a pointer is on the slider: its cap does not follow
+    // §20 (D193): how many drags of the slider have ended. A count, not a flag, so that a drag
+    // shorter than the audio thread's scan is not missed; that thread reads it before the value.
+    std::atomic<uint32_t> sliderEnds[2];
     std::atomic<bool> freshWanted{false};  // Rack's Initialize: an empty beat
     std::atomic<uint32_t> passed{0}, failed{0}, aborted{0}, viewsHeld{0}, viewsNot{0}, dropped{0},
         published{0}, loadsOk{0}, loadsRefused{0}, lastRate{0}, peakMillivolts{0}, notFinite{0},
@@ -519,6 +524,7 @@ struct Rhythm : Module {
     int sourceSent = -1;  // the clock source last sent (pi::source); -1 sends it on the next frame
     bool keyDown[23] = {};                    // what the core was last told of each key
     uint32_t sliderSent[2] = {32768, 32768};  // the value each slider parameter last had
+    uint32_t endsSeen[2] = {0, 0};            // the drags' ends the core was told of (D193)
     float sliderSeen[2] = {32768.f,
                            32768.f};  // the same, as the float last read: rounded only on a change
     uint32_t hand[2] = {32768,
@@ -546,6 +552,7 @@ struct Rhythm : Module {
     struct Press {
         uint32_t param;
         float value;
+        bool end;  // not a value: the slider `param` let go (format 8)
     };
     Press presses[64];
     uint32_t npresses = 0, pressed = 0;
@@ -570,6 +577,7 @@ struct Rhythm : Module {
                 false;  // the core decides what a slider sets; a random one would edit the beat
             q->smoothEnabled = false;
             sliderHeld[s] = false;
+            sliderEnds[s] = 0;
         }
         for (std::atomic<uint32_t>& r : routeShown) r = 0;
         configInput(CLOCK_INPUT, "Clock");
@@ -1110,6 +1118,12 @@ struct Rhythm : Module {
         }
     }
 
+    // The pointer has let slider `s` go, the parameter already at the drag's last value.
+    void dragEnded(int s) {
+        sliderHeld[s] = false;
+        sliderEnds[s].fetch_add(1, std::memory_order_release);
+    }
+
     // ---- The audio thread. ----
 
     // A fresh engine: Initialize, or a self-test pass. Every key up, the sliders at pi_init's.
@@ -1269,10 +1283,13 @@ struct Rhythm : Module {
                 if (c.type == PI_CMD_KEY_DOWN || c.type == PI_CMD_KEY_UP) {
                     if (npresses < 64)
                         presses[npresses++] = Press{uint32_t(KEY_PARAMS + c.a),
-                                                    c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f};
+                                                    c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f, false};
+                } else if (c.type == PI_CMD_PARAM_END) {
+                    if (npresses < 64) presses[npresses++] = Press{c.a, 0.f, true};
                 } else if (c.type == PI_CMD_PARAM) {
                     if (npresses < 64)
-                        presses[npresses++] = Press{uint32_t(SLIDER_A + c.a), float(c.value)};
+                        presses[npresses++] =
+                            Press{uint32_t(SLIDER_A + c.a), float(c.value), false};
                 } else if (n < 60) {
                     cmds[n++] = pi_cmd{0, c.type, c.a, c.b, 0, c.value};
                     if (c.type == PI_CMD_RESET) {
@@ -1287,7 +1304,11 @@ struct Rhythm : Module {
         }
         // fixtures/README.md: a key lands a frame after its step's boundary. Then one a frame.
         if (pressed < npresses && frameInRun == stepStart + 1 + pressed) {
-            params[presses[pressed].param].setValue(presses[pressed].value);
+            const Press& p = presses[pressed];
+            if (p.end)
+                dragEnded(int(p.param));
+            else
+                params[p.param].setValue(p.value);
             pressed++;
         }
     }
@@ -1373,6 +1394,16 @@ struct Rhythm : Module {
     // second or more after the one before. And a second thread plays Rack's saving thread: now
     // and then it stops the drag, calls dataToJson, and holds the snapshot it got to one the audio
     // thread saves a tenth of a second later: the patch must hold the last move.
+    // "drag": two drags of slider A under one latched write, by the functions a mouse calls (§20,
+    // D193), playing at 120 bpm. Sound 1 is on all sixteen steps, each keeping (10000, 20000). What
+    // a gesture does is made a frame after a step arrives and is read at the module's next scan, as
+    // a player's is; what each step was hit with is read half a step in:
+    //   1     Shift+click write.  2  A dragged to 30000: steps 3 and 4 take it.
+    //   4     A to 40000 and let go on one frame: the value and the end are both waiting for one
+    //         scan, so step 5 is as it was only if the value is sent first.
+    //   7     A dragged to 50000, write not touched: steps 8 and 9.  9  let go.
+    //   10 on write still latched: nothing taken, through the second pass (16 to 27) too.
+    //   26    Shift+click write.
     void patternLoopStart(pi_cmd* cmds, uint32_t& n) {
         cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, 120000};
         cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_TABLE};
@@ -1393,6 +1424,12 @@ struct Rhythm : Module {
             cmds[n++] = pi_cmd{0, PI_CMD_PATTERN, 0, 0, 0, 1};
             cmds[n++] = pi_cmd{0, PI_CMD_CHAIN, 0, 0, 0, 2};
             cmds[n++] = pi_cmd{0, PI_CMD_RESET, 0, 0, 0, 0};  // on the table: step 1 on this frame
+            cmds[n++] = pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1};
+        } else if (loop == LOOP_DRAG) {
+            for (uint8_t s = 0; s < 16; s++) {
+                cmds[n++] = pi_cmd{0, PI_CMD_STEP, 0, s, 0, 1};
+                cmds[n++] = pi_cmd{0, PI_CMD_KEEP, 0, s, 0, 10000u << 16 | 20000u};
+            }
             cmds[n++] = pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1};
         } else {  // LOOP_SAVE: every pattern written, so a save is the largest there is
             for (uint8_t p = 0; p < 16; p++) {
@@ -1566,6 +1603,40 @@ struct Rhythm : Module {
                                    "pattern held by the keys and q: pattern 5 not chosen");
                         break;
                 }
+        } else if (loop == LOOP_DRAG) {
+            if (after) switch (loopStep) {
+                    case 1:
+                    case 26:
+                        toggleLatch(PI_KEY_WRITE);
+                        break;
+                    case 2:
+                    case 7:
+                        sliderHeld[0] = true;
+                        params[SLIDER_A].setValue(loopStep == 2 ? 30000.f : 50000.f);
+                        break;
+                    case 4:
+                        params[SLIDER_A].setValue(40000.f);
+                        dragEnded(0);
+                        break;
+                    case 9:
+                        dragEnded(0);
+                        break;
+                }
+            if (loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
+                uint8_t v[PI_VIEW_SIZE];
+                pi_view(e, v, sizeof v);
+                uint32_t s = loopStep % 16;
+                unsigned want = s == 3 || s == 4 ? 30000 : s == 8 || s == 9 ? 50000 : 10000;
+                loopExpect(v[PI_VIEW_STEP] == s && u16(v, PI_VIEW_HIT_A) == want &&
+                               u16(v, PI_VIEW_HIT_A + 2) == 20000,
+                           "a step was not hit with what two drags under one write left there: a "
+                           "recording that outlived its drag, or did not begin (D193)");
+                bool writeDown = u32(v, PI_VIEW_HELD) == 1u << PI_KEY_WRITE;
+                bool writeMode = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE;
+                loopExpect(
+                    writeDown == (loopStep >= 1 && loopStep < 26) && writeMode == (loopStep == 1),
+                    "a drag's end moved write or write mode (D193)");
+            }
         } else if (loop == LOOP_RESET) {
             // `view` is the last frame's. Armed when pattern 3's bass drum step (its step 3, at
             // the chain's second place) shows; the restart must show within four frames.
@@ -1591,7 +1662,7 @@ struct Rhythm : Module {
             return;  // no passes: it runs until the module goes
         }
         if (boundary && loopStep == STEPS) {
-            uint32_t need = loop == LOOP_PATTERNS ? 10u : 3u;
+            uint32_t need = loop == LOOP_PATTERNS ? 10u : loop == LOOP_DRAG ? 54u : 3u;
             if (!loopBad && loopActedPass >= need)
                 loopPassed++;
             else {
@@ -1641,7 +1712,7 @@ struct Rhythm : Module {
     }
 
     void loopTest(pi_cmd* cmds, uint32_t& n) {
-        if (loop == LOOP_PATTERNS || loop == LOOP_RESET || loop == LOOP_SAVE) {
+        if (loop == LOOP_PATTERNS || loop == LOOP_RESET || loop == LOOP_SAVE || loop == LOOP_DRAG) {
             patternLoop(cmds, n);
             return;
         }
@@ -2049,14 +2120,24 @@ struct Rhythm : Module {
                 }
         }
         for (int s = 0; s < 2 && scan; s++) {
+            // §20 (D193): the count first, then the value, so that a drag seen to have ended has
+            // its last value here too; and the value sent first. The other way round, a value read
+            // late would arm the slider again with nothing left to let it go.
+            uint32_t ends = sliderEnds[s].load(std::memory_order_acquire);
             float pv = params[SLIDER_A + s].getValue();
-            if (pv == sliderSeen[s]) continue;
-            sliderSeen[s] = pv;
-            uint32_t v = uint32_t(clamp(int(std::lround(pv)), 0, 65535));
-            if (v != sliderSent[s] && n < PI_EVENTS_MIN + 32) {
-                cmds[n++] = pi_cmd{0, PI_CMD_PARAM, uint8_t(s), 0, 0, v};
-                sliderSent[s] = v;
-                if (!keyDown[PI_KEY_BPM]) hand[s] = v;  // with bpm held it is swing or tempo (§13)
+            if (pv != sliderSeen[s]) {
+                sliderSeen[s] = pv;
+                uint32_t v = uint32_t(clamp(int(std::lround(pv)), 0, 65535));
+                if (v != sliderSent[s] && n < PI_EVENTS_MIN + 32) {
+                    cmds[n++] = pi_cmd{0, PI_CMD_PARAM, uint8_t(s), 0, 0, v};
+                    sliderSent[s] = v;
+                    if (!keyDown[PI_KEY_BPM])
+                        hand[s] = v;  // with bpm held it is swing or tempo (§13)
+                }
+            }
+            if (ends != endsSeen[s] && n < PI_EVENTS_MIN + 34) {
+                cmds[n++] = pi_cmd{0, PI_CMD_PARAM_END, uint8_t(s), 0, 0, 0};
+                endsSeen[s] = ends;
             }
         }
 
@@ -2918,7 +2999,9 @@ struct RhythmSlider : app::SliderKnob {
     }
     void onDragEnd(const DragEndEvent& e) override {
         SliderKnob::onDragEnd(e);
-        if (rm && e.button == GLFW_MOUSE_BUTTON_LEFT) rm->sliderHeld[which] = false;
+        // §20 (D193): the recording ends with the drag. A double-click's too: Rack reports it on
+        // the press, before this (R183).
+        if (rm && e.button == GLFW_MOUSE_BUTTON_LEFT) rm->dragEnded(which);
     }
     // D63: back to where it started: a sound's middle, or with bpm held swing 0 and 120 bpm
     // (21845, the value the view shows for 120: ENGINE.md §14). Not Rack's fixed default.
