@@ -298,11 +298,11 @@ await turn(844, 390, 844, 390);
 await shoot("page-weave-side.png");
 await shoot("page-weave-side-grey.png", true);
 await display("page-weave-side-display.png");
-// 7. The patterns panel (issue 5; D177): a beat of our own on patterns 1 and 2, pattern 3 of twelve
-// steps with one kept past them, the chain 1 1 2 playing its third place and pattern 3 waiting,
-// caught just after a step fires. The panel as a sheet over the phone's keys; `copy to` handed to
-// the keys; on its side, with a notch too; a sheet in a window of 1024 by 768; beside the instrument
-// at 1280 by 800, then showing pattern 1, then `copy to` on with a used slot pressed once.
+// 7. The pattern (issues 5 and 322; D177, D190): a beat of our own on patterns 1 and 2, pattern 3 of
+// twelve steps with one kept past them, the chain 1 1 2 playing its third place and pattern 3 waiting,
+// caught just after a step fires. In the keys' place on a phone, on its side and in a window of 1024
+// by 768; then beside the instrument at 1280 by 800, showing pattern 1, and `copy to` on with a used
+// slot pressed once.
 await turn(390, 844, 390, 844);
 await run(`${prelude}
   delete performance.now; await r.ctx.resume();
@@ -326,16 +326,10 @@ await run(`${prelude}
   r.ctx.resume = async () => {}; // a press would start the sound again
   const t = performance.now(); performance.now = () => t;
   await sleep(200);`);
-await shoot("page-patterns-sheet.png");
-await shoot("page-patterns-sheet-grey.png", true);
-await run(`document.getElementById("patCopy").click();`);
-await shoot("page-patterns-copy-keys.png");
+await shoot("page-patterns-phone.png");
+await shoot("page-patterns-phone-grey.png", true);
 await turn(844, 390, 844, 390);
-await run(`dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
-  document.getElementById("menumark").click(); document.getElementById("rowPatterns").click();`);
 await shoot("page-patterns-side.png");
-await turn(844, 390, 844, 390, { top: 0, right: 47, bottom: 21, left: 47 });
-await shoot("page-patterns-side-notch.png");
 await turn(1024, 768, 1920, 1080, undefined, 1);
 await shoot("page-patterns-1024.png");
 await turn(1280, 800, 1920, 1080, undefined, 1);

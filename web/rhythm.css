@@ -89,6 +89,30 @@ button {
   display: flex;
   gap: 12px;
 }
+/* The swap (issue 322; D190 item 8): all of the display is one target, under `menu`. While the
+     pattern is up the chosen row's number stands left of `menu`, in the effect's place (the board
+     PropEdE). */
+.swap {
+  position: absolute;
+  inset: 0;
+  background: none;
+  touch-action: manipulation;
+}
+.swap[hidden],
+.soundno[hidden] {
+  display: none;
+}
+.soundno {
+  position: absolute;
+  top: 4px;
+  right: 52px;
+  width: 84px;
+  background: var(--madder);
+  color: var(--ground);
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+}
 /* D155 item 3, D157 item 1 (issue 178; the board "the phone's menu", option A): one `menu`
      target, 48 by 48 px, in the display's top right corner, in place of D119 item 6's ? and D145's
      Share. Its word 16 px. ⚠ Tried on no phone. */
@@ -233,6 +257,7 @@ button {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   flex: none;
+  position: relative;
 }
 .k {
   height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 374px) / 4), 200px);
@@ -352,30 +377,6 @@ button {
 }
 .k.dash .mk {
   display: block;
-}
-/* While `copy to` waits on the keys (D177): a hollow corner on every key it may copy to, and an
-     inner frame on a used one pressed once. */
-.k .to,
-.pslot .to {
-  display: none;
-  position: absolute;
-  left: calc(var(--frame) + 2px);
-  bottom: calc(var(--frame) + 2px);
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--ecru);
-  z-index: 3;
-}
-.k.on .to {
-  border-color: var(--ground);
-}
-.k.target .to {
-  display: block;
-}
-.k.again {
-  box-shadow:
-    inset 0 0 0 3px var(--ecru),
-    inset 0 0 0 6px var(--ground);
 }
 /* Pressed: white, pulled in by the frame. A finger, and nothing else. */
 .k.press {
@@ -1063,10 +1064,9 @@ html[data-layout="ask"] .ask {
   color: var(--ground);
 }
 
-/* The patterns panel (issue 5; D177; design/DESIGN.md, "The row and chain editor"; the boards EdPage,
-     EdPhone, EdStates). One set of elements, laid out three ways by html[data-patterns], which
-     placePatterns() sets. Everything inside takes the panel's width: at 374 px a cell is 14 by 21, a
-     tab 48 by 48, and only a cell gives way when the panel is narrower. ⚠ Tried on no phone. */
+/* The patterns panel (issue 5; D177, D190; design/DESIGN.md, "The row and chain editor"; the boards
+     EdPage and EdStates), beside the instrument; placePatterns() sets html[data-patterns]. At 374 px
+     a cell is 14 by 21 and a tab 48 by 48. */
 .patterns {
   position: absolute;
   z-index: 5;
@@ -1100,29 +1100,11 @@ html[data-patterns="beside"] .patterns {
   height: var(--tall);
   padding: 2px;
 }
-/* The sheet: over the keys, where the menu is; on its side, on the keys' left edge and centred. */
-html[data-patterns="sheet"] .patterns {
-  left: 8px;
-  right: 8px;
-  top: calc(max(2px, env(safe-area-inset-top)) + 142px);
-  bottom: calc(max(2px, env(safe-area-inset-bottom)) + 6px);
-  border: 2px solid var(--ecru);
-}
-html[data-layout="side"][data-patterns="sheet"] .patterns {
-  right: auto;
-  bottom: auto;
-  top: calc(50% - 346px);
-  width: 374px;
-  height: 692px;
-}
 .phead {
   flex: none;
   display: flex;
   justify-content: space-between;
   padding: 6px 0 0 4px;
-}
-html[data-patterns="sheet"] .phead {
-  padding: 4px 4px 0;
 }
 .phead div {
   min-width: 0;
@@ -1202,10 +1184,6 @@ html[data-patterns="sheet"] .phead {
   width: 4px;
   height: 2px;
   background: var(--thread);
-}
-.pnum,
-.pchoose {
-  display: none;
 }
 /* A cell's lights, outside in: the playhead's frame (.pnow), field, core, bar; past the length a
      hollow thread outline, with a mark where a step is kept (ENGINE.md §21: LENGTH clears none). */
@@ -1349,8 +1327,14 @@ html[data-patterns="sheet"] .phead {
     inset 0 0 0 6px var(--ground);
 }
 .pslot .to {
+  display: none;
+  position: absolute;
+  left: calc(var(--frame) + 2px);
+  bottom: calc(var(--frame) + 2px);
   width: 8px;
   height: 8px;
+  border: 2px solid var(--ecru);
+  z-index: 3;
 }
 .pslot.target .to {
   display: block;
@@ -1378,142 +1362,36 @@ html[data-patterns="sheet"] .phead {
   background: none;
   border: 2px dashed var(--thread);
 }
-html:is([data-patterns="sheet"], [data-patterns="over"]) .pslots {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0;
-  border: 1px solid var(--thread);
-}
-html:is([data-patterns="sheet"], [data-patterns="over"]) .pslot {
-  height: 24px;
-  border: 1px solid var(--thread);
-  background: var(--table);
-  font-size: 16px;
-  line-height: 18px;
-  cursor: default;
-}
-html:is([data-patterns="sheet"], [data-patterns="over"]) .pslot.on {
-  background: var(--ecru);
-}
-html:is([data-patterns="sheet"], [data-patterns="over"]) .pslot.bar::before {
-  bottom: 0;
-  height: 4px;
-  border-top-width: 1px;
-}
-html:is([data-patterns="sheet"], [data-patterns="over"]) .pslot.bar {
-  padding-bottom: 4px;
-}
-html:is([data-patterns="sheet"], [data-patterns="over"]) .pslot.ghost::after {
-  top: 1px;
-  right: 1px;
-  width: 6px;
-  height: 6px;
-}
-html[data-patterns="sheet"] .pslots {
-  margin-top: 16px;
-}
-html[data-patterns="sheet"] .pcopy {
-  margin-top: 12px;
-}
-
-/* On its side (DESIGN.md, "On its side, 844 × 390"): over the whole instrument, as the menu is. The
-     map at the left, its rows numbered down one column; the words, the strips, sixteen keys that
-     choose the sound, and the two copies at the right. */
-html[data-patterns="over"] .patterns {
-  top: calc(var(--pt) + 6px);
-  right: calc(var(--pr) + 6px);
-  bottom: calc(var(--pb) + 6px);
-  left: calc(var(--pl) + 6px);
-  border: 2px solid var(--ecru);
+/* The pattern in the keys' place (issue 322; D190; design/DESIGN.md, "The phone"; the board PropEdE,
+     layout 1): the keys go and their box stays, so nothing else moves. A cell's track holds the 2 px
+     to its right and under it; fitSquare() sets the pitch and the margins. ⚠ Tried on no phone. */
+.square {
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto 1fr;
-  column-gap: 12px;
-  overflow-y: auto;
-}
-html[data-patterns="over"] .pbody {
-  display: contents;
-}
-html[data-patterns="over"] .pmap {
-  grid-column: 1;
-  grid-row: 1 / 6;
   grid-template-columns:
-    34px 0 repeat(4, minmax(0, 1fr)) 1px repeat(4, minmax(0, 1fr)) 1px repeat(4, minmax(0, 1fr))
-    1px repeat(4, minmax(0, 1fr)) 0 0;
-  grid-template-rows: 16px repeat(16, minmax(0, 1fr));
-  gap: 3px 2px;
-  padding: 0 0 3px;
+    repeat(4, var(--px)) 1px repeat(4, var(--px)) 1px repeat(4, var(--px))
+    1px repeat(4, var(--px));
+  grid-template-rows: repeat(16, var(--py));
+  padding: var(--top) 0 0 var(--left);
+  background: var(--table);
 }
-html[data-patterns="over"] :is(.phead, .pchain, .pslots, .pchoose, .pcopy) {
-  grid-column: 2;
-  margin: 0;
-}
-html[data-patterns="over"] .phead {
-  padding: 0;
-}
-html[data-patterns="over"] .pchain {
-  height: 20px;
-  margin-top: 2px;
-}
-html[data-patterns="over"] :is(.pplace, .pchain i) {
-  line-height: 20px;
-}
-html[data-patterns="over"] .pslots {
-  margin: 2px 0;
-}
-html[data-patterns="over"] .pslot {
-  height: 20px;
-  line-height: 14px;
-}
-html[data-patterns="over"] :is(.ptab, .pstub) {
+.square[hidden],
+.square [hidden] {
   display: none;
 }
-html[data-patterns="over"] .pr {
-  line-height: 16px;
+.square .pc {
+  margin: 0 2px 2px 0;
 }
-html[data-patterns="over"] .pnum {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 4px;
-  margin: -1px 0;
-  font-size: 16px;
-  line-height: 1;
+.square .pnow {
+  margin: -2px 0 0 -2px;
 }
-.pnum.chosen {
-  background: var(--madder);
-  color: var(--ground);
+.square .pc.core::before {
+  left: calc(50% - 7px);
+  top: calc(50% - 7px);
 }
-html[data-patterns="over"] .pchoose {
-  display: grid;
-  grid-row: 5;
-  grid-template-columns: repeat(4, minmax(48px, 1fr));
-  grid-auto-rows: minmax(48px, 1fr);
-  gap: 2px;
-  margin-right: 100px;
-}
-html[data-patterns="over"] .pcopy {
-  grid-row: 5;
-  justify-self: end;
-  width: 96px;
-  grid-template-columns: 1fr;
-}
-html[data-patterns="over"] .pcopy button {
-  height: auto;
-  font-size: 16px;
-}
-.pkey {
-  position: relative;
-  background: var(--tile);
-  font-size: 20px;
-}
-.pkey.chosen::after {
-  content: "";
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 3px;
-  height: 5px;
-  background: var(--madder);
+html[data-patterns="square"] .k {
+  visibility: hidden;
 }
 
 /* Reduced motion as Settings has it (D157 item 3): the system's, on or off. The script sets the

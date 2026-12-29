@@ -735,7 +735,10 @@ const squareCase = async (name, { first, pitch, touch = true }) => {
     g.rest.length === before.rest.length &&
     g.rest.every((b, i) => ["x", "y", "w", "h"].every((q) => near(b[q], before.rest[i][q])));
   hold(`${name}: at first the keys are not up: ${before.place}`, before.place === false);
-  hold(`${name}: a press on the display brings ${up.place}, not the pattern`, up.place === "square");
+  hold(
+    `${name}: a press on the display brings ${up.place}, not the pattern`,
+    up.place === "square",
+  );
   hold(`${name}: ${up.cells.length} cells in sight, not 256`, up.cells.length === 256);
   up.cells.forEach((c, i) => {
     const s = i % 16,

@@ -1208,7 +1208,14 @@ function hintsPressed(take) {
     const sent = strike(hint).length,
       { open, place } = r.patterns();
     strike(hint);
-    H.swap = { hint, spoken: spoken(el), row, sent, opened: open && place, shut: !r.patterns().open };
+    H.swap = {
+      hint,
+      spoken: spoken(el),
+      row,
+      sent,
+      opened: open && place,
+      shut: !r.patterns().open,
+    };
   }
   r.patternsAt = null;
   H.keep = named(byId("linkKeep")); // that esc is Keep mine is phase linkask's check

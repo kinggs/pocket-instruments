@@ -828,14 +828,16 @@ function judge(phases) {
       ["Backquote", true, []],
     ]),
     "in the keys' place a cell sends nothing": eq(PT.squareCells, []),
-    "in the keys' place the computer keys and the function keys are themselves":
-      eq(PT.squareKeys, ["32 4 0 0", "33 4 0 0", "32 16 0 0", "33 16 0 0"]),
-    "a finger on a grid key is let go when the keys go, one on a function key is not":
-      eq(PT.fingers, [
-        ["32 16 0 0", "32 2 0 0"],
-        ["33 2 0 0"],
-        ["33 16 0 0"],
-      ]),
+    "in the keys' place the computer keys and the function keys are themselves": eq(PT.squareKeys, [
+      "32 4 0 0",
+      "33 4 0 0",
+      "32 16 0 0",
+      "33 16 0 0",
+    ]),
+    "a finger on a grid key is let go when the keys go, one on a function key is not": eq(
+      PT.fingers,
+      [["32 16 0 0", "32 2 0 0"], ["33 2 0 0"], ["33 16 0 0"]],
+    ),
     "pattern held leaves it as it is": eq(PT.held, [true, "square", 0]),
     "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
       [true, 0],
