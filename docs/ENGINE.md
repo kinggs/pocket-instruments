@@ -3761,8 +3761,8 @@ trace the same lines and every render file the same bytes.
 **Built (2026-12-29, issue 315; no ABI change).** As above, on every host; the heading's "not
 built" is the design's day. `Keys::rec`; `Seq::record`, called by the engine straight after
 each tick while a slider is armed. It sits beside `Seq::tick` and not in it: passed into the
-tick, it cost every frame 0.4 to 1 ns, boundary or not; beside it, `make pairs` puts every case
-within 0.4 ns of the build before or under it. Nothing in the tick reads what a step keeps, and
+tick, it cost every frame 0.4 to 1 ns, boundary or not; beside it, `make pairs` puts no
+case's median more than 0.1 ns over the build before. Nothing in the tick reads what a step keeps, and
 the hits are reckoned after it, so the order above holds. The fixture is `records-a-slider`,
 the rule tests `core/src/tests/record.rs`, the render pair `harness/render-record.json`. No
 host needed a change to send or to latch. ⚠ In the terminal's tap mode Shift+`p` is D135's
