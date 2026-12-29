@@ -23,7 +23,7 @@ hardware business with no meaning in software.
 | ☐ | Put the chosen sound on a step | in write mode, a grid key | in |
 | ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
-| ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ ~~designed~~ built 2026-12-29 (D188, `ENGINE.md` §20; issue 315) |
+| ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ ~~designed~~ built 2026-12-29 (D188, `ENGINE.md` §20; issue 315). **Designed, not built (D193, issue 324):** a slider that is dragged stops being recorded when it is let go, write still down |
 | ☐ | Cycle the tempo: 80, 120, 140 | bpm | in |
 | ☐ | Fine tempo, 60 to 240 | hold bpm + turn B | in |
 | ☐ | Swing | hold bpm + turn A | in |
