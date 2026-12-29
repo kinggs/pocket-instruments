@@ -226,6 +226,9 @@ async function start() {
   // not asked; over a beat of the player's own it asks. A refused link changes nothing: a new
   // player still opens on the bank (⚠ the build's reading: LINK.md does not say).
   const link = readsLinks ? linkInAddress() : null;
+  // The Beats list, not waited for. Before the first beat below, whose load waits for the first
+  // press to start the sound: the menu is no such press, and the list was empty (issue 327).
+  bankList();
   if (snapshot === null && person) {
     const got = link ? await linkRead(link) : null;
     if (got?.snap) await openLinkNew(got);
@@ -239,7 +242,6 @@ async function start() {
       const l = linkInAddress();
       if (l) offerLink(l);
     });
-  bankList(); // the Beats list, not waited for
 }
 
 // Sound starts on the first touch (and that touch is a press: its message is queued for the

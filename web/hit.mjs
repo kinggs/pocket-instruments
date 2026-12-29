@@ -70,6 +70,9 @@
 //     engine's snapshot has that beat's name. The same line and place when the bank's files
 //     answer 404. A question about an opened file, its name 255 characters long, is inside the
 //     visible part with both its answers.
+//   - (issue 327) a new player (nothing stored) whose browser has not let sound start opens menu,
+//     Beat first: the list is there, the beat before last pressed is the one the engine has, and
+//     what it replaced is kept as Your last beat.
 //   - (D185 item 7) Chromium reports nothing of the page's Content Security Policy (its console
 //     and DevTools' issues, web/browsers.mjs), at any size, upright, on its side or with a notch.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
@@ -866,6 +869,45 @@ await sideCase(
   { w: 1280, h: 800, sw: 1920, sh: 1080, mobile: false },
   { mode: "side", key: 102, x0: 206, y0: 193, table: [198, 185, 884, 430] },
 );
+// A new player, the sound not started until the page asks for it (issue 327). Chromium runs here
+// with sound allowed, so the page's AudioContext is made suspended, as a phone's is.
+{
+  const { result } = await cdp("Page.addScriptToEvaluateOnNewDocument", {
+    source: `localStorage.clear();
+      window.AudioContext = class extends AudioContext { constructor(o) { super(o); this.suspend(); } };`,
+  });
+  await cdp("Page.reload", {});
+  await new Promise((r) => setTimeout(r, 1500));
+  const g = await run(`
+    document.getElementById("menumark").click();
+    document.getElementById("rowBeat").click();
+    await new Promise((r) => setTimeout(r, 1500));
+    const list = document.querySelectorAll("#beats [data-bank]").length, state = rhythm.ctx.state;
+    const bank = (await (await fetch("../beats/bank.txt")).text()).split("\\n").filter((l) => l.trim()).length, first = document.querySelector("#beats [data-bank]")?.textContent;
+    const pick = [...document.querySelectorAll("#beats [data-bank]")].at(-2), name = pick?.textContent;
+    pick?.click();
+    const named = (b) => new TextDecoder().decode(new Uint8Array(b).subarray(112, 144)).replace(/\\0.*$/s, "");
+    for (let i = 0; i < 200 && !(rhythm.latest.snapshot && named(rhythm.latest.snapshot) === name); i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 300));
+    const out = { list, bank, first, state, name, beat: rhythm.latest.snapshot && named(rhythm.latest.snapshot), said: document.getElementById("beatMsg").textContent,
+      last: rhythm.previous() && named(rhythm.previous()), lastShown: !document.getElementById("beatLast")?.hidden };
+    document.getElementById("menuClose").click();
+    return out;`);
+  hold(`a new player: the sound was ${g.state}, not suspended`, g.state === "suspended");
+  hold(
+    `a new player, no key pressed: the bank's list has ${g.list} of ${g.bank} beats`,
+    g.bank > 0 && g.list === g.bank,
+  );
+  hold(
+    `a new player, a beat chosen first: ${JSON.stringify(g)}`,
+    !!g.name && g.beat === g.name && g.said.startsWith(g.name),
+  );
+  hold(
+    `a new player: Your last beat is "${g.last}", not the one the page opened on`,
+    !!g.first && g.last === g.first && g.lastShown,
+  );
+  await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
+}
 // Back upright: the screenshot, if asked, is the phone's as before.
 await cdp("Emulation.setSafeAreaInsetsOverride", {
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
