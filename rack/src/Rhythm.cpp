@@ -530,6 +530,12 @@ struct Rhythm : Module {
     uint32_t hand[2] = {32768,
                         32768};  // §20: where the hand left each slider; the cap unless bpm is held
     bool reseat = true;  // after a load or a fresh engine: the hand is what the next view shows
+    uint8_t handOf = 0;  // §20 (D194): the sound `hand` is about; another chosen reseats it
+    uint32_t capAt[2] = {32768, 32768};  // where a cap was last put, by a hand or the module
+    // §20 (D194), for Rack's MIDI-Map, which writes its controller's value again every 32 frames
+    // whether it moved or not (R182): what the slider was at when the module moved it, or -1 when
+    // the last to move it was a hand. That value again is not a move.
+    float before[2] = {-1.f, -1.f};
     float rateSeen = 0.f;
     uint32_t msFrames = 48;  // 1 ms at the rate: a trigger's length, and RESET's mask on CLOCK
     uint32_t viewFrames =
@@ -1139,7 +1145,8 @@ struct Rhythm : Module {
             params[SLIDER_A + s].setValue(32768.f);
             sliderSent[s] = 32768;
             sliderSeen[s] = 32768.f;
-            hand[s] = 32768;
+            hand[s] = capAt[s] = 32768;
+            before[s] = -1.f;
         }
         reseat = true;
         sourceSent = -1;
@@ -1164,7 +1171,7 @@ struct Rhythm : Module {
             viewText(v, text, sizeof text, fx.format);
             bool edgesOk = ((v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_EDGES) != 0) == edgesRun;
             // The slider parameters, which are the caps, show what the view says: since §20 the
-            // hand's, which a slider sets for every sound, or swing and tempo with bpm held.
+            // chosen sound's own (D194), or swing and tempo with bpm held.
             bool capsOk = params[SLIDER_A].getValue() == float(u16(v, PI_VIEW_A)) &&
                           params[SLIDER_B].getValue() == float(u16(v, PI_VIEW_B));
             if (!capsOk) {
@@ -1404,6 +1411,11 @@ struct Rhythm : Module {
     //   7     A dragged to 50000, write not touched: steps 8 and 9.  9  let go.
     //   10 on write still latched: nothing taken, through the second pass (16 to 27) too.
     //   26    Shift+click write.
+    // Then D194, each sound its own slider positions, with no pointer on the slider:
+    //   28    sound + key 2: A goes from sound 1's 50000 to sound 2's 32768, by the module.
+    //   29    A back to 50000, as MIDI-Map writes a still controller's value: sound 2 stays.
+    //   30    A to 41000, as a controller that moved: sound 2 takes it.
+    //   31    sound + key 1: A goes to 50000, where sound 1 was left.
     void patternLoopStart(pi_cmd* cmds, uint32_t& n) {
         cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, 120000};
         cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_TABLE};
@@ -1440,7 +1452,7 @@ struct Rhythm : Module {
         }
     }
     void patternLoop(pi_cmd* cmds, uint32_t& n) {
-        const uint32_t STEPS = loop == LOOP_PATTERNS ? 24 : 28;
+        const uint32_t STEPS = loop == LOOP_PATTERNS ? 24 : loop == LOOP_DRAG ? 32 : 28;
         if (!loopRunning) {
             if (!rate || (loop == LOOP_RESET && !inputs[RESET_INPUT].isConnected())) return;
             fresh(SEED);
@@ -1621,8 +1633,32 @@ struct Rhythm : Module {
                     case 9:
                         dragEnded(0);
                         break;
+                    case 28:
+                    case 31:
+                        hold(PI_KEY_SOUND, KEYBOARD, true);
+                        hold(loopStep == 28 ? 1 : 0, KEYBOARD, true);
+                        break;
+                    case 29:
+                        hold(1, KEYBOARD, false);
+                        hold(PI_KEY_SOUND, KEYBOARD, false);
+                        params[SLIDER_A].setValue(50000.f);
+                        break;
+                    case 30:
+                        params[SLIDER_A].setValue(41000.f);
+                        break;
                 }
-            if (loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
+            if (loopStep >= 28 && loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
+                uint8_t v[PI_VIEW_SIZE];
+                pi_view(e, v, sizeof v);
+                const unsigned own[4] = {32768, 32768, 41000, 50000};
+                const float cap[4] = {32768.f, 50000.f, 41000.f, 50000.f};
+                uint32_t i = loopStep - 28;
+                if (i < 4)
+                    loopExpect(v[PI_VIEW_SEL] == (i < 3 ? 1 : 0) && u16(v, PI_VIEW_A) == own[i] &&
+                                   params[SLIDER_A].getValue() == cap[i],
+                               "a sound chosen did not have its own slider position, or a value "
+                               "put back as MIDI-Map does was taken for a move (D194)");
+            } else if (loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
                 uint8_t v[PI_VIEW_SIZE];
                 pi_view(e, v, sizeof v);
                 uint32_t s = loopStep % 16;
@@ -1662,7 +1698,7 @@ struct Rhythm : Module {
             return;  // no passes: it runs until the module goes
         }
         if (boundary && loopStep == STEPS) {
-            uint32_t need = loop == LOOP_PATTERNS ? 10u : loop == LOOP_DRAG ? 54u : 3u;
+            uint32_t need = loop == LOOP_PATTERNS ? 10u : loop == LOOP_DRAG ? 58u : 3u;
             if (!loopBad && loopActedPass >= need)
                 loopPassed++;
             else {
@@ -2096,7 +2132,7 @@ struct Rhythm : Module {
             for (int s = 0; s < 2; s++) {
                 sliderSeen[s] = params[SLIDER_A + s].getValue();
                 sliderSent[s] = uint32_t(clamp(int(std::lround(sliderSeen[s])), 0, 65535));
-                hand[s] = sliderSent[s];
+                hand[s] = capAt[s] = sliderSent[s];
             }
         }
         uint32_t changed = 0;
@@ -2128,9 +2164,16 @@ struct Rhythm : Module {
             if (pv != sliderSeen[s]) {
                 sliderSeen[s] = pv;
                 uint32_t v = uint32_t(clamp(int(std::lround(pv)), 0, 65535));
-                if (v != sliderSent[s] && n < PI_EVENTS_MIN + 32) {
-                    cmds[n++] = pi_cmd{0, PI_CMD_PARAM, uint8_t(s), 0, 0, v};
+                // `before`, above: the slider put back, by nothing that is on it. Nothing is sent
+                // and the drawn cap stands there. A pointer on the slider, or just off it, always
+                // moves it.
+                if (pv == before[s] && ends == endsSeen[s] &&
+                    !sliderHeld[s].load(std::memory_order_relaxed)) {
                     sliderSent[s] = v;
+                } else if (v != sliderSent[s] && n < PI_EVENTS_MIN + 32) {
+                    cmds[n++] = pi_cmd{0, PI_CMD_PARAM, uint8_t(s), 0, 0, v};
+                    sliderSent[s] = capAt[s] = v;
+                    before[s] = -1.f;
                     if (!keyDown[PI_KEY_BPM])
                         hand[s] = v;  // with bpm held it is swing or tempo (§13)
                 }
@@ -2246,19 +2289,23 @@ struct Rhythm : Module {
             frameInRun++;
         }
 
-        // §20 (D75; until Session 21, D54's caps that followed the chosen sound): a cap is the
-        // hand. It moves by itself only while bpm is held, to show swing and tempo, and after a
-        // load, to what was loaded; then back to the hand when bpm is let go. Never while a
-        // pointer is on it. The parameter moves, and the frame's scan above will not hear it
-        // as a press.
+        // §20 (D194; from D75 until then one hand for all sixteen): a cap is where the hand left
+        // the chosen sound's slider. It moves by itself when another sound is chosen, to that
+        // sound's; while bpm is held, to show swing and tempo, and back when it is let go; and
+        // after a load, to what was loaded. Never while a pointer is on it. The parameter moves,
+        // and the frame's scan above will not hear it as a press.
         bool bpmHeld = u32(view, PI_VIEW_HELD) >> PI_KEY_BPM & 1;
+        // With bpm held the view has swing and tempo there, no sound's: wait until it is let go.
+        bool chosen = viewRead && !bpmHeld && view[PI_VIEW_SEL] != handOf;
+        if (chosen) handOf = view[PI_VIEW_SEL];
         for (int s = 0; s < 2; s++) {
             uint32_t shown = u16(view, PI_VIEW_A + 2 * s);
-            if (reseat && viewRead) hand[s] = shown;
+            if ((reseat && viewRead) || chosen) hand[s] = shown;
             uint32_t want = bpmHeld ? shown : hand[s];
-            if (!sliderHeld[s].load(std::memory_order_relaxed) && want != sliderSent[s]) {
+            if (!sliderHeld[s].load(std::memory_order_relaxed) && want != capAt[s]) {
+                if (before[s] < 0.f) before[s] = sliderSeen[s];
                 params[SLIDER_A + s].setValue(float(want));
-                sliderSent[s] = want;
+                sliderSent[s] = capAt[s] = want;
                 sliderSeen[s] = float(want);
             }
         }
@@ -2985,8 +3032,8 @@ struct RhythmKey : app::ParamWidget {
 };
 
 // A slider: Rack's own vertical drag (so Rack's knob settings apply), a cap drawn from the
-// parameter, which is the hand's (§20: the module moves it only with bpm held or after a
-// load), and a second mark from the view's bytes 60 to 63.
+// parameter, which is the hand's (§20: the module moves it only when another sound is chosen, with
+// bpm held or after a load), and a second mark from the view's bytes 60 to 63.
 struct RhythmSlider : app::SliderKnob {
     Rhythm* rm = nullptr;
     const Face* face = nullptr;
