@@ -510,6 +510,13 @@ engine ABI 19).
 |---|---|---|
 | R180 | **`aria-keyshortcuts`** "indicates keyboard shortcuts that an author has implemented to activate or give focus to an element". It is a space-separated list of alternatives. The keys written are the ones pressed, not the character they make: `@` on a US keyboard is `Shift+2`. Space and Escape are written `Space` and `Escape`. It changes nothing the page does. ⚠ Read in MDN, not in the W3C specification | <https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts> |
 
+## A slider position a sound, seen and read 2026-12-29 (D194)
+
+| # | Fact | Source |
+|---|---|---|
+| R181 | **Kenny's own PO-12 on two sounds and the knobs, 2026-12-29,** by hand and ear, two checks, no recording; Kenny's words, dictated. **Each sound keeps its own recorded movement:** "the modulation automation recording is saved per channel. So I can, for example, make my kicks go long, short, long, short, long, short, and then go to my hats and sort of make them slowly rise from short to long. And they will have completely different patterns of automation saved for the two." **A new step takes the knob as it stands, whichever sound it was last turned for:** "I make my B maximized, so I've got long kicks, and I do long kicks. Then I go to my hats and I make my B very short and write one short hat. If I then go back [to] my kicks, and I just do write, and I write a brand new kick. It's now a short kick because I turned the knob when I went to go change [it] for the hats." ⚠ Not seen: whether a knob turned with nothing held changes, as it turns, how another sound's written steps play. Used by D194 | Kenny, quoted in issue 337; the words in brackets are the reading there |
+| R182 | **Rack 2.6.6's MIDI-Map writes a mapped parameter over and over, not only when the controller moves.** In `MIDIMap::process`, on every 32nd frame, for each mapped control that has sent a value since the map was made, it calls `APP->engine->setParamValue` with the controller's last value (smoothed). So a parameter its own module has moved is put back. ⚠ Read, not tried. Answers part of D54's ⚠ | <https://github.com/VCVRack/Rack/blob/v2.6.6/src/core/MIDIMap.cpp>, read 2026-12-29 |
+
 ## Not yet checked
 
 - EUIPO and UK registered designs and trade marks for Teenage Engineering AB.

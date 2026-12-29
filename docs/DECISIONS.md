@@ -1184,6 +1184,7 @@ the chosen sound's; that was a guess, marked as one, and it is not the hardware.
 
 1. **Two positions, the hand's.** Moving A or B sets it for all sixteen sounds. A tap
    plays its sound at those positions. Choosing a sound no longer moves a cap.
+   *(Superseded 2026-12-29 by D194: each sound keeps its own positions. Not built yet.)*
 2. **A step keeps the positions it was written with.** Turning a step on in write mode
    stores A and B as they are at that moment; the sequencer plays the step with those, and
    moving the sliders afterwards does not change it. Turning a step off forgets them;
@@ -1194,7 +1195,8 @@ the chosen sound's; that was a guess, marked as one, and it is not the hardware.
    the hardware's own behaviour here confusing ("it feels like it ignores me ... when I
    re-select the sound ... it records it in the new way"), and they come later, as their
    own design, once the simple rule has been played.
-4. **Each slider shows two things:** the cap, which is the hand and never moves by itself;
+4. **Each slider shows two things:** the cap, which is the hand and never moves by itself
+   *(amended 2026-12-29 by D194: it moves when a sound is chosen; not built yet)*;
    and a second, thinner mark at the value the chosen sound was last hit with. With steps
    written at different positions the mark steps along as the beat plays. The idea is the
    Surge XT Rack modules' way of showing a modulated value on a control (D40); no code or
@@ -6282,6 +6284,62 @@ For Kenny (O62): items 3 to 9 as read.
 
 ⚠ Not built and not run. The worked table in `ENGINE.md` §20 is the build's first fixture.
 
+### D194 — Each sound keeps its own slider positions: where the hand last left them while it was chosen
+**2026-12-29 · items 1 and 2 decided (Kenny, on issue 337, after playing the main page and checking the PO-12) · items 3 to 9 the design session's readings, proposed, Kenny's to overrule (O63) · supersedes D75 item 1 and amends its item 4; amends what D188 does when a sound is chosen during a recording; D54's caps come back · a deliberate departure from the PO-12 (R181) · issue 337 · nothing built by this entry**
+
+How we got here: Kenny recorded a slider's movement on the main page and heard it "to all sounds
+instead of just the currently dialed in sound". The recording itself was the chosen sound's alone;
+the other sounds followed the slider, because a move set it for all sixteen (D75). Kenny then tried
+the PO-12 twice. Two sounds keep "completely different patterns of automation", and the knob is one
+hand across the sounds: a new kick came out short because the knob had been turned for the hats
+(R181). Kenny chose to differ on the second. The engine's side is `ENGINE.md` §20, "designed
+2026-12-29 (later still)".
+
+1. **A recorded movement belongs to one sound.** Kenny: "we need to save this automation per channel
+   and not applied across them all."
+2. **A sound remembers its own slider positions, the ones the hand last left while it was chosen.**
+   Kenny: the PO-12 "can't remember knob positions ... it can't actually move them. Whereas we could
+   remember our positions"; "I think it's more intuitive ... that it has a slider position per
+   sound basically"; and, asked whether that is where the hand last left it and not what the sound was
+   last written or recorded with: "yes, remember where my hand last left it. Lets go with this." So
+   a move sets the chosen sound's slider and no other's, and item 1 follows from it.
+3. ⚠ **Choosing a sound moves the caps to its positions,** on every host, unless a hand is on the
+   slider. A sound never touched is at the middle, or where the beat put it.
+4. ⚠ **A tap of a sound that is not chosen plays at that sound's own positions,** and still chooses
+   nothing. This brings back what D75 was made to end: Kenny once "dragged a slider in Rack, tapped
+   the kick and heard no change". Now the caps move on choosing, so what the slider belongs to can be
+   seen.
+5. ⚠ **A step that keeps no positions plays at its own sound's.** No beat sounds different when it is
+   loaded. In a beat of the bank, a slider moved after the load now changes one sound.
+6. ⚠ **Choosing another sound ends the recording until a slider is moved again,** though write stays
+   down. Otherwise the new sound's steps would be written over by a slider nobody had moved.
+7. ⚠ **Nothing new is saved and no number moves:** the snapshot and the beat file have held an A and
+   a B for each sound all along, and there is no new command or view field, so no new ABI number.
+8. ⚠ **In Rack, a value that only puts a slider back to where it was before the module moved it is not
+   a move,** because MIDI-Map writes the controller's position again every 32 frames (R182). A IN and
+   B IN are as they were.
+9. ⚠ **No way to move a slider for all sixteen sounds at once.** Kenny: "Maybe there should be a way
+   for making this work for all sounds, but I'm pretty sure we want it per sound." Left out until asked
+   for.
+
+**What stands of D75:** items 2 (a step keeps the positions it was written with: now the chosen
+sound's), 3, 5, 6 and 7. Item 4's second mark stands; its cap now moves when a sound is chosen. D74
+items 6 and 7, D76, D188 and D193 stand but for item 6 above.
+
+Considered and not taken: **the narrower rule,** D75 as it is, with only a recording kept from the
+other sounds: their steps would keep the position from before it, while taps and new steps took the
+hand's. It is nearer the PO-12, and it was tried in a scratch copy and works, but one slider would
+then stand for two positions, and Kenny ruled for a position a sound. Also not taken: remembering what
+the sound was last written or recorded with (Kenny's answer in item 2; a rise recorded into sixteen
+steps would leave the cap at whichever step came last); a tap that also chooses its sound (a player
+tapping a beat would move the caps at every hit); the recording going on into the sound just chosen
+(item 6).
+
+For Kenny: O63, items 3 to 9 as read; O64, what the feature is called.
+
+⚠ Not built. The rule was tried in a scratch copy, which is not kept, to check the hand-worked table
+and to find which fixtures move.
+
 ### D196 — A small change of rule may be one pull request with its build: the cutoff, in four tests
 **2026-12-29 · asked for (Kenny, after trying pull request 338's preview); the four tests are the coordinating session's proposal: merging the pull request that adds this entry rules them, amending it rules otherwise · narrows "design before build, as two pull requests" (`CONTRIBUTING.md`), which stands for everything over the cutoff · `AGENTS.md`, `docs/README.md`, the pull request template and the design issue form point to it · no code changes**
 
@@ -6389,3 +6447,5 @@ they are built).
 | O60 | What D190 leaves to be designed (issue 322, step 1), what blocks the build first: (1) ~~how a written step is heard while stopped, its commands, fixtures, ABI number and branch~~ designed the same day: D191, O61; (2) ~~how a cell on another row chooses that sound in silence~~ now O61 (1); (3) ~~what counts as stopped on an external clock in Rack~~ designed: D191 item 7, O61 (3); (4) the terminal: at what size the pattern sits beside, and under it whether the pattern takes the keys' place or the display's rows; (5) where duplicate, copy to, the chain and the slots go on a phone; (6) what the phone's square shows while pattern is held; (7) the backquote as the swap on a keyboard: the canvas says "not answered", issue 322 "build it, Kenny tests it"; if it is built, the page's hover hint names it, from the same key map as the others (D192); (8) the page's width where beside becomes the swap: issue 322 says any window under 1280 px, the canvas leaves it to the design; and a tablet either way up, not tried | Kenny. (4) from two pictures of the terminal, prepared for issue 322; (5), (6) and the tablet from the canvas, whose design session has been asked to draw them (2026-12-29); (7) by trying it; (8) on issue 322's proposal |
 | O61 | What D191 reads for a step heard while stopped (issue 322), most consequential first: (1) **not answered by merging:** how a cell on another row chooses its sound in silence. Recommended: one new command, a cell's press (track and step), that chooses the sound without playing it and then does what the write key does; it is an addition to the contract, so the next ABI number: 20 if it is built before D193's `PARAM_END`, which then takes 21; 21 if after, `PARAM_END` having taken 20 (which is first is not decided). The other way: sound + the key as today, and the choice is heard even while playing and when a step is cleared, which amends D190 item 7; (2) the key's rule is built on main, the cells on `expanders` (item 3); (3) in Rack, play on with a dead clock counts as playing, so a written step is silent (item 7); (4) no new ABI number for the key's rule (item 8); (5) the hit goes out of SOUNDS TRIG and takes A IN and B IN, as a tap does (item 4); (6) the departures' list is in `docs/WORKFLOW.md`, linked from the README; (7) **not answered by merging:** whether pressing a cell lets a latched `write` go, as a press of any other key does. Recommended: no, so that a player can drag, press cells and drag again under one write (D193 item 2) | Kenny. Recommended: accept (2) to (6), and rule (1) and (7) before the cells are built; the key's rule does not wait for them. Merging the pull request that adds D191 rules (2) to (6) as read; amending it rules otherwise. ⚠ One check on the PO-12 would say whether the rule departs from it: stopped, write on, press an empty step and listen |
 | O62 | What D193 reads for a slider that is dragged (issue 324), most consequential first: (1) the computer keys `t` `g` `y` `h` keep the built rule, recorded until write comes up, and so does the terminal (item 4); (2) one rule for every drag, so on a phone lifting the finger from the slider ends its recording though write is still held (item 3); (3) a bar is flattened by nudging the slider and keeping hold of it, no longer by one nudge and a held write (items 5 and 6); (4) a drag that ends before the next step arrives records nothing (item 7); (5) with write mode off before, the word `write` leaves the display at the first move while the latched key stays lit (item 8); (6) one new command and the next ABI number (item 9) | Kenny. Recommended: accept all six, and judge (4) and (5) on the preview once built. Merging the pull request that adds D193 rules them as read; amending it rules otherwise |
+| O63 | What D194 reads for a slider position a sound (issue 337), most consequential first: (1) a tap of a sound that is not chosen plays at its own positions and not at the caps', so with the snare chosen, moving a slider and tapping the kick changes nothing (item 4); (2) choosing another sound ends a recording until a slider is moved again, though write is still down (item 6); (3) a slider moved after opening a beat changes only the chosen sound, where today a beat whose steps keep nothing changes as a whole (item 5), and there is no gesture for all sixteen at once (item 9); (4) in Rack a mapped MIDI controller does not pull a sound to its own position when the sound is chosen, only when it is next turned (item 8); (5) no new ABI number (item 7); (6) the pattern editor (D190) does not show each row's positions: the caps show the chosen row's | Kenny. Recommended: accept all six, and judge (1) and (3) on the preview once built. Merging the pull request that adds D194 rules them as read; amending it rules otherwise. The other answer to (1) is a tap that takes the caps' positions, as on the PO-12; it can be added later without changing what is saved |
+| O64 | **Not answered by merging:** what a player is told recording a slider's movement is called (issue 337). Kenny: "our CV changes, our modulation, maybe our automated modulation, our real time modulation. I think real time modulation might be the right thing" | Kenny. Nothing waits on it and nothing is renamed; the documents go on saying "recording a slider's movement". Recommended: keep that plain name for a player, since it says what the hand does, and ⚠ in synthesizers "modulation" usually means a movement the machine makes by itself (general knowledge, no source looked up) |
