@@ -849,7 +849,8 @@ the function keys side by side.
     for a computer's window on the ask where the pointer is not a finger's; the menu's two
     columns, not drawn. Tried on no phone, no real notch, nothing on iOS.
 
-- **Ruled 2026-12-29 (D190); not built: the pattern in the keys' place.** The board:
+- **Ruled 2026-12-29 (D190, D200); built on `expanders` but for the press of a cell (`CELL`, D198): the
+  pattern in the keys' place.** The board:
   [`PropEdE`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1. It is the
   pattern or the keys, never both.
   - **The square.** The pattern takes the sixteen keys' square, at (8, 144), 374 by 374. The
@@ -862,8 +863,16 @@ the function keys side by side.
   - **The swap** is one tap on the display, either way, accepted as a first answer.
   - **The fallback, not built:** layout 2, 8 sounds by 8 steps at 45 px, the whole pattern small
     in the display, if thumbs miss too often. Layout 3, on its side, is not chosen.
-  - Not designed (O60): where duplicate, copy to, the chain and the slots go, and what the square
-    shows while pattern is held. ⚠ Every size is arithmetic; nothing was tried on a phone.
+  - **A held key** (D200; board
+    [`PropEdHeld`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdHeld)): `sound`,
+    `pattern`, `bpm` or `fx`, held or latched, brings the sixteen keys back, lit as it lights them,
+    and the pattern returns when it is let go. `write`, `function` and `play` leave the pattern up.
+  - **Under a held `pattern`** (D200; board
+    [`PropEdCopy`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdCopy)): the keys are
+    the slots, and the display holds the chain, or the next chain where one waits, in places of 24 px
+    at a 28 px pitch, over `duplicate` and `copy to`, each 172 by 48 px. After `copy to` the keys stay
+    slots until one is pressed; a used one pressed once has a madder frame, and the display asks again.
+  - ⚠ Every size is arithmetic; nothing was tried on a phone.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
