@@ -4343,6 +4343,10 @@ line of the rule; the page's play test with Kenny's sequence in both orders, by 
 Shift+click, and a slider key; the terminal's and Rack's own tests of the latch and of a move no
 hand holds; the race harness's model with the new condition.
 
+**Built (2026-12-29, pull request 336).** As above, on every host. The rule tests are at the end of
+`core/src/tests/record.rs`; the page's check is phase 6 of `phaseRecord`; Rack's is in its "drag" loop.
+No old line of any fixture moved.
+
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 
 `PI_AUDIO_LOOP` is 50 channels, not 18. After the eighteen above: 18 to 33 are A for
