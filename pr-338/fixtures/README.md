@@ -1287,11 +1287,12 @@ In the views only sound 1's count moves, by the keys heard so far, and one secon
 
 ### `writes-are-heard-stopped`, worked by hand
 
-Format 4, 120 bpm, 14 run steps, sound 3 chosen (track 2).
+Format 4, 120 bpm, 15 run steps, sound 3 chosen (track 2). Worked again on 2026-12-29 for D195, before the
+core had it: a step turned off while stopped is heard too. Its lines say so.
 
 - At 0: write on, then sound + key 3 chooses sound 3 and plays it, as it always has: `0 trig 2 0`.
 - At 1: key 5 turns step 5 on, heard at the middles: `96 trig 2 0`. At 2 the same key turns it off:
-  no line, `fires` stays at 2, field `0000`.
+  field `0000`, and it is heard: `192 trig 2 0`, `fires` 3 (D195; until then no line, and 2).
 - At 3: A to 10000, B to 50000, key 1: `288 trig 2 0`, and step 1 keeps (10000, 50000).
 - At 4: A goes on to 60000: `a=60000 ea=10000`, the mark is the hit's. Write off, and key 1 is a tap: `384 trig 0 0`, sound 1's one firing. Field stays `0001`.
 - At 5: the play edit, so tick 480 is step 0 and step 1's own hit, at what it kept. Then write on
@@ -1300,8 +1301,11 @@ Format 4, 120 bpm, 14 run steps, sound 3 chosen (track 2).
 - At 9, tick 864, step 5 plays: `864 trig 2 4`, `ea=60000`.
 - The stop at 12 lands before tick 1152, so step 7 (`1056 step 6`) was the last. Key 13, a frame
   later, is stopped: `1152 trig 2 6`. The third number is the playhead's step, where it stopped, not
-  the step written (§6, `FIRE`). Field `1011`. At 13 key 13 turns it off: silent.
-- 14 lines: 7 steps and 7 hits.
+  the step written (§6, `FIRE`). Field `1011`. At 13 key 13 turns it off, heard: `1248 trig 2 6`.
+- At 14, added for D195: key 1 turns step 1 off, `1344 trig 2 6`, field `0010`. The step kept A 10000
+  and the slider is at 60000: `ea=60000`, so the hit is where the slider is.
+- 17 lines: 7 steps and 10 hits. D191's were 14 lines and 10 views. Sound 3's `fires`, at 2, 3, 4, 5, 7,
+  9, 12, 13 and 14: 3, 4, 4, 5, 5, 6, 7, 8, 9 (was 2, 3, 3, 4, 4, 5, 6, 6). No other field moved.
 - **Worked wrong once.** The first working, committed before the core, moved A to 60000 at 3, on the
   key's own frame, and had `ea=10000` there. The core gave 60000. §20 decides, and the core is right:
   a hit's values are "read after the frame's commands". The step still kept 10000. The move is now at

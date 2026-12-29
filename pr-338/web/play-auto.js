@@ -23,7 +23,7 @@
 //           write latched by a mouse and the keys: what each step keeps, and the next bar.
 //   written keeps-what-it-was-written-with (format 4) by touch: its views.
 //   heard   (issue 322, D191) writes-are-heard-stopped (format 4) by touch: its views and trace;
-//           then, stopped with write on, a step turned on and off again: what the engine fired.
+//           then, stopped with write on, a step turned on and off again: what the engine fired (D195).
 //   fxlatch D78 by a mouse, fx + key by the computer keys, and the sounds sheet's "through
 //           fx" switch (D69); each gesture held to the commands it sent.
 //   keys    the one-key shortcuts and the keys helper (D116, D119 items 3 and 6), in the menu
@@ -1538,7 +1538,7 @@ const phasePatterns = (name, key) => async () => {
   out[key] = await playFixture(name);
 };
 
-// D191 (ENGINE.md §13; issue 322): a step written while stopped is heard. The fixture by touch,
+// D191, D195 (ENGINE.md §13; issue 322): stopped, a step turned on or off is heard. The fixture by touch,
 // then the gesture alone, stopped, write on and sound 3 chosen as the fixture leaves them: step 3
 // turned on, then off, by the drawn key, and the engine's own events for each.
 async function phaseHeard() {
