@@ -23,6 +23,15 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   sixteen pattern slots, beside the instrument in a wide window and over the keys on a phone.
   Press a sound's number to choose it; `duplicate` and `copy to` copy the pattern playing
   (D177; #321).
+- On the page, rest the mouse on a key, a slider or `menu` and a small hint names the computer
+  key for it: `q` on key 5, `7` on `sound`, `o` or `space` on `play` (D192; #330).
+
+### Fixed
+
+- On the page, `Save the beat` and the line that says what happened stay in view while you scroll
+  the bank. Choosing a beat far down the list looked as if it had done nothing (D141; #329).
+- On the page, a new player who opens the menu's `Beat` before pressing any key finds the bank's
+  beats there. The list was empty until a first press (D142; #329).
 
 ## [2.0.0-alpha.4] - 2026-12-09
 

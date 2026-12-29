@@ -200,13 +200,15 @@
         it here: you are asked first, because it replaces the beat that is here. Or share it as a
         link, by <b>Share</b> in the menu: a link carries the whole beat, all its patterns, and
         opening one asks before it replaces yours.</p>
-        <div class="two"><button id="beatOpen">Open a beat</button><button id="beatSave">Save the beat</button></div>
-        <input type="file" id="beatFile" hidden>
-        <div id="beatAsk" hidden>
-          <p id="beatAskText"></p>
-          <div class="two"><button id="beatYes">Open it</button><button id="beatNo">Keep this one</button></div>
+        <div class="beattop" id="beatTop">
+          <div class="two"><button id="beatOpen">Open a beat</button><button id="beatSave">Save the beat</button></div>
+          <input type="file" id="beatFile" hidden>
+          <div id="beatAsk" hidden>
+            <p id="beatAskText"></p>
+            <div class="two"><button id="beatYes">Open it</button><button id="beatNo">Keep this one</button></div>
+          </div>
+          <p id="beatMsg" role="status"></p>
         </div>
-        <p id="beatMsg" role="status"></p>
         <!-- The bank (docs/BANK.md; D141, D142, proposed for Kenny; issue 164). ⚠ A stand-in until
              Kenny rules a look: a list of words, built from beats/bank.txt when the page starts. -->
         <p>Or start from one of ours, or from nothing. A beat from here replaces the one that is here,

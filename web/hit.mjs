@@ -76,6 +76,16 @@
 //     or more, inside the insets, nothing scrolling. At each, every target answers at its centre
 //     and 2 px inside its corners, a cell answers as no target, all 256 cells are in sight, no
 //     word is cut and the page does not scroll.
+//   - (issue 326) in the Beat sheet, at each of these sizes that shows the instrument: scrolled to
+//     the bank's last beat and that beat pressed, the line that says what happened and Save the
+//     beat are inside the sheet's visible part, Save answers at its centre and 2 px inside its
+//     corners, two rows of the list (2 by 64 and the 8 between) are left under them, and the
+//     engine's snapshot has that beat's name. The same line and place when the bank's files
+//     answer 404. A question about an opened file, its name 255 characters long, is inside the
+//     visible part with both its answers.
+//   - (issue 327) a new player (nothing stored) whose browser has not let sound start opens menu,
+//     Beat first: the list is there, the beat before last pressed is the one the engine has, and
+//     what it replaced is kept as Your last beat.
 //   - (D185 item 7) Chromium reports nothing of the page's Content Security Policy (its console
 //     and DevTools' issues, web/browsers.mjs), at any size, upright, on its side or with a notch.
 // Chromium only (the Chrome DevTools Protocol, as web/shot.mjs). Served as web/shot.mjs does.
@@ -111,7 +121,9 @@ const TYPES = {
   ".png": "image/png",
   ".ico": "image/x-icon",
 }; // the installed page's (issue 7)
+let bankGone = false; // the bank's files answer 404 while it is set (issue 326)
 const server = createServer((req, res) => {
+  if (bankGone && req.url.startsWith("/beats/")) return res.writeHead(404).end();
   const path = normalize(join(root, decodeURIComponent(req.url.split("?")[0])));
   if (!path.startsWith(root) || !existsSync(path) || !TYPES[extname(path)])
     return res.writeHead(404).end();
@@ -467,7 +479,102 @@ const sweep = (sheets) =>
   for (const id of ["linkAsk", "notice"]) { $(id).hidden = false; if (id === "notice") $("shareField").hidden = false; look(id); $(id).hidden = true; }
   $("shareField").hidden = true;
   return { small, scrolls, inside, focus: document.activeElement.id };`);
+// The Beat sheet's line and Save, with the list scrolled to its end (issue 326).
+let beatPresses = 0,
+  dropped = 0; // requests the browser itself dropped, pressed again once and said at the end
+const beatSheet = async (name) => {
+  const LOOK = `
+    const body = document.getElementById("menuBody").getBoundingClientRect(), whole = (id) => {
+      const b = document.getElementById(id).getBoundingClientRect();
+      return b.height > 0 && b.top >= body.top - 0.5 && b.bottom <= body.bottom + 0.5; };
+    const top = document.getElementById("beatTop").getBoundingClientRect(), s = document.getElementById("beatSave").getBoundingClientRect();
+    const pts = [[s.left + s.width / 2, s.top + s.height / 2], [s.left + 2, s.top + 2], [s.right - 2, s.top + 2], [s.left + 2, s.bottom - 2], [s.right - 2, s.bottom - 2]];
+    const bytes = rhythm.latest.snapshot && new Uint8Array(rhythm.latest.snapshot).subarray(112, 144);
+    return { said: document.getElementById("beatMsg").textContent, msg: whole("beatMsg"), save: whole("beatSave"),
+      answers: pts.filter(([x, y]) => document.elementFromPoint(x, y)?.closest("#beatSave")).length, left: body.bottom - top.bottom,
+      beat: bytes && new TextDecoder().decode(bytes).replace(/\\0.*$/s, "") };`;
+  // Scrolled to the end, and the last beat pressed by the mouse; then the line, once it speaks.
+  const choose = async () => {
+    const at = await run(`
+      const last = [...document.querySelectorAll("#beats [data-bank]")].pop(), body = document.getElementById("menuBody");
+      document.getElementById("beatMsg").textContent = "";
+      body.scrollTop = body.scrollHeight;
+      await new Promise((r) => setTimeout(r, 60));
+      const b = last.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+      return { x, y, name: last.textContent, reached: document.elementFromPoint(x, y) === last };`);
+    hold(`${name}: the bank's last beat is not where it is pressed`, at.reached);
+    for (const type of ["mousePressed", "mouseReleased"])
+      await cdp("Input.dispatchMouseEvent", {
+        type,
+        x: at.x,
+        y: at.y,
+        button: "left",
+        clickCount: 1,
+      });
+    beatPresses++;
+    let g;
+    for (let i = 0; i < 160; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      g = await run(LOOK);
+      if (g.said && (bankGone || g.beat === at.name)) break;
+    }
+    return { ...g, name: at.name };
+  };
+  const seen = (what, g) => {
+    hold(`${name}: ${what}: the line that says so is out of view ("${g.said}")`, g.msg);
+    hold(`${name}: ${what}: Save the beat is out of view`, g.save);
+    hold(`${name}: ${what}: Save the beat answers at ${g.answers} of 5 places`, g.answers === 5);
+    hold(`${name}: ${what}: ${g.left} px of the list are left, under 136`, g.left >= 136);
+  };
+  await run(`
+    document.getElementById(window.piLayout.mode === "ask" ? "askMenu" : "menumark").click();
+    document.getElementById("rowBeat").click();
+    for (let i = 0; i < 400 && !document.querySelector("#beats [data-bank]"); i++) await new Promise((r) => setTimeout(r, 20));
+    for (let i = 0; i < 400 && rhythm.bankShown === null; i++) await new Promise((r) => setTimeout(r, 20));`);
+  // From Empty, so a beat kept from the size before cannot pass for this one's.
+  const none = await run(`
+    document.getElementById("beatEmpty").click();
+    for (let i = 0; i < 200 && !document.getElementById("beatMsg").textContent.startsWith("Empty"); i++) await new Promise((r) => setTimeout(r, 20));
+    ${LOOK}`);
+  hold(`${name}: Empty pressed, and the engine has "${none.beat}"`, none.beat === "");
+  let g = await choose();
+  // Seen once in 44 runs on 2026-12-29, and not again: a request dropped by the browser, not
+  // answered 404, which the page said in its own words ("Failed to fetch"). ⚠ Cause not found.
+  if (g.said.endsWith("Failed to fetch")) {
+    dropped++;
+    g = await choose();
+  }
+  seen("the last beat chosen", g);
+  hold(
+    `${name}: ${g.name} chosen, the engine has "${g.beat}" and the page said "${g.said}"`,
+    g.beat === g.name && g.said.startsWith(`${g.name}, from the bank`),
+  );
+  bankGone = true;
+  const bad404 = await choose();
+  bankGone = false;
+  seen("a beat that cannot be fetched", bad404);
+  hold(
+    `${name}: a beat that cannot be fetched: "${bad404.said}", and the engine has "${bad404.beat}"`,
+    bad404.said.startsWith("Not loaded, and nothing changed") && bad404.beat === g.name,
+  );
+  const q = await run(`
+    const file = new File([await (await fetch("../beats/amen-break.beat")).arrayBuffer()], "x".repeat(250) + ".beat");
+    const give = new DataTransfer(), body = document.getElementById("menuBody");
+    give.items.add(file);
+    body.scrollTop = body.scrollHeight;
+    document.getElementById("beatFile").files = give.files;
+    document.getElementById("beatFile").dispatchEvent(new Event("change"));
+    for (let i = 0; i < 200 && document.getElementById("beatAsk").hidden; i++) await new Promise((r) => setTimeout(r, 20));
+    const v = body.getBoundingClientRect(), out = ["beatAskText", "beatYes", "beatNo"].filter((id) => {
+      const b = document.getElementById(id).getBoundingClientRect();
+      return !(b.height > 0 && b.top >= v.top - 0.5 && b.bottom <= v.bottom + 0.5); });
+    document.getElementById("beatNo").click();
+    document.getElementById("menuClose").click();
+    return out;`);
+  hold(`${name}: an opened file's question is out of view: ${q}`, q.length === 0);
+};
 const s844 = await sweep(SHEETS);
+await beatSheet("390 by 844");
 for (const t of s844.small) hold(`390 by 844: under 48 by 48, or a word too wide: ${t}`, false);
 for (const t of s844.scrolls) hold(`390 by 844: ${t}`, false);
 n++; // one check: the page does not scroll at 390 by 844, in every state above
@@ -497,6 +604,7 @@ const reload = async (w, h) => {
 };
 await reload(360, 640);
 const s640 = await sweep(SHEETS);
+await beatSheet("360 by 640");
 for (const t of s640.scrolls) hold(`360 by 640: ${t}`, false);
 for (const t of s640.small) hold(`360 by 640: under 48 by 48, or a word too wide: ${t}`, false);
 n++;
@@ -506,6 +614,7 @@ hold(
 );
 await reload(390, 600);
 const s600 = await sweep([]);
+await beatSheet("390 by 600");
 hold(
   `390 by 600: the list does not scroll inside itself (${s600.inside.list})`,
   s600.inside.list === true,
@@ -760,6 +869,7 @@ const sideCase = async (name, opts, want) => {
   for (const t of s.small) hold(`${name}: under 48 by 48, or a word too wide: ${t}`, false);
   for (const t of s.scrolls) hold(`${name}: ${t}`, false);
   n++;
+  if (want.mode === "side") await beatSheet(name);
   return { g, s };
 };
 const A = await sideCase(
@@ -918,6 +1028,45 @@ await panelCase("G 1024 by 768, a desktop window: the panel", {
   targets: 19,
   disabled: 16,
 });
+// A new player, the sound not started until the page asks for it (issue 327). Chromium runs here
+// with sound allowed, so the page's AudioContext is made suspended, as a phone's is.
+{
+  const { result } = await cdp("Page.addScriptToEvaluateOnNewDocument", {
+    source: `localStorage.clear();
+      window.AudioContext = class extends AudioContext { constructor(o) { super(o); this.suspend(); } };`,
+  });
+  await cdp("Page.reload", {});
+  await new Promise((r) => setTimeout(r, 1500));
+  const g = await run(`
+    document.getElementById("menumark").click();
+    document.getElementById("rowBeat").click();
+    await new Promise((r) => setTimeout(r, 1500));
+    const list = document.querySelectorAll("#beats [data-bank]").length, state = rhythm.ctx.state;
+    const bank = (await (await fetch("../beats/bank.txt")).text()).split("\\n").filter((l) => l.trim()).length, first = document.querySelector("#beats [data-bank]")?.textContent;
+    const pick = [...document.querySelectorAll("#beats [data-bank]")].at(-2), name = pick?.textContent;
+    pick?.click();
+    const named = (b) => new TextDecoder().decode(new Uint8Array(b).subarray(112, 144)).replace(/\\0.*$/s, "");
+    for (let i = 0; i < 200 && !(rhythm.latest.snapshot && named(rhythm.latest.snapshot) === name); i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 300));
+    const out = { list, bank, first, state, name, beat: rhythm.latest.snapshot && named(rhythm.latest.snapshot), said: document.getElementById("beatMsg").textContent,
+      last: rhythm.previous() && named(rhythm.previous()), lastShown: !document.getElementById("beatLast")?.hidden };
+    document.getElementById("menuClose").click();
+    return out;`);
+  hold(`a new player: the sound was ${g.state}, not suspended`, g.state === "suspended");
+  hold(
+    `a new player, no key pressed: the bank's list has ${g.list} of ${g.bank} beats`,
+    g.bank > 0 && g.list === g.bank,
+  );
+  hold(
+    `a new player, a beat chosen first: ${JSON.stringify(g)}`,
+    !!g.name && g.beat === g.name && g.said.startsWith(g.name),
+  );
+  hold(
+    `a new player: Your last beat is "${g.last}", not the one the page opened on`,
+    !!g.first && g.last === g.first && g.lastShown,
+  );
+  await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
+}
 // Back upright: the screenshot, if asked, is the phone's as before.
 await cdp("Emulation.setSafeAreaInsetsOverride", {
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -942,6 +1091,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the patterns panel at 390 by 844 and at five sizes on its side: ${panelPresses} more; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the patterns panel at 390 by 844 and at five sizes on its side: ${panelPresses} more; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);
