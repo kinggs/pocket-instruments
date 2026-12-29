@@ -142,10 +142,25 @@
 //     row, but while an effect is heard, whose word has that place;
 //   - the menu's row, a press on the display and the backquote key each swap it and the keys, either
 //     way, and send nothing; it is no dialog; a cell sends nothing (until CELL, D198);
-//   - the computer keys and the function keys are themselves while it is up; a finger on a grid key
-//     when the keys go is let go, and one on a function key is not;
-//   - pattern held leaves it as it is; esc lets the latches go, then brings the keys back;
+//   - the computer keys and the function keys are themselves while it is up;
+//   - esc lets the latches go, then brings the keys back;
 //   - a window made narrower with `copy to` on or another pattern shown: both are let go.
+// Changed the same day for D200 (Kenny's ruling on issue 322; written before its code). Two bars of the
+//   list above went: "pattern held leaves it as it is" and "a finger on a grid key when the keys go is
+//   let go"; the first is now the opposite, by item 3, and so is the second ("a finger keeps the meaning
+//   it had when it went down"). In a window under 1280 px:
+//   - sound, pattern, bpm and fx, held or latched, bring the keys back, and the pattern returns when
+//     they are let go; function, play and write leave it up;
+//   - a finger on a key when the pattern returns, or when the display swaps, sends its release when it
+//     lifts and not before;
+//   - while pattern is held or latched, the pattern up or not, the display holds the chain, or a
+//     next chain that waits (both, as the board draws them, where they are six places or fewer), and
+//     `duplicate` and `copy to`, which act on the press: a second finger brings no click;
+//   - duplicate is one COPY into the lowest unused slot, on an empty pattern too; after `copy to` the
+//     keys stay slots with pattern let go, lit as pattern keys; an unused one is one COPY and no
+//     finger, a used one wants a second press, its key framed and the display asking; then the keys
+//     or the pattern are as before; esc, a function key or the menu lets it go, and the function key
+//     is itself; a latched pattern lets go after the slot, as after any key.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -661,7 +676,8 @@ function judge(phases) {
         HN.swap.shut,
       HN.swap,
     ],
-    "hints: every button and slider of the face has one": [HN.bare?.length === 0, HN.bare],
+    "hints: every button and slider of the face has one, but duplicate and copy to, which no key presses":
+      [HN.bare?.length === 0, HN.bare],
     "hints: none before a mouse comes, none under a finger": [
       HN.before === 0 && HN.touch === 0,
       [HN.before, HN.touch],
@@ -834,11 +850,52 @@ function judge(phases) {
       "32 16 0 0",
       "33 16 0 0",
     ]),
-    "a finger on a grid key is let go when the keys go, one on a function key is not": eq(
+    "a finger on a key stays the key's when the pattern returns, and when the display swaps": eq(
       PT.fingers,
-      [["32 16 0 0", "32 2 0 0"], ["33 2 0 0"], ["33 16 0 0"]],
+      [
+        [["32 16 0 0", "32 2 0 0"], false],
+        [["33 16 0 0"], true],
+        [["33 2 0 0"], true],
+        [["32 5 0 0"], false],
+        [[], true],
+        [["33 5 0 0"], true],
+      ],
     ),
-    "pattern held leaves it as it is": eq(PT.held, [true, "square", 0]),
+    "sound, pattern, bpm and fx bring the keys back while held; function, play and write do not":
+      eq(
+        PT.holds,
+        [16, 17, 18, 19, 20, 21, 22].map((k) => {
+          const back = [16, 17, 18, 20].includes(k);
+          return [k, !back, back ? 16 : 0, k === 17, true];
+        }),
+      ),
+    "a latched key keeps them back until it lets go": eq(PT.latchedBack, [false, false, true]),
+    "under a held pattern duplicate is one COPY into the lowest unused slot": eq(PT.heldDuplicate, [
+      "29 0 0 6",
+    ]),
+    "after copy to the keys stay slots, and an unused one is one COPY and no finger": eq(
+      PT.heldCopy,
+      [
+        ["32 17 0 0"],
+        [[], "copy pattern 1 to a slot", ""],
+        [["33 17 0 0"], 16, true],
+        [["29 0 0 9"], false, true, false],
+      ],
+    ),
+    "a used slot wants a second press, its key framed and the display asking": eq(PT.heldUsed, [
+      [[], 9, "10 is used: press it again", 1 << 9],
+      [["29 0 0 9"], false],
+    ]),
+    "esc lets copy to go, the menu too, and a function key, which is itself": eq(PT.heldGone, [
+      [[], false],
+      [[], false],
+      [["32 19 0 0", "33 19 0 0"], false],
+    ]),
+    "a latched pattern lets go after the slot, as after any key": eq(PT.heldLatched, [
+      [[], 9, 0, ["33 17 0 0"]],
+      [["29 0 0 9"], false],
+    ]),
+    "duplicate is live on an empty pattern, with the keys up": eq(PT.heldEmpty, [["29 0 0 1"], 0]),
     "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
       [true, 0],
       [false, 0],
@@ -849,6 +906,8 @@ function judge(phases) {
     ]),
     "its drawings in the keys' place were held to the view, an effect heard among them":
       PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
+    "and the display under a held pattern to the chain, one alone, both, and a long next one":
+      PD.helds > 10 && PD.heldBoth > 0 && PD.heldNexts > 0,
     "with all sixteen used duplicate sends nothing and the head says why":
       eq(PT.full?.sent, []) && PT.full.says[1] === "all 16 slots used" && PT.shut === false,
     "its drawings were held to the view, the playhead, a core and another pattern among them":

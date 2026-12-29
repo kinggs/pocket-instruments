@@ -92,6 +92,13 @@
 //     and menu are where they were and answer there; no key does; a cell answers as no target until
 //     the engine has a command for it (CELL, D198); the page does not scroll. Swapped back, every key
 //     answers. Cells are under the 48 px floor of D155 item 3: D190.
+//   - (D200; the board PropEdCopy; worked before the page's code) `pattern` held by one finger, by
+//     touch: the sixteen keys are back and answer; the display holds the chain's first place, 24 by 24
+//     at (82, 22), and `duplicate` and `copy to`, 172 by 48 at (20, 78) and (196, 78), each answering
+//     at its centre and 2 px inside its corners, as does menu; at 360 by 640, where two of 172 do not
+//     fit, 158 by 48 at (20, 78) and (182, 78) ⚠; at A at (406, 78) and (582, 78). A second finger on
+//     `copy to` with the first still down arms it, the keys stay when the first lifts, and a tap on
+//     key 7 is a copy into pattern 7; the pattern is back. Nothing else moves.
 //   - (issue 326) in the Beat sheet, at each of these sizes that shows the instrument: scrolled to
 //     the bank's last beat and that beat pressed, the line that says what happened and Save the
 //     beat are inside the sheet's visible part, Save answers at its centre and 2 px inside its
@@ -694,7 +701,7 @@ const panelCase = async (name, want) => {
 // The pattern in the keys' square (issue 322; the bar is in the header): `first` is the first cell's
 // x, y, width and height, `pitch` across and down.
 let squarePresses = 0;
-const squareCase = async (name, { first, pitch, touch = true }) => {
+const squareCase = async (name, { first, pitch, touch = true, copies = null }) => {
   const LOOK = `
     const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     const all = (q) => [...document.querySelectorAll(q)];
@@ -765,11 +772,76 @@ const squareCase = async (name, { first, pitch, touch = true }) => {
   }
   hold(`${name}: a second press leaves ${back.place}`, back.place === false);
   hold(`${name}: swapped back, ${back.keys} keys answer, not 16`, back.keys === 16);
+  if (!copies) return;
+  // Under a held pattern (D200), by two fingers.
+  await swap();
+  const mid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const touches = async (type, ...at) => {
+    await cdp("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: at.map(([id, b]) => ({ id, ...mid(b) })),
+    });
+    await new Promise((r) => setTimeout(r, 300));
+  };
+  const HELD = `
+    const held = document.getElementById("held");
+    return { ...(await (async () => { ${LOOK} })()), shown: !held.hidden, armed: !!window.rhythm.patterns().copying,
+      seven: (window.rhythm.latest.view[68] >> 6) & 1,
+      boxes: ["#heldChain .pplace", "#heldDuplicate", "#heldCopy"].map((q) => { const el = held.querySelector(q), b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }),
+      answer: ["heldDuplicate", "heldCopy"].filter((id) => { const el = document.getElementById(id), b = el.getBoundingClientRect(); return [[b.left + b.width / 2, b.top + b.height / 2], [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2], [b.right - 2, b.bottom - 2]].every(([x, y]) => el.contains(document.elementFromPoint(x, y))); }).length };`;
+  const fn = before.rest.slice(5, 12)[1], // the function keys follow the display's and the sliders' five
+    key7 = before.rest.slice(12)[6],
+    copyTo = { x: copies[2][0], y: copies[2][1], w: copies[2][2], h: copies[2][3] };
+  await touches("touchStart", [1, fn]);
+  const h = await run(HELD);
+  hold(`${name}, pattern held: ${h.keys} keys answer, not 16`, h.keys === 16);
+  hold(`${name}, pattern held: the display does not say so`, h.shown);
+  hold(`${name}, pattern held: something of the instrument moved`, same(h));
+  hold(
+    `${name}, pattern held: ${h.answer} of duplicate and copy to answer, or not menu`,
+    h.answer === 2 && h.menu,
+  );
+  hold(
+    `${name}, pattern held: the first place, duplicate and copy to at ${JSON.stringify(h.boxes)}, not ${JSON.stringify(copies)}`,
+    copies.every((b, i) => b.every((v, j) => near(v, h.boxes[i][j]))),
+  );
+  await touches("touchStart", [1, fn], [2, copyTo]);
+  await touches("touchEnd", [1, fn]);
+  await touches("touchEnd");
+  const c = await run(HELD);
+  hold(
+    `${name}: copy to by a second finger, pattern let go: ${JSON.stringify([c.armed, c.keys])}`,
+    c.armed && c.keys === 16,
+  );
+  await touches("touchStart", [3, key7]);
+  await touches("touchEnd");
+  const d = await run(HELD);
+  hold(
+    `${name}: then key 7: ${JSON.stringify([d.seven, d.armed, d.shown, d.place, d.reached])}, not pattern 7 used and the pattern back`,
+    d.seven === 1 && !d.armed && !d.shown && d.place === "square" && d.reached === 0,
+  );
+  await swap();
 };
 await reload(360, 640);
-await squareCase("the pattern at 360 by 640", { first: [11, 147, 19, 14], pitch: [21, 16] });
+await squareCase("the pattern at 360 by 640", {
+  first: [11, 147, 19, 14],
+  pitch: [21, 16],
+  copies: [
+    [82, 22, 24, 24],
+    [20, 78, 158, 48],
+    [182, 78, 158, 48],
+  ],
+});
 await reload(390, 844);
-await squareCase("the pattern at 390 by 844", { first: [10, 146, 21, 21], pitch: [23, 23] });
+await squareCase("the pattern at 390 by 844", {
+  first: [10, 146, 21, 21],
+  pitch: [23, 23],
+  copies: [
+    [82, 22, 24, 24],
+    [20, 78, 172, 48],
+    [196, 78, 172, 48],
+  ],
+});
 // On its side (issue 205; the bar is in the header).
 const side = async ({
   w,
@@ -998,7 +1070,15 @@ mPts.forEach(([x, y], i) => {
 });
 sidePresses += mPts.length;
 await run(`document.getElementById("menuClose").click();`);
-await squareCase("A: the pattern", { first: [10, 10, 21, 21], pitch: [23, 23] });
+await squareCase("A: the pattern", {
+  first: [10, 10, 21, 21],
+  pitch: [23, 23],
+  copies: [
+    [468, 22, 24, 24],
+    [406, 78, 172, 48],
+    [582, 78, 172, 48],
+  ],
+});
 // Play at A, by a touch on the play key, then the tab's bars come: the ask, and the beat plays on.
 const play = A.g.fkeys[5],
   px = play.x + play.w / 2,
