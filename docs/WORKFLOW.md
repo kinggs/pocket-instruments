@@ -23,7 +23,7 @@ hardware business with no meaning in software.
 | ☐ | Put the chosen sound on a step | in write mode, a grid key | in |
 | ☐ | Record live | while playing, hold write + grid keys. Notes snap to the grid, swing and all (R132) | later |
 | ☐ | Shape the chosen sound | turn A or B | in (with sound, after P7) |
-| ☐ | Record a slider's movement into the steps | hold write + turn A or B | later |
+| ☑ | Record a slider's movement into the steps | hold write + turn A or B. **Kenny's PO-12 (R178):** each knob is recorded on its own, only while it is turned with write held, for the chosen sound; write mode is as it was afterwards | ~~later~~ designed (D188, `ENGINE.md` §20; issue 315) |
 | ☐ | Cycle the tempo: 80, 120, 140 | bpm | in |
 | ☐ | Fine tempo, 60 to 240 | hold bpm + turn B | in |
 | ☐ | Swing | hold bpm + turn A | in |
@@ -79,7 +79,7 @@ are silent, it takes these readings (D57), each one line to change:
 | ☐ | bpm changes the preset when it is let go, and only if nothing else was done while it was held; so changing the volume or the swing never changes the tempo. Ours since D130: only after a press of under half a second; a longer hold changes nothing | not asked above |
 | ☐ | A tempo change is at once | 6 |
 | ☐ | Play always starts from step 1 | 7 |
-| ☐ | Write turns on at the press, not the release | will be asked again with live record |
+| ☐ | Write turns on at the press, not the release | will be asked again with live record. **For a recorded slider (D188) it need not be:** write still flips on the press, and a hold that records puts it back, as a copy does. Kenny's PO-12: off before the hold, "still off" after (R178) |
 | ☐ | Clear empties every sound's steps | not asked above |
 | ☐ | Swing: the slider's bottom is none, its top is 48 of 96 ticks | 5 |
 | ☐ | Fine tempo moves in whole bpm, 60 to 240 | not asked above |
@@ -152,7 +152,7 @@ is a mismatch (D29), listed until ruled on.
 | Effects belong to a pattern | Written across four chained patterns and cleared across them; a copied pattern given its own (R53) ⚠ | One pattern; the lane is saved with it. **Fact (Kenny, R90):** "The FX is saved per pattern", kept on leaving and coming back, and "effects copy". Designed so (D133) |
 | Effects only while playing | "the only way this works is while you're doing play" (R53) ⚠ | Stopped, a punch is heard on taps and writes nothing (D66 item 3) |
 | Live record | Hold write + keys while playing; each key records its own sound, snapped to the grid | Later row; agrees with R27 |
-| Recording a knob | Hold write and turn A or B while playing: the movement is kept over the sixteen steps | Later row |
+| Recording a knob | Hold write and turn A or B while playing: the movement is kept over the sixteen steps | ~~Later row~~ **Fact (Kenny, R178).** Designed so (D188) |
 | The tempo presets | bpm steps 140 (techno), 80 (hip hop), 120 (disco) | 80, 120, 140 rising: the same cycle |
 | The step multiplier | Hold the step + bpm; shown cycling 2, 3, 4, 6, 8 and then none (R53); the guide says 2, 4, 8, 16 ⚠ | Later row. Question 8 is settled on the keys, not on the values |
 | Removing a multiplier | Cycle round to none, or turn the step off and on | Later |
@@ -199,10 +199,10 @@ is time, none of it blocking:
 
 | ☐ | Do | It would tell us |
 |---|---|---|
-| ☐ | Turn A down, enter a kick on step 1; turn A up, enter a kick on step 5; play, then sweep A without holding write | whether steps keep their positions, and whether the hand changes a written step |
+| ☐ | Turn A down, enter a kick on step 1; turn A up, enter a kick on step 5; play, then sweep A without holding write | whether steps keep their positions, and whether the hand changes a written step. **Half seen, 2026-12-29 (R178):** playing with write mode off, a sweep of A with nothing held "did nothing" to the written steps. Not tried with write mode on, nor with steps entered at two positions |
 | ☐ | The same, but choose the sound again (sound + 1) before each change of the knob | what "re-select the sound" does to the knobs |
-| ☐ | Write on, hold a lit step and turn A | the hardware's way to change one step (not in our first build) |
-| ☐ | Playing, hold write and turn A for a bar | recording a knob's movement (not in our first build) |
+| ☑ | Write on, hold a lit step and turn A | the hardware's way to change one step (not in our first build). **Seen 2026-12-29 (R178):** "doesn't work at all" on Kenny's unit, against the maker's FAQ (R26). Issue 15's to weigh |
+| ☑ | Playing, hold write and turn A for a bar | recording a knob's movement (not in our first build). **Seen 2026-12-29 (R178):** it records, each knob on its own and only while turned, for the chosen sound; a knob left alone is not recorded; a small move with write held writes over a recording and write held alone does not. Designed: D188 |
 
 ## Patterns: what Kenny's PO-12 showed (2026-11-27, R90)
 
@@ -264,7 +264,7 @@ D22 asks for every one to be listed and explained. So far:
 | ~~In Rack the tempo preset is two clicks on bpm: one latches it, one lets it go~~ The tempo preset is one click on bpm, with a mouse as with a finger | D57 made it two clicks; D60 made the click a hold again |
 | In Rack each sound's trigger and its audio go out on sixteen channels, and come back in through RETURN to take that sound's place in the mix | D62: the module's showpiece. Rack has cables; the hardware does not |
 | ~~The slider caps move by themselves to the chosen sound's settings, and to swing and tempo while bpm is held~~ The caps are the hand's, as knobs are, and move by themselves only to show swing and tempo while bpm is held, and to what a loaded beat holds (a knob cannot be moved by a load; a drawn slider can, and the beat's sound is then where the cap is). A second mark on each slider shows the value the chosen sound was last hit with. Built in Session 21, on the page and in Rack; the mark is a stand-in until `design/DESIGN.md` draws it ⚠ | D75 replaced D54 once the hardware was understood: the knobs act on every sound. The second mark is ours: a knob cannot show it (D40's idea from Surge XT) |
-| A step's slider values can only be changed by taking the step off and putting it back; the hardware can also change one held step, and record a knob's movement | D75 item 3: the simple rule first. Built in Session 21 |
+| A step's slider values can only be changed by taking the step off and putting it back; the hardware can also change one held step, and record a knob's movement | D75 item 3: the simple rule first. Built in Session 21. **Recording a slider's movement is designed (D188, 2026-12-29), not built;** this row loses it when it is. Changing one held step did nothing on Kenny's unit (R178) |
 | A beat saved before Session 21 plays as it did: each step that is on keeps its sound's own values from the beat, so moving the sliders does not change it | D75 item 6. The hardware has no such thing to load |
 | While bpm is held the grid shows the volume as a row of lit keys | D51: glowing keys can say it; ⚠ what the hardware shows is not known |
 | Probability on a step | not on the hardware; the brief asks for it. It needs a gesture that does not collide with anything above. Open |

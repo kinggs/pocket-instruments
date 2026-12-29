@@ -5999,6 +5999,63 @@ DAW).
 ⚠ Not built and not run. The build tests it: the race harness covers `pi::Latest` today, so a
 second locked reader belongs in it.
 
+### D188 — A slider's movement is recorded into the steps: hold write and move it while the beat plays, for the chosen sound, on the steps that are on
+**2026-12-29 · items 1 to 6 decided (Kenny, interviewed for issue 315; he then tried the gesture on his PO-12 the same day: R178) · items 7 to 11 the design session's readings, proposed, Kenny's to overrule (O59) · takes "holding write and moving a slider to record movement as it plays" out of D75 item 3's "later"; the other two gestures there stay with issue 15 · D74 item 2's second way, with D75's values · issue 315 · nothing built by this entry**
+
+How we got here: Kenny built a sixteen-bar beat by hand on the page and found that every
+changing value meant taking a step off and putting it back. He asked for "automation like you
+would in a DAW ... as the thing is playing", recorded "a bit like you do the effects". The
+hardware has it (R23, R53), D75 item 3 had put it off "once the simple rule has been played",
+and on 2026-12-29 he played it on his own unit (R178) and asked for the design. The engine's
+side is `ENGINE.md` §20, "designed 2026-12-29".
+
+1. **The gesture is the hardware's: while the beat plays, hold write and move slider A or B.**
+   (Kenny chose it over sound + a slider and function + a slider.)
+2. **It records for one sound, the chosen one.** Kenny: "you will obviously have to do this per
+   voice"; on the PO-12, "I can record different modulation / changes for 1 and 3".
+3. **Into the pattern that is playing,** as the effects are. Kenny: "save it to the current
+   pattern that's playing ... quite similar to how the effects work at the moment".
+4. **Only steps that are on take a value.** A step that is off is left as it is.
+5. **Stepped is enough:** one A and one B a step, read when the sound is hit, sixteen values a
+   bar. No curve inside a note, and D56 stands.
+6. **Undone by recording over it.** There is no clear gesture.
+7. **Each slider is recorded on its own, from its first move while write is down until write
+   comes up.** The first half is the hardware's (R178: a knob left alone is not recorded, and
+   write held with no knob touched changes nothing). ⚠ The second half is a reading: a slider
+   that has moved and then rests goes on writing its resting value to the steps that arrive.
+   It is what makes item 6 work with one nudge and a held key; the PO-12 was not watched for it.
+8. **Written at the step boundary, as the lane is** (D66): the step that arrives takes the
+   value and is heard with it on that pass. ⚠ So the step already playing when the slider first
+   moves is not rewritten. True of the hardware's effects; not looked at for its knobs.
+9. **Write mode is as it was once a hold has recorded.** On the PO-12 it was off before and
+   "still off" after (R178). Write still flips on the press, and the first recorded move puts it
+   back: D133 item 6's rule for a copy, and its bit. ⚠ This is not the mechanism the interview's
+   option described ("write would toggle only on a short tap that used nothing, the way bpm
+   tells a tap from a hold"). The player sees the same once a slider has moved; the difference
+   is that write mode shows flipped between the press and the first move. Chosen because no
+   existing press changes meaning and no fixture moves.
+10. **Only while playing.** Stopped, write held and a slider moved is what it is today. ⚠ Not
+    tried on the PO-12.
+11. **Nothing new in the view, the snapshot, the beat file or the commands,** and ⚠ no new ABI
+    number. The second mark already steps with what each hit used, so a recording shows as it
+    plays back. Rack's A IN and B IN are not recorded.
+
+Not chosen: sound or function as the key (item 1); every sound with a step there, or every
+step on or off (items 2 and 4); a smooth lane a note bends along, which is a new lane, a new
+snapshot version and a new read on the sound path (item 5); a clear gesture, as fx alone
+clears the lane (item 6); both sliders recorded as soon as write is held (item 7: not the
+hardware, and it would freeze a step's other value by surprise); a write key that acts on
+release (item 9: every write press in every fixture and host would change meaning);
+recording what A IN or B IN bring (item 11: the input is read only on a hit, and a recorded
+cable is a patch's job).
+
+For Kenny (O59): items 7 to 11 as read; whether the display should say a slider is being
+recorded, which needs a view field and so an ABI number; and how a terminal with no key-up
+holds write (proposed: Shift+`p` latches it).
+
+⚠ Not built and not run. The build works its fixture by hand first (`ENGINE.md` §20, "Proven
+when built by").
+
 ## Open
 
 | ID | Question | Needs |
@@ -6061,3 +6118,4 @@ second locked reader belongs in it.
 | O56 | What D179 offers as an idea for the effect sends, most consequential first: ~~(1) whether this drawing counts as "Kenny asks" for issue 13 (D161 item 7), or it waits for Rack 3;~~ (2) an expander or a cabled module (R60), and a third kind or D176's one kind placed on FX (O53 (2)); ~~(3) which module touches Rhythm's right edge (O53 (1));~~ (4) B, a fixed FX panel, or A, one kind with a menu; (5) returns on the face (11 HP) or sends only (7 HP); (6) reading (a), the dry bus addressed, or (b), each effect's wet sound; (7) whether a patched splitter sets ROUTE, and whether two patched returns are summed; (8) the plate twill; (9) port order, SEND 1-16 then RETURN 1-16; (10) rows by the keys' order or level with them | Kenny, on SdRack, SdStory and SdCabled. **(1) answered 2026-12-07** (D176, "Ruled 2026-12-07", item 1): not "Kenny asks"; it stays parked (later the same day: issue 13 is unparked as the breakout, D178; the sends stay parked until Rack 3's expander API is known). (3) is O53 (1)'s, answered: the right edge is left for the sends. Third pass the same day (D179): confirmed a later third kind, parked until Rack 3. The rest is not ruled. Recommended (the designer's): (1) keep it parked; (2) an expander, built only after Rack 3's API is known; (3) none here: O53's; (4) B; (5) keep the returns; (6) (a); (7) yes to both, by the expander API, as its own design issue; until then, a loop back into Rhythm's own FX RETURN, which sets ROUTE by being patched; (8) no; (9) yes; (10) none: both readings kept |
 | O57 | Should a listing in a terminal store also be a condition for merging the `expanders` branch into main, beside Rhythm's listing in the VCV Library (D180 item 3)? | Kenny. Raised by him 2026-12-07 and left open; until ruled, the VCV Library listing is the only condition |
 | O58 | ~~Which release dry run by hand stays, now that one a release is enough (D186 item 2): the one on the changelog branch, with its files the ones played, or the one on the played commit before the changelog commit, or one on the merged commit~~ | **Answered 2026-12-09: Kenny merged pull request 310** (D186 item 2 as recommended: the changelog branch's run stays, and its files are the ones played). Was: Kenny. Recommended: the changelog branch's. Merging the pull request that adds D186 rules it as recommended; amending it rules otherwise |
+| O59 | What D188 reads for a recorded slider (issue 315), most consequential first: (1) write mode flips on the press and goes back at the first recorded move, not a write key that waits for its release (item 9); (2) a slider that has moved goes on writing its resting value until write is let go, so one nudge and a held key flattens a bar (item 7); (3) the step playing when the slider first moves is not rewritten (item 8); (4) nothing is recorded while stopped (item 10); (5) should the display say a slider is being recorded? It needs a view field and an ABI number; proposed: no, the second mark shows it as it plays back (item 11); (6) a terminal with no key-up: Shift+`p` latches write | Kenny. Recommended: accept (1) to (4) and (6), and judge (5) once it is built and played. A look at the PO-12 would settle (2) and (3): hold write, nudge A once at the start of a bar and rest; and start turning A in the middle of a long note. Merging the pull request that adds D188 rules them as read; amending it rules otherwise |
