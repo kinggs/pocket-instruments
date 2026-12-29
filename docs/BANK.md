@@ -105,12 +105,15 @@ Backbeat and Fill, bar 4 (the fill; bars 1 to 3 are the backbeat)
 
 Made from Kenny's two links with `node beat/beat.mjs pack`, then the credit put in the bank's
 form (each link said "Sketch for Kenny, 2026; our own pattern"). No step, slider, tempo or
-other line was changed. Measured with `node beat/beat.mjs render`, 48 kHz, the chain once:
+swing was changed; Slow Bloom's volume was, from its link's 12 to 11, on Kenny's ruling (D189
+item 3: "yes, let's do volume eleven in the file"), because at 12 it failed the bank's test,
+which holds every peak under 1. Measured with `node beat/beat.mjs render`, 48 kHz, the chain once:
 
 | File | Text | Snapshot | Chain played | Tail | Peak |
 |---|---|---|---|---|---|
 | `psy-roller.beat` | 1 936 bytes | 11 188 | 26.483 s | 0.519 s | 0.724 (−2.8 dBFS), in bar 12 |
-| `slow-bloom.beat` | 2 040 | 11 188 | 30.968 s | 0.596 s | 1.028 (+0.2 dBFS) ⚠, in bar 11, as the hipass sweep begins on step 13; every other bar is under 0.63 |
+| `slow-bloom.beat` as its link carried it (`volume 12`), not shipped | 2 040 | 11 188 | 30.968 s | 0.596 s | 1.028 (+0.2 dBFS), in bar 11, as the hipass sweep begins on step 13; every other bar is under 0.6 |
+| `slow-bloom.beat` (`volume 11`) | 2 040 | 11 188 | 30.968 s | 0.591 s | 0.864 (−1.3 dBFS), on the same step; 0.846 at 44.1 kHz, 0.859 at 96 kHz |
 
 The fullest bar of each, as it fired:
 
