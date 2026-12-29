@@ -167,6 +167,8 @@ struct Allowed {
             if (rec == 0) write = before;  // D188 item 9
             rec |= uint8_t(1 << c.a);
         }
+        // D194: another sound chosen, whichever way; its sliders have not been moved.
+        if (was.b[Layout::CHOSEN] != now.b[Layout::CHOSEN]) rec = 0;
 
         // What the message itself does to what a step keeps: as today, whatever was recorded.
         if (c.type == PI_CMD_COPY && c.value != p) {

@@ -295,8 +295,9 @@ fn an_end_with_nothing_armed_or_a_slider_past_1_does_nothing() {
 }
 
 #[test]
-fn a_sound_chosen_during_a_drag_takes_the_recording_until_the_slider_is_let_go() {
-    // Issue 322's question: the drag, not the sound, is what records.
+fn a_sound_chosen_during_a_drag_is_recorded_only_once_the_slider_moves_again() {
+    // Issue 322's question, by D194: the choice ends the recording, and the finger still on the
+    // slider begins the new sound's by moving.
     let mut h = Host::new(SR, 1);
     let mut c: Vec<Cmd> = (0..5)
         .flat_map(|s| [step(0, s, 1), step(5, s, 1)])
@@ -307,18 +308,20 @@ fn a_sound_chosen_during_a_drag_takes_the_recording_until_the_slider_is_let_go()
     to(&mut h, 1, 1);
     h.block(1, &[down(SOUND), down(5), up(5), up(SOUND)]);
     to(&mut h, 2, 1);
+    h.block(1, &[param(0, 222)]);
+    to(&mut h, 3, 1);
     h.block(1, &[end(0)]);
     h.block(1, &[down(SOUND), down(0), up(0), up(SOUND)]);
     to(&mut h, 4, 1);
     let got: Vec<_> = (0..5).map(|s| (kept(&h, 0, s), kept(&h, 5, s))).collect();
-    let (v, n) = (Some((111, MID)), None);
-    assert_eq!(got, [(n, n), (v, n), (n, v), (n, n), (n, n)]);
+    let (v, w, n) = (Some((111, MID)), Some((222, MID)), None);
+    assert_eq!(got, [(n, n), (v, n), (n, n), (n, w), (n, n)]);
 }
 
 // ---- The steps that arrive ----
 
 #[test]
-fn only_the_chosen_sound_and_a_choice_made_in_the_hold_moves_the_recording_there() {
+fn only_the_chosen_sound_and_a_choice_made_in_the_hold_ends_the_recording() {
     let mut h = Host::new(SR, 1);
     let mut c: Vec<Cmd> = (0..4)
         .flat_map(|s| [step(0, s, 1), step(5, s, 1)])
@@ -330,8 +333,9 @@ fn only_the_chosen_sound_and_a_choice_made_in_the_hold_moves_the_recording_there
     h.block(1, &[down(SOUND), down(5), up(5), up(SOUND)]);
     to(&mut h, 3, 1);
     let got: Vec<_> = (0..4).map(|s| (kept(&h, 0, s), kept(&h, 5, s))).collect();
+    // By D194; until then the recording went on into the sound just chosen.
     let v = Some((111, MID));
-    assert_eq!(got, [(None, None), (v, None), (None, v), (None, v)]);
+    assert_eq!(got, [(None, None), (v, None), (None, None), (None, None)]);
 }
 
 #[test]
@@ -514,7 +518,7 @@ fn a_recording_saves_the_bytes_keep_would_and_moves_no_firing() {
     let (mut h, mut want) = (sixteen(), sixteen());
     let a = h.run(3 * STEP, 128, &[(1, down(WRITE)), (2, param(1, 50))]);
     let keeps = [1, 2, 3].map(|s| (3u64, keep(0, s, MID, 50)));
-    let mut c: Vec<(u64, Cmd)> = (0..16).map(|t| (2, cmd(CMD_SOUND, t, 1, 50))).collect();
+    let mut c = vec![(2, cmd(CMD_SOUND, 0, 1, 50))]; // the chosen sound's own (D194)
     c.extend(keeps);
     let b = want.run(3 * STEP, 128, &c);
     assert_eq!(h.snap(), want.snap(), "no field of its own in a snapshot");

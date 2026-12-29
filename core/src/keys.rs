@@ -203,6 +203,11 @@ impl Engine {
         } else if self.keys.down(KEY_SOUND) {
             let old = core::mem::replace(&mut self.keys.sel, n as u8);
             self.saved_if(old != self.keys.sel);
+            if old != self.keys.sel {
+                // §20 (D194 ⚠): the sliders are another sound's now, and nobody has moved them. The
+                // recording waits for the next move, write still down.
+                self.keys.rec = 0;
+            }
             self.edit(CMD_FIRE, n, 0, 0, out); // choosing a sound plays it ⚠
         } else if self.keys.down(KEY_FX) {
             // §17: a punch. No sound, no step, whether write is on or off.
@@ -337,10 +342,9 @@ impl Engine {
                 self.edit(CMD_TEMPO, 0, 0, bpm * 1000, out);
             }
         } else {
-            // §20 (D75): the sliders are the hand's. A move sets that slider for every sound.
-            for t in 0..TRACKS {
-                self.edit(CMD_SOUND, t, slider, v, out);
-            }
+            // §20 (D194): each sound keeps its own slider positions. A move sets the chosen
+            // sound's, and no other's. (All sixteen, D75, from Session 21 until then.)
+            self.edit(CMD_SOUND, self.keys.sel as usize, slider, v, out);
             // §20, designed 2026-12-29 (D188): with write down while the beat plays, the move is a
             // recording, and arms this slider alone. The hold was not a tap, so its first move
             // puts write mode back to what it was (item 9 ⚠).

@@ -693,9 +693,10 @@ fn a_repeated_key_down_a_stray_key_up_and_a_key_past_22_do_nothing() {
 
 // Until Session 21 (D54) this test was `a_slider_moves_the_chosen_sound_s_own_value`: key 6
 // chosen showed its own 32768, and key 1 chosen again its 1000 and 2000. D75 (§20) made the
-// sliders the hand's, for every sound, and choosing a sound moves no cap.
+// sliders the hand's, for every sound, and choosing a sound moved no cap. D194 (§20, 2026-12-29)
+// gave each sound its own again, by Kenny's ruling, and this test D54's values.
 #[test]
-fn a_slider_moves_that_value_for_every_sound_and_choosing_moves_nothing() {
+fn a_slider_moves_the_chosen_sound_s_own_value_and_choosing_shows_it() {
     let mut h = fresh();
     send(&mut h, &[param(0, 1000), param(1, 2000)]);
     let v = V::of(&h);
@@ -704,35 +705,33 @@ fn a_slider_moves_that_value_for_every_sound_and_choosing_moves_nothing() {
     let v = V::of(&h);
     assert_eq!(
         (v.a(), v.b()),
-        (1000, 2000),
-        "key 6 chosen: the hand's, not its own of before"
+        (32768, 32768),
+        "key 6 chosen: its own, where nobody has moved it"
     );
     send(&mut h, &[param(0, 70_000), param(1, 0)]);
     let v = V::of(&h);
     assert_eq!((v.a(), v.b()), (65535, 0), "clamped to 65535");
     send(&mut h, &[down(SOUND), down(0), up(0), up(SOUND)]);
     let v = V::of(&h);
-    assert_eq!((v.a(), v.b()), (65535, 0), "and key 1's moved with it");
+    assert_eq!((v.a(), v.b()), (1000, 2000), "key 1 where it was left");
     let s = h.save();
     for t in 0..16 {
-        assert_eq!(
-            s[312 + 4 * t..316 + 4 * t],
-            [0xff, 0xff, 0, 0],
-            "sound {t}'s own A and B are the hand's"
-        );
+        let want: [u16; 2] = match t {
+            0 => [1000, 2000],
+            5 => [65535, 0],
+            _ => [32768, 32768],
+        };
+        let got = [312, 314].map(|at| u16::from_le_bytes([s[at + 4 * t], s[at + 4 * t + 1]]));
+        assert_eq!(got, want, "sound {t}'s own A and B");
     }
-    // An edit still sets one sound apart; the view shows it while that sound is chosen, and
-    // the next move of the hand sets all sixteen again.
-    send(&mut h, &[cmd(CMD_SOUND, 0, 0, 500)]);
+    // An edit sets a sound's own too, chosen or not.
+    send(
+        &mut h,
+        &[cmd(CMD_SOUND, 0, 0, 500), cmd(CMD_SOUND, 5, 0, 600)],
+    );
     assert_eq!(V::of(&h).a(), 500);
     send(&mut h, &[down(SOUND), down(5), up(5), up(SOUND)]);
-    assert_eq!(V::of(&h).a(), 65535);
-    send(&mut h, &[param(0, 600)]);
-    let s = h.save();
-    assert!(
-        (0..16).all(|t| s[312 + 4 * t..314 + 4 * t] == 600u16.to_le_bytes()),
-        "all sixteen at 600"
-    );
+    assert_eq!(V::of(&h).a(), 600);
 
     // It is the SOUND edit on the chosen track: the next hit is the same sound, bit for bit.
     let hit = |by_param: bool| {
@@ -934,12 +933,12 @@ fn the_generation_moves_exactly_when_a_key_changes_what_a_snapshot_holds() {
     // Until Session 11 this list also held a sound chosen, a volume set and both sliders
     // moved, which snapshot version 1 did not hold (D59 item 1). Version 2 holds them (§15),
     // so each now moves it once.
-    // Since §20 a slider is a SOUND edit on each of the sixteen: sixteen changes.
+    // A slider is a SOUND edit on the chosen sound: one change (sixteen from §20's D75 to D194).
     let movers = [
         (vec![down(SOUND), down(5), up(5), up(SOUND)], 1),
         (vec![down(BPM), down(2), up(2), up(BPM)], 1),
-        (vec![param(0, 9)], 16),
-        (vec![param(1, 9)], 16),
+        (vec![param(0, 9)], 1),
+        (vec![param(1, 9)], 1),
     ];
     for (i, (cmds, by)) in movers.iter().enumerate() {
         let g = h.generation();
