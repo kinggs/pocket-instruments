@@ -1211,7 +1211,8 @@ bytes; all 420 earlier render files are the same bytes.
 
 Format 4, from `ENGINE.md` §20, "designed 2026-12-29", and §13's and §14's tables, with no
 engine. A throwaway script laid the JSON out; every tick, count and value in it was typed in
-from this working. Numbers are the trace's: track and step from 0.
+from this working. **Built (issue 315, the same day):** moved up from `designed/` unchanged, in a
+commit of its own, and it passed at the first run. Numbers are the trace's: track and step from 0.
 
 - **The beat.** 120 bpm, length 8, write off, every slider at 32768. Track 0, the chosen one, on
   steps 0, 1, 2, 3, 5 and 6: `field=006f`. Track 1 on 2, 3 and 4: `stitch=001c`. Track 0 keeps
