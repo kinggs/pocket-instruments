@@ -2254,3 +2254,5 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   when the harness gives up waiting, and half its runs on main gave up: 20 s of the step, no check.
 
 A scratch line, reverted.
+
+Another.
