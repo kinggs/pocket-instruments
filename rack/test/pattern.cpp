@@ -532,6 +532,17 @@ static void taking() {
     t.arm(pi::Taking{pi::TAKING_COPY, -1, -1});
     now = t.armed();
     hold(now.free == -1 && now.again == -1, "none free, none asked");
+    // The word on each of Rhythm's keys: the page's and the terminal's (D216 item 5; Kenny,
+    // 2026-12-30).
+    auto word = [](pi::Taking x, int k) {
+        const char* w = pi::takingWord(x, k);
+        return std::string(w ? w : "");
+    };
+    const pi::Taking asked = {pi::TAKING_COPY, 4, 1};
+    same(word(asked, 1), "again", "a used key that asks for a second press");
+    same(word(asked, 4), "free", "the next free one");
+    same(word(asked, 0) + word(asked, 5), "", "any other key");
+    same(word(pi::Taking{pi::TAKING_NOTHING, 4, 1}, 1), "", "nothing waits");
 
     // The lights are the core's own under a held pattern (ENGINE.md section 21), with nothing held.
     Core a, b;
