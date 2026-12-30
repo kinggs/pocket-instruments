@@ -117,6 +117,11 @@ export function describe(snap) {
   return { mbpm, written, chain, name, patterns, chainSteps };
 }
 
+// Every line the command says goes through here: its control characters (Unicode's Cc: C0, DEL and
+// C1) are dropped, the set `printable` drops in term/src/screen.rs, because a beat's name or a
+// file's can hold ones a terminal obeys (D201). Not for `pack`'s output, which is the file itself.
+const say = (to, ...lines) => to(lines.map((l) => `${l.replace(/\p{Cc}/gu, "")}\n`).join(""));
+
 const tempo = (mbpm) => String(mbpm / 1000);
 const seconds = (x) => `${x.toFixed(3)} s`;
 
@@ -375,7 +380,7 @@ export function main(
   const [verb, ...args] = argv;
   try {
     if (verb === "--help" || verb === "-h" || verb === "help") {
-      out(USAGE + "\n");
+      say(out, ...USAGE.split("\n"));
       return 0;
     }
     if (!["check", "render", "pack"].includes(verb))
@@ -386,10 +391,10 @@ export function main(
       let worst = 0;
       for (const file of files) {
         try {
-          out(check(file, kit) + "\n");
+          say(out, check(file, kit));
         } catch (e) {
           if (!(e instanceof Refused || e instanceof Unreadable)) throw e;
-          out(e.message + "\n");
+          say(out, e.message);
           worst = Math.max(worst, e instanceof Unreadable ? 2 : 1);
         }
       }
@@ -441,21 +446,21 @@ export function main(
       `${shown(target)}: ${int(rate)} Hz, mono, 32-bit float; ${seconds(r.chainFrames / rate)} of chain, ` +
       `${seconds((r.frames - r.chainFrames) / rate)} of tail; peak ${peak.toFixed(3)} (${peak ? (20 * Math.log10(peak)).toFixed(1) : "-inf"} dBFS)`;
     if (flags["--trace"]) {
-      err(head + "\n");
+      say(err, head);
       out(r.trace);
-    } else out([head, ...grids(r.trace, r.info, times)].join("\n") + "\n");
+    } else say(out, head, ...grids(r.trace, r.info, times));
     return 0;
   } catch (e) {
     if (e instanceof Misuse) {
-      err(`${e.message}\n${USAGE}\n`);
+      say(err, e.message, ...USAGE.split("\n"));
       return 2;
     }
     if (e instanceof Unreadable) {
-      err(e.message + "\n");
+      say(err, e.message);
       return 2;
     }
     if (e instanceof Refused) {
-      err(e.message + "\n");
+      say(err, e.message);
       return 1;
     }
     throw e;
