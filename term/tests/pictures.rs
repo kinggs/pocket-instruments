@@ -295,8 +295,8 @@ fn shot(file: &'static str, grid: Grid, mono: bool) -> Shot {
     Shot { file, grid, mono }
 }
 
-/// Every scene: the 32 of `design/term/` (`docs/TERMINAL.md` and `design/DESIGN.md` say what
-/// each shows), the README's three SVGs and the manual's two.
+/// Every scene of `design/term/` (`docs/TERMINAL.md` and `design/DESIGN.md` say what
+/// each shows), the README's SVGs and the manual's.
 fn shots() -> Vec<Shot> {
     // The menu as a player first sees it: no option, no config file.
     let first = settings(&[], false);
@@ -413,7 +413,7 @@ fn shots() -> Vec<Shot> {
     // The pattern, all sixteen sounds (D206): the scene of the drawings Kenny ruled on, write on
     // and the hat chosen, the bar's second time round, step 13.
     let mut r = Rig::new(Mode::Tap, BAR.as_bytes(), &tap);
-    r.tap(" p73");
+    r.tap("` p73");
     r.until_step(1);
     r.until_step(13);
     for (wide, colour, mono, svg) in [
@@ -430,6 +430,7 @@ fn shots() -> Vec<Shot> {
             "term-pattern-beside.svg",
         ),
     ] {
+        r.host.room = if wide { Room::Wide } else { Room::Main };
         v.push(shot(colour, r.pattern(wide), false));
         v.push(shot(mono, r.pattern(wide), true));
         v.push(shot(svg, r.pattern(wide), false));
@@ -467,6 +468,49 @@ fn shots() -> Vec<Shot> {
         v.push(shot(colour, r.pattern(wide), false));
         v.push(shot(mono, r.pattern(wide), true));
         v.push(shot(svg, r.pattern(wide), false));
+    }
+
+    // The chain line (D213, D217): the three patterns playing, the cursor on the second place; then on
+    // `+`, a pattern just added; then on `copy`, a used pattern asking.
+    for (wide, colour, mono, svg, add, copy) in [
+        (
+            false,
+            "term/term-chain-display.ans",
+            "term/term-chain-display-no-color.ans",
+            "term-chain-display.svg",
+            "term/term-chain-display-add.ans",
+            "term/term-chain-display-copy.ans",
+        ),
+        (
+            true,
+            "term/term-chain-beside.ans",
+            "term/term-chain-beside-no-color.ans",
+            "term-chain-beside.svg",
+            "term/term-chain-beside-add.ans",
+            "term/term-chain-beside-copy.ans",
+        ),
+    ] {
+        let mut r = Rig::new(Mode::Tap, CHAIN.as_bytes(), &tap);
+        if wide {
+            r.host.room = Room::Wide;
+        }
+        let arrows = |r: &mut Rig, n: usize, a: &[u8]| (0..n).for_each(|_| r.send(a));
+        arrows(&mut r, 17, b"\x1b[B"); // the first place
+        arrows(&mut r, 1, b"\x1b[C");
+        r.tap("o");
+        r.until_step(5);
+        v.push(shot(colour, r.pattern(wide), false));
+        v.push(shot(mono, r.pattern(wide), true));
+        v.push(shot(svg, r.pattern(wide), false));
+        arrows(&mut r, 2, b"\x1b[C");
+        r.tap(" 2");
+        v.push(shot(add, r.pattern(wide), false));
+        arrows(&mut r, 20, b"\x1b[D");
+        if wide {
+            arrows(&mut r, 1, b"\x1b[B");
+        }
+        r.tap(" 3");
+        v.push(shot(copy, r.pattern(wide), false));
     }
 
     // The colon's list (D157) on the Amen Break, stopped: the list, then each row asked for.

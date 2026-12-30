@@ -968,17 +968,19 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
     for n in 1..=16 {
         assert!(text.contains(&format!("pattern {n}")), "pattern {n}");
     }
-    assert!(text.contains("chain 1 3, playing 2 of 2; next 5"), "{text}");
-    // Each by its key, the marks as words under the name: in the display's rows 3 to 10.
+    // The chain that waits is the chain line's, not spelled a second time (D217).
+    let line: String = (13..24).map(|x| d.main.at(x, 10).ch()).collect();
+    assert_eq!(line, " 5   +   · ");
+    // Each by its key, the marks as words under the name: in the display's rows 2 to 9.
     let row = |y: usize| -> String { (0..80).map(|x| d.main.at(x, y).ch()).collect() };
     assert!(
-        row(3).contains("1 pattern 1")
-            && row(3).contains("3 pattern 3")
-            && row(3).contains("4 pattern 4"),
+        row(2).contains("1 pattern 1")
+            && row(2).contains("3 pattern 3")
+            && row(2).contains("4 pattern 4"),
         "{}",
-        row(3)
+        row(2)
     );
-    let marks = row(4);
+    let marks = row(3);
     assert!(
         marks.contains("used chain"),
         "pattern 1: used and in the chain: {marks}"
@@ -993,15 +995,15 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
         "{marks}"
     );
     assert!(
-        row(6).contains("next") && row(6).contains("used"),
+        row(5).contains("next") && row(5).contains("used"),
         "pattern 5 waits, 6 is used: {}",
-        row(6)
+        row(5)
     );
     // The playing one: its key lit in ochre (reverse and bold with no colour), its name underlined.
     let x = 1 + 2 * 19 + 1; // the third column's cap: pattern 3, on key 3
-    assert_eq!(d.main.at(x, 3), Cell::text('3', Tok::Ground, Tok::Ochre));
+    assert_eq!(d.main.at(x, 2), Cell::text('3', Tok::Ground, Tok::Ochre));
     assert_eq!(
-        d.main.at(x, 3).mono().1,
+        d.main.at(x, 2).mono().1,
         Attr {
             reverse: true,
             bold: true,
@@ -1009,17 +1011,17 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
         }
     );
     assert!(matches!(
-        d.main.at(x + 2, 3),
+        d.main.at(x + 2, 2),
         Cell::Text {
             ch: 'p',
             under: Some(Tok::Ochre),
             ..
         }
     ));
-    assert!(d.main.at(x + 2, 3).mono().1.underline);
-    let y = (0..80).find(|&x| d.main.at(x, 3).ch() == '1').unwrap();
+    assert!(d.main.at(x + 2, 2).mono().1.underline);
+    let y = (0..80).find(|&x| d.main.at(x, 2).ch() == '1').unwrap();
     assert_eq!(
-        d.main.at(y, 3).mono().1,
+        d.main.at(y, 2).mono().1,
         Attr::default(),
         "another key's cap is plain"
     );

@@ -1044,7 +1044,8 @@ terminal that supports it.
 
 While a function key is held or latched, the display lists what each grid key now means: the
 sixteen sounds, the sixteen effects, the volume levels, or the sixteen patterns. The pattern
-list marks each one `used`, `chain` or `next`.
+list marks each one `used`, `chain` or `next`. The chain line stays under the list,
+so you see a new chain grow.
 
 The status line shows the pattern playing, the chain's place, the pattern that waits, the step
 and the tempo.
@@ -1056,6 +1057,9 @@ The sixteen keys show one sound's steps. The pattern shows all sixteen sounds. P
 weave is back. The bottom line of the screen names the key.
 Nothing else moves: the keys, the sliders and the function keys stay lit and work as they always do.
 
+Two words at the top, `keys` and `steps`, say which side you are in: `steps` is lit while the cursor
+below is up, and a red edge stands beside the steps.
+
 ![The pattern across the top, with the keys, the sliders and the function keys below](../design/term-pattern-display.svg)
 
 Each column is a step, under the letter of the key that plays it. Each line holds two sounds: the
@@ -1064,9 +1068,10 @@ upper half of the line is the first number's, the lower half the second's.
 | You see | Means |
 |---|---|
 | A lit block | That sound has a step there |
-| A bright white block | That sound is firing |
+| A step with a bright white centre | That sound is firing. The centre is green when it goes through the effect you hear |
 | A lit letter, with its column lighter | The step playing now |
-| A lit number | The chosen sound |
+| A red number | The chosen sound |
+| A white number | A sound that is firing |
 | No columns at the end | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
 
 **Write in it with the arrows and space.** Press an arrow key and a cursor stands on a cell, on the
@@ -1075,7 +1080,7 @@ chosen sound's row. If the weave is up, the pattern comes up with it. Then:
 | Press | Does |
 |---|---|
 | `←` `→` | A step left or right, as far as the pattern is long |
-| `↑` `↓` | A sound up or down |
+| `↑` `↓` | A sound up or down. Down from sound 16 is [the chain line](#the-chain-line) |
 | Space | Turns that step on or off, with write mode on or off. Its sound becomes the chosen sound. Stopped, you hear it once; playing, it is silent |
 | `o` | Plays and stops. Space is the cell's while the cursor is there |
 | `esc` | Puts the cursor away, and space plays and stops again |
@@ -1083,18 +1088,37 @@ chosen sound's row. If the weave is up, the pattern comes up with it. Then:
 
 ![The cursor on the open hat's step 7, which is off](../design/term-cursor-display.svg)
 
-The cursor is the two marks either side of the cell, and the line under the pattern names its sound and
-step. Every other key does what it always does: `7` with a key chooses a sound, and with write mode on a
-grid key writes a step of the chosen sound, wherever the cursor is.
+The cursor is the two red marks either side of the cell. Every other key does what it always does: `7`
+with a key chooses a sound, and with write mode on a grid key writes a step of the chosen sound,
+wherever the cursor is.
 
 Hold or latch `sound`, `pattern`, `bpm`, `function` or `fx` and the display lists what the keys now
 mean; let go and the pattern returns. While the list covers the cursor, the arrows do nothing and space
 plays and stops.
 
+#### The chain line
+
+The line under the pattern, and under the weave, is the chain: a place for each pattern in it, in the
+order they play. The ochre place is playing now. A chain that waits for the bar to end stands there
+instead, its first place flickering, and the top line says what still plays.
+
+![The chain 1 2 3, the first playing and the cursor on the second](../design/term-chain-display.svg)
+
+Move the cursor down past sound 16 to reach it, along it with `←` and `→`, and back with `↑`.
+
+| Space on | Does |
+|---|---|
+| `+` | Lights it. Each grid key you press now adds its pattern to the end of the chain, up to sixteen places. Space again finishes |
+| `copy` | The next free pattern's key gets a frame. The grid key you press is where the pattern playing is copied to. A used one asks first: press the same key again to replace it |
+
+`esc` or moving off also ends either one, as do `` ` `` and a function key that shows a list. To start a
+new chain, hold or latch `pattern` and press its patterns in order, as always. A place in the chain and
+`remove` do nothing yet.
+
 **In a terminal 150 columns wide or more,** and 24 rows or more, the pattern stands beside the
-instrument, a line for each sound, and the weave stays. It is there from the start; `` ` `` puts it
-away and brings it back. Under it are the sixteen pattern slots: the one playing is marked, and the
-used ones are lit.
+instrument, a line for each sound, and the weave stays. It is always there; `` ` `` puts
+the cursor in it, and takes it out again. The chain line is under it, with `copy` and `remove` one line
+further down, beside words that say where the cursor is.
 
 ![The instrument with the pattern beside it](../design/term-pattern-beside.svg)
 
