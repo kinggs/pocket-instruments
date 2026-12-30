@@ -820,6 +820,7 @@ const mouse = (type, x, y) =>
     clickCount: 1,
   });
 const click = async (b) => {
+  if (!b) return; // not on the page: a check has said so
   for (const type of ["mousePressed", "mouseReleased"])
     await mouse(type, b.x + b.w / 2, b.y + b.h / 2);
 };
