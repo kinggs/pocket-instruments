@@ -110,8 +110,7 @@ test:
 # only what the change touches (harness/changed.sh asks git), with no browser, no sound and no
 # network. `make verify` once before a pull request: everything `make test` and `make play` run,
 # nothing fixed. CI runs it too, browsers included (since 2026-12-02; harness/tools.sh finds them),
-# but on a change to documents alone (D210):
-# a pull request pastes it. Wait for either to finish before going on.
+# except for a pull request that changes documents alone (D210). A pull request pastes its banner. Wait for either to finish before going on.
 BASE ?= origin/main
 verify:
 	$(STEP) reset

@@ -36,8 +36,8 @@ jobs:
         id: change
         run: |
           documents=false
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
-            git show HEAD^1:harness/changed.sh > "$RUNNER_TEMP/changed.sh"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null &&
+            git show HEAD^1:harness/changed.sh > "$RUNNER_TEMP/changed.sh"; then
             areas=$(sh "$RUNNER_TEMP/changed.sh" HEAD^1) || areas=all
             echo "The change touches: $areas"
             if [ "$areas" = documents ]; then documents=true; fi
