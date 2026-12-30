@@ -346,6 +346,10 @@ fn text_cases() -> Vec<(String, Vec<u8>)> {
             format!("{h}\npattern 1\n1 kick ..c.............\n"),
         ),
         ("control-character", format!("{h}name a\u{7f}b\n")),
+        // C1, refused as C0 and DEL are (D203).
+        ("c1-in-name", format!("{h}name a\u{9b}b\n")),
+        ("c1-first-in-name", format!("{h}name \u{80}\n")),
+        ("c1-in-credit", format!("{h}credit by é\u{9f}\n")),
         ("empty", String::new()),
         ("own-code", format!("{h}sound 3 code\nown 3\n")),
         ("quote-cut", format!("{h}chosen {}\n", "é".repeat(20))),
@@ -460,6 +464,17 @@ fn the_cases_every_host_runs_and_this_host_s_report() {
         "refuse-newer refused {ERR_NEWER} line 1: this is beat 2; this build reads beat 1\n"
     )));
     assert!(report.contains(&format!("refuse-fifteen-steps refused {ERR_TEXT} line 4, column 8: a row takes sixteen steps; this has 15\n")));
+    // D203, worked by hand: "name " is five characters and "credit by é" eleven.
+    for (label, at, word) in [
+        ("c1-in-name", 7, "name"),
+        ("c1-first-in-name", 6, "name"),
+        ("c1-in-credit", 12, "credit"),
+    ] {
+        let line = format!(
+            "refuse-{label} refused {ERR_TEXT} line 2, column {at}: {word} takes printable text: no tabs or control characters\n"
+        );
+        assert!(report.contains(&line), "{line}");
+    }
     if let Ok(path) = std::env::var("PI_BEAT") {
         std::fs::write(&path, report).unwrap();
         std::fs::write(

@@ -7,10 +7,19 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateSync } from "node:zlib";
 import { beatRead, loadBeat } from "../harness/beat.mjs";
 import { SNAP, engine, load, renderKit, run, schedule } from "../harness/engine.mjs";
 import { describe } from "./beat.mjs";
@@ -468,55 +477,89 @@ test("a link in place of a file: render gives the file's WAV, named for the beat
 });
 
 // D201: what the command says holds no control character (Unicode's Cc, the set the terminal
-// program's `printable` drops) but the newline that ends each line. Worked out by hand: U+009B and
-// U+009D go, and what followed them stays, "31m" among it, as plain text.
+// program's `printable` drops) but the newline that ends each line. Since D203 the reader refuses a
+// beat whose name or credit holds one, C1 (U+0080 to U+009F) as the rest, so no name reaches a print
+// with one: these tests hold that refusal, and the text from outside that still does reach a print
+// (a file's path, a flag, a command). Worked out by hand: the control characters go, and what
+// followed them stays, "31m" among it, as plain text.
 const unprintable = (s) => [...s].filter((c) => c !== "\n" && /\p{Cc}/u.test(c));
-const C1_BEAT =
-  "pocket-instruments beat 1\nname A\u009b31mB\u009dC\ncredit D\u009b2JE\nseed 1\n\n" +
-  "pattern 1\n1  kick x...............\n";
-const C1_SAID =
-  'ok. "A31mBC", 120 bpm, chain 1: 1 bar, 2.000 s; patterns 1; snapshot 1 640 bytes\n';
+const ROW = "seed 1\n\npattern 1\n1  kick x...............\n";
+const C1_NAME = `pocket-instruments beat 1\nname A\u009b31mB\u009dC\n${ROW}`;
+const C1_CREDIT = `pocket-instruments beat 1\nname ABC\ncredit D\u009b2JE\n${ROW}`;
+// "name A" is six characters, so U+009B is column 7; "credit D" is eight, so column 9.
+const NAME_REFUSED = "line 2, column 7: name takes printable text: no tabs or control characters";
+const CREDIT_REFUSED =
+  "line 3, column 9: credit takes printable text: no tabs or control characters";
 
-test("control characters in a beat's name are not printed: check and render, of a file and a link", () => {
-  const file = join(scratch, "c1.beat");
-  writeFileSync(file, C1_BEAT);
-  const link = beat("pack", file, "--link").out.trimEnd();
-  assert.deepEqual(beat("check", file), {
-    code: 0,
-    outBytes: Buffer.from(`${file}: ${C1_SAID}`),
-    out: `${file}: ${C1_SAID}`,
-    err: "",
-  });
-  assert.equal(beat("check", link).out, `the link: ${C1_SAID}`);
-  for (const arg of [file, link])
-    for (const more of [[], ["--trace"]]) {
-      const r = beat("render", arg, "-o", join(scratch, "c1.wav"), ...more);
-      assert.equal(r.code, 0, r.err);
-      assert.deepEqual(unprintable(r.out + r.err), []);
+test("control characters in a beat's name or credit: refused by check, render and pack, of a file and a link, and none printed", () => {
+  for (const [name, text, why] of [
+    ["c1-name", C1_NAME, NAME_REFUSED],
+    ["c1-credit", C1_CREDIT, CREDIT_REFUSED],
+  ]) {
+    const file = join(scratch, `${name}.beat`);
+    writeFileSync(file, text);
+    // The link made by Node's zlib, as fixtures/beat-links.txt's are: `pack --link` makes none.
+    const link = `beat=rhythm.1.${deflateSync(Buffer.from(text)).toString("base64url")}`;
+    for (const [arg, said] of [
+      [file, `${file}: ${why}\n`],
+      [link, `the link: in the link's beat, ${why}\n`],
+    ]) {
+      const c = beat("check", arg);
+      assert.deepEqual([c.code, c.out, c.err], [1, said, ""]);
+      assert.deepEqual(unprintable(c.out), []);
+      const wav = join(scratch, `${name}.wav`);
+      // pack without -o prints the file itself, unfiltered (D201 item 3): here it prints nothing.
+      for (const args of [
+        ["render", arg, "-o", wav],
+        ["render", arg, "-o", wav, "--trace"],
+        ["pack", arg],
+        ["pack", arg, "--link"],
+        ["pack", arg, "-o", wav],
+      ]) {
+        const r = beat(...args);
+        assert.deepEqual([r.code, r.out, r.err], [1, "", said], args.join(" "));
+      }
+      assert.ok(!existsSync(wav), "nothing written");
     }
-  // pack's output is the file itself, not a line said: its bytes are the beat's.
-  assert.equal(beat("pack", file).out, C1_BEAT);
+  }
 });
 
 test("control characters in a path are not printed: read, refused, missing, rendered, misused", () => {
   const odd = (name) => join(scratch, `p\u009b2J\u001b[31m\u007f${name}`);
   const said = (name) => join(scratch, `p2J[31m${name}`);
-  writeFileSync(odd("good.beat"), C1_BEAT);
+  writeFileSync(odd("good.beat"), `pocket-instruments beat 1\nname ABC\n${ROW}`);
   writeFileSync(odd("bad.beat"), "pocket-instruments beat 2\n");
+  writeFileSync(odd("c1.beat"), C1_NAME);
   const refused = `${said("bad.beat")}: line 1: this is beat 2; this build reads beat 1\n`;
   const missing = `${said("none.beat")}: cannot read: no such file\n`;
-  assert.equal(beat("check", odd("good.beat")).out, `${said("good.beat")}: ${C1_SAID}`);
+  assert.equal(
+    beat("check", odd("good.beat")).out,
+    `${said("good.beat")}: ok. "ABC", 120 bpm, chain 1: 1 bar, 2.000 s; patterns 1; snapshot 1 640 bytes\n`,
+  );
   assert.equal(beat("check", odd("bad.beat")).out, refused);
+  assert.equal(beat("check", odd("c1.beat")).out, `${said("c1.beat")}: ${NAME_REFUSED}\n`);
   assert.equal(beat("check", odd("none.beat")).out, missing);
   for (const verb of ["render", "pack"]) {
     assert.equal(beat(verb, odd("bad.beat")).err, refused);
     assert.equal(beat(verb, odd("none.beat")).err, missing);
   }
-  const r = beat("render", odd("good.beat"), "-o", odd("out.wav"));
-  assert.equal(r.code, 0, r.err);
-  assert.deepEqual(unprintable(r.out), []);
+  for (const more of [[], ["--trace"]]) {
+    const r = beat("render", odd("good.beat"), "-o", odd("out.wav"), ...more);
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(unprintable(r.out + r.err), []);
+  }
+  // A path that cannot be written is named too.
+  const p = beat("pack", odd("good.beat"), "-o", join(odd("no-folder"), "x.beat"));
+  assert.deepEqual(
+    [p.code, p.err],
+    [2, `${join(said("no-folder"), "x.beat")}: cannot write: ENOENT\n`],
+  );
   const m = beat("check", "--\u009b2J");
   assert.equal(m.code, 2);
   assert.equal(m.err.split("\n")[0], "check: unknown flag --2J");
   assert.deepEqual(unprintable(m.err), []);
+  const u = beat("\u009b2J");
+  assert.equal(u.code, 2);
+  assert.equal(u.err.split("\n")[0], "unknown command 2J");
+  assert.deepEqual(unprintable(u.err), []);
 });

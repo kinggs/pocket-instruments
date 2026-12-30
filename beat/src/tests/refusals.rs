@@ -3,7 +3,8 @@
 //! Each message is typed in here in full.
 
 use super::*;
-use crate::{ERR_NEWER, ERR_ROOM, ERR_TEXT};
+use crate::text::crc32;
+use crate::{ERR_NEWER, ERR_ROOM, ERR_SNAPSHOT, ERR_TEXT, LINK_MAX, link_write};
 
 const H: &str = "pocket-instruments beat 1\n";
 
@@ -202,6 +203,84 @@ fn the_beat_s_own_lines() {
         ERR_TEXT,
         "line 2, column 11: a character the beat file does not use outside name, credit and comments",
     );
+}
+
+/// D203: C1 (U+0080 to U+009F) refused in `name` and `credit` as C0 and DEL are, at the first
+/// control character's column, counted in characters. Worked by hand from `docs/BEAT.md`,
+/// "Built", readings 5 and 9: `name ` is five characters and `credit ` seven, so the text's first
+/// is column 6 or 8.
+#[test]
+fn a_c1_control_character_in_a_name_or_a_credit() {
+    let name = "name takes printable text: no tabs or control characters";
+    let credit = "credit takes printable text: no tabs or control characters";
+    for (line, at, takes) in [
+        // The first of them and the last, each as the text's first character and further on.
+        ("name \u{80}x", 6, name),
+        ("name \u{9f}", 6, name),
+        ("name Amen\u{9b}2J", 10, name),
+        ("credit \u{80}x", 8, credit),
+        ("credit by A\u{9f}", 12, credit),
+        // A column counts characters, not bytes: é is one, two bytes long.
+        ("name é\u{9d}0;x", 7, name),
+        ("credit éé\u{85}", 10, credit),
+        // The first control character is the one named, of whichever kind.
+        ("name a\u{9b}b\u{1}", 7, name),
+        ("name a\u{1}b\u{9b}", 7, name),
+        // Past the 32 bytes a name keeps: refused, as a C0 one there is.
+        ("name 0123456789012345678901234567890123\u{9b}", 40, name),
+        ("name 0123456789012345678901234567890123\u{1}", 40, name),
+    ] {
+        says(
+            &format!("{H}{line}\n"),
+            ERR_TEXT,
+            &format!("line 2, column {at}: {takes}"),
+        );
+    }
+}
+
+/// The worked example's snapshot with `text` in the field at `at`, and its CRC made good.
+fn holding(at: usize, room: usize, text: &str) -> Vec<u8> {
+    let mut s = bytes_of(EXAMPLE);
+    s[at..at + room].fill(0);
+    s[at..at + text.len()].copy_from_slice(text.as_bytes());
+    let n = s.len() - 4;
+    let crc = crc32(&s[..n]);
+    s[n..].copy_from_slice(&crc.to_le_bytes());
+    s
+}
+
+/// The writer with the reader (D203): a snapshot whose name or credit holds a control character,
+/// C1 as C0, is not written, as a file or as a link.
+#[test]
+fn a_snapshot_with_a_control_character_in_its_name_or_credit_is_not_written() {
+    for (at, room) in [(AT_NAME, NAME_LEN), (AT_CREDIT, CREDIT_LEN)] {
+        for held in ["\u{1}", "\u{7f}", "\u{80}", "\u{9b}", "\u{9f}"] {
+            for text in [format!("{held}x"), format!("Amén{held}"), held.to_string()] {
+                let s = holding(at, room, &text);
+                let mut out = vec![0xEEu8; TEXT_MAX];
+                let wrote = write(&s, 0, &mut out);
+                assert_eq!(wrote, Err(ERR_SNAPSHOT), "{text:?} at {at}");
+                assert!(out.iter().all(|b| *b == 0xEE), "nothing written");
+                let mut link = vec![0xEEu8; LINK_MAX];
+                let wrote = link_write(&s, 0, &mut out, &mut link);
+                assert_eq!(wrote, Err(ERR_SNAPSHOT), "{text:?} at {at}, as a link");
+                assert!(link.iter().all(|b| *b == 0xEE), "no link written");
+            }
+        }
+    }
+}
+
+/// What D203 does not touch: U+00A0, the character after C1; characters whose later bytes are in
+/// C1's range (À is C3 80, Û is C3 9B, € is E2 82 AC); and U+202E, which changes a line's direction
+/// and is not ruled. Read, and written back the same.
+#[test]
+fn a_name_s_other_characters_are_taken_as_before() {
+    for text in ["a\u{a0}b", "ÀÛ€𝄞", "a\u{202e}b"] {
+        for word in ["name", "credit"] {
+            let file = format!("{H}{word} {text}\nseed 1\n");
+            assert_eq!(text_of(&bytes_of(&file), 0), file, "{word} {text:?}");
+        }
+    }
 }
 
 #[test]
