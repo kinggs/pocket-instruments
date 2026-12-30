@@ -1360,7 +1360,7 @@ async function phaseRecord() {
   // 6. D199, Kenny's sequence (2026-12-29): record one sound, choose another, record that, by a mouse.
   // Once with a plain click on write, which holds nothing, and once latched; in both orders, each
   // from a cleared pattern with both sounds on all sixteen steps. Then, the first time, one press of t.
-  // At 240 bpm, but for the press: the whole play test has two minutes (2026-12-30).
+  // At 240 bpm, but for the press: the whole play test has three minutes (D210).
   const click = (el, shiftKey = false) => {
     for (const type of ["pointerdown", "pointerup"])
       el.dispatchEvent(
