@@ -85,6 +85,11 @@ number to the module and does not play it, and the module sends the command by t
 (`rack/src/pattern.hpp` holds the rules, `rack/src/beside.hpp` what goes between). Rhythm lets go by itself
 when no pattern module touches its left edge.
 
+**Not built, and not ruled.** Two design issues, both raised by Kenny on 2026-12-30 after trying the module:
+
+- [Issue 361](https://github.com/kinggs/pocket-instruments/issues/361): should Rhythm Pattern work on either side of Rhythm?
+- [Issue 362](https://github.com/kinggs/pocket-instruments/issues/362): a trigger or a voltage that chooses which place of the chain plays.
+
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 
 - **It writes** through Rhythm's widget: the editor's widget finds its neighbour, checks it is

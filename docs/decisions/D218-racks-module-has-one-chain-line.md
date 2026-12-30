@@ -71,8 +71,22 @@ chain, where `+` must not restart one); Rhythm itself deciding what a key means 
 **Where it leaves the board:** the dark line inside the ochre frame of the place playing (item 2) is ours:
 without the colour the frame and the lit place are close (Loom's second rule).
 
+*(2026-12-30, later: Kenny tried the module in Rack, with a real mouse: "I did do a test inside of Rack, and
+Rack works well enough for now. ... the panel snaps correctly and it plays correctly and it drives correctly,
+and I think it looks good. So I'm happy with the rack implementation as it stands at the moment, I think." So a
+real mouse has clicked it. Whether it was dragged across places, or `esc` pressed, Kenny did not say: not
+confirmed. Item 5's word `copy` on a used key is now `again`: see Answers.)*
+
 ## Open
 
 | ID | Question | Needs |
 |---|---|---|
 | O218 | The build's readings ⚠: (1) while a chain waits, the line does not show the one still playing (item 3); (2) a key pressed for `+` or `copy` makes no sound, and a function key held on Rhythm wins (item 4); (3) Rhythm's words `free` and `copy` on its keys, 2.6 mm (item 5); (4) "the effect marks" on a step are the fern centre, and the hatch on effect *n*'s number, as the weave marks row *n* (item 7); (5) the chosen sound's number, when it sounds, is ecru with a red bar (item 7); (6) the dark line on the place playing (item 2); (7) with `fx` latched, `+` and `copy` cannot take a key until it is let go (item 4); (8) the quarter second of a held place (item 11); (9) a place held under the mouse can be completed only by a key that is not the mouse's or the computer's, MIDI-Map for one, since the computer keys play Rhythm only with the pointer over it: `copy` does the same with a mouse; (10) under a drag, what it would loop is shown before it is sent (item 11) | Kenny, in Rack. Recommended: as built |
+
+## Answers
+
+- O218 (3): in part. The word on a used key that asks is `again`, as on the page and in the terminal. Kenny,
+  2026-12-30: "I agree that we should have the same word everywhere, so let's do that." The letters' size Kenny saw in Rack and did not object to.
+- O218 (8): a quarter of a second stays in Rack, beside 0.4 s on the page: a finger lifts more slowly than a
+  mouse. Kenny, 2026-12-30, on keeping both: "sure, let's go with your
+  recommendation on that as well."
