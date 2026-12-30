@@ -3295,13 +3295,13 @@ struct RhythmKey : app::ParamWidget {
             fillRect(vg, (w - c) / 2 + line, (h - c) / 2 + line, c - 2 * line, c - 2 * line,
                      l.fern ? FERN : WHITE);
         }
-        // `copy` waits: the next free pattern in a frame, "free"; a used one that asks, "copy".
-        bool asks = taking.mode && taking.again == k, unused = taking.mode && taking.free == k;
-        if ((asks || unused) && !l.pressed) {
+        // `copy` waits: the next free pattern in a frame, "free"; a used one that asks, "again".
+        const char* word = pi::takingWord(taking, k);
+        if (word && !l.pressed) {
             band(vg, 0.7f * u, 0.7f * u, w - 1.4f * u, h - 1.4f * u, 0.5f * u,
-                 asks ? GROUND : ECRU);
+                 taking.again == k ? GROUND : ECRU);
             text(vg, w / 2, h - 2.9f * u, 2.6f, lit ? GROUND : ECRU,
-                 NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, asks ? "copy" : "free");
+                 NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, word);
         }
         char num[12];
         std::snprintf(num, sizeof num, "%d", k + 1);

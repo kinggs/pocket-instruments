@@ -868,7 +868,7 @@ Rhythm's, always the pattern playing or, when stopped, the one that will play.
   plays carries on. Click `+` again to finish. A chain holds sixteen patterns; the sixteenth finishes it too.
 - **`copy`** copies the looped place's pattern (the first place's, if you dragged across several), or the
   one playing if none loops; the top line says which. Click it, then press the key on Rhythm to copy to. The next
-  unused pattern's key is framed and says `free`. A pattern already in use says `copy` and asks for a
+  unused pattern's key is framed and says `free`. A pattern already in use says `again` and asks for a
   second press. Click `copy` again to let it go.
 - **Hold a place** and press a key on Rhythm, by MIDI for instance, to copy that place's pattern there
   without `copy`.

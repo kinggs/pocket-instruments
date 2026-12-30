@@ -19,6 +19,10 @@ struct Taking {
     uint8_t mode;
     int free, again;  // for Rhythm's keys: the next free pattern, a used one that asks; -1 for none
 };
+// The word on Rhythm's key k meanwhile, or null: the page's and the terminal's words.
+inline const char* takingWord(const Taking& t, int k) {
+    return !t.mode ? nullptr : t.again == k ? "again" : t.free == k ? "free" : nullptr;
+}
 
 class KeyTaker {
     std::atomic<uint32_t> what;  // the mode, and free + 1 and again + 1 in a byte each

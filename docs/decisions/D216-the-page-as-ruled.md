@@ -97,3 +97,8 @@ windows Kenny has not yet tried, and the numbered points of O216 stay open.)*
 ## Answers
 
 - O213 (6): built as recommended: D155 item 4 is not changed.
+- O216 (5): `again` stays, and Rack's key now says it too. Kenny, 2026-12-30: "I agree that we should have the
+  same word everywhere, so let's do that."
+- O216 (9): in part. 0.4 s stays on the page, beside a quarter of a second in Rack: a finger lifts more
+  slowly than a mouse. Kenny, 2026-12-30, on keeping both: "sure, let's go with your
+  recommendation on that as well."
