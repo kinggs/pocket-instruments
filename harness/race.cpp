@@ -168,7 +168,7 @@ struct Allowed {
             if (rec == 0 && (held >> PI_KEY_WRITE & 1)) write = before;
             rec |= uint8_t(1 << c.a);
         }
-        // D194: another sound chosen, whichever way; its sliders have not been moved.
+        // D194: another sound chosen, whichever way (a cell on its row, D198); its sliders have not been moved.
         if (was.b[Layout::CHOSEN] != now.b[Layout::CHOSEN]) rec = 0;
 
         // What the message itself does to what a step keeps: as today, whatever was recorded.
@@ -183,7 +183,7 @@ struct Allowed {
         } else if (c.type == PI_CMD_KEEP || (c.type == PI_CMD_STEP && c.value == 0)) {
             steps.erase(at(p, c.a, c.b));  // a pair set, or forgotten
         } else {
-            // A grid key in write mode: the step it put on keeps the hand, or off, forgets.
+            // A grid key in write mode, or a cell: the step it put on keeps the hand, or off, forgets.
             const uint8_t *a = Layout::block(was, p), *b = Layout::block(now, p);
             for (uint32_t t = 0; t < 16; t++) {
                 uint32_t moved = (a ? u16_at(a + 2 * t) : 0u) ^ (b ? u16_at(b + 2 * t) : 0u);
@@ -676,7 +676,13 @@ struct Other {
                     edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
                 break;
             case 0:
-                edit(pi_cmd{0, PI_CMD_STEP, a, b, 0, rnd() % 2});
+                // A step by an edit, or by a finger on its cell (section 13, D198), which also
+                // chooses the row. Now and then of a pattern that is not the active one: nothing.
+                if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_STEP, a, b, 0, rnd() % 2});
+                else
+                    edit(pi_cmd{0, PI_CMD_CELL, a, b, 0,
+                                (last.b[PI_VIEW_PATTERN] + (rnd() % 8 == 0)) % 16u});
                 break;
             case 1:
                 // A probability, or (ABI 8) what a step keeps.

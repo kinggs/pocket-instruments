@@ -302,7 +302,7 @@ struct Session {
         if (k < 89) return C(PI_CMD_SOURCE, 0, 0, R.p(0.95) ? R.u(3) : R.r(3, 9));
         if (k < 94) return C(PI_CMD_CLOCK);
         if (k < 96) {
-            pi_cmd c = C(uint8_t(R.p(0.5) ? R.r(6, 15) : R.r(36, 255)), uint8_t(R.u(256)),
+            pi_cmd c = C(uint8_t(R.p(0.5) ? R.r(6, 15) : R.r(37, 255)), uint8_t(R.u(256)),
                          uint8_t(R.u(256)), uint32_t(R.next()));
             return c;
         }
