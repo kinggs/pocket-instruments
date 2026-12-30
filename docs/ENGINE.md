@@ -41,7 +41,7 @@ values.
 
 ~~**Designed, not built (Session 15, D66 to D68):** §18 and §19 are the rest of the effects:
 the bus and the first sound effects (§18), and sound coming in from Rack (§19). Sessions
-17 and 18 build them (`PLAN.md`), each moving `PI_ABI_VERSION` by one, as the weave will
+17 and 18 build them (`docs/history/PLAN-HISTORY.md`), each moving `PI_ABI_VERSION` by one, as the weave will
 whenever it is built. (§17 was in this list until Session 16.)~~ Both are built: §18 in
 Session 17 (ABI 7), §19 in Session 18 (ABI 9).
 
@@ -59,7 +59,7 @@ view lines of `keys-tap-and-choose` changed (`fixtures/README.md`). (ABI 7, Sess
 added §18's bus with no new call or command.) (§20 was "designed, not built" until then.)
 
 ~~**Designed, not built (Session 9, D51 to D57):** §16 is the rest of the instrument: the
-weave. Session 14 builds it (`PLAN.md`) and moves `PI_ABI_VERSION` by one. Until then the
+weave. Session 14 builds it (`docs/history/PLAN.md`) and moves `PI_ABI_VERSION` by one. Until then the
 code does not do it. (§13 and §14 were in this list until Session 10 built them, §15 until
 Session 11.)~~ Built as a first attempt:
 
@@ -70,7 +70,7 @@ its interface should not.
 
 ~~**Designed, not built (Session 23, D87, D88):** FX SEND and FX RETURN as sixteen channels,
 a channel an effect, with the return always summed: "§19, designed 2026-11-24" at the end
-of this file. Session 24 builds it (`PLAN.md`) as ABI 11. Until then the code does §19 as
+of this file. Session 24 builds it (`docs/history/PLAN-HISTORY.md`) as ABI 11. Until then the code does §19 as
 it is written there.~~ Built in Session 24:
 
 **ABI 11 (Session 24, D87, D88)** makes channel 17 in FX RETURN, read on every loop frame
@@ -82,7 +82,7 @@ and 50 channel files, which give channel 17 numbers (`fixtures/README.md`).
 ~~**Designed, not built (Session 25, D90, D91):** a repeat holds the nearest note behind it
 (§17, "Designed 2026-11-24"); effects 1, 2, 3 and 5 to 8 retuned to the PO-12's
 measurements, and effect 4, a delay of one echo in a line the host lends (§18, "Designed
-2026-11-24"). Session 26 builds them (`PLAN.md`) as ABI 12. Until then the code does §17
+2026-11-24"). Session 26 builds them (`docs/history/PLAN-HISTORY.md`) as ABI 12. Until then the code does §17
 and §18 as built.~~ Built in Session 26:
 
 **ABI 12 (Session 26, D90, D91)** makes a repeat hold the nearest note behind it, retunes
@@ -1561,7 +1561,7 @@ Holding fx still changes no field, stitch or bar.
 **What must not move.** Every trace and every render file: the view is not on the sound
 path. In the view, only `field` in rows with sound held and `stitch` in rows with write
 off and nothing held. `fixtures/README.md`, "The views worked again for D120", lists the
-lines and why. `harness/weave-views.txt` gives the weave its view bytes as input and does
+lines and why. `fixtures/weave-views.txt` gives the weave its view bytes as input and does
 not change.
 
 **Proven when built by:** the changed view lines on all three harnesses, worked by hand
@@ -1627,8 +1627,7 @@ with RETURN patched (D62), the mix rebuilt in the core's order with the core's g
 `Voices::render`. The design held. Each point below is held by a test in
 `core/src/tests/snapshot.rs`:
 
-- ⚠ Two readings where §15 is silent, built on and not ruled (Session 11 ran on Opus;
-  `PLAN.md`'s Handover asks Kenny): a chosen sound past 15 loads as 15, as a volume
+- Two readings where §15 is silent (Session 11), accepted as built (D161 item 4): a chosen sound past 15 loads as 15, as a volume
   past 16 loads as 16; and bytes 381 to 383 are not read, like the bytes after a snapshot.
 - Following from §8's order, not a reading: a version 2 whose version field says 1 is read
   as version 1 and refused by its payload size (`PI_ERR_SIZE`), before its CRC is looked at.
@@ -1667,7 +1666,7 @@ cells = pi_weave(view, len, flags, out, cap)    /* PI_WEAVE_W × PI_WEAVE_H, or 
   mark, the step number, the sixteen step marks.
 
 **Built (Session 14, 2026-11-23; a first attempt, D84).** Kenny has not watched it move
-and nothing here is accepted (`PLAN.md`, Session 14's fourth box; O19). As built:
+and nothing here is accepted (O19; the boxes are issues 129 and 130). As built:
 
 ```
 cells = pi_weave(view, len, flags, out, cap)    /* PI_WEAVE_CELLS (78 × 15 = 1170), or 0 */
@@ -2139,7 +2138,7 @@ and is not saved.
   each tick that fires. The build measures `pi_process` before and after (PLAN's ground
   rule).
 
-**Proven when built by:** `fixtures/designed/fx-repeat-punch.json`, worked by hand in
+**Proven when built by:** `fixtures/fx-repeat-punch.json`, worked by hand in
 Session 15 before any code (`fixtures/README.md`), on both sources; a rule test for each
 row and bullet above; a version 2 snapshot file kept from before the change, as
 `snapshots-v1.txt` was.
@@ -2244,7 +2243,7 @@ begins on an empty step as far as was read, and Session 26's sha256 comparison d
 
 | Rule | Held by |
 |---|---|
-| The walk: back inside a pass, a sound out of the effects not counting, across the wrap, a step under 100 counting and drawing at each hit, a second repeat looking for itself, no note anywhere silent | `fixtures/designed/fx-repeat-holds.json`, worked by hand in Session 25 before any code (`fixtures/README.md`), moved up unchanged; all three harnesses, both sources, three rates, three block sizes, from a snapshot |
+| The walk: back inside a pass, a sound out of the effects not counting, across the wrap, a step under 100 counting and drawing at each hit, a second repeat looking for itself, no note anywhere silent | `fixtures/fx-repeat-holds.json`, worked by hand in Session 25 before any code (`fixtures/README.md`), moved up unchanged; all three harnesses, both sources, three rates, three block sizes, from a snapshot |
 | Each bullet above, alone | a rule test each in `core/src/tests/fx.rs`: by the pattern (a step at probability 0 is held and never fires; a tap does not count; a step not yet played is held); the wrap stops at `length`; looked for once (an edit elsewhere mid-run moves nothing; a note taken off `run_step` silences it); a run beginning on a note; 11 straight to 12 looks again; none anywhere is `cur` |
 | Nothing else moved | the report's ten older fixtures and every render file, the same bytes |
 
@@ -2324,7 +2323,7 @@ lane but the two tests below.
 
 | Rule | Held by |
 |---|---|
-| The map and its wrap, a sound out of the effects keeping its notes, two draws and one `TRIG`, the swing, rising order of the sound that sounds, an edit to `fx_sounds` and to the lane mid-run | `fixtures/designed/fx-shuffle.json`, worked by hand in Session 27 before any code (`fixtures/README.md`), moved up unchanged; all three harnesses, both sources, three rates, three block sizes, from a snapshot |
+| The map and its wrap, a sound out of the effects keeping its notes, two draws and one `TRIG`, the swing, rising order of the sound that sounds, an edit to `fx_sounds` and to the lane mid-run | `fixtures/fx-shuffle.json`, worked by hand in Session 27 before any code (`fixtures/README.md`), moved up unchanged; all three harnesses, both sources, three rates, three block sizes, from a snapshot |
 | Each bullet above, alone | a rule test each in `core/src/tests/fx.rs`: every one of the sixteen sounds plays as the one twelve on; read at the boundary (a punch mid-step changes nothing until the next); a tap is its own sound; A and B are the sounding sound's (its own, and what its step keeps); a repeat straight to 13 and back; 13 named in `ROUTE` 1 |
 | Nothing else moved | the report's eleven older fixtures and every render file, the same bytes |
 
@@ -2519,7 +2518,7 @@ with a sound in the effects firing ⚠ (the builder checks, and names any that d
 
 | Rule | Held by |
 |---|---|
-| The five values of *a* and *b*, the clamp at both ends, a step that keeps its values, a tap, a sound out of the effects, a slider input, the outputs unmoved, nothing written | `fixtures/designed/fx-wave.json`, its views (bytes 60 and 62 for the chosen sound) worked by hand from this section before any code, then moved up unchanged; all three harnesses |
+| The five values of *a* and *b*, the clamp at both ends, a step that keeps its values, a tap, a sound out of the effects, a slider input, the outputs unmoved, nothing written | `fixtures/fx-wave.json`, its views (bytes 60 and 62 for the chosen sound) worked by hand from this section before any code, then moved up unchanged; all three harnesses |
 | A hit under 15 is the same bytes as the same hit dry with its sliders set to the moved values | a rule test, a code voice and a sample |
 | `effects_the_core_does_not_sound_yet_…` (`fx.rs`) loses 15 | the test, changed by this decision |
 | Native and `.wasm`, the same bytes | a new `harness/render-fx-15.json`; every other render file and the report the same bytes |
@@ -2666,7 +2665,7 @@ for a build session; the constants are set there and then by ear. Nothing here i
 The table above, exact. §18's rules stand: the bus, idle as today's path, the 2 ms ramp,
 the track channels untouched, musical time, `+ − × ÷` and casts only. What changes is each
 effect's sound, and effect 4 gains one. Every number is still a first value for the ear;
-Session 26 holds each to the PO-12's by measurement before the ear does (`PLAN.md`).
+Session 26 holds each to the PO-12's by measurement before the ear does (`docs/history/PLAN-HISTORY.md`).
 
 **The constants** (`core/src/bus.rs`, "TUNING THE EFFECTS"). R69 is Session 25's second
 reading of Session 22's reports.
@@ -2761,8 +2760,8 @@ reading of Session 22's reports.
 - **No feedback.** The PO-12's second echo is 0.04 of its first, 28 dB under an echo
   already 12 to 21 dB down. One tap; a multiply and an add if the ear ever wants it.
 - **The time is fixed** (D91 item 5): 8 192 samples at 46 875 Hz is a buffer's length, not
-  a note's (0.93 of a step at 80 bpm). ⚠ One tempo was measured; a take of effect 4 at
-  another tempo settles it (`PLAN.md`, Kenny's hands).
+  a note's (0.93 of a step at 80 bpm). ~~⚠ One tempo was measured; a take of effect 4 at
+  another tempo settles it.~~ Settled by the take at 120 bpm: fixed, 174.77 ms there (R75).
 - **In a loop layout** (§19) the line holds the bus as it is there, returned sounds
   included. Effect 4 named in `ROUTE` 1 is the host's and ours does not run, lent or not.
   **FX SEND does not change:** its channel 4 is the bus before any effect, so with effect 4
@@ -2802,7 +2801,7 @@ measure, not their bytes). No view byte, snapshot byte or command changes.
 | No echo outlives the ramp; a line full of junk when lent is never heard | rule tests |
 | Native and `.wasm`, the same bytes | the seven `render-fx-*` pairs rendered again, and a new `harness/render-fx-4.json` with a line lent in both harnesses |
 | What it costs | `make bench`, the old library kept and run interleaved: idle, beat, all, both and the loops inside the old build's spread; a new case "fx 4" with a line lent |
-| Ours beside the hardware | Session 26's comparison: our render of takes a and b's patterns read by `harness/hardware-fx.py` (`PLAN.md`) |
+| Ours beside the hardware | Session 26's comparison: our render of takes a and b's patterns read by `harness/hardware-fx.py` (`docs/history/PLAN-HISTORY.md`) |
 
 **Built (Session 26, ABI 12).** The retune in `core/src/bus.rs` (the model in
 `core/src/tests/bus.rs` written again first; it matched the code bit for bit at the first
@@ -2940,8 +2939,8 @@ heard in the other.
 ⚠ **Not modelled, and why** (R70): the PO-12's loop sits inside its 8 192-sample line (its
 readings also show the echo at 174.76 ms, at 0.13, and bursts 37 and 47 ms apart on a kick
 alone); that structure is not understood, and one loop gives the measured ring, lift and
-silence. Whether the 18.30 ms follows the tempo is not known (one tempo): the 120 bpm take
-says (`PLAN.md`, Session 22).
+silence. Whether the 18.30 ms follows the tempo is not known (one tempo): a take of 14 at
+120 bpm says (issue 131).
 
 **What must not move.** With no line lent, or no effect 14 in the lane: every trace, view
 and render file, and the report. No view byte, snapshot byte, command or call changes.
@@ -2962,7 +2961,7 @@ and render file, and the report. No view byte, snapshot byte, command or call ch
 | Under 200 Hz the mix is the dry mix to within 1 dB: a kick alone, held two bars | a rule test, with a one-pole low-pass in the test |
 | Native and `.wasm`, the same bytes | a new `harness/render-fx-14.json` with a line lent in both harnesses (as `render-fx-4`) |
 | What it costs | `make bench`, the old library kept and run interleaved: idle, beat, all, both and the loops inside the old build's spread; a new case "fx 14" with a line lent |
-| Ours beside the hardware | Session 28's comparison (`PLAN.md`): takes a and b's patterns with 13 and 14 held, read by `harness/hardware-fx.py` |
+| Ours beside the hardware | Session 28's comparison (`docs/history/PLAN-HISTORY.md`): takes a and b's patterns with 13 and 14 held, read by `harness/hardware-fx.py` |
 
 **Built (Session 28, ABI 13).** `feedback` in `core/src/bus.rs`, out of line; `comb` held in
 `acc` and `still` in `swept`, so the bus and the engine keep their size (3 728 bytes); 4 and
@@ -3810,7 +3809,7 @@ shows again when another is (the lines with `a=` and `b=` after a new sound is c
 any view text that showed a chosen sound's own sliders. They are worked again by hand from
 this section before the code, and `fixtures/README.md` says which lines and why.
 
-**Proven when built by:** `fixtures/designed/keeps-what-it-was-written-with.json`, worked
+**Proven when built by:** `fixtures/keeps-what-it-was-written-with.json`, worked
 by hand on 2026-11-23; a render pair in which two steps of one sound, written at two slider
 positions, sound at two pitches, native and `.wasm` the same bytes; a rule test for each
 row above; `fixtures/snapshots-v3.txt` written before the change.
@@ -4587,8 +4586,8 @@ self-test's three FX SEND to FX RETURN modules at 44.1, 48 and 96 kHz, every fra
 second engine's and FX SEND's sixteen channels bit for bit `jacks.hpp`'s; 30 faults planted in the core and `jacks.hpp`, each built and caught by a named test (two of them after a test was added for them: `LEARNINGS.md`).
 Cost: idle, the beat, all and both within the spread of one build's runs; beside the dry
 about 2 ns a frame cheaper than the crossing over it replaces (`LEARNINGS.md`, Session 24).
-What the text did not say, built on and marked for Kenny (`PLAN.md`, Session 24's
-Handover):
+What the text did not say, built on and marked for Kenny (`docs/history/PLAN-HISTORY.md`,
+"After Session 24"):
 
 - ⚠ **Where the fifth mask lives.** In the bus, in two bytes the sweep's tick counter gave
   up (`Bus::swept` is a u16 now; a sweep counts to 1 536). The bus and the engine keep their

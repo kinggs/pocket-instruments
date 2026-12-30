@@ -194,8 +194,8 @@ fixture. Every run matched, at each of 44.1, 48 and 96 kHz: at 48 kHz, 7, 5 and 
 on each clock, with 95, 53 and 26 views held and none missed. The two fixtures that fire
 sounded and sent triggers. One ran with its VOICES patched into its own RETURN. A Rhythm
 module given an old patch's version 1 snapshot loaded it. Nine planted faults in the module,
-each caught, and nine in `rack/src/jacks.hpp` caught by `rack/test/jacks.cpp` (`PLAN.md`,
-Session 13's Handover). Not seen headless: anything drawn or pressed by
+each caught, and nine in `rack/src/jacks.hpp` caught by `rack/test/jacks.cpp`
+(`docs/history/PLAN-HISTORY.md`, "After Session 13"). Not seen headless: anything drawn or pressed by
 hand. A screenshot from Rack's `-t` mode shows the panel and widgets drawn.
 
 The patch's wiring, which had never been seen on a screen when it was written, was right.
@@ -273,7 +273,7 @@ run; a stale `web/pi_core.wasm` fails `make test`.
 
 **To finish it:** `web/` is served by GitHub Pages as it stands (the `.wasm` is committed
 beside the page, and `make test` fails if it is not the one just built). On each phone open
-`…/sidequests/pocket-instruments/web/`, press Run the proof, then Play for ten minutes, then
+`https://kinggs.github.io/pocket-instruments/web/p4.html` (issue 38), press Run the proof, then Play for ten minutes, then
 film the Tap pad with a second device.
 
 ### P5 — It ships to other people's machines
@@ -350,7 +350,7 @@ library offered as the Windows one failed on its format; 128-bit arithmetic fail
 answered. Still not passed: none of the four has been loaded in Rack on its platform, and
 ~~VCV has not answered~~ (VCV answered 2026-11-23: item 4).
 
-`.github/workflows/pocket-instruments-rack.yml` links the plugin on each platform's own
+`.github/workflows/rack.yml` (then `pocket-instruments-rack.yml`, in `kinggs/sidequests`) links the plugin on each platform's own
 toolchain, checks the finished `.vcvplugin` with `rack/check-dist.sh`, and uploads it. It
 runs on every push that touches the core, the fixtures or `rack/`, and by hand from the
 Actions tab. First green run:

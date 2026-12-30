@@ -73,7 +73,7 @@ by `make test`:
    gives the same bytes.
 2. Every `.beat` file in the repository (the worked example below, the bank): `pib_read`,
    `pi_load` succeeds, `pi_save` gives the same bytes, and `pib_write` gives the same text.
-3. The worked example's trace and views (`fixtures/designed/beat-four-and-a-fill.json`)
+3. The worked example's trace and views (`fixtures/beat-four-and-a-fill.json`)
    through all three harnesses, the beat read by `pib_read`.
 4. A differential fuzz: random edits on an engine, saved, written as text, read back: the
    same bytes, every seed.
@@ -157,7 +157,7 @@ and cables.
 
 | Beat | Text | Snapshot |
 |---|---|---|
-| The worked example below: two patterns, a chain of four | 428 bytes (counted: `fixtures/designed/beat-four-and-a-fill.beat`) | 3 004 bytes |
+| The worked example below: two patterns, a chain of four | 428 bytes (counted: `fixtures/beat-four-and-a-fill.beat`) | 3 004 bytes |
 | One pattern of four sounds | about 250 bytes | 1 640 |
 | Sixteen full patterns, every step keeping one of 46 pairs | about 6 KB | 22 100 |
 | The worst: sixteen patterns, every step on with its own pair (`*` and `keep`) | under 64 KiB (`PIB_TEXT_MAX`) ⚠ by arithmetic; the build measures it | 22 100 |
@@ -175,7 +175,7 @@ candidate: `docs/LINK.md`, "Lengths").
 
 ## A worked example: "Four and a fill"
 
-The file is `fixtures/designed/beat-four-and-a-fill.beat`, byte for byte. A real beat of our
+The file is `fixtures/beat-four-and-a-fill.beat`, byte for byte. A real beat of our
 own (CC0): a four-to-the-floor house pattern played three times, then a
 fill with a snare roll, chained. The Amen Break across four patterns is issue 134's, and
 what is relied on to ship its rhythm is not ruled there yet, so it is not the example.
@@ -231,7 +231,7 @@ What each line fills in snapshot version 5 (`ENGINE.md` §21's table):
 | (the end) | CRC; 276 + 2 × 1 364 = **3 004 bytes** |
 
 **What it plays** (by `ENGINE.md` §5, §17 and §21; the trace is in
-`fixtures/designed/beat-four-and-a-fill.json`, worked by hand). Bars 1 to 3 are pattern 1:
+`fixtures/beat-four-and-a-fill.json`, worked by hand). Bars 1 to 3 are pattern 1:
 the kick on every beat, the hat between, the clap on 2 and 4, none of them on an odd grid
 step, so the swing moves nothing. Bar 4 is pattern 2: the kick on 1, 5, 9 and 11, the hat on
 3 and 7, and the snare on 13, 14, 15 and 16, where 14 and 16 are odd grid steps, 12 ticks
