@@ -1428,5 +1428,6 @@ range as its first and last place, a hex digit each, or `-` for none; a place as
 - **`chain`, `pattern` and `play` are edits,** so they land on the boundary itself: the `pattern` at 25 is
   in place before the wrap at 26, and the stop at 29 before a step 29 could arrive.
 
-It waited in `designed/` for the build and moved up unchanged. Rack's self-test leaves it out until the
-module sends the three commands (`rack/rhythm.jq`).
+It waited in `designed/` for the build and moved up unchanged. Rack's self-test of
+Rhythm takes it (`rack/rhythm.jq`); the Probe's (`rack/fixtures.jq`) leaves it out, as the Probe plays
+format 1 alone.

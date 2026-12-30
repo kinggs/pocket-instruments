@@ -33,6 +33,7 @@ would hold the rule for "the last if none is picked", from an old view); a remov
 not the one playing (two rules, and a chain on show that changes twice).
 
 *(2026-12-30, later: built in the core with D215, at ABI 22. No host sends the commands yet.)*
+*(2026-12-30, later still: all three hosts send them: the page (D216), the terminal (D217) and Rack (D218).)*
 
 ## Open
 

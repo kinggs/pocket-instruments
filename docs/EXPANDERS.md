@@ -76,6 +76,13 @@ patch and, for the locked read (`pi::Shared`), by `harness/race.cpp`. Its pictur
 `rack/pattern-shot.sh`. ⚠ The build's readings, the slug and the name among them, are Kenny's to rule;
 they are listed in pull request 321.
 
+**Since 2026-12-30 (D213, D218)** the module has one chain line under its rows, with `copy` and `remove`; the
+slots, `duplicate`, `copy to` and looking at a pattern that is not playing are gone. A cell addresses the
+pattern playing. `+` and `copy` are completed by a key on Rhythm: while one waits, Rhythm hands a grid key's
+number to the module and does not play it, and the module sends the command by the same queue
+(`rack/src/pattern.hpp` holds the rules, `rack/src/beside.hpp` what goes between). Rhythm lets go by itself
+when no pattern module touches its left edge.
+
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 
 - **It writes** through Rhythm's widget: the editor's widget finds its neighbour, checks it is

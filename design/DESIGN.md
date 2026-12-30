@@ -782,7 +782,7 @@ the function keys side by side.
   display stays 124 px. The page already used its width: keys and gaps were 358 of 390 px.
   The picture: ["Ruled: larger keys on the phone"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Phone)
   on the design canvas. For the build, in `web/rhythm.html`: the table's padding 6 to 2 px
-  and the body's 8 to 4; in the key's height, 38 px becomes 22 and 390 px becomes 374; the
+  and the body's 8 to 4; in the key's height, 38 px becomes 22 and 390 px becomes 374 (416 since D216); the
   sliders' block 96 to 104 px. ⚠ Not tried on a phone. ⚠ Built where D139 is silent: the
   cap's slot keeps its share of the cap (17, 10 and 17 px of 44; it was 10, 6 and 10 of 26),
   the second mark stays 36 by 2 px, the frame and the other lights keep their pixel sizes, and
@@ -826,13 +826,13 @@ the function keys side by side.
 
     | Window | Layout | Key | Function keys (top, lower) |
     |---|---|---|---|
-    | 390 by 844 | upright, unchanged | 92 | 84 and 62 by 151 |
-    | 844 by 390, full screen | sideways | 92 | 106.67 and 79 by 117 |
-    | 844 by 390, insets 47 a side and 21 below | sideways | 87.25 | 83 and 61.25 by 107.5 |
+    | 390 by 844 | upright | 92 | 84 and 62 by 108 (151 until D216) |
+    | 844 by 390, full screen | sideways | 92 | 106.67 and 79 by 72 (117 until D216) |
+    | 844 by 390, insets 47 a side and 21 below | sideways | 87.25 | 83 and 61.25 by 62.5 (107.5 until D216) |
     | 800 by 360, full screen | sideways | 84.5 | |
     | 844 by 340, a tab | the ask: install, or turn it upright | | |
     | 667 by 375 | the ask: turn it upright | | |
-    | 1270 by 800, a desktop window too narrow for the pattern in its row | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 137 |
+    | 1100 by 600, a desktop window too short for a tablet's layout (D216) | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 92 |
 
     The display is 124 px, as wide as the column (442 at 844). A function key's word is 20 px
     in the top row and 16 below, across the key where it fits and up it where it does not
@@ -867,12 +867,38 @@ the function keys side by side.
     [`PropEdHeld`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdHeld)): `sound`,
     `pattern`, `bpm` or `fx`, held or latched, brings the sixteen keys back, lit as it lights them,
     and the pattern returns when it is let go. `write`, `function` and `play` leave the pattern up.
-  - **Under a held `pattern`** (D200; board
-    [`PropEdCopy`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdCopy)): the keys are
-    the slots, and the display holds the chain, or the next chain where one waits, in places of 24 px
-    at a 28 px pitch, over `duplicate` and `copy to`, each 172 by 48 px. After `copy to` the keys stay
-    slots until one is pressed; a used one pressed once has a madder frame, and the display asks again.
-  - ⚠ Every size is arithmetic; nothing was tried on a phone.
+  - ~~**Under a held `pattern`**~~ (D200): the display showed the chain, `duplicate` and `copy to`. The chain
+    line, below, replaced it (D213).
+
+- **Ruled 2026-12-30 (D213); built on `expanders` (D216): the chain line, and a layout for a tablet.** The
+  boards are on ["The pattern"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern): PatRule, PatChain, PatPhone,
+  PatSide, PatWide. `web/hit.mjs` holds every size below in Chromium.
+  - **The words** `keys` (46 by 22) and `steps` (56 by 22) end the display's pattern line where the two take
+    turns; the one in sight is ecru, the other tile. The backquote stands before them, in lilac, where a
+    keyboard is likely.
+  - **The chain line,** where nothing else is and at every size:
+
+    | | Where | `copy` and `remove` | A place |
+    |---|---|---|---|
+    | 390 by 844 | under the keys, y 526, 82 tall | 76 by 40, one over the other | 35 by 40, two rows of eight |
+    | 844 by 390 | under the display, y 144, 78 tall | 76 by 38 | 44 by 38, two rows of eight |
+    | A tablet | under the keys and the steps, 46 tall | 78 by 46, side by side | sixteen in a row, 35 to 61 wide |
+    | A wide window | under the steps, 27 tall, scaled with the rest | 68 by 27, under the names | a step's width, in its column |
+
+  - **A place's lights:** ecru, it plays; an ochre frame, now; tile with thread lettering, outside the loop;
+    lit and dark in turn, it plays next, at the end of the bar; an outline of tile, empty. `+` is an ecru
+    outline, white while keys add. `copy` is white while it waits.
+  - **On the keys while `copy` waits:** `copy` at the foot of the one copied, an ecru frame and `free` on the
+    next free one, a madder frame and `again` on a used one pressed once.
+  - **A step that fires** has the key's core, fern through the effect heard, and its name or number is ecru.
+  - **A tablet,** from 768 by 682: the display across the top, the keys, the steps 10 px beside them and as
+    tall, the chain line, the controls. A key is 91, 98, 90 and 103 px and a step 18 by 21, 20 by 23, 28 by 21
+    and 34 by 24 at 768 by 1024, 820 by 1180, 1024 by 768 and 1180 by 820.
+  - **What moved to make room.** Upright, the controls are 220 px tall at 844 (306 until then), so a function
+    key is 108, and a key is 60 px on a phone 640 tall (66.5). On its side the controls are 148 (238). ⚠ Where
+    a function key no longer holds its word at 16 px it is set closer, and at last 14 px.
+  - Pictures: `page-patterns-phone.png`, `-side`, `-1024`, `-beside`, `-held` and `-copy-keys`, by
+    `web/shot.mjs`. ⚠ Tried on no phone and no tablet.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
@@ -1068,7 +1094,8 @@ instrument and both are used at once; where there is not, it is the pattern or t
 | Host | Where the pattern is | A cell |
 |---|---|---|
 | Rack | beside, the expander on Rhythm's left, as ruled 2026-12-07 | a click |
-| The page, 1280 by 418 px or more | in the instrument's row, open from the start (D212) | a mouse click or a tap |
+| The page, 1280 by 418 px or more | in the instrument's row, always (D212, D213) | a mouse click or a tap |
+| A tablet, 768 by 682 px or more | beside the keys, always (D213, D216) | the same |
 | A phone | in the sixteen keys' square ("The phone", above) | a tap |
 | A terminal of 150 by 24 or more | beside (D206) | no pointer: the keys set steps |
 | A terminal of 80 by 24 or more | in the display's place, the keys kept (D206) | the same |
@@ -1145,7 +1172,9 @@ Boards: [`EdRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ed
 **A, the grid is for seeing** (amended 2026-12-29: its cells are pressed on the phone and the page as
 in Rack, D190). Every host shows the whole pattern, 16 rows of 16 steps, with the
 chain, the next chain and the sixteen slots. A row tab chooses that sound, and the instrument's keys
-light that row at once. The keys stay the lamps and do the editing; only in Rack, with a pointer,
+light that row at once. **Changed 2026-12-30 (D213; D216, D217 and D218 a host each):** on every host the
+chain is one line, a waiting chain takes its place, and the slots, the strip of the next chain, `duplicate` and
+`copy to` are gone. What follows of them is the record of the first design. The keys stay the lamps and do the editing; only in Rack, with a pointer,
 does a cell click also set a step. 256 cells seen on every host; pressable 256 in Rack, 0 elsewhere.
 
 **A cell's lights, outside in:** ochre frame, the playhead column; ecru field, set; white core with a
@@ -1167,16 +1196,15 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 |---|---|
 | Cells | 4.58 square at a 5.08 (1 HP) pitch, 0.5 apart; 13.5 px at 100%, 27.1 at 200% |
 | Grid; number column | x 15.32 to 96.6; x 5.0 to 14.8 |
-| Head | y 7.0 to 12.0: "pattern 6 · 16 steps" left; `duplicate` (21.0 wide) and `copy to` (17.0) right, as keys |
+| Head | y 7.0 to 12.0: "pattern 6 · 16 steps" (D218: `duplicate` and `copy to` left it) |
 | Ruler | 1 5 9 13 at y 13.0 (2.6 mm numerals), ticks at 16.0 |
-| Rows; chain; next; slots | y 17.85 to 98.63; 100.0; 105.08; 110.16 to 114.74 |
-| Below 116 | nothing to click: cables from Rhythm's jack row (y 116.3) hang there ⚠ |
+| Rows; the chain line (D218) | y 17.85 to 98.63; sixteen places at y 100.0 to 104.58, on the cells' x and size |
+| `copy`; `remove` (D218) | y 106.7 to 112.46; x 15.57 and 35.89, each 19.82 wide |
+| Below 112.46 | nothing to click: cables from Rhythm's jack row (y 116.3) hang there ⚠ |
 
-- Clicks: a row number sends the finger sound + key n; a cell sets or clears its step; a slot shows
-  that pattern; `duplicate` copies the active pattern to the lowest unused slot; `copy to` then a
-  slot copies it there ("copy 6 to: choose a slot"; esc or a second click lets go).
-- Alone: "no Rhythm beside me", every key dark. Shown, not active: "showing 5 · 2 plays", no ochre
-  column, a dashed frame round the rows. Shorter than 16: ruler and ticks stop; past it, hollow.
+- Clicks (D218): a row number sends the finger sound + key n; a cell sets or clears its step; a place loops, a
+  drag a range; `remove` takes them out; `+` or `copy`, then a key on Rhythm, adds or copies.
+- Alone: "no Rhythm beside me", every key dark. It shows the pattern playing, never another (D218). Shorter than 16: ruler and ticks stop; past it, hollow.
 - **The read is unsafe as first drawn (a fact).** `viewOut` and `saved` are `pi::Latest`
   (`rack/src/handoff.hpp:18-48`), one reader by design; a second can read a buffer the audio thread
   is writing (P6's class of fault, D43). Options, none chosen: (a) a second `Latest`, its cost
@@ -1188,12 +1216,11 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 
 **The page, since 2026-12-30 (D212): a block of the instrument's own row.** The instrument on its side,
 then the pattern, inside one hem: the keys' square, 12, the display over the sliders and the function keys
-(318 to 442), 12, the pattern, 536. The pattern is as tall as the keys: a line of 30 with its name, its
-steps and the chain, then sixteen rows, a 136 px name (number and word, 16 px) and sixteen cells of 22 in a
-pitch of 24, 4 px more after every fourth. In the smallest window, 1280 by 418, the keys are 98 and the
-cells 21. The whole is scaled with the window, to twice at most: at 1920 by 1080, 1.4; at 2560 by 1400, 1.9
-and cells of 42. `edit`, a tile lit ecru while the pattern is up, ends the display's pattern line at every
-size. ⚠ All a stand-in: Kenny rules the look on the canvas. The paragraph below is the panel it replaced.
+(318 to 442), 12, the pattern, 536. The pattern is as tall as the keys: sixteen rows, a 136 px name (number
+and word, 16 px) and sixteen cells of 22 in a pitch of 24, 4 px more after every fourth, then the chain line
+of 27 (D213, D216; a line of 30 over the rows until then). In the smallest window, 1280 by 418, the keys are
+98 and the cells 21. The whole is scaled with the window, to twice at most: at 1920 by 1080, 1.4; at 2560 by
+1400, 1.9 and cells of 42. It is always open. Ruled on the board PatWide (D213). The paragraph below is the panel it replaced.
 
 **The page: a panel beside the instrument,** in a window 1280 px wide or more: 8 + 884 + 6 + 374 + 8.
 The instrument, never grown, moves to the left edge while the panel is open, against D158 item 8's
