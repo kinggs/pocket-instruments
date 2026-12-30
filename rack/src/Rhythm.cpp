@@ -566,8 +566,8 @@ struct Rhythm : Module {
     struct Press {
         uint32_t param;
         float value;
-        bool end;                      // not a value: the slider `param` let go (format 8)
-        const FixCmd* cell = nullptr;  // nor a parameter: a cell (format 9)
+        bool end;            // not a value: the slider `param` let go (format 8)
+        const FixCmd* cell;  // nor a parameter: a cell (format 9)
     };
     Press presses[64];
     uint32_t npresses = 0, pressed = 0;
@@ -1303,16 +1303,17 @@ struct Rhythm : Module {
                 if (c.at != m) continue;
                 if (c.type == PI_CMD_KEY_DOWN || c.type == PI_CMD_KEY_UP) {
                     if (npresses < 64)
-                        presses[npresses++] = Press{uint32_t(KEY_PARAMS + c.a),
-                                                    c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f, false};
+                        presses[npresses++] =
+                            Press{uint32_t(KEY_PARAMS + c.a), c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f,
+                                  false, nullptr};
                 } else if (c.type == PI_CMD_CELL) {
                     if (npresses < 64) presses[npresses++] = Press{0, 0.f, false, &c};
                 } else if (c.type == PI_CMD_PARAM_END) {
-                    if (npresses < 64) presses[npresses++] = Press{c.a, 0.f, true};
+                    if (npresses < 64) presses[npresses++] = Press{c.a, 0.f, true, nullptr};
                 } else if (c.type == PI_CMD_PARAM) {
                     if (npresses < 64)
                         presses[npresses++] =
-                            Press{uint32_t(SLIDER_A + c.a), float(c.value), false};
+                            Press{uint32_t(SLIDER_A + c.a), float(c.value), false, nullptr};
                 } else if (n < 60) {
                     cmds[n++] = pi_cmd{0, c.type, c.a, c.b, 0, c.value};
                     if (c.type == PI_CMD_RESET) {
