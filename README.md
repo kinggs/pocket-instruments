@@ -224,7 +224,7 @@ a cable from us into their filter." In Rack, integration is a cable, not shared 
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (OFL 1.1) | The typeface, with its licence in `design/fonts/`; the page serves it from `web/fonts/` |
 | [Pocket Operations](https://shittyrecording.studio/) (Paul Wenzel) | A pattern book we admire. Nothing of it is in the repository. ⚠ Its licence is unread; a note to the author is drafted, not known to be sent |
 | [VCSL](https://github.com/sgossner/VCSL) (Versilian Studios, CC0) | Samples to audition for the starter pack. Nothing used yet |
-| [libpo](https://github.com/ericlewis/libpo) (Eric Lewis, MIT) | Read 2026-11-30 (R101, D146, proposed). Nothing used |
+| [libpo](https://github.com/ericlewis/libpo) (Eric Lewis, MIT) | Read 2026-11-30 (R101, D146). Nothing used |
 
 ## The design
 
@@ -239,127 +239,17 @@ The look is drawn in public, in Claude Design:
 Where either differs from [design/DESIGN.md](design/DESIGN.md) or
 [docs/DECISIONS.md](docs/DECISIONS.md), the repository is right.
 
-## How it fits together
+## How it works, and building it
 
-One engine, written once, in Rust: `no_std`, no allocator, no dependencies, and only `+ − × ÷`
-on the sound path, so it gives the same bits on every host. It holds the whole instrument: the
-clock, the sequencer, the keys and what they mean, the sixteen voices (synthesised, or played
-from a sample), the effects, and a 64-byte view that says what each host should draw. A host
-only passes in what a finger did and draws what it is told.
+One engine, written once in Rust, gives the same sound bits on every host: the Rack plugin, the
+page and the terminal program only pass in what a finger did and draw what they are told.
 
-```mermaid
-flowchart LR
-  subgraph core["core/ (Rust, no_std)"]
-    seq["clock, sequencer, keys"]
-    voices["16 voices: synth or sample"]
-    fx["effects and the bus"]
-    view["the view: what to light"]
-  end
-  core -- "static library, C ABI (pi_engine.h)" --> rack["VCV Rack module<br/>rack/ (C++)"]
-  core -- "WebAssembly (pi_core.wasm)" --> web["phone and browser<br/>web/ (AudioWorklet)"]
-  core -- "static library, C ABI" --> tui["Linux terminal<br/>term/ (Rust, pocket-instruments)"]
-  rack <-- "jacks: triggers, voices,<br/>sliders, FX send and return" --> patch["the rest of your rack"]
-  harness["harness/ and fixtures/:<br/>Rust, C++ and Node must agree byte for byte"] --- core
-```
-
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the detail, and
-[docs/ENGINE.md](docs/ENGINE.md) the contract.
-
-## How the repository is laid out
-
-By host at the top. It is built for several instruments, and nothing is made generic until a
-second instrument needs it.
-
-| Folder | What it holds |
-|---|---|
-| `core/` | The engine: one Rust crate, `no_std`, no allocator, no dependencies |
-| `rack/` | One VCV Rack plugin (slug `pocket-instruments`), a module an instrument: Rhythm, plus Probe, a test module |
-| `web/` | One site, a page an instrument: `rhythm.html`, with its script `rhythm.mjs` and its style `rhythm.css` |
-| `term/` | The terminal host, `pocket-instruments`: its own Rust crate on the engine's static library |
-| `harness/` | The same fixtures run through Rust, C++ and the `.wasm`, and compared |
-| `fixtures/` | Test inputs and the exact output (the trace) each must produce |
-| `samples/` | The starter drum pack and its origins |
-| `design/` | The look: tokens, the panel, the font. The drawings themselves are on [the canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK) |
-| `docs/` | The design documents: `ENGINE.md` (the contract), `DECISIONS.md` and `decisions/`, `REFERENCES.md`, `PROOFS.md`, `WORKFLOW.md`, `VOICES.md`, `LEARNINGS.md`, `RACK-RULES.md`. [docs/README.md](docs/README.md) maps them and explains the words and codes they use |
-| `docs/history/` | `PLAN.md` and `PLAN-HISTORY.md`, frozen as they stood on 2026-11-26. The live backlog is the [issues](https://github.com/kinggs/pocket-instruments/issues) |
-
-The root `index.html` is a small landing page. GitHub Pages serves the `main` branch as it is.
-
-## Build and test
-
-| For | You need |
-|---|---|
-| `make build`, `make test` | [mise](https://mise.jdx.dev/) (it installs the pinned Rust), make, a C++ compiler, binutils and a recent Node (⚠ the lowest version that works is not tested; v26 works). clang++ adds the ThreadSanitizer run |
-| `make term` | ALSA's headers (`alsa-lib` on Arch, `libasound2-dev` on Debian and Ubuntu) and `pkg-config` |
-| `make play`, `make p4`, `make listen` | `chromium` and `firefox` on the PATH |
-| The Rack plugin | The Rack SDK 2.6.6 from <https://vcvrack.com/downloads>, kept outside the repository, and `jq` |
-
-```sh
-mise install     # once: the Rust this repository pins
-make build       # the core, as a static library and as a .wasm
-make test        # the fixtures through all three harnesses, compared byte for byte
-make web         # after the core changes: copy the new .wasm into web/
-make term        # the terminal host: term/target/release/pocket-instruments
-```
-
-`make test` takes about 40 seconds on the maintainer's laptop. It passed if it exited 0.
-
-The Rack plugin:
-
-```sh
-make -C rack install RACK_DIR=/path/to/Rack-SDK   # builds the core and the plugin, installs it in Rack
-make -C rack showcase RACK_DIR=/path/to/Rack-SDK  # rack/build/Showcase.vcv: the reference patch
-```
-
-The reference patch (`rack/patch/showcase.json`, written by `rack/patch/make-showcase.mjs`;
-`Showcase.vcv` in each pre-release) uses only Rack's own modules, Core and Fundamental. It has
-two Rhythm modules on one clock: DRUMS and MELODY.
-
-**To start them in step,** press HOLD on the button left of the LFO
-(Fundamental's Push). Its gate goes into both modules' PLAY in, so both start from the top (step 1
-of the first pattern) on the next clock edge, every time; press it again and both stop. No RESET
-is wired: tried headless, PLAY in alone already restarts the chain. Each module's own play key
-still plays that module alone. The rule for
-PLAY in (a gate plays while high, a short trigger toggles) is D138's, proposed (O39) ⚠.
-
-The drums are the bank's Amen Break (`beats/amen-break.beat`): four bars, patterns 1 2 3 4
-chained, written out on Rhythm's own sounds (no recording of the record), then bar one again.
-The generator reads the bank's own file, so the patch and the bank cannot drift; the one thing
-it adds is the drums' lanes: Kenny's from 2026-11-30 (bit crush on step 8 of bar 1, note shuffle
-on steps 10 to 13 of bar 3, low sample rate on steps 5 to 7 of bar 4) and a Delay throw (effect 4)
-on the snares of step 13 of bar 2 and step 15 of bar 4 ⚠ (placed by a best guess, for his ear). The melody stays one bar, so it plays four times under the
-drums' four. The rows, each left to right in signal order:
-
-- **Drums and out.** A note. **Push:** play, its gate into both modules' PLAY in. **LFO:** the
-  clock, one edge a step at about 117 bpm (Kenny's: "I prefer the slower one"), into both modules' CLOCK and both Delays. **Rhythm (DRUMS):** kick
-  and snare on their samples, hats and the bar-4 crash in code; the ghost snares written short. **Split** and
-  **Delay:** effect 4 (below). **VCA Mix:** a fader for each module. **Audio 2:** the mix to
-  both ears. Choose your device on it.
-- **Melody.** A note. **Rhythm (MELODY):** no drums. Its sound 15 plays the lead and sound 16
-  the bass, and each of their steps keeps its own sliders A and B. **Split** ×3 take apart
-  SOUNDS TRIG, SLIDER A OUT and SLIDER B OUT. **Merge:** both voices back into SOUNDS IN on
-  channels 15 and 16, so Rhythm plays them in place of its own sounds 15 and 16, once, and its
-  effects reach them. **Split** and **Delay:** effect 4.
-- **Lead.** A note. **Random:** a new voltage on each trigger. **8vert:** down to under an
-  octave. **Quantizer:** A C D E G (A minor pentatonic, with the VCO's tuning). **VCO** ×2: a
-  saw and, a little sharp, a square, summed into the filter. **VCF:** slider A, set per step: the filter opens across the bar. **ADSR** and
-  **VCA-1:** slider B, set per step, is how long each note rings.
-- **Bass.** A note. **8vert** and **Quantizer:** slider A, set per step, is the note (E, G, A ⚠,
-  worked out from the Quantizer's code, not heard). **VCO:** the square, from E2. **VCF:** slider B, set per step. **ADSR** and
-  **VCA-1:** short notes.
-
-**Effect 4, the delay, is Rack's** on both modules. Each module's menu has effect 4 on "Rack's,
-beside the dry": the built-in delay stays silent and the dry stays in the mix. FX SEND's
-channel 4 carries sound only while effect 4 is heard, Split takes it out, and Delay's wet
-output goes back in on FX RETURN. The echo is a dotted eighth, kept to the clock. The melody's
-lane plays it on steps 10 to 14 (Kenny's, 2026-11-30), the drums' on steps 13 of bar 2 and 15 of
-bar 4. The cables are coloured by what they carry: audio red, clock and triggers blue, pitch
-yellow, modulation green.
-Hold fx and press 4 to throw it by hand.
-
-To play the page from a clone, run `make hear` and open
-`http://127.0.0.1:8417/web/rhythm.html`. Any static file server on the repository root works
-too.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit together, with a picture.
+- [CONTRIBUTING.md](CONTRIBUTING.md#set-up-and-build): what you need, how to build each host and
+  how to test it.
+- [AGENTS.md](AGENTS.md): what each folder and document holds.
+- [rack/patch/README.md](rack/patch/README.md): the reference patch, `Showcase.vcv`, row by row.
+- [docs/README.md](docs/README.md): the design documents, and the words and codes they use.
 
 ## Contributing
 
