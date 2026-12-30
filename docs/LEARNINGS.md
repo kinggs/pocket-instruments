@@ -2287,3 +2287,14 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
 - **Make the rare order the only order.** With the worklet taking one command a block, the old page
   failed every run in both browsers and the mended one passed the whole test. The `latch` phase now
   sends such a command alone, which fails every time without the fix.
+
+## 2026-12-30 — the race step's two runs saved different beats (issue 358)
+
+- **A check that allows many outcomes hides a start that was not clean.** Issue 325's model accepts
+  any step a recording could have reached, so with one still running when a fixture was entered,
+  each run passed its own checks and only the comparison between runs saw it. Where two runs must
+  save the same bytes, end everything that runs at the audio thread's pace first, on every path in:
+  here one path returned early.
+- **Hold the window open to reproduce a rare race.** One pair in 160 failed. Waiting a bar before
+  the save, with nothing else changed, made it 213 entries in 2 000, and made 0 with the fix mean
+  something; a plain loop would have needed hundreds of pairs more.
