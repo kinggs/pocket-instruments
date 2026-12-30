@@ -326,7 +326,8 @@ Kenny asked for the rule here as well as in `AGENTS.md` (issue 211, 2026-12-01).
   `make test` and `make play` run. Never after each edit.
 - **CI runs the whole of `make verify`,** browsers included, since 2026-12-02 (until then it ran
   none), on every push to main and every pull request, except one that changes documents alone:
-  there it runs `make verify-documents` (D210). A pull request's description still pastes the closing banner of a local `make verify`.
+  there it runs `make verify-documents` (D210). A pull request's description still pastes the
+  closing banner of a local `make verify`.
 
 - **Rust is formatted by rustfmt and linted by Clippy** (issue 219). `make verify-and-fix`
   formats the change and lints the areas it touches; `make verify` and CI fail on a file
