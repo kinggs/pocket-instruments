@@ -483,21 +483,36 @@ struct Pattern : Module {
         });
         hold(other && tap[0] && tap[1] && tap[2], "a module on each side, and three drivers");
         if (notHeld) return;
-        // Both, drawn one after the other, as Rack does.
+        // Both, drawn one after the other, as Rack does. Each look notes where the place that plays changed:
+        // the step last seen on the old one and first seen on the new. A look late by a coarse sleep (15.6
+        // ms on Windows) is then a step out at most, where a look after the trigger is many.
+        int place = -1, step = -1, left = -1, came = -1;
         auto each = [&](const std::function<bool()>& ok, int most = 5000) {
-            return until([&] { return other->look() && ok(); }, most);
+            return until(
+                [&] {
+                    if (!other->look()) return false;
+                    if (g.place != place) left = step, came = g.step;
+                    place = g.place, step = g.step;
+                    return ok();
+                },
+                most);
+        };
+        // Drawing on for so long by the clock, not by a count of sleeps.
+        auto draw = [&](double seconds) {
+            double end = system::getTime() + seconds;
+            each([&] { return system::getTime() >= end; });
         };
         auto trigger = [&](int jack) {
             {
                 std::lock_guard<std::mutex> mine(besideTurn());
                 tap[jack]->besideHold(0, true);
             }
-            for (int i = 0; i < 20; i++) each([] { return true; }), rest(2);
+            draw(0.06);
             {
                 std::lock_guard<std::mutex> mine(besideTurn());
                 tap[jack]->besideHold(0, false);
             }
-            for (int i = 0; i < 20; i++) each([] { return true; }), rest(2);
+            draw(0.06);
         };
         auto there = [&](pi::PatternKind k, int a, int b = 0) {
             float x, y;
@@ -560,15 +575,17 @@ struct Pattern : Module {
                      return g.place == 2 && !g.moving;
                  },
                  15000) &&
-                 !second && g.step < 4,
+                 !second && left >= 14 && came <= 1,
              "and lands at the end of the bar, the second never played");
         hold(each([&] { return g.step == 6; }), "step 7");
         trigger(NEXT_NOW_INPUT);
-        hold(each([&] { return g.place == 3; }) && g.step < 4 && loops(3, 1) && !g.moving,
+        hold(each([&] { return g.place == 3; }) && left >= 6 && left < 12 && came <= 1 &&
+                 loops(3, 1) && !g.moving,
              "NEXT NOW: the fourth place at once, from its first step");
         hold(each([&] { return g.step == 6; }), "step 7 again");
         trigger(RESET_INPUT);
-        hold(each([&] { return g.place == 0; }) && g.step < 4 && loops(0, 1) && !g.moving,
+        hold(each([&] { return g.place == 0; }) && left >= 6 && left < 12 && came <= 1 &&
+                 loops(0, 1) && !g.moving,
              "RESET, on the right: the first place at once, from its first step");
         there(pi::PATTERN_PLACE, 2);
         trigger(NEXT_BAR_INPUT);
