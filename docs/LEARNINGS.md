@@ -2252,3 +2252,19 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   one `make race`. The delay belongs in the fault. Run a new permanent fault as often as the check.
 - **An exit code can be right for the wrong reason.** `split-load` exits 1 when caught and also
   when the harness gives up waiting, and half its runs on main gave up: 20 s of the step, no check.
+
+## 2026-12-30 — the play test's last flake was the page's fault, not the check's (issue 264)
+
+- **The guess in the issue was wrong; the numbers were a clue to something else.** "Cap a drawn 203,
+  view 101.498" looked like one length read at two sizes. 203 px is the slider's whole travel, which
+  is swing 0, and 101.498 is the middle, where the sound's own slider was. The page remembered the
+  first view it drew as where the hand had left the sliders, even with `bpm` held, when those bytes
+  are swing and tempo. Let `bpm` go and the caps stayed there.
+- **A rare failure can be a player's bug at a rare moment.** It needed the page's first drawing to
+  land inside the check's burst of commands, so it showed about once in 40 runs. Forced to land
+  there, the old page failed 10 runs of 10. Force the moment before counting runs.
+- **Another change had fixed it, and no check held the fix.** Pull request 336 added the guard for
+  D194. The play test's `keep` phase now loads a beat with `bpm` held, and fails without it. The
+  same race for the chosen sound was still there, and is closed.
+- **On a branch that contains pull request 336, this message is a finding.** Do not rerun it, as
+  issue 264 first said to.
