@@ -438,6 +438,7 @@ function judge(phases) {
     "t twice": 9192,
     "sound 2 again": 20000,
     "bpm let go": 20000,
+    "loaded with bpm held, let go": 1000, // issue 264
   };
   for (const [what, a] of Object.entries(ownWant)) {
     const got = K.own?.find(([w]) => w === what);

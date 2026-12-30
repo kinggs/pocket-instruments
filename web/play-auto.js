@@ -1163,6 +1163,18 @@ async function phaseKeep() {
   lift(r.fkeys[2], b);
   v = await settle((x) => u32(x, 8) === 0, "bpm let go");
   await look("bpm let go");
+  // Issue 264: a load empties the hand's memory, as a page just opened has it. With bpm held the
+  // next drawing has only swing and tempo to show, and must not remember them as the sound's.
+  const c = pid++;
+  hold(r.fkeys[2], c);
+  tap(r.keys[11], pid++);
+  await settle((x) => u32(x, 8) === 1 << 18, "bpm held again");
+  r.post({ load: v3.buffer });
+  await settle((x) => u32(x, 8) === 1 << 18 && x[26] === 0, "the old beat loaded with bpm held");
+  await frames2();
+  lift(r.fkeys[2], c);
+  v = await settle((x) => u32(x, 8) === 0 && u16(x, 20) === 1000, "bpm let go after the load");
+  await look("loaded with bpm held, let go");
 }
 
 // §20 (D188; issue 315): a slider's movement recorded. Sound 1 on all sixteen steps by keys,
