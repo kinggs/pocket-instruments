@@ -814,14 +814,16 @@ struct Other {
             patterns |= c.n("at") == 0 && (name == "pattern" || name == "chain" || name == "copy");
         }
         load(built(false));
+        // Every key let go, and both sliders: since D199 write mode records with write up, so the keys
+        // let go do not end a recording, and a step that arrived would write over what is entered
+        // below. Before the return for patterns too: until issue 358 that came first, and a recording
+        // the churn had left running wrote into one run's snapshot and not the other's.
+        for (uint8_t k = 0; k <= PI_KEY_WRITE; k++) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
+        for (uint8_t i : {0, 1}) edit(pi_cmd{0, PI_CMD_PARAM_END, i, 0, 0, 0});
         if (patterns) {
             load(built(true));
             return settle().snap;
         }
-        for (uint8_t k = 0; k <= PI_KEY_WRITE; k++) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
-        // And both sliders: since D199 write mode records with write up, so the keys let go do not
-        // end a recording, and a step that arrived would write over what is entered below.
-        for (uint8_t i : {0, 1}) edit(pi_cmd{0, PI_CMD_PARAM_END, i, 0, 0, 0});
         for (uint8_t k : {PI_KEY_BPM, 11u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
         for (uint8_t k : {11u, PI_KEY_BPM}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
         for (uint8_t k : {PI_KEY_SOUND, 0u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
