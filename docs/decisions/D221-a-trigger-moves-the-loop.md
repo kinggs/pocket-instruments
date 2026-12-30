@@ -68,7 +68,7 @@ all three are here.
     group's first, as `FX` over `SEND`. No cell, place or key moved or shrank.
 
 14. **What it costs a frame.** Headless Rack under `perf`, 48 kHz, one core, a beat playing, four runs of 12 s, the
-    machine's load 0.8 to 2.3; user cycles, the median and the range, before (`96d1418`) and after:
+    machine's load 0.9 as they began and 0.8 as they ended; user cycles, the median and the range, before (`96d1418`) and after:
 
     | | Rhythm's `process` | The engine's `pi_process` | Rack's `doProcess`, all modules |
     |---|---|---|---|
