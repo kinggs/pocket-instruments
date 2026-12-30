@@ -3037,7 +3037,10 @@ struct Face {
     // pattern 2's key in its lit quarter second, 4 in its dark one.
     // 5 (ABI 17, §16; issue 175): the whole view from PI_SHOT_VIEW, PI_VIEW_SIZE bytes in hex, as
     // a real engine wrote it, so the weave's colour is the core's own; cores on what fired last.
+    // 6 (D218): `copy` waits on the pattern module: patterns 1 to 4 used, 1 playing in the chain
+    // 1 2 3 4, key 2 pressed once, so that it asks, and 5 the next free.
     pi::Routes shotRoutes{};
+    pi::Taking shotTaking{};
     bool shotFlicker = true;
     void shot() {
         std::memset(v, 0, sizeof v);
@@ -3099,6 +3102,14 @@ struct Face {
             v[PI_VIEW_NEXT] = 0x03;   // 4
             for (int t : {0, 5}) coreUntil[t] = 1e18;
             shotFlicker = PI_FACE_SHOT == 3;
+        } else if (PI_FACE_SHOT == 6) {
+            v[PI_VIEW_FLAGS] = PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_STEP;
+            v[PI_VIEW_STEP] = 2;
+            v[PI_VIEW_CHAIN_LEN] = 4;
+            v[PI_VIEW_CHAIN] = 0x10;
+            v[PI_VIEW_CHAIN + 1] = 0x32;
+            put16(PI_VIEW_USED, 0x000F);
+            shotTaking = pi::Taking{pi::TAKING_COPY, 4, 1};
         } else {
             v[PI_VIEW_FLAGS] = PI_VIEW_FLAG_SOUNDS;
             put16(PI_VIEW_FIELD, 1u << 0 | 1u << 1 | 1u << 5 | 1u << 8);
@@ -3196,9 +3207,12 @@ struct RhythmKey : app::ParamWidget {
                               r, rm && (rm->latched >> PI_KEY_PATTERN & 1), flicker);
             // The pattern module waits for a key: they are the patterns (D218 item 5).
             if (rm) taking = rm->takingShown();
+#ifdef PI_FACE_SHOT
+            if (!rm) taking = face->shotTaking;
+#endif
             if (taking.mode) {
                 l = pi::takingLights(v, k, flicker);
-                if (rm->holders[k]) l.pressed = true;  // the core is not told of it
+                if (rm && rm->holders[k]) l.pressed = true;  // the core is not told of it
             }
         }
         float f = w / 8.f;  // the frame: an eighth of the key; the twill as wide again
