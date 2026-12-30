@@ -21,7 +21,7 @@ engineering gate the brief asks for (its D2). Nothing visual is built before P3 
 | P6 | Editing while playing is safe | running: ThreadSanitizer half and the save in Rack passed 2026-11-19, with a finding (D43); the browser's saved pattern passed 2026-11-23 (Session 12); left: listening for a dropout on a phone while editing |
 | P7 | Shared sound is worth sharing | passed 2026-11-19 |
 | P8 | It feels like the real thing | open |
-| P9 | The look is one we may publish | open |
+| P9 | The look is one we may publish | closed: no written yes given, no objection raised (D174) |
 
 ---
 
@@ -785,6 +785,20 @@ Engineering design rights in `REFERENCES.md`, and whatever Teenage Engineering s
 - **Teenage Engineering answered on 2026-12-04** (R149, D174), so D161 items 1 and 2, on their
   silence and what "go ahead" covered, were not needed. Kenny ruled the gate to the VCV Library open
   the same day (D174). Nothing in the answer is an approval or a permission.
-- ⚠ How that answer reads against "a written yes" is Kenny's (issue 53).
 
-**Result:** —
+**Result (2026-12-30): closed. Not passed as the bar was written, and it will not be.**
+
+- **The bar asked for a written yes. That was more than the letter could bring back.** Kenny,
+  2026-12-30: a written yes was not expected, because a company cannot give a project like this
+  one a stamp of approval. Kenny wrote to be open about the intent, and so that, if Teenage
+  Engineering had an objection, they could raise it early.
+- **They answered on 2026-12-04 and raised none** (R149, our paraphrase). They cannot officially
+  endorse outside projects. They like and encourage respectful community efforts. It matters to
+  them that the instrument is not taken for a product of theirs, and they judged that this had been
+  taken care of.
+- **So the answer is not a yes, and it is not a no.** Nothing in it is an approval, an endorsement
+  or a permission, and nothing we publish says it is.
+- **What stands in the bar's place** is what Kenny ruled the day the answer came (D174): the gate
+  to the VCV Library is open, and the charter binds us. Their names only describe and credit, and
+  their look and material stay out. We say plainly that we are not affiliated. If they object, we
+  change first and talk after.

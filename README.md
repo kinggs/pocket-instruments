@@ -85,7 +85,7 @@ What does not yet:
   ear. The look is a stand-in until the maintainer, Kenny, rules
   on it.
 - Not every proof has passed. A proof is a test with a pass bar set in advance. The iPhone and
-  other-machine checks are part-run, and the feel (P8) and the look (P9) are open
+  other-machine checks are part-run, and the feel (P8) is open
   ([docs/PROOFS.md](docs/PROOFS.md)).
 
 ## Install it
