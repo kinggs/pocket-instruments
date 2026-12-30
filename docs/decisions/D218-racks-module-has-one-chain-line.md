@@ -49,6 +49,21 @@ to in Rack, where the keys and the steps are two modules.
    addresses the pattern playing.
 10. **To come with the engine's additions (D214, D215):** a click on a place, a drag, `remove`, and `copy`
     from a picked place. Until then a place and `remove` are drawn and do nothing.
+11. *(2026-12-30, later: item 10 built, on ABI 22. Item 3 and item 4's `copy` are changed by it.)*
+    - **A click on a place** sends `LOOP` *n*, *n* and **a drag** `LOOP` first, last, each once, when the
+      button comes up. The engine decides whether that begins a loop or lets it go. Under a drag the places
+      it would loop stay lit and the others go dark; nothing is sent until then.
+    - **A place outside the loop asked for is dark:** a dark tile and a dim number. The place playing keeps
+      its frame, dark or not, until the loop lands.
+    - **The place that plays next flickers** while anything waits, a chain, a loop or a loop let go. For a
+      new chain that is its first place, as item 3 says; after `remove` it may be another.
+    - **`remove`** sends `REMOVE`.
+    - **`copy`** sends `COPY_FROM`, never `COPY`: the looped place's pattern, a range's first, or the one
+      playing. If that changes while it waits, a used key asks afresh. The next free key is never the
+      source's own.
+    - **A place held a quarter of a second** without moving waits for a key as `copy` does; once a key has
+      been pressed, the button coming up loops nothing. Before that, a click would flash Rhythm's keys.
+    - `esc` over the pattern module lets a drag or a held place go first.
 
 **Not chosen:** the module sending keys to Rhythm as if `pattern` were held (`pattern` and a key begins a new
 chain, where `+` must not restart one); Rhythm itself deciding what a key means (two copies of the rules).
@@ -60,4 +75,4 @@ without the colour the frame and the lit place are close (Loom's second rule).
 
 | ID | Question | Needs |
 |---|---|---|
-| O218 | The build's readings ⚠: (1) while a chain waits, the line does not show the one still playing (item 3); (2) a key pressed for `+` or `copy` makes no sound, and a function key held on Rhythm wins (item 4); (3) Rhythm's words `free` and `copy` on its keys, 2.6 mm (item 5); (4) "the effect marks" on a step are the fern centre, and the hatch on effect *n*'s number, as the weave marks row *n* (item 7); (5) the chosen sound's number, when it sounds, is ecru with a red bar (item 7); (6) the dark line on the place playing (item 2); (7) with `fx` latched, `+` and `copy` cannot take a key until it is let go (item 4) | Kenny, in Rack. Recommended: as built |
+| O218 | The build's readings ⚠: (1) while a chain waits, the line does not show the one still playing (item 3); (2) a key pressed for `+` or `copy` makes no sound, and a function key held on Rhythm wins (item 4); (3) Rhythm's words `free` and `copy` on its keys, 2.6 mm (item 5); (4) "the effect marks" on a step are the fern centre, and the hatch on effect *n*'s number, as the weave marks row *n* (item 7); (5) the chosen sound's number, when it sounds, is ecru with a red bar (item 7); (6) the dark line on the place playing (item 2); (7) with `fx` latched, `+` and `copy` cannot take a key until it is let go (item 4); (8) the quarter second of a held place (item 11); (9) a place held under the mouse can be completed only by a key that is not the mouse's or the computer's, MIDI-Map for one, since the computer keys play Rhythm only with the pointer over it: `copy` does the same with a mouse; (10) under a drag, what it would loop is shown before it is sent (item 11) | Kenny, in Rack. Recommended: as built |

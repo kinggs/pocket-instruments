@@ -856,13 +856,21 @@ Rhythm's, always the pattern playing or, when stopped, the one that will play.
 - **Choose a pattern or start a new chain on Rhythm:** hold `pattern`, or Shift+click it, and press its
   keys ([Chain patterns](#chain-patterns)). While Rhythm plays, the new chain is on the line at once, its
   first place flickering until the bar ends and it starts.
+- **Click a place** and it alone loops; the others go dark. Click it again for the whole chain. **Drag
+  across places** and those loop, once you let the button go. While Rhythm plays, the change comes at the end
+  of the bar, and the place that plays next flickers until then. The chain itself is kept whole, and a loop
+  is not saved: a beat opened again plays its whole chain.
 - **`+`** adds to the chain. Click it, then press keys on Rhythm: each adds its pattern to the end, and what
   plays carries on. Click `+` again to finish. A chain holds sixteen patterns; the sixteenth finishes it too.
-- **`copy`** copies the pattern playing. Click it, then press the key on Rhythm to copy to. The next
+- **`copy`** copies the looped place's pattern (the first place's, if you dragged across several), or the
+  one playing if none loops; the top line says which. Click it, then press the key on Rhythm to copy to. The next
   unused pattern's key is framed and says `free`. A pattern already in use says `copy` and asks for a
   second press. Click `copy` again to let it go.
-- **`remove`** and a click on a place do nothing yet.
-- **`esc`**, with the pointer over either module, lets `+` or `copy` go.
+- **Hold a place** and press a key on Rhythm, by MIDI for instance, to copy that place's pattern there
+  without `copy`.
+- **`remove`** takes the looped places out of the chain, or the last place if none loops. What plays goes on,
+  and the pattern itself is kept. One place always stays.
+- **`esc`**, with the pointer over the pattern module, lets a drag go; over either module, `+` or `copy`.
 
 While `+` or `copy` waits, Rhythm's sixteen keys show the patterns, as
 [while `pattern` is held](#what-the-grid-shows-while-pattern-is-held), and a press on one makes no sound. If you hold `sound`,
