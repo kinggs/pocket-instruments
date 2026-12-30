@@ -46,6 +46,8 @@ right one is the tall panel.)
     twelve places in all, words say it. `duplicate` and `copy to` are in the display while `pattern` is
     held, and the slot is one of the sixteen keys: D200's way, now at every size. The panel's own head,
     slots, copies and `esc` are gone.
+   **A stand-in, unsettled: being ruled on the canvas.** As built, `duplicate` and `copy to` show only
+   while `pattern` is held, and one action is lost: looking at a pattern that is not playing.
 11. **Open when the page loads.** Closing it is remembered in this browser
     (`pocket-instruments/rhythm/pattern`), and so is opening it. It shows the beat before the first
     press, and that first press already writes.
