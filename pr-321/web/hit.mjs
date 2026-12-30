@@ -57,24 +57,28 @@
 //         y 0 to 369;
 //       D 800 by 360, screen 800 by 360, full screen (a phone 360 px wide): sideways; key 84.5;
 //       E 667 by 375, screen 667 by 375: safe width under 720: the ask, turn upright;
-//       F 1280 by 800, screen 1920 by 1080, no touch: sideways; key 102 (upright's on that
-//         screen: (430 - 22) / 4); the table 884 by 430 at (198, 185), centred, not grown, its first
-//         key at (206, 193);
+//       F 1270 by 800, screen 1920 by 1080, no touch, too narrow for the pattern beside (D212):
+//         sideways; key 102 (upright's on that screen: (430 - 22) / 4); the table 884 by 430 at
+//         (193, 185), centred, not grown, its first key at (201, 193);
 //     and at each: every grid key, function key, slider cap and the menu target answers at its
 //     centre and 2 px inside its corners; every target the page shows, shut, on the list and on
 //     every sheet, is at least 48 by 48 and no menu word is cut; nothing scrolls; no text under
 //     16 px in the ask. ⚠ Chromium 158 may not emulate display-mode: the run says whether it did,
 //     and no layout depends on it.
-//   - (issue 5; D177; design/DESIGN.md, "The row and chain editor"; worked from it and the board
-//     EdPage) the patterns panel, opened from its row in a window 1280 px wide or more. The ask has
-//     no such row. Beside (F, 1280 by 800): the table goes from x 198 to x 8, the panel 374 wide from
-//     x 898, 6 px from it; a tab 48 by 48, 1 and 2 at (898, y) and (1224, y), pairs 50 apart; a cell
-//     14 by 21; a slot 92 by 48, `duplicate` and `copy to` 185 by 48; nothing in it scrolls; shut,
-//     the table is back at 198. Every target answers at its centre and 2 px inside its corners, a
-//     cell is under no other target, all 256 cells are in sight, no word is cut and the page does not
-//     scroll.
+//   - (D212; worked from it before the page's code) the pattern in the instrument's row. The table is
+//     8 + the keys' square + 12 + the right column + 12 + the pattern + 8, and 16 more than the square
+//     tall. The pattern is 140 of names, sixteen columns and 4 px after every fourth, under a line of
+//     30. All but 2 px round it is the table's. With W = w - 4 and H = h - 4: the largest scale z of 2,
+//     1.95 ... 1.05 with W / z 1330 or more and H / z 430; then keys of 102, cells 24 apart, a right
+//     column of what is left up to 442. Else z 1, the same from W 1308; from W 1276 and H 414, keys of
+//     98 and cells 23 apart. So from 1280 by 418. A cell is 2 px less than its pitch. IN_ROW, below, has
+//     each size worked out. Every key, function key, slider and `menu` answers beside it, and every
+//     cell; a finger and a mouse press them alike. There is no second sixteen: the pattern's only
+//     buttons are its sixteen names. Pattern held, the display has the chain and the two copies there
+//     too. Open as the page loads, before any press, showing the beat; the first click writes. Shut and
+//     opened by the display, the backquote, esc or the menu's row, and kept so over a reload.
 //   - (issue 322; D190; design/DESIGN.md, "The phone"; worked from it and the board PropEdE, layout
-//     1, before the page's code) under 1280 px the pattern takes the keys' square, and nothing else
+//     1, before the page's code) with no room in the row the pattern takes the keys' square, and nothing else
 //     moves: these replace the sheet's bar at 390 by 844 and 1024 by 768 and the bar over the
 //     instrument at A, C and D, which D190 item 3 replaced. The square is W by H, the four rows and
 //     columns of keys with their gaps. A cell's pitch is what goes whole into W - 6 and H - 6 sixteen
@@ -93,10 +97,10 @@
 //     the page does not scroll. Swapped back, every key
 //     answers. Cells are under the 48 px floor of D155 item 3: D190.
 //   - (D190 item 6, D198; ENGINE.md §13; worked before the page's code) a cell is pressed. At each of
-//     these sizes, and in the panel at F by a mouse: a press at the centre of sixteen cells, one in
+//     these sizes, and in the instrument's row by a mouse and by touch: a press at the centre of sixteen cells, one in
 //     every row and every column, sends CELL with that row, that step and the pattern playing, once,
 //     and nothing else; so does one a pixel past a cell's right edge or its foot, in the gap, for that
-//     cell. In the panel a touch sends nothing (D200 item 5). By real fingers at 390 by 844: `write`
+//     cell. By real fingers at 390 by 844: `write`
 //     held by one and a cell pressed by a second is one CELL more, the row chosen, the step flipped,
 //     the pattern still up; and by a real mouse at F.
 //   - (D200; the board PropEdCopy; worked before the page's code) `pattern` held by one finger, by
@@ -670,7 +674,7 @@ const cellsCase = async (name, root, pointerType) => {
     }
     r.onPost = was;
     return { sent, want };`);
-  const want = pointerType === "touch" && root === "#patterns" ? [] : g.want;
+  const want = g.want;
   hold(
     `${name}: cells pressed by ${pointerType} sent ${JSON.stringify(g.sent.slice(0, 8))}, ${g.sent.length} in all, not ${JSON.stringify(want.slice(0, 8))}, ${want.length}`,
     JSON.stringify(g.sent) === JSON.stringify(want),
@@ -680,58 +684,145 @@ const cellsCase = async (name, root, pointerType) => {
 // What the engine has after a real press: the chosen sound and its row, and the pattern still up.
 const CHOSEN = `await new Promise((x) => setTimeout(x, 200));
   const v = window.rhythm.latest.view; return { chosen: v[26], field: v[12] | (v[13] << 8), open: window.rhythm.patterns().open, square: !document.getElementById("square").hidden };`;
-const panelCase = async (name, want) => {
-  const g = await run(`
-    await Promise.race([window.rhythm.ready.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
-    const $ = (id) => document.getElementById(id), P = $("patterns");
-    const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
-    const before = box(document.querySelector(".table"));
-    $("menumark").click(); $("rowPatterns").click();
-    for (let i = 0; i < 100 && !window.rhythm.latest.view; i++) await new Promise((r) => setTimeout(r, 20));
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const vis = (el) => el.getClientRects().length > 0;
-    const targets = [...P.querySelectorAll("button")].filter((b) => vis(b) && !b.disabled);
-    const cells = [...P.querySelectorAll(".pc")].filter(vis);
-    const reach = (el) => { const b = box(el); return [[b.x + b.w / 2, b.y + b.h / 2], [b.x + 2, b.y + 2], [b.x + b.w - 2, b.y + 2], [b.x + 2, b.y + b.h - 2], [b.x + b.w - 2, b.y + b.h - 2]]
-      .every(([x, y]) => document.elementFromPoint(x, y)?.closest("button") === el); };
-    const body = $("patBody"), d = document.scrollingElement;
-    const said = { place: window.rhythm.patterns().place, before, table: box(document.querySelector(".table")), panel: box(P),
-      targets: targets.map((el) => ({ id: el.id || el.className.match(/^ptab (odd|even)|^[a-z]+/)[0] + " " + el.textContent, ...box(el), hit: reach(el) })),
-      cells: cells.map(box), cellHit: cells.filter((el) => { const b = box(el); return document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2)?.closest("button"); }).length,
-      scrolls: (vis(body) && body.scrollHeight > body.clientHeight) || P.scrollHeight > P.clientHeight,
-      page: d.scrollHeight > innerHeight || d.scrollWidth > innerWidth,
-      cut: [...P.querySelectorAll("b, i, button, span")].filter((el) => vis(el) && el.textContent && el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.className || el.textContent) };
-    window.rhythm.patterns().open && $("patClose").click();
-    return { ...said, after: box(document.querySelector(".table")), shut: P.hidden };`);
-  hold(`${name}: the panel is ${g.place}, not ${want.place}`, g.place === want.place);
-  if (want.panel)
-    hold(
-      `${name}: the panel at (${g.panel.x}, ${g.panel.y}) ${g.panel.w} by ${g.panel.h}, not ${want.panel}`,
-      [g.panel.x, g.panel.y, g.panel.w, g.panel.h].every((v, i) => near(v, want.panel[i])),
-    );
-  for (const t of g.targets) {
-    hold(`${name}: ${t.id} is ${t.w} by ${t.h}, under 48`, t.w >= 47.99 && t.h >= 47.99);
-    hold(`${name}: ${t.id} does not answer where it is drawn`, t.hit);
-  }
-  panelPresses += 5 * g.targets.length;
+// In the instrument's row (D212; the bar is in the header): the table and the pattern as x, y, w, h;
+// the first cell's x, y and side, the pitch, what a fourth step adds; a grid key's side.
+const IN_ROW = [
+  {
+    w: 1280,
+    h: 800,
+    table: [2, 193, 1276, 414],
+    block: [750, 201, 520, 398],
+    first: [890, 231, 21],
+    pitch: [23, 4],
+    key: 98,
+  },
+  {
+    w: 1280,
+    h: 418,
+    table: [2, 2, 1276, 414],
+    block: [750, 10, 520, 398],
+    first: [890, 40, 21],
+    pitch: [23, 4],
+    key: 98,
+  },
+  {
+    w: 1366,
+    h: 650,
+    table: [2, 110, 1362, 430],
+    block: [820, 118, 536, 414],
+    first: [960, 148, 22],
+    pitch: [24, 4],
+    key: 102,
+  },
+  {
+    w: 1440,
+    h: 900,
+    table: [2.33, 224.25, 1435.35, 451.5],
+    block: [866.48, 232.65, 562.8, 434.7],
+    first: [1013.48, 264.15, 23.1],
+    pitch: [25.2, 4.2],
+    key: 107.1,
+  },
+  {
+    w: 1920,
+    h: 1080,
+    table: [2.4, 239, 1915.2, 602],
+    block: [1156, 250.2, 750.4, 579.6],
+    first: [1352, 292.2, 30.8],
+    pitch: [33.6, 5.6],
+    key: 142.8,
+  },
+  {
+    w: 2560,
+    h: 1400,
+    table: [2.25, 291.5, 2555.5, 817],
+    block: [1524.15, 306.7, 1018.4, 786.6],
+    first: [1790.15, 363.7, 41.8],
+    pitch: [45.6, 7.6],
+    key: 193.8,
+  },
+];
+const ROW = `
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const $ = (id) => document.getElementById(id), P = $("patterns"), d = document.scrollingElement;
+  const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+  const vis = (el) => el.getClientRects().length > 0;
+  const answers = (el) => { const b = box(el); return [[b.x + b.w / 2, b.y + b.h / 2], [b.x + 2, b.y + 2], [b.x + b.w - 2, b.y + 2], [b.x + 2, b.y + b.h - 2], [b.x + b.w - 2, b.y + b.h - 2]]
+    .every(([x, y]) => el.contains(document.elementFromPoint(x, y))); };
+  const all = (q) => [...document.querySelectorAll(q)];
+  const cells = all("#patterns .pc").filter(vis), wordy = all("#patterns b, #patterns i, #patterns button, #patterns span, .swap span").filter((el) => vis(el) && el.textContent);
+  return { open: !P.hidden, place: window.rhythm.patterns().place, table: box(document.querySelector(".table")), block: box(P),
+    cells: cells.map(box), cellsAnswer: cells.filter(answers).length, on: cells.map((el) => +el.classList.contains("on")),
+    keys: all("#grid .k").map(box), instrument: [...all("#grid .k"), ...all(".fkeys .f"), ...all(".sl .cap"), $("menumark")].filter((el) => !answers(el)).map((el) => el.id || el.textContent || el.className),
+    edit: box(document.querySelector("#swap span")), word: document.querySelector("#swap span").textContent, pressed: $("swap").getAttribute("aria-pressed"),
+    names: all("#patterns button").filter((el) => vis(el) && answers(el)).map((el) => el.textContent), buttons: all("#patterns button").length,
+    small: wordy.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => el.textContent),
+    cut: wordy.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.textContent),
+    page: d.scrollHeight > innerHeight || d.scrollWidth > innerWidth };`;
+const close = (got, want) => got.every((v, i) => Math.abs(v - want[i]) < 0.5); // half a px: a browser rounds each scaled track
+const flat = (b) => [b.x, b.y, b.w, b.h].map((v) => Math.round(v * 100) / 100);
+const rowCase = async (want) => {
+  const name = `in the row at ${want.w} by ${want.h}`,
+    g = await run(ROW);
+  hold(`${name}: ${g.open ? g.place : "shut"}`, g.open && g.place === "beside");
   hold(
-    `${name}: ${g.targets.length} targets, not ${want.targets}`,
-    g.targets.length === want.targets,
+    `${name}: the instrument is at ${flat(g.table)}, not ${want.table}`,
+    close(flat(g.table), want.table),
   );
   hold(
-    `${name}: ${g.cells.length} cells in sight inside the window, not 256`,
-    g.cells.length === 256 &&
-      g.cells.every((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= want.w && c.y + c.h <= want.h),
+    `${name}: the pattern is at ${flat(g.block)}, not ${want.block}`,
+    close(flat(g.block), want.block),
   );
-  hold(`${name}: ${g.cellHit} cells are under a target`, g.cellHit === 0);
-  hold(`${name}: the panel scrolls inside itself: ${g.scrolls}`, g.scrolls === !!want.scrolls);
-  hold(`${name}: the page scrolls under the panel`, !g.page);
-  hold(`${name}: a word is cut: ${g.cut.join("; ")}`, g.cut.length === 0);
   hold(
-    `${name}: shut, the instrument is not back where it was: ${JSON.stringify([g.before, g.after])}`,
-    g.shut && near(g.before.x, g.after.x) && near(g.before.y, g.after.y),
+    `${name}: a key is ${flat(g.keys[0])}, not ${want.key}`,
+    close(flat(g.keys[0]).slice(2), [want.key, want.key]),
   );
+  hold(
+    `${name}: the pattern is not in line with the keys`,
+    close([g.block.y, g.block.y + g.block.h], [g.keys[0].y, g.keys[15].y + g.keys[15].h]),
+  );
+  hold(
+    `${name}: ${g.cells.length} cells in sight, ${g.cellsAnswer} answer, not 256`,
+    g.cells.length === 256 && g.cellsAnswer === 256,
+  );
+  const [x0, y0, side] = want.first,
+    [pitch, fourth] = want.pitch;
+  const off = g.cells.findIndex((c, i) => {
+    const s = i % 16;
+    return !close(flat(c), [x0 + s * pitch + (s >> 2) * fourth, y0 + (i >> 4) * pitch, side, side]);
+  });
+  hold(
+    `${name}: cell ${off} is at ${off < 0 ? "" : flat(g.cells[off])} (the first at ${want.first}, ${want.pitch} apart)`,
+    off < 0,
+  );
+  hold(`${name}: these do not answer: ${g.instrument}`, g.instrument.length === 0);
+  hold(
+    `${name}: ${g.buttons} buttons, ${g.names.length} answer, not the sixteen names: ${g.names}`,
+    g.buttons === 16 && g.names.length === 16 && g.names[4] === "5Synth snare",
+  );
+  hold(`${name}: a word is cut: ${g.cut}`, g.cut.length === 0);
+  hold(`${name}: a word is under 16 px: ${g.small}`, g.small.length === 0);
+  hold(`${name}: the page scrolls`, !g.page);
+  hold(
+    `${name}: the display's key says "${g.word}", pressed ${g.pressed}`,
+    g.word === "edit" && g.pressed === "true",
+  );
+  panelPresses += 5 * (g.cells.length + g.names.length);
   return g;
+};
+const mouse = (type, x, y) =>
+  cdp("Input.dispatchMouseEvent", {
+    type,
+    x,
+    y,
+    button: "left",
+    buttons: type === "mouseReleased" ? 0 : 1,
+    clickCount: 1,
+  });
+const click = async (b) => {
+  if (!b) return; // not on the page: a check has said so
+  for (const type of ["mousePressed", "mouseReleased"])
+    await mouse(type, b.x + b.w / 2, b.y + b.h / 2);
 };
 // The pattern in the keys' square (issue 322; the bar is in the header): `first` is the first cell's
 // x, y, width and height, `pitch` across and down.
@@ -1222,65 +1313,139 @@ await sideCase(
 await squareCase("D: the pattern", { first: [11, 11, 19, 19], pitch: [21, 21] });
 await sideCase("E 667 by 375", { w: 667, h: 375 }, { mode: "ask", words: "upright" });
 await sideCase(
-  "F 1280 by 800, a desktop window",
-  { w: 1280, h: 800, sw: 1920, sh: 1080, mobile: false },
-  { mode: "side", key: 102, x0: 206, y0: 193, table: [198, 185, 884, 430] },
+  "F 1270 by 800, a desktop window",
+  { w: 1270, h: 800, sw: 1920, sh: 1080, mobile: false },
+  { mode: "side", key: 102, x0: 201, y0: 193, table: [193, 185, 884, 430] },
 );
-const F = await panelCase("F: the panel", {
-  place: "beside",
-  panel: [896, 1, 378, 798], // 374 by 794 and a hem of 2
-  w: 1280,
-  h: 800,
-  targets: 35, // sixteen tabs, sixteen slots, the two copies, esc
-});
-const fBox = (id) => F.targets.find((t) => t.id === id) ?? {};
-const fSize = (id, w, h, x) =>
-  hold(
-    `F: ${id} at x ${fBox(id).x}, ${fBox(id).w} by ${fBox(id).h}, not ${x}, ${w} by ${h}`,
-    near(fBox(id).w, w) && near(fBox(id).h, h) && near(fBox(id).x, x),
-  );
-hold(
-  `F: beside the panel the instrument is at x ${F.table.x}, ${F.table.w} wide, not 8, 884`,
-  near(F.table.x, 8) && near(F.table.w, 884) && near(F.table.y, 185),
-);
-fSize("ptab odd 1", 48, 48, 898);
-fSize("ptab even 2", 48, 48, 1224);
-fSize("pslot 5", 92, 48, 898);
-fSize("patDuplicate", 185, 48, 898);
-fSize("patCopy", 185, 48, 1087);
-hold(
-  `F: tabs 1 and 3 are ${fBox("ptab odd 3").y - fBox("ptab odd 1").y} apart, not 50`,
-  near(fBox("ptab odd 3").y - fBox("ptab odd 1").y, 50),
-);
-hold(
-  `F: a cell is ${F.cells[0].w} by ${F.cells[0].h}, not 14 by 21`,
-  F.cells.every((c) => near(c.w, 14) && near(c.h, 21)),
-);
-// The panel's cells, by a mouse: sent as they should be; then one by the real one.
-await run(`document.getElementById("menumark").click(); document.getElementById("rowPatterns").click();
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`);
-await cellsCase("F: the panel", "#patterns", "mouse");
-await cellsCase("F: the panel", "#patterns", "touch");
-{
-  const c = F.cells[16 * 6 + 5],
-    seen = [];
+// In the instrument's row (D212): open as the page loads, at each size, and not one px under the least.
+const wide = (p, keep = true) => side({ w: p.w, h: p.h, sw: 2560, sh: 1440, mobile: false, keep });
+await wide(IN_ROW[0], false);
+for (const p of IN_ROW) {
+  if (p !== IN_ROW[0]) await wide(p);
+  await rowCase(p);
+}
+for (const [w, h] of [
+  [1279, 800],
+  [1280, 417],
+]) {
+  await wide({ w, h });
+  const g = await run(ROW);
+  hold(`at ${w} by ${h}: ${g.open}, ${g.place}`, !g.open && g.place === "square");
+}
+await wide(IN_ROW[0]);
+const F = await rowCase(IN_ROW[0]);
+await cellsCase("in the row", "#patterns", "mouse");
+await cellsCase("in the row", "#patterns", "touch");
+// Real clicks: each a cell of a row that is not the chosen one, once to set it and once to clear it.
+for (const [t, s] of [
+  [12, 1],
+  [4, 6],
+  [15, 10],
+]) {
+  const seen = [];
   for (let i = 0; i < 2; i++) {
-    for (const type of ["mousePressed", "mouseReleased"])
-      await cdp("Input.dispatchMouseEvent", {
-        type,
-        x: c.x + c.w / 2,
-        y: c.y + c.h / 2,
-        button: "left",
-        clickCount: 1,
-      });
+    await click(F.cells[16 * t + s]);
     seen.push(await run(CHOSEN));
   }
   hold(
-    `F: a cell clicked twice by the mouse: ${JSON.stringify(seen)}`,
-    seen.every((x) => x.chosen === 6 && x.open) && (seen[0].field ^ seen[1].field) === 1 << 5,
+    `in the row: sound ${t + 1}'s step ${s + 1} clicked twice: ${JSON.stringify(seen)}`,
+    seen.every((x) => x.chosen === t && x.open) && (seen[0].field ^ seen[1].field) === 1 << s,
   );
 }
-await run(`document.getElementById("patClose").click();`);
+{
+  // A slider beside it, by a real drag of 40 px up: the chosen sound's A rises.
+  const CAP = `const b = document.querySelector("#slA .cap").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, at: +document.getElementById("slA").getAttribute("aria-valuenow") };`;
+  const a = await run(CAP);
+  await mouse("mousePressed", a.x, a.y);
+  await mouse("mouseMoved", a.x, a.y - 40);
+  const b = await run(CAP);
+  const fixed = await run(ROW);
+  await mouse("mouseReleased", a.x, a.y - 40);
+  hold(
+    `in the row: slider A dragged 40 px up went from ${a.at} to ${b.at}, its cap by ${a.y - b.y}`,
+    b.at > a.at && Math.abs(a.y - b.y - 40) < 1.5 && Math.abs(a.x - b.x) < 0.5,
+  );
+  hold(
+    `in the row, a slider held covers ${fixed.instrument} and ${256 - fixed.cellsAnswer} cells`,
+    fixed.instrument.length === 0 && fixed.cellsAnswer === 256,
+  );
+  // Pattern held by the mouse: the display has the chain and the copies (D200), and the pattern stays.
+  const key = await run(
+    `const b = document.querySelectorAll(".fkeys .f")[1].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };`,
+  );
+  await mouse("mousePressed", key.x, key.y);
+  await new Promise((r) => setTimeout(r, 200));
+  const g =
+    await run(`const box = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.width, b.height]; };
+    return { held: !document.getElementById("held").hidden, up: !document.getElementById("patterns").hidden, copies: ["heldDuplicate", "heldCopy"].map(box) };`);
+  await mouse("mouseReleased", key.x, key.y);
+  hold(
+    `in the row, pattern held: ${JSON.stringify(g)}`,
+    g.held && g.up && g.copies.every(([w, h]) => w >= 48 && h >= 48),
+  );
+}
+// Shut and opened, each by a press where a player makes it, and kept over a reload.
+const strike = (code, key) =>
+  run(
+    `for (const type of ["keydown", "keyup"]) dispatchEvent(new KeyboardEvent(type, { code: "${code}", key: "${key}" }));`,
+  );
+for (const [how, act, open, again] of [
+  ["display", async () => click((await run(ROW)).edit), false, true],
+  ["backquote", () => strike("Backquote", "`"), true, false],
+  ["esc", () => strike("Escape", "Escape"), false, false],
+  [
+    "menu",
+    () =>
+      run(
+        `document.getElementById("menumark").click(); document.getElementById("rowPatterns").click();`,
+      ),
+    true,
+    true,
+  ],
+]) {
+  await act();
+  let g = await run(ROW);
+  hold(
+    `in the row, by the ${how}: ${g.open ? "open" : "shut"}`,
+    g.open === open && g.pressed === String(open),
+  );
+  if (!open)
+    hold(
+      `shut, the instrument is at ${flat(g.table)}, not centred at the size it was`,
+      close(flat(g.table), [268, 193, 744, 414]),
+    );
+  if (!again) continue;
+  await wide(IN_ROW[0], false);
+  g = await run(ROW);
+  hold(`in the row, by the ${how} and then a reload: ${g.open ? "open" : "shut"}`, g.open === open);
+}
+// Before any sound, over a stored word it does not know: the beat is there to see, and the first click
+// of all writes.
+{
+  const { result } = await cdp("Page.addScriptToEvaluateOnNewDocument", {
+    source: `localStorage.clear(); localStorage.setItem("pocket-instruments/rhythm/pattern", "?");
+      window.AudioContext = class extends AudioContext { constructor(o) { super(o); this.suspend(); } };`,
+  });
+  await wide(IN_ROW[0], false);
+  const bits = (on) => on.slice(0, 16).reduce((m, x, s) => m | (x << s), 0);
+  const g = await run(ROW),
+    was = await run(
+      `for (let i = 0; i < 200 && !rhythm.defaultSnap; i++) await new Promise((r) => setTimeout(r, 20)); const b = new Uint8Array(rhythm.defaultSnap); return { view: !!rhythm.latest.view, state: rhythm.ctx.state, kick: b[272] | (b[273] << 8) };`,
+    );
+  hold(
+    `before the first press: ${JSON.stringify({ ...was, open: g.open, drawn: bits(g.on) })}`,
+    !was.view && was.state === "suspended" && g.open && was.kick > 0 && bits(g.on) === was.kick,
+  );
+  await click(g.cells[16 * 12 + 1]);
+  await new Promise((r) => setTimeout(r, 600));
+  const heard = await run("return !!rhythm.latest.view;");
+  const after = { ...(heard && (await run(CHOSEN))), kick: bits((await run(ROW)).on) };
+  hold(
+    `the first click of all: ${JSON.stringify(after)}, the kick ${was.kick}`,
+    after.chosen === 12 && after.field === 2 && after.kick === was.kick,
+  );
+  await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
+}
 await side({ w: 1024, h: 768, sw: 1920, sh: 1080, mobile: false });
 await squareCase("G 1024 by 768, a desktop window: the pattern", {
   first: [84, 183, 23, 23],
@@ -1350,6 +1515,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the patterns panel at 1280 by 800: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1270 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the pattern in the instrument's row at ${IN_ROW.length} sizes: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);

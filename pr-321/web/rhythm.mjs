@@ -2,7 +2,7 @@
 // does is said in the comment at the top of rhythm.html.
 //
 // SPDX-License-Identifier: MIT
-import { patternReader, patternWords } from "./patterns.mjs";
+import { atRest, chainWords, patternReader } from "./patterns.mjs";
 
 const NAMES = [
   "Bass drum",
@@ -148,13 +148,12 @@ NAMES.forEach((name, t) => {
 });
 const sliders = [$("slA"), $("slB")];
 // The pattern's state (issues 5 and 322; its code is under "The pattern"): up or not; `place`,
-// where the window has room for it ("beside" the instrument, the keys' "square", or null where it
-// cannot show, undefined until it is first placed); beside only, the slot shown in place of the
-// active one, or null; and, while `copy to` is on, `copying`, with the used slot pressed once
-// (`again`), or null.
-const pat = { open: false, place: undefined, shown: null, copying: null };
-// `copy to` in a window under 1280 px: the grid keys are the slots until one is copied to (D200).
-const asking = () => !!pat.copying && pat.place === "square";
+// where the window has room for it ("beside" the keys and the sliders, in the instrument's row, the
+// keys' "square", or null where it cannot show, undefined until it is first placed); and, while
+// `copy to` is on, `copying`, with the used slot pressed once (`again`), or null.
+const pat = { open: false, place: undefined, copying: null };
+// While `copy to` is on the grid keys are the slots, until one is copied to (D200).
+const asking = () => !!pat.copying;
 
 // --- The engine: the worklet, as listen.html starts it, with the instrument's messages. ---
 const ctx = new AudioContext({ latencyHint: "interactive" });
@@ -170,6 +169,7 @@ let reseatAt = Infinity; // the queue entry count at which a load has been taken
 function post(msg, entries) {
   sent += entries; // queue entries, as the worklet counts `taken`
   window.rhythm?.onPost?.(msg); // web/play.mjs's checks read what was sent
+  if (msg.load && !latest.view) showRest(msg.load);
   if (msg.load) reseatAt = sent; // §20: a cap moves to what a load holds, once taken
   if (node) node.port.postMessage(msg);
   else early.push(msg);
@@ -213,6 +213,7 @@ async function start() {
   loom = await weaver(wasm);
   await ctx.audioWorklet.addModule("worklet.js");
   const snapshot = kept();
+  if (snapshot) showRest(snapshot);
   node = new AudioWorkletNode(ctx, "pi-engine", {
     numberOfInputs: 0,
     outputChannelCount: [1],
@@ -521,7 +522,7 @@ for (const id of ["menumark", "askMenu"]) // no key opens the list itself, only 
   hints.set($(id), `keyboard: ${glyph(SOUNDS_AT)} for Sounds, ${glyph(KEYS_AT)} for Keys`);
 pressedBy($("rowKeys"), KEYS_AT);
 for (const id of ["swap", "rowPatterns"]) pressedBy($(id), SWAPS);
-for (const id of ["menuClose", "noticeClose", "linkKeep", "patClose"]) pressedBy($(id), SHUTS);
+for (const id of ["menuClose", "noticeClose", "linkKeep"]) pressedBy($(id), SHUTS);
 addEventListener("pointerover", (e) => {
   const el = e.target.closest?.("button, .sl");
   if (!hints.has(el)) return;
@@ -619,6 +620,7 @@ const RIGHT_MAX = 442,
   SAFE_W = 720;
 const upKey = (s, l) =>
   Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
+let scale = 1; // of the whole table (D212); a pointer and getBoundingClientRect are in scaled px
 const insetProbe = document.createElement("div");
 insetProbe.className = "inset-probe"; // its rule in rhythm.css: no cssText under the page's policy (D185)
 document.body.append(insetProbe);
@@ -645,6 +647,21 @@ function sideways(w, h, ins, u) {
   const ok = w > h && k >= 0.9 * u && w - ins.l - ins.r >= SAFE_W && room >= RIGHT_MIN;
   return { ok, k, right: Math.min(RIGHT_MAX, room), pt, pr, pb, pl };
 }
+// The pattern in the instrument's row (D212 items 7 to 9): the sideways instrument, 12 px, and names of
+// 140 px with sixteen columns and 4 px after every fourth. The largest scale whose right-hand column
+// is 340 px or more; else unscaled, down to keys of 98 px, a column of 318 and cells of 21. Null: no room.
+const SCALES = Array.from({ length: 20 }, (_, i) => (40 - i) / 20); // 2, 1.95 ... 1.05
+function inRow(w, h, ins) {
+  const W = w - ins.l - ins.r - 4,
+    H = h - ins.t - ins.b - 4;
+  const z = SCALES.find((x) => W / x >= 990 + 340 && H / x >= 430) ?? 1,
+    right = Math.min(RIGHT_MAX, Math.floor(W / z) - 990);
+  if (right >= RIGHT_MIN && H / z >= 430) return { z, k: 102, p: 24, right };
+  const least = Math.floor(W) - 958;
+  return least >= RIGHT_MIN && H >= 414
+    ? { z: 1, k: 98, p: 23, right: Math.min(RIGHT_MAX, least) }
+    : null;
+}
 function layout() {
   const w = innerWidth,
     h = innerHeight,
@@ -652,11 +669,16 @@ function layout() {
   const s = Math.min(screen.width, screen.height) || Math.min(w, h),
     l = Math.max(screen.width, screen.height) || Math.max(w, h);
   const u = upKey(s, l),
-    side = sideways(w, h, ins, u);
-  const mode = w <= h ? "upright" : side.ok ? "side" : "ask";
+    pair = inRow(w, h, ins),
+    side = pair ? { ...pair, pt: 2, pr: 2, pb: 2, pl: 2 } : sideways(w, h, ins, u);
+  const mode = pair ? "side" : w <= h ? "upright" : side.ok ? "side" : "ask";
   const root = document.documentElement,
     was = root.dataset.layout;
   root.dataset.layout = mode;
+  if (pair) root.dataset.pair = "";
+  else delete root.dataset.pair;
+  scale = pair?.z ?? 1;
+  root.style.setProperty("--z", scale);
   for (const [name, v] of [
     ["k", side.k],
     ["right", side.right],
@@ -664,6 +686,7 @@ function layout() {
     ["pr", side.pr],
     ["pb", side.pb],
     ["pl", side.pl],
+    ["p", pair?.p ?? 0],
   ])
     root.style.setProperty(`--${name}`, `${v}px`);
   const said = {
@@ -693,7 +716,7 @@ function layout() {
     if (mode === "side")
       f.classList.toggle(
         "across",
-        f.firstElementChild.getBoundingClientRect().width <= f.clientWidth - 2,
+        f.firstElementChild.getBoundingClientRect().width / scale <= f.clientWidth - 2,
       );
   }
   // The menu's target moved: the open menu's aria and focus follow it.
@@ -701,7 +724,7 @@ function layout() {
     $("menumark").setAttribute("aria-expanded", String(mode !== "ask"));
     $("askMenu").setAttribute("aria-expanded", String(mode === "ask"));
   }
-  if (pat.place !== undefined) placePatterns(mode); // not before its own code has run, below
+  if (pat.place !== undefined) placePatterns(mode, !!pair); // not before its own code has run, below
 }
 addEventListener("resize", layout);
 matchMedia("(display-mode: fullscreen), (display-mode: standalone)").addEventListener(
@@ -742,7 +765,7 @@ function home(which) {
   return bpm ? [0, 21845][which] : 32768;
 }
 sliders.forEach((el, which) => {
-  const travel = () => el.querySelector(".tr").getBoundingClientRect().height - CAP_H;
+  const travel = () => el.querySelector(".tr").getBoundingClientRect().height - CAP_H * scale;
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     wake();
@@ -884,15 +907,14 @@ let paintedGlide = -1,
 // never spills out of the display.
 function fit() {
   const box = $("weave"),
-    w = Math.round(
-      Math.min(box.clientWidth, (box.clientHeight * WEAVE_W) / WEAVE_H) * devicePixelRatio,
-    );
+    px = devicePixelRatio * scale, // the screen's pixels to one of the table's
+    w = Math.round(Math.min(box.clientWidth, (box.clientHeight * WEAVE_W) / WEAVE_H) * px);
   if (!w || w === clothW) return false;
   clothW = w;
   cloth.width = w;
   cloth.height = Math.round((w * WEAVE_H) / WEAVE_W);
-  cloth.style.width = `${w / devicePixelRatio}px`;
-  cloth.style.height = `${cloth.height / devicePixelRatio}px`;
+  cloth.style.width = `${w / px}px`;
+  cloth.style.height = `${cloth.height / px}px`;
   return true;
 }
 // A cell is a flat square five sixths of its place, so the whole display reads as woven
@@ -1096,7 +1118,11 @@ function draw() {
   $("write").hidden = !(flags & 2);
   $("fxmark").hidden = !heard;
   $("fxmark").textContent = heard ? `fx ${heard}` : "fx";
-  $("patline").textContent = patternLine(v);
+  const line = patternLine(v);
+  if ($("patline").textContent !== line) {
+    $("patline").textContent = line;
+    $("patline").classList.toggle("long", line.length > 15); // it stops short of `edit`
+  }
   // The chosen row, said while its number is not on a key (issue 322; the board PropEdE). ⚠ It has
   // the effect's place, so the effect's word takes it while one is heard.
   $("soundno").hidden = $("square").hidden || !!heard;
@@ -1112,12 +1138,15 @@ function draw() {
   // §20 (D194): another sound chosen, and the view holds all that was sent: the hand's memory was
   // the last sound's, and this one's is the view's. (Kept until then, so that two quick presses of
   // a slider's key add up before the view comes back.)
+  // The page's first drawing too (issue 264): it can be of a view from before the sound was chosen,
+  // and the hand it remembered is then that sound's.
   if (v[26] !== handOf && latest.taken >= sent) {
-    if (handOf !== null) hand.fill(null);
+    hand.fill(null);
     handOf = v[26];
   }
   for (const which of [0, 1]) {
-    // Not with bpm held: the view's are swing and tempo then, which are no sound's.
+    // Not with bpm held: the view's are swing and tempo then, which are no sound's. Kept as the
+    // sound's, they stayed on the caps after bpm was let go (issue 264).
     if (hand[which] === null && !bpmHeld(v)) hand[which] = shown(v, which);
     if (!finger[which]) placeCap(which, capOf(v, which));
     placeHit(which, u16(v, 60 + 2 * which));
@@ -1153,21 +1182,27 @@ function draw() {
 }
 addEventListener("resize", schedule);
 
-// --- The pattern (issues 5 and 322; D177, D190; ENGINE.md §22; design/DESIGN.md, "The phone" and
-// "The row and chain editor"). All sixteen sounds' steps: beside the instrument in a panel, with the
-// chain and the slots, or in the keys' place. A press sends what a finger or an edit already sends:
-// a tab, sound and key n; `duplicate` and `copy to`, COPY; a slot, PATTERN while stopped and nothing
-// while playing. A cell is no target yet: its press is one command, CELL (D198), which the engine
-// does not have. What is shown is web/patterns.mjs's; this draws it. ---
+// --- The pattern (issues 5 and 322; D190, D198, D200, D212; ENGINE.md §22; design/DESIGN.md, "The
+// phone" and "The row and chain editor"). All sixteen sounds' steps: in the instrument's row, named,
+// or in the keys' place. A press sends what a finger already sends: a cell, CELL (D198); a name, sound
+// and key n; `duplicate` and `copy to`, COPY. What is shown is web/patterns.mjs's; this draws it. ---
 const readPattern = patternReader();
-const patternsNow = (v, shown = null) =>
+let rest = null; // the beat to load, shown until the engine's first view: sound waits for a press
+const patternsNow = (v) =>
   readPattern({
     view: v,
     taken: latest.taken,
-    snapshot: latest.snapshot && new Uint8Array(latest.snapshot),
+    snapshot: latest.snapshot ? new Uint8Array(latest.snapshot) : rest,
     snapTaken: latest.snapTaken,
-    shown,
   });
+function showRest(snapshot) {
+  rest = new Uint8Array(snapshot.slice(0)); // a copy: the message may take its bytes away
+  drawRest();
+}
+function drawRest() {
+  const g = !latest.view && pat.open && pat.place === "beside" && atRest(rest);
+  if (g) drawRow(g, Number.POSITIVE_INFINITY);
+}
 const make = (tag, cls, into, text = "") => {
   const el = document.createElement(tag);
   el.className = cls;
@@ -1182,7 +1217,7 @@ const place = (el, column, row) => {
 };
 // The row and step under a press: the cell itself, or the nearest one from the gap beside it, so that a
 // finger between two cells is not lost.
-const GAP = 3; // px, half the widest gap between two cells
+const GAP = 3; // px, half the widest gap between two cells, unscaled
 function cellAt(rows, e) {
   const t = rows.findIndex((cells) => cells.includes(e.target));
   if (t >= 0) return [t, rows[t].indexOf(e.target)];
@@ -1192,7 +1227,7 @@ function cellAt(rows, e) {
       return Math.max(b[from] - v, v - b[to], 0);
     });
     const least = Math.min(...off);
-    return least <= GAP ? off.indexOf(least) : -1;
+    return least <= GAP * scale ? off.indexOf(least) : -1;
   };
   const s = nearest(rows[0], "left", "right", e.clientX),
     row = nearest(
@@ -1215,10 +1250,9 @@ function cellsIn(into, column, row) {
   let shown = null; // the pattern last drawn here
   // A cell pressed (D190 item 6; ENGINE.md §13, "The hosts"): CELL as it goes down, and nothing else.
   // The core chooses its row, flips its step and says whether it is heard; it is no finger on a key, so
-  // no latch lets go. ⚠ Beside, a mouse or a pen and not a touch (D200 item 5).
+  // no latch lets go. By a finger as by a mouse, wherever the pattern is (D212 item 3).
   into.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || shown === null || e.target.closest("button")) return;
-    if (e.pointerType === "touch" && pat.place === "beside") return;
     const at = cellAt(rows, e);
     if (!at) return;
     e.preventDefault();
@@ -1245,19 +1279,14 @@ function cellsIn(into, column, row) {
     if (g.step !== null) place(head, column(g.step), `${row(0)} / span 16`);
   };
 }
-// The panel's map: the tabs' column and a gap's, then the steps in fours with a gap's between; a
-// sound's row is under the ruler.
+// In the row: the names' column and a gap's, then the steps in fours with a gap's between.
 const stepColumn = (s) => 3 + s + (s >> 2),
-  soundRow = (t) => 2 + t;
+  soundRow = (t) => 1 + t;
 const map = $("patMap");
-const patRuler = [0, 4, 8, 12].map((s) =>
-  place(make("span", "pr", map, s + 1), `${stepColumn(s)} / span 4`, 1),
-);
 const patTabs = NAMES.map((name, t) => {
-  const odd = t % 2 === 0; // tabs: 1, 3, 5 down the left, 2, 4, 6 down the right, each two rows tall
-  const tab = make("button", `ptab ${odd ? "odd" : "even"}`, map, t + 1);
-  place(tab, odd ? 1 : 23, `${soundRow(t - (odd ? 0 : 1))} / span 2`);
-  place(make("span", "pstub", map), odd ? 2 : 22, soundRow(t));
+  const tab = place(make("button", "ptab", map), 1, soundRow(t));
+  make("b", "", tab, t + 1);
+  make("span", "", tab, name);
   tab.setAttribute("aria-label", `sound ${t + 1}, ${name}`);
   tab.addEventListener("click", () => chooseRow(t));
   return tab;
@@ -1269,37 +1298,35 @@ const drawSquare = cellsIn(
   (s) => 1 + s + (s >> 2),
   (t) => 1 + t,
 );
-const patChains = [$("patChain"), $("patNext")].map((el) =>
-  Array.from({ length: 16 }, () => make("span", "pplace", el)),
-);
-const patSlots = NAMES.map((_, n) => {
-  const b = make("button", "pslot", $("patSlots"));
-  b.setAttribute("aria-label", `pattern ${n + 1}`);
-  make("span", "to", b);
-  make("span", "n", b, n + 1);
-  b.addEventListener("click", () => pressSlot(n));
-  return b;
-});
-
+// Beside, open unless it was closed there (D212 item 11): kept in this browser, whatever the beat.
+// Under ?auto nothing is kept and the page starts with it closed: the checks open it themselves.
+const PATTERN = "pocket-instruments/rhythm/pattern";
+function besideOpen() {
+  if (auto) return false;
+  try {
+    return localStorage.getItem(PATTERN) !== "closed";
+  } catch {
+    return true;
+  }
+}
+function setPatterns(open) {
+  placePatterns(); // where it would go now: a check may have asked for another place
+  pat.open = open;
+  pat.copying = null;
+  if (!auto && pat.place === "beside")
+    try {
+      localStorage.setItem(PATTERN, open ? "open" : "closed");
+    } catch {}
+  placePatterns();
+}
 function openPatterns() {
   wake();
   // The worklet posts a snapshot when something changes; a page just opened may have none yet.
   if (!latest.snapshot) post({ save: true }, 0);
-  pat.open = true;
-  pat.shown = pat.copying = null;
-  placePatterns();
-  if (pat.place !== "beside") return;
-  $("patBody").scrollTop = 0;
-  $("patClose").focus();
+  setPatterns(true);
 }
-function closePatterns() {
-  pat.open = false;
-  pat.shown = pat.copying = null;
-  placePatterns();
-  if (pat.place === "beside") $("menumark").focus();
-}
-// One press, either way: the display's (where the pattern takes the keys' place), the menu's row or
-// the backquote key. The ask shows neither.
+const closePatterns = () => setPatterns(false);
+// One press, either way: the display's, the menu's row or the backquote key. The ask shows neither.
 function swapPatterns() {
   if (!pat.place) return;
   if (pat.open) closePatterns();
@@ -1319,34 +1346,36 @@ function onPress(el, act) {
   });
 }
 onPress($("swap"), swapPatterns);
-// esc, its key or the head's: one step back at a time (⚠ the build's reading of EdPage's "back:
-// press 2, or esc"): `copy to` lets go, then the active pattern is shown, then it shuts.
+// esc: one step back at a time: `copy to` lets go, then the pattern closes.
 function patternsBack() {
-  if (pat.copying) pat.copying = null;
-  else if (pat.shown !== null && pat.shown !== latest.view?.[64]) pat.shown = null;
-  else return closePatterns();
+  if (!pat.copying) return closePatterns();
+  pat.copying = null;
   settleSquare();
   schedule();
 }
-// Where it goes, by what fits (D177 item 6, D190 items 2 and 3): beside from 1280 px, else in the
+// Where it goes, by what fits (D190 items 2 and 3, D212 item 9): in the instrument's row, else in the
 // keys' place. The ask shows neither: it waits for the instrument.
-const BESIDE_W = 1280;
-function placePatterns(mode = document.documentElement.dataset.layout) {
+function placePatterns(
+  mode = document.documentElement.dataset.layout,
+  room = "pair" in document.documentElement.dataset,
+) {
   const root = document.documentElement,
     was = pat.place;
-  pat.place =
-    rhythm.patternsAt ?? (mode === "ask" ? null : innerWidth >= BESIDE_W ? "beside" : "square");
+  pat.place = rhythm.patternsAt ?? (room ? "beside" : mode === "ask" ? null : "square");
+  // A window that gains or loses the room: a copy waiting is let go, and the keys show, or the row.
+  if (pat.place !== was && (pat.place === "beside" || was === "beside")) {
+    pat.copying = null;
+    pat.open = pat.place === "beside" && besideOpen();
+  }
   const beside = pat.open && pat.place === "beside";
-  // A window that crosses 1280 px: another pattern shown, or a copy waiting, is let go.
-  if (pat.place !== was) pat.shown = pat.copying = null;
   $("patterns").hidden = !beside;
-  $("swap").hidden = pat.place === "beside"; // there the keys stay: nothing to swap
   $("swap").setAttribute("aria-pressed", pat.open);
   if (beside) root.dataset.patterns = "beside";
   else delete root.dataset.patterns;
   settleSquare();
   if (pat.place === "square") fitSquare();
   schedule();
+  drawRest();
 }
 // What the keys' square holds, and the display over it, by what the fingers do (D200): sound,
 // pattern, bpm or fx, held or latched, needs the keys and brings them back, as `copy to` does;
@@ -1358,7 +1387,7 @@ const down = (k) => holders[k].size > 0 || latched.has(k);
 function settleSquare() {
   const here = pat.place === "square",
     up = here && pat.open && !NEEDS_KEYS.some(down) && !asking();
-  const held = here && (down(KEY.pattern) || asking());
+  const held = !!pat.place && (down(KEY.pattern) || asking());
   // Drawn in the frame it comes up in, from the view there is: the next is a block or more away.
   if (up === $("square").hidden || held === $("held").hidden) schedule();
   $("square").hidden = !up;
@@ -1389,19 +1418,8 @@ function chooseRow(t) {
   release(t, "t");
   release(KEY.sound, "t");
 }
-// A slot. Playing, it shows that pattern and what plays does not change. ⚠ Stopped,
-// it chooses it, as pattern + key n does on the instrument: at once (§21). The active one: back.
-function pressSlot(n) {
-  wake();
-  const v = latest.view;
-  if (!v) return;
-  if (pat.copying) return copyTo(n);
-  if (n !== v[64] && !(v[24] & 1)) send([CMD.pattern, 0, 0, n]);
-  pat.shown = n !== v[64] && v[24] & 1 && n !== pat.shown ? n : null;
-  schedule();
-}
 // COPY into a slot (§22, E3): an unused one at once, a used one on its second press; never onto
-// itself. The panel then shows the copy.
+// itself.
 function copyTo(n) {
   const v = latest.view;
   if (!v) return;
@@ -1411,7 +1429,6 @@ function copyTo(n) {
   else {
     send([CMD.copy, 0, 0, n]);
     pat.copying = null;
-    if (pat.place === "beside") pat.shown = n;
   }
   settleSquare();
   schedule();
@@ -1428,17 +1445,8 @@ function armCopy() {
   settleSquare();
   schedule();
 }
-for (const [id, act] of [
-  ["patDuplicate", duplicate],
-  ["patCopy", armCopy],
-])
-  $(id).addEventListener("click", () => {
-    wake();
-    act();
-  });
 onPress($("heldDuplicate"), duplicate);
 onPress($("heldCopy"), armCopy);
-$("patClose").addEventListener("click", patternsBack);
 // The display while pattern is held, or `copy to` waits (D200; the board PropEdCopy). The chain, or a
 // next one that waits: ⚠ both, as the board draws them, where they fit one line clear of `menu`, five places in all;
 // more than eight places go on two lines.
@@ -1468,43 +1476,41 @@ function drawHeld(v) {
   $("heldCopy").classList.toggle("lit", copying);
   $("heldCopy").setAttribute("aria-pressed", copying);
 }
+const patChains = [$("patChain"), $("patNext")].map((el) =>
+  Array.from({ length: 16 }, () => make("span", "pplace", el)),
+);
+const ROW_PLACES = 12; // of the chain and the next one, what the line over the row's grid holds
+let askedRows = false;
 function drawPatterns(v, now) {
-  const g = patternsNow(v, pat.shown);
-  if (pat.place === "square") {
-    if ($("square").hidden) return;
-    $("square").setAttribute("aria-label", `pattern ${g.p + 1}: every sound's steps`);
-    return drawSquare(g, now);
+  // Open from the start, and no snapshot yet: the other fifteen rows are only in one.
+  if (!latest.snapshot && !askedRows) {
+    askedRows = true;
+    post({ save: true }, 0);
   }
-  const [head, sub] = patternWords(g, pat.copying);
-  $("patHead").textContent = head;
-  $("patSub").textContent = sub;
-  map.classList.toggle("other", g.p !== g.active);
-  for (const [i, el] of patRuler.entries()) el.classList.toggle("past", 4 * i >= g.length);
+  const g = patternsNow(v);
+  if (pat.place === "beside") return drawRow(g, now);
+  if ($("square").hidden) return;
+  $("square").setAttribute("aria-label", `pattern ${g.p + 1}: every sound's steps`);
+  drawSquare(g, now);
+}
+function drawRow(g, now) {
+  $("patHead").textContent = `pattern ${g.p + 1} · ${g.length} step${g.length === 1 ? "" : "s"}`;
   patTabs.forEach((tab, t) => {
     tab.classList.toggle("chosen", t === g.chosen);
     tab.setAttribute("aria-pressed", t === g.chosen);
   });
   drawMap(g, now);
+  const fits = g.chain.length + g.next.length <= ROW_PLACES;
+  $("patSub").textContent = fits ? "chain" : chainWords(g);
+  $("patThen").hidden = !fits || !g.next.length;
   [g.chain, g.next].forEach((list, i) => {
+    patChains[i][0].parentElement.hidden = !fits || !list.length;
     patChains[i].forEach((el, k) => {
       el.hidden = k >= list.length;
       el.textContent = k < list.length ? list[k] + 1 : "";
       el.classList.toggle("now", i === 0 && k === g.place);
     });
-    patChains[i][0].parentElement.classList.toggle("full", list.length > 10); // the word gives way
   });
-  $("patNext").classList.toggle("none", !g.next.length);
-  patSlots.forEach((el, n) => {
-    const c = el.classList;
-    c.toggle("on", !!((g.used >> n) & 1));
-    c.toggle("ghost", !!((g.chained >> n) & 1));
-    c.toggle("bar", n === g.active);
-    c.toggle("shown", (n === g.p && n !== g.active) || pat.copying?.again === n);
-    c.toggle("target", !!pat.copying && n !== g.active);
-  });
-  $("patDuplicate").classList.toggle("none", g.free === null);
-  $("patCopy").classList.toggle("lit", !!pat.copying);
-  $("patCopy").setAttribute("aria-pressed", !!pat.copying);
 }
 showMotion(); // Settings' reduced motion, as kept; it schedules the first drawing
 
@@ -2069,8 +2075,8 @@ const rhythm = {
   reduced: () => stillNow(), // Settings' reduced motion; a check may also ask for it without either
   motion: () => motion, // Settings' choice: "system", "on" or "off"
   menuSheet: () => menuSheet, // the menu's sheet shown, or null
-  patternsAt: null, // a check may ask for one of its three places in any window
-  patterns: () => ({ ...pat }), // the patterns panel: open, place, shown, copying
+  patternsAt: null, // a check may ask for one of its places in any window
+  patterns: () => ({ ...pat }), // the pattern: open, place, copying
   get sent() {
     return sent;
   },

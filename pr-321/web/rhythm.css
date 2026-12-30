@@ -105,15 +105,16 @@ button {
 /* Under a held pattern (D200; the board PropEdCopy): over the display's readouts, under `menu`. A
      place 24 by 24 at a 28 px pitch from 72 px in, past the word; the two copies 172 by 48, or what
      fits a display narrower than 358 px inside (⚠ 158 at 360 px). */
-.held {
+#held {
+  /* by its id: a dragged slider has the class "held" */
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: var(--display);
   font-size: 16px;
 }
-.held[hidden],
-.held [hidden] {
+#held[hidden],
+#held [hidden] {
   display: none;
 }
 .heldline {
@@ -191,6 +192,22 @@ button {
   background: none;
   border: 2px dashed var(--thread);
 }
+/* Its word (D212 item 12): a key's face at the end of the pattern's line, lit while the pattern is up.
+     The line stops short of it. ⚠ The word and the place are the build's. */
+.swap span {
+  position: absolute;
+  right: 126px;
+  top: 58px;
+  width: 46px;
+  background: var(--tile);
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+}
+.swap[aria-pressed="true"] span {
+  background: var(--ecru);
+  color: var(--ground);
+}
 .soundno {
   position: absolute;
   top: 4px;
@@ -267,6 +284,10 @@ button {
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
+  margin-right: 50px;
+}
+.patline.long {
+  letter-spacing: -1px;
 }
 .marks span {
   height: 6px;
@@ -1157,16 +1178,34 @@ html[data-layout="ask"] .ask {
   color: var(--ground);
 }
 
-/* The patterns panel (issue 5; D177, D190; design/DESIGN.md, "The row and chain editor"; the boards
-     EdPage and EdStates), beside the instrument; placePatterns() sets html[data-patterns]. At 374 px
-     a cell is 14 by 21 and a tab 48 by 48. */
+/* The pattern in the instrument's row (issue 322; D212). layout() sets html[data-pair] where the
+     window has room for it, and the sizes: --z the scale of the whole, --p a cell's pitch. The
+     instrument is the sideways one, above; the pattern is its third column, as tall as the keys. */
+html[data-pair] .table {
+  zoom: var(--z);
+}
+/* A zoomed border is rounded to a whole pixel and would move what is in it: an outline is not. */
+html[data-pair] .body {
+  border: 0;
+  padding: 6px;
+  outline: 2px dashed var(--thread);
+  outline-offset: -2px;
+}
+html[data-patterns="beside"] .table {
+  width: calc(var(--pl) + var(--pr) + 4 * var(--k) + 42px + var(--right) + 152px + 16 * var(--p));
+}
+html[data-patterns="beside"] .body {
+  grid-template-columns: calc(4 * var(--k) + 6px) var(--right) calc(152px + 16 * var(--p));
+}
+html[data-patterns="beside"] .menu {
+  right: calc(var(--pr) + 6px + 164px + 16 * var(--p)); /* over the instrument; the pattern stays */
+}
+html[data-pair] .heldline {
+  gap: 6px;
+}
 .patterns {
-  position: absolute;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  background: var(--ground);
-  color: var(--ecru);
+  grid-column: 3;
+  grid-row: 1 / 3;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1174,109 +1213,80 @@ html[data-layout="ask"] .ask {
 .patterns [hidden] {
   display: none;
 }
-/* Beside: 6 px from the instrument, which moves to the window's left edge while the panel is open
-     (D158 item 8's centring holds while it is shut). In a window under 800 px tall it scrolls. */
-html[data-patterns="beside"] body {
+/* The line over it: which pattern, and the chain. */
+.phead {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-}
-html[data-patterns="beside"] .table {
-  flex: none;
-  margin: 0 0 0 8px;
-}
-html[data-patterns="beside"] .patterns {
-  --tall: min(798px, 100svh - 2px);
-  left: calc(100% + 4px);
-  top: calc(50% - var(--tall) / 2);
-  width: 378px;
-  height: var(--tall);
-  padding: 2px;
-}
-.phead {
-  flex: none;
-  display: flex;
-  justify-content: space-between;
-  padding: 6px 0 0 4px;
-}
-.phead div {
-  min-width: 0;
-}
-.phead b,
-.phead i {
-  display: block;
-  font-style: normal;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.phead b {
-  font-size: 20px;
-  line-height: 24px;
-}
-.phead i {
-  margin-top: 2px;
+  gap: 6px;
+  height: 30px;
   font-size: 16px;
   line-height: 22px;
+  white-space: nowrap;
+}
+.phead b {
+  margin-right: auto;
+}
+.phead i {
+  font-style: normal;
   color: var(--lilac);
 }
-.phead button {
-  flex: none;
-  width: 48px;
-  height: 48px;
+.pchain {
+  display: flex;
+  gap: 2px;
+}
+.pplace {
+  width: 22px;
   background: var(--tile);
   font-size: 16px;
+  line-height: 24px;
+  text-align: center;
 }
-.pbody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+.pplace.now {
+  box-shadow: inset 0 0 0 3px var(--ochre);
 }
-/* The map: a tab, a gap, the steps in fours with a gap's column between, a gap, a tab. Rows 25 px
-     apart, so a pair of rows is a 48 px tab and 2. rhythm.mjs says which column and row each is in. */
+.next .pplace {
+  background: var(--table);
+  box-shadow: inset 0 0 0 2px var(--ecru);
+}
+/* The map: a name, then the steps in fours. A cell's track holds the 2 px to its right and under it. */
 .pmap {
   display: grid;
   grid-template-columns:
-    48px 2px repeat(4, minmax(0, 1fr)) 2px repeat(4, minmax(0, 1fr)) 2px repeat(4, minmax(0, 1fr))
-    2px repeat(4, minmax(0, 1fr)) 2px 48px;
-  grid-template-rows: 18px repeat(16, 21px);
-  gap: 4px 2px;
-  padding: 4px 0 1px;
+    136px 4px repeat(4, var(--p)) 4px repeat(4, var(--p)) 4px repeat(4, var(--p))
+    4px repeat(4, var(--p));
+  grid-template-rows: repeat(16, var(--p));
+  touch-action: none;
 }
-/* A pattern shown that is not the one playing: a dashed frame round the rows, and no playhead. */
-.pmap.other {
-  outline: 2px dashed var(--thread);
-  outline-offset: -2px;
+.pmap .pc {
+  margin: 0 2px 2px 0;
 }
-.pr {
-  font-size: 16px;
-  line-height: 18px;
+.pmap .pnow {
+  margin: -2px 0 0 -2px;
 }
-.pr.past {
-  visibility: hidden;
+.pmap .pc.core::before {
+  left: calc(50% - 7px);
+  top: calc(50% - 7px);
 }
+/* A row's name: under the 48 px floor, as its cells are (D212). */
 .ptab {
-  margin: -1px 0;
+  display: flex;
+  gap: 4px;
+  margin-bottom: 2px;
+  padding: 0 3px;
+  align-items: center;
   background: var(--tile);
   font-size: 16px;
-  line-height: 24px;
-  display: flex;
-  justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
 }
-.ptab.even {
-  align-items: flex-end;
+.ptab b {
+  flex: none;
+  width: 2ch;
+  text-align: right;
 }
 .ptab.chosen {
   background: var(--madder);
   color: var(--ground);
-}
-.pstub {
-  align-self: center;
-  justify-self: center;
-  width: 4px;
-  height: 2px;
-  background: var(--thread);
 }
 /* A cell's lights, outside in: the playhead's frame (.pnow), field, core, bar; past the length a
      hollow thread outline, with a mark where a step is kept (ENGINE.md §21: LENGTH clears none). */
@@ -1324,136 +1334,6 @@ html[data-patterns="beside"] .patterns {
   border: 2px solid var(--ochre);
   z-index: 1;
   pointer-events: none;
-}
-/* The chain, and the next one waiting: for seeing. Sixteen places across; the word at the right
-     gives way to the eleventh. */
-.pchain {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 2px;
-  height: 24px;
-  margin-top: 8px;
-}
-.pchain.next {
-  margin-top: 4px;
-}
-.pchain.none {
-  visibility: hidden;
-}
-.pchain i {
-  position: absolute;
-  right: 4px;
-  font-style: normal;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--lilac);
-}
-.pchain.full i {
-  display: none;
-}
-.pplace {
-  background: var(--tile);
-  font-size: 16px;
-  line-height: 24px;
-  text-align: center;
-}
-.pplace.now {
-  box-shadow: inset 0 0 0 3px var(--ochre);
-}
-.next .pplace {
-  background: var(--table);
-  box-shadow: inset 0 0 0 2px var(--ecru);
-}
-/* The sixteen slots: beside, keys 48 px tall lit as a pattern key (D121), with `shown`, an inner
-     frame, and `target`, a hollow corner. Over the keys, one strip for seeing: no key's face. */
-.pslots {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  margin-top: 6px;
-}
-.pslot {
-  --frame: 2px;
-  position: relative;
-  height: 48px;
-  background: var(--tile);
-  color: var(--ecru);
-  font-size: 20px;
-}
-.pslot .n {
-  position: relative;
-  z-index: 1;
-}
-.pslot.on {
-  background: var(--ecru);
-  color: var(--ground);
-}
-.pslot.ghost::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 8px;
-  height: 8px;
-  background: var(--ecru);
-}
-.pslot.on.ghost::after {
-  background: var(--ground);
-}
-.pslot.bar::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: 2px;
-  height: 7px;
-  background: var(--ochre);
-  border-top: 2px solid var(--ground);
-}
-.pslot.shown {
-  box-shadow: inset 0 0 0 3px var(--ecru);
-}
-.pslot.on.shown {
-  box-shadow:
-    inset 0 0 0 3px var(--ecru),
-    inset 0 0 0 6px var(--ground);
-}
-.pslot .to {
-  display: none;
-  position: absolute;
-  left: calc(var(--frame) + 2px);
-  bottom: calc(var(--frame) + 2px);
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--ecru);
-  z-index: 3;
-}
-.pslot.target .to {
-  display: block;
-}
-.pslot.on .to {
-  border-color: var(--ground);
-}
-.pcopy {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-top: 4px;
-}
-.pcopy button {
-  height: 48px;
-  background: var(--tile);
-  font-size: 20px;
-}
-.pcopy button.lit {
-  background: var(--ecru);
-  color: var(--ground);
-}
-/* All sixteen used: duplicate has nowhere to go, and says so by its shape. */
-.pcopy button.none {
-  background: none;
-  border: 2px dashed var(--thread);
 }
 /* The pattern in the keys' place (issue 322; D190; design/DESIGN.md, "The phone"; the board PropEdE,
      layout 1): the keys go and their box stays, so nothing else moves. A cell's track holds the 2 px

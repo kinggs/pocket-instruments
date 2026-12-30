@@ -301,8 +301,7 @@ await display("page-weave-side-display.png");
 // 7. The pattern (issues 5 and 322; D177, D190): a beat of our own on patterns 1 and 2, pattern 3 of
 // twelve steps with one kept past them, the chain 1 1 2 playing its third place and pattern 3 waiting,
 // caught just after a step fires. In the keys' place on a phone, on its side and in a window of 1024
-// by 768; then beside the instrument at 1280 by 800, showing pattern 1, and `copy to` on with a used
-// slot pressed once.
+// by 768; then in the instrument's row (D212) at 1280 by 800, 1920 by 1080 and 2560 by 1400.
 await turn(390, 844, 390, 844);
 await run(`${prelude}
   delete performance.now; await r.ctx.resume();
@@ -335,12 +334,10 @@ await shoot("page-patterns-1024.png");
 await turn(1280, 800, 1920, 1080, undefined, 1);
 await shoot("page-patterns-beside.png");
 await shoot("page-patterns-beside-grey.png", true);
-await run(`document.querySelectorAll("#patSlots button")[0].click();`);
-await shoot("page-patterns-shown.png");
-await run(
-  `document.getElementById("patCopy").click(); document.querySelectorAll("#patSlots button")[0].click();`,
-);
-await shoot("page-patterns-copy.png");
+await turn(1920, 1080, 1920, 1080, undefined, 1);
+await shoot("page-patterns-1920.png");
+await turn(2560, 1400, 2560, 1440, undefined, 1);
+await shoot("page-patterns-2560.png");
 // Pattern held by the page's own finger (D200), one waiting; then `copy to`, pattern let go, and a used
 // slot pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
 await turn(390, 844, 390, 844);

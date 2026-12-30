@@ -80,7 +80,7 @@ const u32 = (v, i) => (v[i] | (v[i + 1] << 8) | (v[i + 2] << 16) | (v[i + 3] << 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 // ENGINE.md §21: pattern is down while the view's held bit 17 is set or the page holds it latched.
 // Or `copy to` waits on the keys: they stay the slots, lit as pattern keys (D200).
-const asking = () => !!r.patterns().copying && r.patterns().place === "square";
+const asking = () => !!r.patterns().copying;
 const patternDown = (v) => !!((u32(v, 8) >> 17) & 1) || r.latched.has(17) || asking();
 // What every drawing showed while pattern was down: [time, the active key's field drawn, the
 // active pattern, whether it is used]; and how often a frame, a core, a twill would have shown
@@ -250,9 +250,8 @@ const CAP = 44;
 const topFor = (which, value) =>
   (1 - value / 65535) * Math.max(0, r.sliders[which].querySelector(".tr").clientHeight - CAP);
 
-// The patterns panel (issue 5; D177), and the pattern in the keys' place (issue 322; D190), while
-// either is open: every drawing's rows, playhead, cores,
-// strips, slots and tabs, read back off its elements and held to the view and to the snapshot read
+// The pattern in the instrument's row (D212) and in the keys' place (issue 322; D190), while either
+// is open: every drawing's rows, playhead, cores, chain and names, read back off its elements and held to the view and to the snapshot read
 // here by ENGINE.md §21's table, not by web/patterns.mjs. The playhead is read by where its frame is
 // on the screen. The chosen sound's row must be the view's while the view says its steps; another
 // row must be the snapshot's, or, until a snapshot as new as the view arrives, what the view last
@@ -261,7 +260,6 @@ out.panel = {
   checked: 0,
   heads: 0,
   cores: 0,
-  others: 0,
   squares: 0, // drawings of it in the keys' place (D190); of those, with a playhead,
   squareHeads: 0,
   named: 0, // with the chosen row said in the display, and with an effect's word there instead
@@ -292,7 +290,7 @@ const drawnRows = () => {
   const cells = cellsUp();
   return Array.from({ length: 16 }, (_, t) => has(cells.slice(16 * t, 16 * t + 16), "on"));
 };
-// The display while pattern is held in a window under 1280 px (D200): shown exactly then, and what the
+// The display while pattern is held (D200, D212): shown exactly then, and what the
 // two rows of places say. ⚠ Both chains where five places or fewer, the build's reading.
 function heldDrawn(v) {
   const el = byId("held"),
@@ -303,7 +301,7 @@ function heldDrawn(v) {
       P.bad.push(`the held display: ${what} drawn ${got}, not ${want} (${viewText(v, 5)})`);
   };
   if (r.latest.taken < r.sent) return; // a finger the view does not have yet
-  bad("shown", shown(el), place === "square" && patternDown(v));
+  bad("shown", shown(el), !!place && patternDown(v));
   if (!shown(el)) return;
   P.helds++;
   const digits = (id) =>
@@ -333,15 +331,14 @@ function panel(v) {
       P.bad.push(`${what} drawn ${got}, not ${want} (${JSON.stringify(s)}; ${viewText(v, 5)})`);
   };
   const active = v[64],
-    p = s.shown ?? active,
+    p = active,
     snap = rowsOf(new Uint8Array(r.latest.snapshot), p),
-    length = p === active ? v[28] : snap.length,
+    length = v[28],
     fresh = r.latest.snapTaken >= r.latest.taken,
     rows = drawnRows(),
     cells = cellsUp();
   for (let t = 0; t < 16; t++) {
-    if (p === active && t === v[26] && stepsSaid)
-      bad(`the chosen row ${t + 1}`, rows[t], u16(v, 12));
+    if (t === v[26] && stepsSaid) bad(`the chosen row ${t + 1}`, rows[t], u16(v, 12));
     else if (fresh || rows[t] !== rowSeen[16 * p + t]) bad(`row ${t + 1}`, rows[t], snap.rows[t]);
     bad(
       `row ${t + 1} past the length`,
@@ -354,10 +351,10 @@ function panel(v) {
       t === v[26] ? (1 << length) - 1 : 0,
     );
   }
-  // The playhead: a frame round one column, where the pattern shown is the one playing.
+  // The playhead: a frame round one column.
   const frame = (square ? squareEl : panelEl)(".pnow")[0],
     box = frame.getBoundingClientRect(),
-    playhead = v[24] & 1 && v[24] & 8 && p === active ? v[25] : -1;
+    playhead = v[24] & 1 && v[24] & 8 ? v[25] : -1;
   const at = shown(frame)
     ? cells.slice(0, 16).findIndex((el) => {
         const c = el.getBoundingClientRect();
@@ -366,7 +363,6 @@ function panel(v) {
     : -1;
   bad("the playhead", at, playhead);
   if (at >= 0) P.heads++;
-  if (p !== active) P.others++;
   // A core: the playhead's cell, set, of a sound whose key shows a core (held to §14 in lights()).
   if (!patternDown(v))
     for (let t = 0; t < 16; t++) {
@@ -381,11 +377,16 @@ function panel(v) {
     if (v[55]) P.quiet++;
     else P.named++;
     bad("the chosen row in the display", said.textContent, `sound ${v[26] + 1}`);
-    bad("another pattern in the keys' place", p, active); // E1: only the panel's slots show one
     return;
   }
-  bad("the chosen tab", has(panelEl(".ptab"), "chosen"), 1 << v[26]);
-  const strip = (id) => panelEl(`#${id} .pplace`).filter(shown);
+  bad("the chosen name", has(panelEl(".ptab"), "chosen"), 1 << v[26]);
+  bad(
+    "the head",
+    byId("patHead").textContent,
+    `pattern ${p + 1} · ${length} step${length === 1 ? "" : "s"}`,
+  );
+  if (v[66] + v[67] > 12) return; // in words
+  const strip = (id) => panelEl(`#${id} .pplace`).filter((el) => el.getClientRects().length);
   const digits = (id) =>
     strip(id)
       .map((el) => (+el.textContent - 1).toString(16))
@@ -393,22 +394,6 @@ function panel(v) {
   bad("the chain", digits("patChain"), nibbles(v, 72, v[66]));
   bad("the next chain", digits("patNext"), nibbles(v, 80, v[67]));
   bad("the chain's place", has(strip("patChain"), "now"), v[24] & 1 ? 1 << v[65] : v[67] ? 0 : 1);
-  const slots = panelEl(".pslot");
-  bad("the slots used", has(slots, "on"), u16(v, 68));
-  bad("the slots chained", has(slots, "ghost"), chainMask(v));
-  bad("the active slot", has(slots, "bar"), 1 << active);
-  bad("the copy targets", has(slots, "target"), s.copying ? 0xffff & ~(1 << active) : 0);
-  if (!s.copying) {
-    bad("the slot shown", has(slots, "shown"), p === active ? 0 : 1 << p);
-    const steps = `${length} step${length === 1 ? "" : "s"}`;
-    bad(
-      "the head",
-      document.getElementById("patHead").textContent,
-      p !== active
-        ? `showing ${p + 1} · ${active + 1} ${v[24] & 1 ? "plays" : "is active"}`
-        : `pattern ${p + 1} · ${v[24] & 1 ? steps : "stopped"}`,
-    );
-  }
 }
 
 // Every drawing is read back off the face and held to the view it was drawn from. This reads
@@ -953,6 +938,11 @@ async function phaseLatch() {
   v = await settle((x) => u32(x, 8) === 0, "Ctrl+click let sound go");
   await frames2();
   L.ctrl.after = u32(v, 8);
+  // A command that changes nothing in the view, alone and stopped, is still counted: the page's
+  // `taken` reaches `sent`. (Until 2026-12-30 it did only if a block took it with one that did.)
+  await sleep(50);
+  r.send([35, 0, 0, 0]);
+  await settle(() => true, "a command that changes nothing to be counted", 2000);
   L.ctrl.lit = r.fkeys[0].classList.contains("latched");
   // D112 item 4: with sound latched, key 3's sample shows as a dash, and no other key's.
   shiftClick(r.fkeys[0]);
@@ -1145,7 +1135,9 @@ async function phaseKeys() {
 function hintsPressed(take) {
   const H = {};
   const body = [
-    ...document.querySelectorAll("#body button:not(#held button), #body [role=slider]"),
+    ...document.querySelectorAll(
+      "#body button:not(#held button, #patterns button), #body [role=slider]",
+    ),
   ];
   H.before = document.querySelectorAll("[title]").length; // no mouse has been over anything yet
   const over = (el, pointerType) => {
@@ -1213,30 +1205,17 @@ function hintsPressed(take) {
   H.notice = { hint: named(byId("noticeClose")) };
   strike(H.notice.hint);
   H.notice.shut = byId("notice").hidden;
-  // The patterns panel's esc (issue 5), beside the instrument, nothing latched: the key its hint
-  // names shuts the panel. No other control of the panel has a hint.
+  // The pattern in the instrument's row (D212): no control of its own has a hint.
   r.patternsAt = "beside";
   byId("menumark").click();
   const row = named(byId("rowPatterns"));
   byId("rowPatterns").click();
-  {
-    const el = byId("patClose"),
-      hint = named(el),
-      touch = over(el, "touch"),
-      others = panelEl("button").filter((b) => b !== el && over(b, "mouse")).length;
-    const was = r.patterns();
-    strike(hint);
-    H.panel = {
-      at: was.place,
-      open: was.open,
-      hint,
-      spoken: spoken(el),
-      touch,
-      others,
-      shut: !r.patterns().open,
-      latched: r.latched.size,
-    };
-  }
+  H.panel = {
+    ...r.patterns(),
+    buttons: panelEl("button").length,
+    hinted: panelEl("button").filter((b) => over(b, "mouse")).length,
+  };
+  byId("swap").click();
   // The display's (issue 322): its key brings the pattern and takes it away, and is sent nowhere.
   r.patternsAt = "square";
   {
@@ -1389,6 +1368,18 @@ async function phaseKeep() {
   lift(r.fkeys[2], b);
   v = await settle((x) => u32(x, 8) === 0, "bpm let go");
   await look("bpm let go");
+  // Issue 264: a load empties the hand's memory, as a page just opened has it. With bpm held the
+  // next drawing has only swing and tempo to show, and must not remember them as the sound's.
+  const c = pid++;
+  hold(r.fkeys[2], c);
+  tap(r.keys[11], pid++);
+  await settle((x) => u32(x, 8) === 1 << 18, "bpm held again");
+  r.post({ load: v3.buffer });
+  await settle((x) => u32(x, 8) === 1 << 18 && x[26] === 0, "the old beat loaded with bpm held");
+  await frames2();
+  lift(r.fkeys[2], c);
+  v = await settle((x) => u32(x, 8) === 0 && u16(x, 20) === 1000, "bpm let go after the load");
+  await look("loaded with bpm held, let go");
 }
 
 // §20 (D188; issue 315): a slider's movement recorded. Sound 1 on all sixteen steps by keys,
@@ -1586,7 +1577,7 @@ async function phaseRecord() {
   // 6. D199, Kenny's sequence (2026-12-29): record one sound, choose another, record that, by a mouse.
   // Once with a plain click on write, which holds nothing, and once latched; in both orders, each
   // from a cleared pattern with both sounds on all sixteen steps. Then, the first time, one press of t.
-  // At 240 bpm, but for the press: the whole play test has two minutes (2026-12-30).
+  // At 240 bpm, but for the press: the whole play test has three minutes (D210).
   const click = (el, shiftKey = false) => {
     for (const type of ["pointerdown", "pointerup"])
       el.dispatchEvent(
@@ -3091,7 +3082,7 @@ async function phaseMenu() {
     .filter((n) => /youtube|ytimg|googlevideo/.test(n));
   byId("menuClose").click();
 }
-// The patterns panel (issue 5; D177; ENGINE.md §22, "ruled 2026-12-07"): the bar is in
+// The pattern (issues 5 and 322; D190, D200, D212; ENGINE.md §22, "ruled 2026-12-07"): the bar is in
 // web/play.mjs. `sent` is what a press sent, as "type a b value".
 async function phasePanel() {
   await r.ready;
@@ -3117,11 +3108,22 @@ async function phasePanel() {
     el.click();
     await saved();
     const v = r.latest.view;
-    const { open, place, shown: slot, copying } = r.patterns();
-    return { sent: [...log], view: viewText(v, 5), open, place, slot, copying, says: says() };
+    const { open, place, copying } = r.patterns();
+    return { sent: [...log], view: viewText(v, 5), open, place, copying, says: says() };
   };
-  const tab = (t) => panelEl(".ptab")[t],
-    slot = (n) => panelEl(".pslot")[n];
+  const tab = (t) => panelEl(".ptab")[t];
+  // What a tap of `el` sends while a finger holds pattern, less that finger's own.
+  const underPattern = async (el) => {
+    const f = pid++;
+    hold(r.fkeys[1], f);
+    await frames2();
+    log = [];
+    tap(el, pid++);
+    const sent = [...log];
+    lift(r.fkeys[1], f);
+    await saved();
+    return sent;
+  };
   const open = async (at) => {
     if (r.patterns().open) byId("swap").click(); // the row is the swap: from shut, it opens
     r.patternsAt = at;
@@ -3132,7 +3134,7 @@ async function phasePanel() {
   // Twice the tempo while the bars below are waited out: the checks count in ticks, the page's limit
   // in seconds. Back at 120 before the chains that must wait for a bar's end.
   r.send([4, 0, 0, 240000]);
-  // Beside. The menu shuts and the panel opens; the beat is entered by tabs and keys.
+  // Beside. The menu shuts and the pattern opens; the beat is entered by names and keys.
   await open("beside");
   N.opened = {
     ...r.patterns(),
@@ -3149,11 +3151,13 @@ async function phasePanel() {
     for (const s of steps) tap(r.keys[s], pid++);
     await settle();
   }
-  // A cell under a mouse (D198); then the steps and the chosen sound put back, by cells.
+  // A cell under a finger, then under a mouse (D198, D212 item 3); then the steps and the chosen sound put back, by cells.
   const cell = (t, s) => panelEl(".pc")[16 * t + s];
   log = [];
-  for (const el of panelEl(".pc").slice(0, 40)) tap(el, pid++);
+  for (let i = 0; i < 2; i++) tap(cell(4, 6), pid++);
   N.cellsTouched = [...log];
+  log = [];
+  await settle();
   const firedBefore = r.latest.view[32 + 4];
   for (const s of [6, 6, 9]) click(cell(4, s));
   N.cells = [...log];
@@ -3178,49 +3182,31 @@ async function phasePanel() {
   const lit = panelEl(".pc")[0],
     unlit = panelEl(".pc")[1];
   N.colours = [lit, unlit].map((el) => getComputedStyle(el).backgroundColor);
-  // The steps set beside the panel are the steps the engine plays.
+  // The steps set beside the instrument are the steps the engine plays.
   r.post({ mark: true });
   tap(r.fkeys[5], pid++);
   await settle((v) => v[24] & 1 && u32(v, 0) >= 32 * 96 + 48, "two bars played", 15000);
   r.post({ trace: true });
   N.trace = traceLines((await next("trace")).trace).filter((l) => +l.split(" ")[0] < 32 * 96);
-  // Playing: duplicate copies into the lowest unused slot and shows it; a slot only shows.
-  N.duplicate = await press(byId("patDuplicate"));
+  // Beside, under a held pattern (D200, D212 item 10): duplicate, then `copy to` and a key.
+  N.duplicate = await underPattern(byId("heldDuplicate"));
+  N.armed = [await underPattern(byId("heldCopy")), !!r.patterns().copying];
+  log = [];
+  tap(r.keys[4], pid++);
   await saved();
-  N.copyRows = drawnRows();
-  N.back = await press(slot(0));
-  N.show = await press(slot(1));
-  {
-    const was = r.latest.view[26];
-    log = [];
-    click(cell(0, 3));
-    N.otherCell = [[...log]];
-    await saved();
-    N.otherCell.push(r.latest.view[26] === was);
-  }
-  N.showEmpty = await press(slot(8));
-  await saved();
-  N.emptyRows = drawnRows();
-  // `copy to`: its own slot nothing, an unused one at once, a used one on the second press.
-  N.armed = await press(byId("patCopy"));
-  N.own = await press(slot(0));
-  N.unused = await press(slot(4));
-  await press(byId("patCopy"));
-  N.used1 = await press(slot(1));
-  N.used2 = await press(slot(1));
-  // esc, a step back at a time: `copy to`, then the pattern shown, then the panel.
-  await press(byId("patCopy"));
+  N.unused = [[...log], !!r.patterns().copying];
+  // esc, a step back at a time: `copy to`, then the pattern.
+  await underPattern(byId("heldCopy"));
   N.escs = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     key("keydown", "Escape");
     key("keyup", "Escape");
     await frames2();
-    const { open: o, shown: sh, copying } = r.patterns();
-    N.escs.push([o, sh, !!copying]);
+    const { open: o, copying } = r.patterns();
+    N.escs.push([o, !!copying]);
   }
-  N.focus = document.activeElement?.id;
-  // Beside, the instrument plays on: the computer keys are its own, and space with a tab focused
-  // is play, not the tab.
+  // Beside, the instrument plays on: the computer keys are its own, and space with a name
+  // focused is play, not the name.
   await open("beside");
   tab(3).focus();
   log = [];
@@ -3228,12 +3214,7 @@ async function phasePanel() {
   key("keyup", "Space");
   await settle((v) => !(v[24] & 1), "stopped by space");
   N.space = [...log];
-  // Stopped: a slot chooses its pattern at once, as pattern and a key do.
-  await frames2();
-  N.stoppedSays = says();
-  N.stopped = await press(slot(4));
-  N.stoppedOwn = await press(slot(4));
-  // A chain and a long next one, for the strips (every drawing is held to the view).
+  // A chain of twelve in its places, then a long next one, in words (each drawing is held to the view).
   r.send([27, 0, 0, 0], ...Array.from({ length: 11 }, (_, i) => [28, 0, 0, i % 3]), [5, 0, 0, 1]);
   await settle((v) => v[24] & 1 && v[24] & 8 && v[66] === 12, "the chain plays");
   r.send([27, 0, 0, 4], ...Array.from({ length: 15 }, () => [28, 0, 0, 4]));
@@ -3450,27 +3431,23 @@ async function phasePanel() {
   r.send([5, 0, 0, 1]);
   await settle((v) => v[24] & 1, "playing");
   await open("beside");
-  await press(slot(8));
-  await press(byId("patCopy"));
+  await underPattern(byId("heldCopy"));
   const whole = () => {
-    const { open: o, place, shown: sh, copying } = r.patterns();
-    return [o, place, sh, !!copying];
+    const { open: o, place, copying } = r.patterns();
+    return [o, place, !!copying];
   };
   N.narrowed = [whole()];
   r.patternsAt = "square";
   window.dispatchEvent(new Event("resize"));
   await frames2();
   N.narrowed.push(whole());
-  byId("swap").click();
   r.send([5, 0, 0, 0]);
   await settle((v) => !(v[24] & 1), "stopped");
   // Every slot used: duplicate has nowhere to go.
   r.send(...Array.from({ length: 16 }, (_, n) => [29, 0, 0, n]));
   await settle((v) => u16(v, 68) === 0xffff, "sixteen patterns used");
   await open("beside");
-  N.full = await press(byId("patDuplicate"));
-  byId("patClose").click();
-  N.shut = r.patterns().open;
+  N.full = await underPattern(byId("heldDuplicate"));
   // The keys up, every pattern cleared: duplicate on an empty one is still one COPY.
   for (let n = 15; n >= 0; n--)
     r.send([27, 0, 0, n], [32, 19, 0, 0], [32, 17, 0, 0], [33, 17, 0, 0], [33, 19, 0, 0]);
