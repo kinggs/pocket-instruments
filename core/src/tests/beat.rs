@@ -155,14 +155,16 @@ fn core_snapshots() -> Vec<(String, Vec<u8>)> {
 #[test]
 fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_same_bytes() {
     let all = core_snapshots();
-    // 25 fixtures without a beat file since writes-are-heard-stopped (§13; D191); 24 since
+    // 28 fixtures without a beat file since records-with-write-on (§20; D199); 27 since
+    // each-sound-its-own-sliders (§20; D194); 26 since
+    // records-while-dragged (§20; D193); 25 since writes-are-heard-stopped (§13; D191); 24 since
     // records-a-slider (§20; D188); 23 since fx-wave (§17,
     // ABI 19; D172); 22 since
     // weave-families (§16, ABI 17; weave-cloth in its place since ABI 18); 21 since D153's four
     // swing fixtures (17 before).
     assert_eq!(
         all.len(),
-        2 * 25 + 7 + 7 + 9 + 13,
+        2 * 28 + 7 + 7 + 9 + 13,
         "two a fixture, and every old snapshot"
     );
     for (label, s) in &all {
@@ -346,6 +348,10 @@ fn text_cases() -> Vec<(String, Vec<u8>)> {
             format!("{h}\npattern 1\n1 kick ..c.............\n"),
         ),
         ("control-character", format!("{h}name a\u{7f}b\n")),
+        // C1, refused as C0 and DEL are (D203).
+        ("c1-in-name", format!("{h}name a\u{9b}b\n")),
+        ("c1-first-in-name", format!("{h}name \u{80}\n")),
+        ("c1-in-credit", format!("{h}credit by é\u{9f}\n")),
         ("empty", String::new()),
         ("own-code", format!("{h}sound 3 code\nown 3\n")),
         ("quote-cut", format!("{h}chosen {}\n", "é".repeat(20))),
@@ -460,6 +466,17 @@ fn the_cases_every_host_runs_and_this_host_s_report() {
         "refuse-newer refused {ERR_NEWER} line 1: this is beat 2; this build reads beat 1\n"
     )));
     assert!(report.contains(&format!("refuse-fifteen-steps refused {ERR_TEXT} line 4, column 8: a row takes sixteen steps; this has 15\n")));
+    // D203, worked by hand: "name " is five characters and "credit by é" eleven.
+    for (label, at, word) in [
+        ("c1-in-name", 7, "name"),
+        ("c1-first-in-name", 6, "name"),
+        ("c1-in-credit", 12, "credit"),
+    ] {
+        let line = format!(
+            "refuse-{label} refused {ERR_TEXT} line 2, column {at}: {word} takes printable text: no tabs or control characters\n"
+        );
+        assert!(report.contains(&line), "{line}");
+    }
     if let Ok(path) = std::env::var("PI_BEAT") {
         std::fs::write(&path, report).unwrap();
         std::fs::write(

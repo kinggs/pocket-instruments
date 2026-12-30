@@ -98,7 +98,7 @@ Not affiliated with any of them.
 
 `pocket-instruments` (`term/`, `docs/TERMINAL.md`) is built with two libraries from crates.io. Neither is
 in the repository; `term/Cargo.lock` pins the versions. A binary someone distributes carries
-their notices, and cpal's Apache-2.0 licence. The release's tarball carries
+their notices, including cpal's Apache-2.0 licence. The release's tarball carries
 `THIRD-PARTY-LICENSES.txt`: every package linked into the Linux program, its licence and the
 licence's text, written by cargo-about from `term/Cargo.lock` (`make third-party`, issue 214),
 not by hand. `term/deny.toml` names the licences allowed, and `make test` checks every package

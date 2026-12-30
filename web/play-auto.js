@@ -249,7 +249,6 @@ function cloth(v) {
 const CAP = 44;
 const topFor = (which, value) =>
   (1 - value / 65535) * Math.max(0, r.sliders[which].querySelector(".tr").clientHeight - CAP);
-let capWant = null; // where the hand is, when a phase moves it apart from the chosen sound's own
 
 // The patterns panel (issue 5; D177), and the pattern in the keys' place (issue 322; D190), while
 // either is open: every drawing's rows, playhead, cores,
@@ -492,17 +491,15 @@ r.afterDraw = (v) => {
     (m, row, t) => m | (row.fx.classList.contains("through") ? 1 << t : 0),
     0,
   );
-  // §20: the second mark is drawn from bytes 60 to 63, always. The cap is drawn from 20 to
-  // 23 while bpm is held; otherwise it is the hand's, which equals 20 to 23 unless a phase
-  // says (capWant) where the hand is. Held only on a view that holds everything sent: a cap
-  // moved by the hand is ahead of the view until then.
+  // §20: the second mark is drawn from bytes 60 to 63, always. The cap is the chosen sound's own
+  // (D194), or swing and tempo while bpm is held: bytes 20 to 23 either way. Held only on a view
+  // that holds everything sent: a cap moved by the hand is ahead of the view until then.
   for (const which of [0, 1]) {
     const key = which ? "b" : "a";
     want[`hit ${key}`] = topFor(which, u16(v, 60 + 2 * which)) + CAP / 2 - 1; // the 2 px mark's middle on the cap's (+12 at 26 px)
     got[`hit ${key}`] = parseFloat(r.sliders[which].querySelector(".hit").style.top);
     if (r.latest.taken >= r.sent) {
-      const hand = !(u32(v, 8) & (1 << 18)) && capWant ? capWant[which] : u16(v, 20 + 2 * which);
-      want[`cap ${key}`] = topFor(which, hand);
+      want[`cap ${key}`] = topFor(which, u16(v, 20 + 2 * which));
       got[`cap ${key}`] = parseFloat(r.sliders[which].querySelector(".cap").style.top);
     }
   }
@@ -1321,17 +1318,16 @@ async function phaseKeep() {
   await frames2();
   K.loadedCap =
     Math.abs(parseFloat(r.sliders[0].querySelector(".cap").style.top) - topFor(0, 1000)) < 0.01;
-  capWant = [1000, 32768]; // from here the hand is not the chosen sound's own
   await choose(1);
   v = await settle((x) => x[26] === 1 && u16(x, 60) === 60000, "sound 2 chosen and sounded");
   await frames2();
   K.chosen = {
     a: u16(v, 20),
     mark: u16(v, 60),
-    capStayed:
-      Math.abs(parseFloat(r.sliders[0].querySelector(".cap").style.top) - topFor(0, 1000)) < 0.01,
+    // D194: the cap goes to sound 2's own position (it stayed at 1000, the hand's, under D75).
+    capMoved:
+      Math.abs(parseFloat(r.sliders[0].querySelector(".cap").style.top) - topFor(0, 60000)) < 0.01,
   };
-  capWant = [20000, 32768];
   r.slide(0, 20000);
   tap(r.fkeys[6], pid++); // write on
   tap(r.keys[4], pid++); // sound 2's step 5
@@ -1360,6 +1356,39 @@ async function phaseKeep() {
     step1: [s.getUint16(P + 336 + 4 * 16, true), s.getUint16(P + 338 + 4 * 16, true)],
     step5: [s.getUint16(P + 336 + 4 * 20, true), s.getUint16(P + 338 + 4 * 20, true)],
   };
+  // D194: each sound where the hand left it. Sound 1 again, two quick presses of t on it, sound 2
+  // again, and bpm held over it (key 12 there: the volume it has) and let go.
+  const cap = async () => {
+    await frames2();
+    return Math.round(
+      65535 *
+        (1 -
+          parseFloat(r.sliders[0].querySelector(".cap").style.top) /
+            (r.sliders[0].querySelector(".tr").clientHeight - CAP)),
+    );
+  };
+  const own = [];
+  K.own = own;
+  const look = async (what) => own.push([what, u16(v, 20), await cap()]);
+  await choose(0);
+  v = await settle();
+  await look("sound 1 again");
+  for (let i = 0; i < 2; i++)
+    for (const type of ["keydown", "keyup"])
+      window.dispatchEvent(new KeyboardEvent(type, { code: "KeyT", key: "t", bubbles: true }));
+  v = await settle((x) => u16(x, 20) !== 1000, "t twice");
+  await look("t twice");
+  await choose(1);
+  v = await settle();
+  await look("sound 2 again");
+  const b = pid++;
+  hold(r.fkeys[2], b);
+  tap(r.keys[11], pid++);
+  v = await settle((x) => u32(x, 8) === 1 << 18, "bpm held");
+  await look("bpm held");
+  lift(r.fkeys[2], b);
+  v = await settle((x) => u32(x, 8) === 0, "bpm let go");
+  await look("bpm let go");
 }
 
 // §20 (D188; issue 315): a slider's movement recorded. Sound 1 on all sixteen steps by keys,
@@ -1386,7 +1415,7 @@ async function phaseRecord() {
         : null,
     );
   };
-  const drag = (which, id) => {
+  const drag = (which, id, pointerType = "touch") => {
     const el = r.sliders[which],
       box = el.querySelector(".tr").getBoundingClientRect(),
       y0 = box.top + box.height / 2;
@@ -1396,8 +1425,8 @@ async function phaseRecord() {
           pointerId: id,
           bubbles: true,
           cancelable: true,
-          isPrimary: false,
-          pointerType: "touch",
+          isPrimary: pointerType === "mouse",
+          pointerType,
           clientX: box.left + 3,
           clientY: y0 - dy,
         }),
@@ -1475,6 +1504,178 @@ async function phaseRecord() {
   v = await settle((x) => u32(x, 8) === 0, "esc let write go");
   R.esc = { latched: [...r.latched], write: (v[24] >> 1) & 1 };
   R.flat = await keptNow();
+  // 4. D193: a dragged slider is recorded until it is let go, and write stays down for the next
+  // drag. Twice: a mouse with write latched, then two fingers with write held. The first drag is
+  // held while steps 4, 5 and 6 arrive, the second while 11, 12 and 13 do.
+  const at = (s) => settle((x) => x[25] === s, `step ${s + 1}`, 4000);
+  const bpm = u32(await settle(), 4);
+  const twoDrags = async (type, up1, up2) => {
+    const before = await keptNow();
+    const values = [];
+    for (const [from, to, dy] of [
+      [2, 5, up1],
+      [9, 12, up2],
+    ]) {
+      const was = u16(await at(from), 20);
+      const d = drag(0, type === "mouse" ? 1 : pid++, type);
+      d("pointerdown", 0);
+      d("pointermove", dy);
+      await settle((x) => u16(x, 20) !== was, "the drag's move");
+      const x = await at(to);
+      values.push(u16(x, 20));
+      d("pointerup", dy);
+    }
+    // More than a bar with write still down and nothing dragged; quickly, as in 6 below.
+    r.send([4, 0, 0, 240000]);
+    await at(15);
+    await at(1);
+    const x = await at(15);
+    r.send([4, 0, 0, bpm]);
+    return {
+      before,
+      values,
+      after: await keptNow(),
+      held: u32(x, 8),
+      write: (x[24] >> 1) & 1,
+      lit: r.latched.has(22),
+    };
+  };
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 1 << 22, "write latched again");
+  R.mouse = await twoDrags("mouse", 30, 30);
+  shiftWrite();
+  v = await settle((x) => u32(x, 8) === 0, "Shift+click let write go");
+  R.mouse.end = (v[24] >> 1) & 1;
+  const w2 = pid++;
+  hold(r.fkeys[6], w2);
+  await settle((x) => u32(x, 8) === 1 << 22, "write held again");
+  R.fingers = await twoDrags("touch", -12, -14);
+  lift(r.fkeys[6], w2);
+  v = await settle((x) => u32(x, 8) === 0, "write let go again");
+  R.fingers.end = (v[24] >> 1) & 1;
+  // 5. The gesture Kenny found did not keep (2026-12-29): by mouse, write latched, a slider that
+  // goes on moving while steps arrive; then let go, and two more bars with write still latched.
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 1 << 22, "write latched for a moving drag");
+  await at(1);
+  const s = runSteps();
+  const m = drag(0, 1, "mouse");
+  m("pointerdown", 0);
+  let moves = 0;
+  for (; moves < 400 && s.views.length < 10; moves++) {
+    m("pointermove", 4 + (moves / 100) * travel);
+    await sleep(10);
+  }
+  m("pointerup", 4 + (moves / 100) * travel);
+  v = await settle();
+  const seen = s.views.length;
+  r.send([4, 0, 0, 240000]);
+  await s.at(seen + 33);
+  r.send([4, 0, 0, bpm]);
+  s.stop();
+  const marks = (list) => list.map((x) => [x[25], u16(x, 60)]);
+  R.moving = {
+    drag: marks(s.views.slice(1, 9)),
+    after: marks(s.views.slice(seen, seen + 33)),
+    rest: u16(v, 20),
+    kept: await keptNow(),
+    held: u32(s.views.at(-1), 8),
+  };
+  shiftWrite();
+  await settle((x) => u32(x, 8) === 0, "write let go after a moving drag");
+  // 6. D199, Kenny's sequence (2026-12-29): record one sound, choose another, record that, by a mouse.
+  // Once with a plain click on write, which holds nothing, and once latched; in both orders, each
+  // from a cleared pattern with both sounds on all sixteen steps. Then, the first time, one press of t.
+  // At 240 bpm, but for the press: the whole play test has two minutes (2026-12-30).
+  const click = (el, shiftKey = false) => {
+    for (const type of ["pointerdown", "pointerup"])
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerType: "mouse",
+          shiftKey,
+        }),
+      );
+  };
+  const keptOf = async (t) => {
+    const got = next("snapshot");
+    r.post({ save: true });
+    const s = new DataView((await got).snapshot);
+    return Array.from({ length: 16 }, (_, i) =>
+      (s.getUint16(272 + 304 + 2 * t, true) >> i) & 1
+        ? [0, 2].map((o) => s.getUint16(272 + 336 + 64 * t + 4 * i + o, true))
+        : null,
+    );
+  };
+  const state = (x) => ({ held: u32(x, 8), write: (x[24] >> 1) & 1, latched: [...r.latched] });
+  R.sounds = [];
+  for (const shift of [false, true])
+    for (const order of [
+      [0, 7],
+      [7, 0],
+    ]) {
+      const f = pid++;
+      hold(r.fkeys[3], f);
+      tap(r.fkeys[1], pid++);
+      lift(r.fkeys[3], f);
+      tap(r.fkeys[6], pid++);
+      for (const n of [7, 0]) {
+        await choose(n);
+        for (const k of r.keys) tap(k, pid++);
+      }
+      tap(r.fkeys[6], pid++);
+      await settle(
+        (x) => u16(x, 12) === 0xffff && !(x[24] & 2),
+        "a sound on every step, write off",
+      );
+      const one = { shift, order, was: [await keptOf(0), await keptOf(7)], drags: [] };
+      for (const [i, n] of order.entries()) {
+        click(r.fkeys[0], true);
+        click(r.keys[n]);
+        let x = await settle((y) => y[26] === n, `sound ${n + 1} chosen by mouse`);
+        if (i === 0) {
+          click(r.fkeys[6], shift);
+          x = await settle((y) => y[24] & 2, "write on");
+        }
+        r.send([4, 0, 0, 240000]);
+        const s = runSteps();
+        await s.at(1);
+        const d = drag(1, 1, "mouse");
+        d("pointerdown", 0);
+        for (let m = 1; m < 400 && s.views.length < 8; m++) {
+          d("pointermove", (i ? -1 : 1) * Math.min(travel, 4 + m));
+          await sleep(10);
+        }
+        d("pointerup", 0);
+        const end = await settle();
+        one.drags.push({
+          n,
+          before: state(x),
+          after: state(end),
+          steps: s.views.slice(2).map((y) => [y[25], u16(y, 62)]),
+        });
+        s.stop();
+      }
+      one.kept = [await keptOf(0), await keptOf(7)];
+      r.send([4, 0, 0, bpm]);
+      // One press of t: the next step takes it, and no other.
+      if (R.sounds.length === 0) {
+        const s = runSteps();
+        await s.at(1);
+        press("KeyT", "t");
+        await s.at(5);
+        one.key = { step: s.views[2][25], to: u16(s.views[4], 20) };
+        s.stop();
+        one.keyed = await keptOf(order[1]);
+      }
+      if (shift) press("Escape", "Escape");
+      else click(r.fkeys[6]);
+      await settle((x) => u32(x, 8) === 0 && !(x[24] & 2), "write off again");
+      R.sounds.push(one);
+    }
   tap(r.fkeys[5], pid++);
   await settle((x) => !(x[24] & 1), "stopped");
 }
@@ -2003,7 +2204,11 @@ async function phaseShift() {
   const params = take().filter((c) => c.startsWith("34 0 "));
   const last = +params.at(-1).split(" ")[3];
   const dragMs = performance.now() - began;
-  await settle((x) => u16(x, 20) === last, "the drag's last value in the view");
+  // Not settle: the drag's end (D193) is a message that changes nothing while stopped, so no view
+  // newer than it comes.
+  for (let i = 0; i < 800 && u16(r.latest.view, 20) !== last; i++) await sleep(10);
+  if (u16(r.latest.view, 20) !== last)
+    throw new Error("timed out waiting for the drag's last value in the view");
   await sleep(600);
   r.listeners.splice(r.listeners.indexOf(watch), 1);
   const during = snaps.filter(([t]) => t >= began);

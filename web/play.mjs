@@ -468,11 +468,29 @@ function judge(phases) {
     K.loadedCap === true &&
     K.chosen?.a === 60000 &&
     K.chosen?.mark === 60000 &&
-    K.chosen?.capStayed === true &&
+    K.chosen?.capMoved === true &&
     K.marks?.join() === "20000,60000" &&
     K.kept?.keep === 0b10001 &&
     K.kept?.step1?.join() === "60000,32768" &&
     K.kept?.step5?.join() === "20000,32768";
+  // D194, the view's A and the drawn cap (to a pixel of the slider's travel) in each case.
+  const ownWant = {
+    "sound 1 again": 1000,
+    "t twice": 9192,
+    "sound 2 again": 20000,
+    "bpm let go": 20000,
+  };
+  for (const [what, a] of Object.entries(ownWant)) {
+    const got = K.own?.find(([w]) => w === what);
+    if (!(got?.[1] === a && Math.abs(got[2] - a) < 2))
+      bad.push(
+        `D194, each sound's own slider positions: ${what}: view and cap ${got?.slice(1)}, not ${a}`,
+      );
+  }
+  if (!K.own?.some(([w, a]) => w === "bpm held" && a !== 20000))
+    bad.push(
+      `D194: with bpm held the cap did not leave the sound's position: ${JSON.stringify(K.own)}`,
+    );
   if (!keepOk) bad.push(`§20, the hand and what a step keeps: ${JSON.stringify(K)}`);
   // D188 (issue 315): a slider's movement recorded. A little over a bar at 120 bpm under a drag
   // that climbs all the way, so every step was written, each higher than the last to arrive but
@@ -494,12 +512,86 @@ function judge(phases) {
       JSON.stringify(R.keptAfter) === JSON.stringify(R.kept),
     "write latched: t and a drag of B let nothing go":
       R.latched?.held === 1 << 22 && R.latched.latched?.join() === "22" && R.latched.write === 0,
-    "a bar with both sliders at rest flattens every step":
-      R.flat?.length === 16 && R.flat.every((ab) => ab?.join() === R.rest?.join()),
+    // D193: t's move has nothing to let go of, B's drag was let go (fixtures/README.md, format 8).
+    "a bar with A at rest after t flattens it, and B, dragged and let go, is left as it was":
+      R.rest?.[0] === 5096 &&
+      R.rest[1] > 32768 &&
+      R.flat?.length === 16 &&
+      R.flat.every((ab) => ab?.join() === "5096,32768"),
     "esc lets write go, write mode as it was": R.esc?.latched?.length === 0 && R.esc.write === 0,
   };
+  for (const [who, x] of Object.entries({
+    "a mouse, write latched": R.mouse,
+    "two fingers": R.fingers,
+  })) {
+    const changed = (s) => x?.after?.[s]?.join() !== x?.before?.[s]?.join();
+    const took = (s, i) => x?.after?.[s]?.join() === `${x?.values?.[i]},32768`;
+    recordChecks[
+      `${who}: each drag is recorded while it is held, the second with write not pressed again`
+    ] =
+      x?.values?.length === 2 &&
+      x.values[0] !== x.values[1] &&
+      [3, 4, 5].every((s) => changed(s) && took(s, 0)) &&
+      [10, 11, 12].every((s) => changed(s) && took(s, 1));
+    recordChecks[`${who}: no step takes a slider that was let go, for more than a bar`] =
+      x?.after?.length === 16 && [0, 1, 7, 8, 14, 15].every((s) => !changed(s));
+    recordChecks[`${who}: write stays down between and after, write mode as it was`] =
+      x?.held === 1 << 22 && x.write === 0 && x.end === 0 && x.lit === (x === R.mouse);
+  }
+  const V = R.moving;
+  recordChecks[
+    "a slider moving while eight steps arrive, let go: two bars on, write still latched, each step plays what it took"
+  ] =
+    V?.drag?.length === 8 &&
+    new Set(V.drag.map(([, a]) => a)).size === 8 &&
+    V.drag.every(([, a]) => a !== V.rest) &&
+    V.held === 1 << 22 &&
+    V.after.length === 33 &&
+    V.drag.every(
+      ([step, a]) =>
+        V.kept?.[step]?.[0] === a &&
+        V.after.filter(([t]) => t === step).length >= 2 &&
+        V.after.every(([t, b]) => t !== step || b === a),
+    );
   for (const [name, ok] of Object.entries(recordChecks))
     if (!ok) bad.push(`D188, ${name}: ${JSON.stringify(R)}`);
+  // D199: a sound recorded, another chosen and recorded, by a mouse: a plain click on write or a
+  // latched one, in both orders. Each sound's steps keep what they were heard with as the drag
+  // passed them, and no other step or slider moves.
+  const alike = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  if (R.sounds?.length !== 4) bad.push(`D199: ${R.sounds?.length} of 4 sequences ran`);
+  if (!R.sounds?.[0]?.key) bad.push("D199: no press of t was tried");
+  for (const q of R.sounds || []) {
+    const how = `D199, ${q.shift ? "Shift+click" : "a plain click"} on write, sound ${q.order.map((n) => n + 1).join(" then ")}`;
+    for (const [i, d] of q.drags.entries()) {
+      const took = new Map(d.steps),
+        j = d.n === 0 ? 0 : 1;
+      const want = q.was[j].map((ab, s) => (took.has(s) ? [ab[0], took.get(s)] : ab));
+      if (
+        !(
+          took.size >= 5 &&
+          took.size < 16 &&
+          new Set(took.values()).size > 3 &&
+          alike(q.kept[j], want)
+        )
+      )
+        bad.push(
+          `${how}: sound ${d.n + 1} (${i ? "second" : "first"}) kept ${JSON.stringify(q.kept[j])}, not ${JSON.stringify(want)}`,
+        );
+      const down =
+        d.before.held === 1 << 22 && d.after.held === 1 << 22 && d.after.latched.includes(22);
+      if (!(q.shift ? down && !d.after.write : !d.before.held && !d.after.held && d.after.write))
+        bad.push(`${how}: write was not as it was left: ${JSON.stringify([d.before, d.after])}`);
+    }
+    if (q.key) {
+      const j = q.order[1] === 0 ? 0 : 1;
+      const want = q.kept[j].map((ab, s) => (s === q.key.step ? [q.key.to, ab[1]] : ab));
+      if (!alike(q.keyed, want) || alike(q.keyed, q.kept[j]))
+        bad.push(
+          `${how}: one press of t kept ${JSON.stringify(q.keyed)}, not ${JSON.stringify(want)}`,
+        );
+    }
+  }
   // Session 19: the effects.
   const P = p.punch?.punch || {};
   if (!P.want?.length || P.got?.join("\n") !== P.want.join("\n"))

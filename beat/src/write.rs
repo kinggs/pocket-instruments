@@ -3,7 +3,7 @@
 //! cannot carry back) is refused, so whatever is written reads back to the same bytes.
 
 use crate::layout::*;
-use crate::text::{Sink, crc32, u16_at, u32_at};
+use crate::text::{Sink, control, crc32, u16_at, u32_at};
 use crate::{ERR_ROOM, ERR_SNAPSHOT, LETTERS, NAMES};
 
 /// Writes `snap` as text into `out`. Returns the text's length; nothing is written to `out`
@@ -31,13 +31,13 @@ fn text_of(field: &[u8]) -> &[u8] {
     &field[..n]
 }
 
-/// A name or credit the text carries back to the same bytes: UTF-8, printable, zero-padded,
-/// no space at either end (the reader drops those).
+/// A name or credit the text carries back to the same bytes: UTF-8, no control character,
+/// zero-padded, no space at either end (the reader drops those).
 fn text_ok(field: &[u8]) -> bool {
     let t = text_of(field);
     field[t.len()..].iter().all(|c| *c == 0)
         && core::str::from_utf8(t).is_ok()
-        && t.iter().all(|c| *c >= 0x20 && *c != 0x7F)
+        && control(t).is_none()
         && t.first() != Some(&b' ')
         && t.last() != Some(&b' ')
 }

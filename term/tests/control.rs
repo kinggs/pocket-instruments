@@ -1,7 +1,7 @@
-//! Control characters from outside the program never reach the player's terminal. A beat's name
-//! and credit are loaded as the file gives them (an old binary beat's bytes as they are; a text
-//! beat's or a link's name may hold the C1 controls, U+0080 to U+009F), and the terminal shows
-//! them: in `:link`'s heading, in what `:open` says, and in the lines said again after leaving.
+//! Control characters from outside the program never reach the player's terminal. An old binary
+//! beat's name and credit are loaded as its bytes are, control characters among them; a text beat
+//! or a link that holds one, C1 (U+0080 to U+009F) with the rest, is refused (D203). The terminal
+//! shows a name in `:link`'s heading, in what `:open` says, and in the lines said again after leaving.
 //! What reaches the terminal is the name's printable characters only, as typed text is
 //! (`host.rs`, `input.rs`: `!c.is_control()`). The beat file keeps its bytes as they were.
 //!
@@ -160,34 +160,62 @@ fn a_binary_beat_s_name_with_control_characters_reaches_the_terminal_as_printabl
             pocket_screen(&s),
             &format!("{label}: :link's heading, pocket"),
         );
-        // `:link` itself. The beat writer refuses a name with C0 controls or DEL, so for those
-        // `:link` says why and shows no heading; a C1 name it writes, and the heading is drawn.
-        match link::share(&shared) {
-            Ok(shown) => {
-                assert!(
-                    shown.heading.contains('\u{9b}'),
-                    "{label}: {}",
-                    shown.heading
-                );
-                h.overlay = Overlay::Link(shown);
-                let s = scene_with(&v, &weave, &h, None);
-                assert_clean(main_screen(&s), &format!("{label}: :link"));
-            }
-            Err(e) => assert_eq!(label, "C0 and DEL", "{label}: {e}"),
+        // `:link` itself, and saving as text: the beat writer refuses a name with a control
+        // character, C1 as C0 and DEL (D203), so each says why, and nothing of the name.
+        for said in [
+            link::share(&shared).expect_err("no link for this name"),
+            beat::to_file(&snap).expect_err("no text for this name"),
+        ] {
+            assert_eq!(
+                said, "the engine's save is not a version 5 snapshot",
+                "{label}"
+            );
         }
     }
 }
 
+/// `beat=rhythm.1.` and a beat's text as Node's `zlib.deflateSync` packs it, in base64url (the
+/// recipe of `fixtures/beat-links.txt`), because the crate's writer makes no such link (D203):
+/// `pocket-instruments beat 1`, `name ` and `C1_NAME`, `seed 1`, a line each.
+const C1_LINK: &str = "beat=rhythm.1.eJwryE_OTi3RzcwrLikqzU3NKylWSEpNLFEw5MpLzE1VcMxNzTs028jr0FwD64pDc5yKUhOzuYpTU1MUDLkArmkWPQ";
+
+/// Worked by hand: `name ` and `Amen` are nine characters, so U+009B is column 10.
+const C1_REFUSED: &str =
+    "line 2, column 10: name takes printable text: no tabs or control characters";
+
 #[test]
-fn a_link_s_name_with_c1_controls_reaches_the_terminal_as_printable_text_only() {
-    let d = dir("control-link");
+fn a_link_or_a_text_beat_with_c1_controls_in_its_name_is_refused_and_changes_nothing() {
+    let d = dir("control-refused");
+    let path = d.join("rhythm.beat");
+    let (_out, shared) = running(&named(b"Amen Break"));
+    assert_eq!(
+        link::open(&shared, Some(&path), C1_LINK),
+        format!("not opened, and nothing changed: in the link's beat, {C1_REFUSED}")
+    );
+    assert_eq!(
+        std::fs::read_dir(&d).unwrap().count(),
+        0,
+        "no beat kept as the one before: nothing was replaced"
+    );
+    // The player's own rhythm.beat: left alone, and why.
+    let text = format!("pocket-instruments beat 1\nname {C1_NAME}\nseed 1\n");
+    std::fs::write(&path, &text).unwrap();
+    let opened = beat::open(&path);
+    assert!(opened.snapshot.is_none() && !opened.writable);
+    assert_eq!(
+        opened.note.unwrap(),
+        format!("rhythm.beat left alone: {C1_REFUSED}")
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), text.as_bytes());
+}
+
+#[test]
+fn open_s_words_with_c1_controls_in_the_name_reach_the_terminal_as_printable_text_only() {
+    // No link gives such a name since D203; the words are held to it all the same, from a snapshot.
     let v = [0u8; PI_VIEW_SIZE];
     let weave = [0u8; PI_WEAVE_CELLS];
-    let snap = named(C1_NAME.as_bytes());
-    let the_link = link::write(&snap).expect("the beat writer takes a C1 name");
-    let (_out, shared) = running(&named(b"Amen Break"));
-    let said = link::open(&shared, Some(&d.join("rhythm.beat")), &the_link);
-    assert!(said.starts_with("opened"), "{said}");
+    let said = link::opened(&named(C1_NAME.as_bytes()), "rhythm.previous.beat");
+    assert!(said.contains('\u{9b}'), "{said:?}");
     // The footer, and the line said again on the terminal after leaving (said.len() > 78).
     let h = Host::new(Mode::Hold);
     let s = scene_with(&v, &weave, &h, Some(&said));
