@@ -208,7 +208,7 @@ To look at again on the hardware when there is time, none of it blocking:
 |---|---|---|
 | ☐ | Turn A down, enter a kick on step 1; turn A up, enter a kick on step 5; play, then sweep A without holding write | whether steps keep their positions, and whether the hand changes a written step. **Half seen, 2026-12-29 (R178):** playing with write mode off, a sweep of A with nothing held "did nothing" to the written steps. Not tried with write mode on, nor with steps entered at two positions |
 | ☐ | The same, but choose the sound again (sound + 1) before each change of the knob | what "re-select the sound" does to the knobs |
-| ☑ | Write on, hold a lit step and turn A | the hardware's way to change one step (not in our first build). **Seen 2026-12-29 (R178):** "doesn't work at all" on Kenny's unit, against the maker's FAQ (R26). Issue 15's to weigh |
+| ☑ | Write on, hold a lit step and turn A | the hardware's way to change one step (not in our first build). **Seen 2026-12-29 (R178):** "doesn't work at all" on Kenny's unit, against the maker's FAQ (R26). Dropped, not to be built (D202) |
 | ☑ | Playing, hold write and turn A for a bar | recording a knob's movement (not in our first build). **Seen 2026-12-29 (R178):** it records, each knob on its own and only while turned, for the chosen sound; a knob left alone is not recorded; a small move with write held writes over a recording and write held alone does not. Designed and built: D188 |
 
 ## Patterns: what Kenny's PO-12 showed (2026-11-27, R90)
