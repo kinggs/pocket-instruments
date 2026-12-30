@@ -523,7 +523,7 @@ fn text_line(b: &mut Beat, line: &Line, word: &[u8], end: usize) -> Result<(), R
                 .s(b" takes text after a space, to the end of the line"),
         ));
     }
-    if let Some(i) = text.iter().position(|c| *c < 0x20 || *c == 0x7F) {
+    if let Some(i) = crate::text::control(text) {
         return Err((
             ERR_TEXT,
             line.at(start + i)

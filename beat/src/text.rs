@@ -79,6 +79,17 @@ pub fn cut(bytes: &[u8], most: usize) -> usize {
     n
 }
 
+/// Where `text`, valid UTF-8, holds its first control character: C0 (U+0000 to U+001F), DEL
+/// (U+007F) or C1 (U+0080 to U+009F, in UTF-8 C2 80 to C2 9F). A name and a credit hold none
+/// (D203); the reader and the writer both ask here, so they cannot come to differ.
+pub fn control(text: &[u8]) -> Option<usize> {
+    (0..text.len()).find(|&i| match text[i] {
+        0..=0x1F | 0x7F => true,
+        0xC2 => matches!(text.get(i + 1), Some(0x80..=0x9F)),
+        _ => false,
+    })
+}
+
 /// `v` in decimal at the end of `d`; returns how many digits.
 pub fn digits(mut v: u32, d: &mut [u8; 10]) -> usize {
     let mut k = 0;

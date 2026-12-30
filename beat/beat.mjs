@@ -118,8 +118,9 @@ export function describe(snap) {
 }
 
 // Every line the command says goes through here: its control characters (Unicode's Cc: C0, DEL and
-// C1) are dropped, the set `printable` drops in term/src/screen.rs, because a beat's name or a
-// file's can hold ones a terminal obeys (D201). Not for `pack`'s output, which is the file itself.
+// C1) are dropped, the set `printable` drops in term/src/screen.rs, because a file's path can
+// hold ones a terminal obeys, as a beat's name could until the reader refused them (D201, D203).
+// Not for `pack`'s output, which is the file itself.
 const say = (to, ...lines) => to(lines.map((l) => `${l.replace(/\p{Cc}/gu, "")}\n`).join(""));
 
 const tempo = (mbpm) => String(mbpm / 1000);
