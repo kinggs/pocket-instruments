@@ -83,7 +83,7 @@ LOOPS := $(patsubst harness/render-%.json,%,$(shell grep -l '"loops"' harness/re
 # `node --test beat/` is the agent's command (docs/BEAT.md, D140; issue 163): check on every
 # .beat, the refusals and the exit codes, the bank rendered from the committed and the built
 # .wasm alike, the worked example against the harness's render and trace, the grids worked by
-# hand, pack giving the bank back. About 4 seconds.
+# hand, pack giving the bank back. About 5 seconds.
 #
 # Issue 211: the same commands, split into steps that `make -j` runs side by side, each timed
 # (harness/step.sh), with the reports compared once every host has written its own. `make test`
@@ -123,7 +123,7 @@ verify:
 # Makefile, Cargo's files, the pins, CI, or a path harness/changed.sh does not name. The core and
 # the beat crate run the terminal's tests too: the terminal links both (a fault planted in the
 # core's default tempo also fails term/tests/bank.rs, issue 211's proof), and they run beside
-# test-core, which takes longer, so they cost no wall time.
+# test-core. Since D204 they take longer than it, so they cost a few seconds of wall time.
 FAST_core    := lint-core lint-js check-p1 test-core test-cpp test-node cmp-reports cmp-weave test-cpp-beat test-node-beat cmp-beat test-renders test-jacks test-wasm term-test
 FAST_beat    := lint-beat lint-js check-beat test-beat-crate test-beat-cmd test-core test-cpp-beat test-node-beat cmp-beat test-wasm term-test
 FAST_term    := lint-term lint-deps term-test
@@ -534,13 +534,13 @@ web: build
 	cp $(BEAT_WASM) web/pi_beat.wasm
 
 # P4, the desktop half: web/ in headless Chromium and Firefox, its worklet's traces held
-# against the Node report (web/desktop.mjs). Real time, about twenty seconds a browser, so
+# against the Node report (web/desktop.mjs). Real time, about fifteen seconds a browser, so
 # it is not part of `make test`. Needs `make test` first.
 p4: tools
 	sh harness/browsers.sh node web/desktop.mjs $(REPORT)-node.txt
 
 # The listening page (web/listen.html) in the same two browsers: every key reaches its own
-# voice, slider B reaches the engine, the sixteen samples load. About ten seconds a browser.
+# voice, slider B reaches the engine, the sixteen samples load. About forty seconds a browser.
 listen: tools
 	sh harness/browsers.sh node web/listen.mjs
 
@@ -551,15 +551,15 @@ hear:
 
 # The phone page (web/rhythm.html) in the same two browsers: keys entered by pointer events,
 # the worklet's trace and views held to the format 2 fixtures, every drawing held to its
-# view, a reload, and P6's browser half (web/play.mjs says the bar). About twenty seconds a
-# browser. Needs `make test` first, for the Node report. Then web/hit.mjs (issue 150): the page
+# view, a reload, and P6's browser half (web/play.mjs says the bar). About two minutes a
+# browser, side by side. Needs `make test` first, for the Node report. Then web/hit.mjs (issue 150): the page
 # at 390 by 844 in Chromium, every key, function key and slider pressed by position (D139).
 # Then web/install.mjs (issue 7, D158): installable by Chromium's own checks, network first,
 # and after one visit, with the network off, the page loads and plays.
 # D185: each of the four fails on any refusal of the page's Content Security Policy that its
 # browser reports, read from the browser (web/browsers.mjs), the page shipping nothing for it.
 # Issue 211: the four run side by side, each its own server on its own port and its own throwaway
-# profile (as each script always made them), nothing muted and no check changed. A browser that
+# profile (as each script always made them), no check changed; muted since D205 (web/browsers.mjs). A browser that
 # is not installed is skipped and says so; none at all is exit 2, as web/play.mjs's own rule.
 # harness/browsers.sh runs them so that no browser outlives an interrupted run (Ctrl+C, a timeout, a
 # script killed outright), and each script closes its own on any exit (web/browsers.mjs).
