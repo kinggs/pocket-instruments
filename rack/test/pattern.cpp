@@ -1,14 +1,16 @@
 // The pattern module beside Rhythm in Rack (issue 5; D177, D187, D190, D218), held where Rack is not
 // needed: rack/src/pattern.hpp and rack/src/taking.hpp, on the native core. Every expected value was
-// worked by hand from D177, D190, D198, D213 and D218 before the code was written.
+// worked by hand from D177, D190, D198, D213 to D215 and D218 before the code was written.
 //
 //   face     where each target answers: a cell, and the half millimetre to its neighbour; a row's
-//            number; a place of the chain line; copy and remove; nothing in the head, nor from
+//            number; a place of the chain line, and a drag's; copy and remove; nothing in the head, nor from
 //            112.46 mm down, where cables from Rhythm's jack row hang.
 //   read     the rows, the length and the chain line of the pattern playing, from the core's own view
 //            and snapshot; the chosen row live from the view; a row just left kept until a newer
 //            snapshot; while sound is held, the view's field is not steps.
+//   loops    the loop asked for, what waits and the place that plays next, from the core's own view.
 //   press    what each press and each key taken on Rhythm sends, in each state, and nothing more.
+//   places   a click and a drag on the chain line, remove, and copy from a picked or a held place.
 //   taking   which of Rhythm's keys go to the module, on the audio thread, and what Rhythm's keys show.
 //   lights   a step, a sound's number and a place of the line, each light by itself.
 //   words    the head's line, in each state, and that each fits the 91 mm it has.
@@ -104,6 +106,10 @@ static void face() {
         same(at(x, 9.5f), NOTHING, "the head's words and the margins");
     same(at(98.f, 60.f), NOTHING, "the right margin");
     same(at(2.f, 60.f), NOTHING, "the left margin");
+    // A drag goes by x alone and stays on the chain's own places. Place i begins at 15.57 + 5.08 i.
+    hold(pi::patternDragAt(17.86f, 4) == 0 && pi::patternDragAt(28.02f, 4) == 2, "a drag's place");
+    hold(pi::patternDragAt(-50.f, 4) == 0 && pi::patternDragAt(15.f, 4) == 0, "left of the line");
+    hold(pi::patternDragAt(38.18f, 4) == 3 && pi::patternDragAt(500.f, 4) == 3, "past the last");
 }
 
 static std::string line(const pi::PatternPicture& g) {
@@ -129,7 +135,8 @@ static void read() {
     hold(g.length == 16, "pattern 1's length");
     same(line(g), "1 3", "the chain line, stopped: no place plays");
     hold(g.used == 0x0005, "used 1 3");
-    hold(g.free == 1, "the next free pattern is 2");
+    hold(pi::patternFree(g, 0) == 1, "the next free pattern is 2");
+    hold(pi::patternFree(g, 1) == 3, "of 2, which is empty too, it is 4: never onto itself");
 
     // Live: a cell on sound 6, step 3. The view has it at once; the snapshot not yet.
     c.send({cmd(36, 5, 2, 0)});
@@ -183,6 +190,208 @@ static void read() {
     same(line(g), "6 6 @0", "it has landed");
     hold(g.active == 5 && g.length == 16 && g.rows[3] == 0,
          "an unwritten pattern: empty, 16 steps");
+}
+
+// The loop asked for, as its first and last place; then, while something waits, what plays next.
+static std::string loop(const pi::PatternPicture& g) {
+    return (g.pickLen ? std::to_string(g.pick) + "-" + std::to_string(g.pick + g.pickLen - 1)
+                      : std::string("-")) +
+           (g.moving ? " then " + std::to_string(g.then) : "");
+}
+// Patterns 1, 2 and 3, four steps each, a sound of its own on step 1; the chain 1 2 3.
+static void three(Core& c) {
+    c.send({cmd(19, 0, 0, 4), cmd(16, 0, 0, 1), cmd(27, 0, 0, 1), cmd(19, 0, 0, 4),
+            cmd(16, 1, 0, 1), cmd(27, 0, 0, 2), cmd(19, 0, 0, 4), cmd(16, 2, 0, 1),
+            cmd(27, 0, 0, 0), cmd(28, 0, 0, 1), cmd(28, 0, 0, 2)});
+}
+
+static void loops() {
+    Core c;
+    pi::PatternReader reader;
+    pi::PatternPicture g;
+    auto look = [&] {
+        c.take();
+        reader.read(c.view, 9, c.snap.data(), 9, g);
+        return line(g) + ", " + loop(g);
+    };
+    three(c);
+    same(look(), "1 2 3, -", "a chain, nothing looped");
+    // LOOP is 37. Stopped, at once.
+    c.send({cmd(37, 1, 1, 1)});
+    same(look(), "1 2 3, 1-1", "stopped: the loop asked for is there, and nothing waits");
+    hold(g.active == 1, "and play would start in it");
+    c.send({cmd(37, 1, 1, 1)});
+    same(look(), "1 2 3, -", "let go");
+    // Playing: 6000 frames a step, from 6000; a pattern is 24000, so they wrap at 30000, 54000, ...
+    c.send({cmd(5, 0, 0, 1)}, 6100);
+    same(look(), "1 2 3 @0, -", "playing, the first place");
+    c.send({cmd(37, 2, 2, 1)});
+    same(look(), "1 2 3 @0, 2-2 then 2", "asked for: it waits, and place 3 plays next");
+    c.send({}, 24000);
+    same(look(), "1 2 3 @2, 2-2", "landed");
+    c.send({cmd(37, 2, 2, 1)});
+    same(look(), "1 2 3 @2, - then 0", "let go: that waits too, and the chain goes on");
+    c.send({cmd(37, 0, 1, 1)});
+    same(look(), "1 2 3 @2, 0-1 then 0", "a range asked for in its place");
+    // REMOVE is 38. The two go; the chain that waits is 3 alone, and no place of it plays yet.
+    c.send({cmd(38, 0, 0, 0)});
+    same(look(), "3 waits, - then 0", "removed: the shorter chain waits");
+    c.send({}, 24000);
+    same(look(), "3 @0, -", "and lands");
+    // A chain that waits goes on with what followed: 1 2 3 again, place 2 plays, 1 is taken out.
+    c.send({cmd(28, 0, 0, 0), cmd(28, 0, 0, 1), cmd(37, 1, 1, 1)});
+    c.send({}, 24000);
+    same(look(), "3 1 2 @1, 1-1", "the second place loops");
+    c.send({cmd(38, 0, 0, 0)});
+    same(look(), "3 2 waits, - then 1", "the place that flickers is not the first");
+}
+
+static void places() {
+    Core c;
+    pi::PatternReader reader;
+    pi::PatternPicture g;
+    pi::PatternHand h;
+    bool late = false;  // a place has been held a quarter of a second
+    auto look = [&] {
+        c.take();
+        reader.read(c.view, 9, c.snap.data(), 9, g);
+        h.follow(g, late);
+    };
+    auto sent = [&](const pi::PatternSent& s) {
+        c.send(std::vector<pi_cmd>(s.c, s.c + s.n));
+        std::string out = said(s);
+        look();
+        return out;
+    };
+    auto down = [&](int i) {
+        look();
+        return sent(h.press(pi::PatternTarget{pi::PATTERN_PLACE, uint8_t(i), 0}, g));
+    };
+    auto drag = [&](int i) { h.drag(15.57f + 5.08f * i + 2.29f, g); };
+    auto up = [&] {
+        late = false;
+        return sent(h.release(g));
+    };
+    auto go = [&](pi::PatternKind k) { return sent(h.press(pi::PatternTarget{k, 0, 0}, g)); };
+    auto key = [&](int n) { return sent(h.key(n, g)); };
+    auto shows = [&] {
+        std::string out;
+        for (int i = 0; i < g.lineLen; i++) out += pi::patternPlace(g, h, i, true).dark ? "-" : "x";
+        return out;
+    };
+    three(c);
+    look();
+    // A click: LOOP n, n, 1 when the button comes up, and the same again; the engine toggles.
+    same(down(1), "", "a place pressed: nothing yet");
+    same(shows(), "xxx", "and nothing goes dark for a click");
+    same(up(), "37 1 1 1", "let go: it loops");
+    same(shows(), "-x-", "the others go dark");
+    down(1);
+    same(up(), "37 1 1 1", "again: the same command");
+    same(shows(), "xxx", "and the whole chain is back");
+    same(up(), "", "a button let go with no place under it");
+    // A drag, either way, once, when the button comes up.
+    down(2);
+    drag(1);
+    same(shows(), "-xx", "under the drag, what it would loop");
+    drag(0);
+    drag(1);
+    same(up(), "37 1 2 1", "a drag from right to left");
+    same(loop(g), "1-2", "the range");
+    down(1);
+    drag(9);
+    same(up(), "37 1 2 1", "a drag past the end stops at the last place: the same range, let go");
+    same(loop(g), "-", "let go");
+    down(1);
+    hold(h.back(), "esc lets a drag go");
+    same(up(), "", "and it sends nothing");
+    hold(!h.back(), "esc is then not the pattern's");
+
+    // remove: the places looped, or the last; REMOVE says neither.
+    down(1);
+    up();
+    same(go(pi::PATTERN_REMOVE), "38 0 0 0", "remove");
+    same(line(g), "1 3", "the looped place is gone");
+    same(go(pi::PATTERN_REMOVE), "38 0 0 0", "remove with none looped");
+    same(line(g), "1", "the last is gone");
+    go(pi::PATTERN_REMOVE);
+    same(line(g), "1", "one place always stays");
+
+    // copy from the picked place: COPY_FROM is 39. The chain 1 2 3 plays 1, and 3 is asked for.
+    c.send({cmd(28, 0, 0, 1), cmd(28, 0, 0, 2), cmd(5, 0, 0, 1)}, 6100);
+    look();
+    down(2);
+    up();
+    hold(g.active == 0 && g.moving, "3 waits while 1 plays");
+    go(pi::PATTERN_COPY);
+    hold(h.source(g) == 2 && h.taking(g).free == 3, "copy is of 3, and 4 is the next free");
+    same(key(2), "", "3 onto itself: nothing");
+    same(key(3), "39 2 0 3", "3 to 4, though 1 plays");
+    go(pi::PATTERN_COPY);
+    same(key(0), "", "onto the one that plays: used, so it asks");
+    same(key(0), "39 2 0 0", "and copies");
+    go(pi::PATTERN_COPY);
+    same(key(1), "", "2 asks");
+    down(2);
+    up();  // the loop let go: the copy would now be of 1
+    hold(h.copying && h.again == -1 && h.source(g) == 0, "another place picked: ask afresh");
+    go(pi::PATTERN_COPY);
+    // A dragged range: its first place's.
+    down(2);
+    drag(1);
+    up();
+    hold(h.source(g) == 1, "of a range, the first place's pattern");
+    down(2);
+    drag(1);
+    up();
+
+    // A place held, then a key: that place's pattern, no loop when it is let go.
+    down(1);
+    hold(h.taking(g).mode == pi::TAKING_NOTHING, "a click does not take Rhythm's keys");
+    late = true;
+    look();
+    pi::Taking t = h.taking(g);
+    hold(t.mode == pi::TAKING_COPY && t.free == 4, "held a quarter second: 5 is the next free");
+    same(key(4), "39 1 0 4", "2 to 5");
+    same(up(), "", "and the place does not loop");
+    hold(h.taking(g).mode == pi::TAKING_NOTHING, "the keys are Rhythm's again");
+    down(1);
+    late = true;
+    look();
+    same(key(4), "", "a used one asks");
+    hold(h.taking(g).again == 4, "for 5 again");
+    same(key(4), "39 1 0 4", "and copies");
+    up();
+    down(1);
+    late = true;
+    look();
+    key(4);
+    same(up(), "", "asked, and let go: nothing");
+    hold(h.again == -1, "and nothing waits");
+    down(1);
+    late = true;
+    look();
+    same(up(), "37 1 1 1", "held long with no key: a click");
+    down(1);
+    up();
+    down(1);
+    late = true;
+    drag(2);
+    look();
+    hold(h.taking(g).mode == pi::TAKING_NOTHING, "a drag is not a hold");
+    up();
+    down(1);
+    up();
+    down(0);
+    up();
+    // While + waits, a click on a place loops it and + waits on.
+    c.send({cmd(37, 0, 0, 0)});
+    look();
+    down(g.lineLen);
+    hold(h.adding, "+");
+    down(0);
+    same(up(), "37 0 0 1", "a place while + waits");
+    hold(h.adding, "+ waits on");
 }
 
 static void press() {
@@ -256,23 +465,24 @@ static void press() {
     hold(g.lineLen == 16 && answers(15), "sixteen places, and no + after them");
     same(hand(), "-1", "the sixteenth finishes +");
 
-    // copy: COPY is 29. Pattern 1 plays and is the only one used.
+    // copy: COPY_FROM is 39, the source the pattern playing while no place is looped. Pattern 1 plays and is the only one used.
     c.send({cmd(27, 0, 0, 0)});
     same(go(pi::PATTERN_COPY), "", "copy sends nothing");
     same(hand(), "copying -1", "copy waits for a key");
-    hold(g.free == 1, "the next free is 2");
+    hold(h.taking(g).free == 1, "the next free is 2");
     same(key(0), "", "onto itself: nothing");
     same(hand(), "copying -1", "and it waits on");
-    same(key(1), "29 0 0 1", "a free one at once");
+    same(key(1), "39 0 0 1", "a free one at once");
     same(hand(), "-1", "done");
-    hold(g.used == 3 && g.active == 0 && g.free == 2, "1 and 2 used, 1 still playing, 3 free next");
+    hold(g.used == 3 && g.active == 0 && pi::patternFree(g, 0) == 2,
+         "1 and 2 used, 1 still playing, 3 free next");
     go(pi::PATTERN_COPY);
     same(key(1), "", "a used one asks");
     same(hand(), "copying 1", "for key 2 again");
-    same(key(1), "29 0 0 1", "the second press copies");
+    same(key(1), "39 0 0 1", "the second press copies");
     go(pi::PATTERN_COPY);
     key(1);
-    same(key(7), "29 0 0 7", "asked, and another free one is chosen instead");
+    same(key(7), "39 0 0 7", "asked, and another free one is chosen instead");
     go(pi::PATTERN_COPY);
     key(1);
     same(key(7), "", "asked, and another used one: it asks for that");
@@ -295,10 +505,6 @@ static void press() {
     go(pi::PATTERN_PLACE, 1);
     hold(h.back() && !h.adding, "esc lets + go");
     hold(!h.back(), "esc is then not the pattern's");
-    // Until the engine has them (D218 item 10).
-    same(go(pi::PATTERN_REMOVE), "", "remove does nothing yet");
-    same(go(pi::PATTERN_PLACE, 0), "", "a place does nothing yet");
-    same(hand(), "-1", "and nothing waits");
 }
 
 // Rhythm's side: which key presses are the module's (audio thread), and what the keys show.
@@ -403,7 +609,7 @@ static void lights() {
         return std::string(l.kind == pi::PLACE_PATTERN ? std::to_string(l.pattern + 1)
                            : l.kind == pi::PLACE_PLUS  ? "+"
                                                        : "empty") +
-               (l.lit ? " lit" : "") + (l.frame ? " frame" : "");
+               (l.lit ? " lit" : "") + (l.dark ? " dark" : "") + (l.frame ? " frame" : "");
     };
     same(place(0), "1 lit", "a place");
     same(place(1), "1 lit frame", "the place playing");
@@ -416,11 +622,22 @@ static void lights() {
     g.held = 1u << PI_KEY_PATTERN;
     same(place(3), "+ lit", "pattern held on Rhythm: the next key adds");
     g.held = 0;
-    g.waiting = true;
+    g.waiting = g.moving = true;
     g.place = -1;
     same(place(0, true) + ", " + place(0, false), "1 lit, 1", "a chain that waits: it flickers");
-    same(place(1, false), "1 lit", "its first place alone");
+    same(place(1, false), "1 lit", "the place that plays next alone");
+    // A loop asked for on place 3 while place 2 plays: the others dark, the place playing framed.
     g.waiting = false;
+    g.place = 1;
+    g.pick = g.then = 2;
+    g.pickLen = 1;
+    same(place(0) + ", " + place(1), "1 dark, 1 dark frame", "outside the loop: dark");
+    same(place(2, true) + ", " + place(2, false), "16 lit, 16", "the loop's own place flickers");
+    same(place(3) + ", " + place(4), "+, empty", "+ is no place");
+    g.moving = false;
+    g.place = 2;
+    same(place(2, false), "16 lit frame", "landed: it is still");
+    g.pickLen = 0;
     g.lineLen = 16;
     same(place(15), "1 lit", "sixteen places");
 }
@@ -447,6 +664,18 @@ static void words() {
     same(line(&g), "copy 6 to: press a key on Rhythm", "copy");
     h.again = 15;
     same(line(&g), "16 is used: press it again", "a used pattern");
+    h.again = -1;
+    g.lineLen = 3;
+    g.line[2] = 8;
+    g.pick = 2;
+    g.pickLen = 1;
+    same(line(&g), "copy 9 to: press a key on Rhythm", "copy with a place looped: that place's");
+    h.copying = false;
+    g.length = 16;
+    same(line(&g), "pattern 6 \xC2\xB7 16 steps", "a loop alone: what plays");
+    h.press(pi::PatternTarget{pi::PATTERN_PLACE, 1, 0}, g);
+    h.follow(g, true);
+    same(line(&g), "copy 1 to: press a key on Rhythm", "a place held: that one's");
 }
 
 static void room() {
@@ -480,7 +709,9 @@ int main() {
     if (pi_abi_version() != PI_ABI_VERSION) return 2;
     face();
     read();
+    loops();
     press();
+    places();
     taking();
     lights();
     words();
