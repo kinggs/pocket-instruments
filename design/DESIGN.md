@@ -1068,8 +1068,8 @@ instrument and both are used at once; where there is not, it is the pattern or t
 | Rack | beside, the expander on Rhythm's left, as ruled 2026-12-07 | a click |
 | The page, 1280 px wide or more | beside, the panel, as ruled 2026-12-07 | a mouse click |
 | A phone | in the sixteen keys' square ("The phone", above) | a tap |
-| A terminal large enough | beside; the size is O60 | no pointer: the keys set steps |
-| A smaller terminal | in place of the keys or of the display's rows: O60 | the same |
+| A terminal of 150 by 24 or more | beside (D206) | no pointer: the keys set steps |
+| A terminal of 80 by 24 or more | in the display's place, the keys kept (D206) | the same |
 
 Its name is **pattern**. A cell sets or clears its step and its row becomes the chosen sound. The
 sliders are in reach wherever a step is written, and in Rack they are Rhythm's own. Stopped, a step
@@ -1207,7 +1207,8 @@ pressed; "The phone", above)*. No cell is a target: 16 × 48 + 15 × 2 = 798 px 
   notch insets (47/47/21) the keys are 60 × 48, 2 apart, cells 19 × 17 ⚠.
 
 **The terminal** ⚠ *(amended 2026-12-29, D190: beside the instrument where the terminal is large
-enough; at 80 × 24 the place is O60)*: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
+enough. Replaced 2026-12-30 by D206: beside from 150 × 24, in the display's rows at 80 × 24, one key and no
+colon row; the 68 columns below are the wide one's)*: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
 16 steps at a pitch of 4), 21 rows (head, ruler, 16 rows, slots, footer). Opened by a new colon row,
 `: r` (free in `MENU_ROWS`); the pocket screen has no row to spare. No key changes meaning inside:
 `7` + a grid key chooses the sound; with write on a grid key sets a step. `duplicate` has no key.

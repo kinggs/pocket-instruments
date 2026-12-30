@@ -59,6 +59,9 @@ face nothing changes. What a cell sends is `docs/ENGINE.md` §13,
 main (built the same day, pull request 338). A cell sends one command, `CELL`, built on main too (D198).
 What is left to design is O60.
 
+**The terminal, ruled 2026-12-30 (D206):** at 150 columns by 24 the pattern sits beside the instrument;
+under that it takes the display's rows, and the keys stay. One key swaps it with the cloth. No colon row.
+
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 
 - **It writes** through Rhythm's widget: the editor's widget finds its neighbour, checks it is
