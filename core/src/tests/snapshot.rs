@@ -320,28 +320,15 @@ fn the_generation_moves_on_each_new_saved_thing_and_only_when_its_value_changes(
         (vec![down(SOUND), down(6), up(6)], true, "the chosen sound"),
         (vec![down(6), up(6)], false, "the same sound again"),
         (vec![up(SOUND)], false, "letting sound go"),
-        // Since §20 a PARAM is a SOUND on each of the sixteen: it moves the generation once
-        // for each sound whose value changes. Sound 4's A is 100 here, the rest 32768.
-        (
-            vec![cmd(CMD_PARAM, 0, 0, 500)],
-            true,
-            "a slider by PARAM, on every sound",
-        ),
+        // A PARAM is a SOUND on the chosen sound, and moves the generation once (D194; once for
+        // each of the sixteen from §20's D75 until then).
+        (vec![cmd(CMD_PARAM, 0, 0, 500)], true, "a slider by PARAM"),
         (vec![cmd(CMD_PARAM, 0, 0, 500)], false, "the value it shows"),
     ];
     for (cmds, moves, what) in lines {
         let (snap, g) = (h.save(), h.generation());
         h.block(1, &cmds);
-        let by = if what.contains("on every sound") {
-            16
-        } else {
-            1
-        };
-        assert_eq!(
-            h.generation().wrapping_sub(g),
-            if moves { by } else { 0 },
-            "{what}"
-        );
+        assert_eq!(h.generation().wrapping_sub(g), moves as u32, "{what}");
         assert_eq!(
             h.save() != snap,
             moves,
