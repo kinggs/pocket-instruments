@@ -288,8 +288,8 @@ finds its offsets.
      refused.
   4. A `pattern` named with nothing in it is a cleared one: no block, as the core would save it.
   5. `name` and `credit`: the spaces at either end dropped, and again after a cut; no tabs or
-     control characters (C0, U+0000 to U+001F; DEL, U+007F; and since D203 C1, U+0080 to U+009F,
-     still beat 1); `name` with no text refused. `pib_write` refuses a snapshot whose name
+     control characters (C0, U+0000 to U+001F; DEL, U+007F; since D203 C1, U+0080 to U+009F;
+     and since D209 the direction characters U+202A to U+202E and U+2066 to U+2069; still beat 1); `name` with no text refused. `pib_write` refuses a snapshot whose name
      or credit the text could not carry back to the same bytes.
   6. `own`: a key it names plays its sample; `own` with `sound <key> code` is refused. Written
      after the `sound` lines, and only for keys that play a sample.
@@ -514,7 +514,7 @@ tempo, blocks of 128 frames), with `PLAY 0` added on the frame the chain would s
   ..."); the starter pack not given ("the worked example ...").
 - **Not tested by any file:** effect 4's lent line, since no bank beat and not the worked
   example uses effect 4 (Slow Bloom does, since D189: every render of the bank now runs it); it is lent by the same `renderKit` the P7 renders use.
-- **Readings where this section is silent,** each ⚠ for Kenny, each built and tested:
+- **Readings where this section is silent,** each built and tested, and accepted as built (D209):
   1. A grid's rows are the keys with a step on, inside the pattern's length, in the bar's
      pattern, and any key that fired in the bar; its columns are the pattern's length, in
      fours (a pattern of length 6 prints `|....|..|`). A column that fired ten times or more
