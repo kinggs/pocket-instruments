@@ -30,6 +30,8 @@ undo each other).
 ⚠ Not built and not run. Merging the pull request that adds this rules items 3 to 7 as read; amending
 it rules otherwise. Items 1 and 2 stay open until they are tried (O198).
 
+*(2026-12-30: the command is built, pull request 344, at ABI 21 and 36. No host has a cell to press yet.)*
+
 ## Open
 
 | ID | Question | Needs |
