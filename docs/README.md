@@ -14,7 +14,7 @@ Builds decide nothing. The live backlog is the repository's issues, not a file h
 | `docs/LEARNINGS.md` | Dated notebook: what surprised us, what broke, why | Append only |
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with snapshot version 5 (D134) | Changed by a decision; a new beat version adds words and drops none |
 | `docs/EXPANDERS.md` | The modules beside Rhythm in Rack, what Rack 3 changes, and the `expanders` branch (D176 to D180, D187) | With the decisions it points to |
-| `docs/LINK.md` | The link that carries a beat; sharing on each host; issue 22's carriers (D143 to D146, proposed) | Changed by a decision; a new link form adds and drops nothing |
+| `docs/LINK.md` | The link that carries a beat; sharing on each host; issue 22's carriers (D143 to D146, accepted in D147; built) | Changed by a decision; a new link form adds and drops nothing |
 | `docs/VOICES-PASS.md` | One pass over the sixteen voices: research for issue 177, ruled in outline by D148 (the top five, recommended forms) | Its status line follows the rulings; the recipes move to `VOICES.md` with the build's design |
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host against Scarlett TUI: six questions answered with measurements (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/OUTPUT-CAP.md` | Whether the core should cap its own output: four options measured and rendered for the ear (issue 235; D169, ruled: no cap, and the terminal bends as the page does) | A proposal, kept as written; its status line follows the ruling |
@@ -25,7 +25,7 @@ Builds decide nothing. The live backlog is the repository's issues, not a file h
 | `docs/ARCHITECTURE.md` | How the pieces join today, and where a second instrument's files would go | A map, not a framework. Updated when a second instrument is designed |
 | `docs/REVIEW.md` | The critical review of the brief: findings, evidence, what to change | A new review is a new section, dated |
 | `docs/BRIEF-v0.1.md` | The original brief | Frozen. Never edited |
-| `docs/history/PLAN.md` | The plan as it stood on 2026-11-26: the rules, the machine, the lists, the last Handover notes | Frozen. Its paths are as they were then |
+| `docs/history/PLAN.md` | The plan as it stood on 2026-11-26: the rules, the machine, the lists, the last Handover notes | Frozen, and its habits no longer hold: it was written in another repository, `kinggs/sidequests`, with direct commits to `main` and a plan file (`AGENTS.md`, "Where this came from"). Its paths are as they were then |
 | `docs/history/PLAN-HISTORY.md` | Every finished session's list and every older Handover note, word for word | Frozen |
 
 Kept beside what they describe:
@@ -39,8 +39,14 @@ Kept beside what they describe:
 | `design/DESIGN.md` | The look (Loom): tokens, key states, the panel in mm, the phone layout |
 | `harness/efficiency-candidates/README.md` | The three attempts at the core's cost a frame (D102) |
 
-Older documents name each other without the `docs/` prefix (`ENGINE.md`, `PLAN.md`). They
-were written when every file sat in one folder. The names still say which file is meant.
+Older entries name files as they stood when everything sat in one folder of another repository.
+In `DECISIONS.md`, `LEARNINGS.md` and `REFERENCES.md`, which are not reworded, read:
+
+| The old name | Now |
+|---|---|
+| `PLAN.md` | `history/PLAN.md`; a finished session's list or an older Handover note, `history/PLAN-HISTORY.md`. For what is to do, the issues |
+| `ENGINE.md`, `PROOFS.md`, `WORKFLOW.md` and the like | the file of that name in `docs/` |
+| `DESIGN.md` | `design/DESIGN.md` |
 
 ## Words used here
 
