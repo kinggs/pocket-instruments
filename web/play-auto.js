@@ -644,21 +644,17 @@ function lights(v) {
 }
 
 // Pointers, as a finger gives them.
-function pointer(el, type, id, pointerType = "touch") {
+function pointer(el, type, id) {
   el.dispatchEvent(
     new PointerEvent(type, {
       pointerId: id,
       bubbles: true,
       cancelable: true,
       isPrimary: false,
-      pointerType,
+      pointerType: "touch",
     }),
   );
 }
-const click = (el, id) => {
-  pointer(el, "pointerdown", id, "mouse");
-  pointer(el, "pointerup", id, "mouse");
-};
 const hold = (el, id) => pointer(el, "pointerdown", id);
 const lift = (el, id) => pointer(el, "pointerup", id);
 const tap = (el, id) => {
@@ -3156,7 +3152,7 @@ async function phasePanel() {
   for (const el of panelEl(".pc").slice(0, 40)) tap(el, pid++);
   N.cellsTouched = [...log];
   const firedBefore = r.latest.view[32 + 4];
-  for (const s of [6, 6, 9]) click(cell(4, s), pid++);
+  for (const s of [6, 6, 9]) click(cell(4, s));
   N.cells = [...log];
   await saved();
   {
@@ -3169,8 +3165,8 @@ async function phasePanel() {
       row: drawnRows()[4],
     };
   }
-  click(cell(4, 9), pid++);
-  for (let i = 0; i < 2; i++) click(cell(PATTERN.at(-1)[0], 0), pid++);
+  click(cell(4, 9));
+  for (let i = 0; i < 2; i++) click(cell(PATTERN.at(-1)[0], 0));
   await saved();
   N.rows = drawnRows();
   N.wantRows = N.rows.map((_, t) =>
@@ -3194,7 +3190,7 @@ async function phasePanel() {
   {
     const was = r.latest.view[26];
     log = [];
-    click(cell(0, 3), pid++);
+    click(cell(0, 3));
     N.otherCell = [[...log]];
     await saved();
     N.otherCell.push(r.latest.view[26] === was);

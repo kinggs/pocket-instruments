@@ -849,7 +849,7 @@ the function keys side by side.
     for a computer's window on the ask where the pointer is not a finger's; the menu's two
     columns, not drawn. Tried on no phone, no real notch, nothing on iOS.
 
-- **Ruled 2026-12-29 (D190, D200); built on `expanders` but for the press of a cell (`CELL`, D198): the
+- **Ruled 2026-12-29 (D190, D200); built on `expanders`: the
   pattern in the keys' place.** The board:
   [`PropEdE`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1. It is the
   pattern or the keys, never both.

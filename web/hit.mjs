@@ -736,7 +736,10 @@ const panelCase = async (name, want) => {
 // The pattern in the keys' square (issue 322; the bar is in the header): `first` is the first cell's
 // x, y, width and height, `pitch` across and down.
 let squarePresses = 0;
-const squareCase = async (name, { first, pitch, touch = true, copies = null, slot = 16 }) => {
+const squareCase = async (
+  name,
+  { first, pitch, touch = true, copies = null, slot = 16, fingers = false },
+) => {
   const LOOK = `
     const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     const all = (q) => [...document.querySelectorAll(q)];
@@ -771,8 +774,9 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null, slo
     squarePresses++;
     return run(LOOK);
   };
-  const up = await swap(),
-    back = await swap();
+  const up = await swap();
+  await cellsCase(name, "#square", touch ? "touch" : "mouse");
+  const back = await swap();
   const same = (g) =>
     g.rest.length === before.rest.length &&
     g.rest.every((b, i) => ["x", "y", "w", "h"].every((q) => near(b[q], before.rest[i][q])));
@@ -807,9 +811,6 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null, slo
   }
   hold(`${name}: a second press leaves ${back.place}`, back.place === false);
   hold(`${name}: swapped back, ${back.keys} keys answer, not 16`, back.keys === 16);
-  await swap();
-  await cellsCase(name, "#square", touch ? "touch" : "mouse");
-  await swap();
   if (!copies) return;
   // Under a held pattern (D200), by two fingers.
   await swap();
@@ -828,23 +829,25 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null, slo
       boxes: ["#heldChain .pplace", "#heldDuplicate", "#heldCopy"].map((q) => { const el = held.querySelector(q), b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }),
       answer: ["heldDuplicate", "heldCopy"].filter((id) => { const el = document.getElementById(id), b = el.getBoundingClientRect(); return [[b.left + b.width / 2, b.top + b.height / 2], [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2], [b.right - 2, b.bottom - 2]].every(([x, y]) => el.contains(document.elementFromPoint(x, y))); }).length };`;
   // `write` under one finger and a cell under a second (D198): sound 7's step 6, then again.
-  const writeKey = before.rest.slice(5, 12)[6],
-    cell = up.cells[16 * 6 + 5];
-  await touches("touchStart", [1, writeKey]);
-  const cellViews = [];
-  for (let i = 0; i < 2; i++) {
-    await touches("touchStart", [1, writeKey], [2, cell]);
-    await touches("touchEnd", [1, writeKey]);
-    cellViews.push(await run(CHOSEN));
+  if (fingers) {
+    const writeKey = before.rest.slice(5, 12)[6],
+      cell = up.cells[16 * 6 + 5];
+    await touches("touchStart", [1, writeKey]);
+    const cellViews = [];
+    for (let i = 0; i < 2; i++) {
+      await touches("touchStart", [1, writeKey], [2, cell]);
+      await touches("touchEnd", [2, cell]); // the finger that lifts
+      cellViews.push(await run(CHOSEN));
+    }
+    await touches("touchEnd");
+    await touches("touchStart", [1, writeKey]); // write mode as it was
+    await touches("touchEnd");
+    hold(
+      `${name}: write held and a cell pressed twice by a second finger: ${JSON.stringify(cellViews)}`,
+      cellViews.every((c) => c.chosen === 6 && c.square) &&
+        (cellViews[0].field ^ cellViews[1].field) === 1 << 5,
+    );
   }
-  await touches("touchEnd");
-  await touches("touchStart", [1, writeKey]); // write mode as it was
-  await touches("touchEnd");
-  hold(
-    `${name}: write held and a cell pressed twice by a second finger: ${JSON.stringify(cellViews)}`,
-    cellViews.every((c) => c.chosen === 6 && c.square) &&
-      (cellViews[0].field ^ cellViews[1].field) === 1 << 5,
-  );
   const fn = before.rest.slice(5, 12)[1], // the function keys follow the display's and the sliders' five
     slotKey = before.rest.slice(12)[slot - 1], // unused: the beat, and so a copy, is kept across the sizes
     copyTo = { x: copies[2][0], y: copies[2][1], w: copies[2][2], h: copies[2][3] };
@@ -924,6 +927,7 @@ await squareCase("the pattern at 390 by 844", {
     [196, 78, 172, 48],
   ],
   slot: 15,
+  fingers: true,
 });
 // On its side (issue 205; the bar is in the header).
 const side = async ({

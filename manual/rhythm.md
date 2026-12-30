@@ -294,6 +294,7 @@ in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
 | Play a sound | A grid key, write mode off | The key's sound plays. The chosen sound does not change |
 | Choose a sound | Hold `sound` + a grid key | That sound plays and becomes the chosen sound |
 | Turn write mode on or off | `write` | The display shows `write` while it is on |
+| Write or remove any sound's step | A cell of [the pattern](#the-pattern-every-sound-at-once), on the page | The step turns on, keeping its sound's slider positions, or turns off. Its sound becomes the chosen sound. Stopped: you hear it once. Playing: silent |
 | Write or remove a step | A grid key, write mode on | The chosen sound's step turns on, keeping the sliders as they are now, or turns off. Stopped: you hear the sound, on or off. Playing: silent |
 | Start and stop | `play` | Starts from step 1 of the chain's first pattern. Stops at once |
 | Shape the sounds | Choose a sound, then move slider A or B | Sets that slider for that sound, from its next hit |
@@ -879,7 +880,17 @@ no pattern to open.
 | A row with a bar under it | The chosen sound |
 | Hollow cells at the end of the rows | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
 
-The cells are for looking: pressing one does nothing. Steps are written on the sixteen keys.
+**Press a cell** to turn that step on, and again to turn it off. Write mode can be on or off. The cell's
+sound becomes the chosen sound, and the step keeps that sound's own slider positions. Stopped, you hear
+the sound once, on or off; playing, you hear the step when its turn comes. On a phone or in a smaller
+window, tap a cell or click it. Beside the instrument, click it with a mouse or a pen: a finger there
+presses nothing, so use the sixteen keys.
+
+- A latched key stays latched. So with `write` latched you can move a slider, press cells and move the
+  slider again.
+- While a slider's movement is being recorded, a cell of another sound ends the recording. Move the
+  slider again to record into the new sound.
+- With another pattern shown (dashed, beside the instrument) a cell does nothing.
 
 #### On a phone, or in a window under 1280 pixels wide
 
@@ -1030,7 +1041,8 @@ upper half of the line is the first number's, the lower half the second's.
 | A lit number | The chosen sound |
 | No columns at the end | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
 
-It is for looking. Steps are written on the keys, as ever, and the pattern shows them as you write.
+Steps are written on the keys, and the pattern shows them as you write: `7` with a key chooses the
+sound, and with write mode on a key turns its step on or off. No cell is pressed in the terminal.
 Hold or latch `sound`, `pattern`, `bpm`, `function` or `fx` and the display lists what the keys now
 mean; let go and the pattern returns.
 
