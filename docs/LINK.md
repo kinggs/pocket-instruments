@@ -226,8 +226,9 @@ The fragment is input from anyone. Besides `pib_read`'s refusals:
 - **Nothing is fetched.** The link names no address to load and no sample. The page loads
   nothing it would not load without the link.
 - **Nothing runs.** The text is read by the crate; the page shows a beat's name and credit as
-  text (`textContent`), never as HTML. `pib_read` already refuses control characters in both
-  (`BEAT.md`, "Built", reading 5), so a name cannot carry a terminal's escape codes either.
+  text (`textContent`), never as HTML. `pib_read` already refuses control characters in both,
+  C0, DEL and C1 (`BEAT.md`, "Built", reading 5; D203), so a name cannot carry a
+  terminal's escape codes either.
   ⚠ Characters that change a line's direction (U+202E) are not refused; a name could read
   backwards. For Kenny: refuse them in `pib_read` or show them as they are.
 - **Nothing plays by itself.** Opening a link loads a beat at most. Sound starts on the player's
