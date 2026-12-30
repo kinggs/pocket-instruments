@@ -176,7 +176,7 @@ build/P3.vcv: patch/patch.json
 
 # The patch for hearing the drums: one probe on its own clock playing straight-sixteenths
 # (bass drum on the beat, snare on two and four, closed hats on every sixteenth), its AUDIO
-# into both sides of the audio module. Choose the PulseAudio driver there (PLAN.md).
+# into both sides of the audio module. Choose the PulseAudio driver there (docs/history/PLAN.md).
 .PHONY: sound
 sound: build/Sound.vcv
 build/Sound.vcv: patch/sound.json

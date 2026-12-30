@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy", "scipy", "matplotlib"]
 # ///
-"""Session 22 (PLAN.md): read the PO-12's effects off a recording, as numbers and pictures.
+"""Session 22 (docs/history/PLAN-HISTORY.md): read the PO-12's effects off a recording, as numbers and pictures.
 
     uv run harness/hardware-fx.py <take.wav> --pass a --out <folder outside the repo>
     uv run harness/hardware-fx.py --selftest            # synthetic takes with known effects

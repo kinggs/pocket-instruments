@@ -73,7 +73,7 @@ by `make test`:
    gives the same bytes.
 2. Every `.beat` file in the repository (the worked example below, the bank): `pib_read`,
    `pi_load` succeeds, `pi_save` gives the same bytes, and `pib_write` gives the same text.
-3. The worked example's trace and views (`fixtures/designed/beat-four-and-a-fill.json`)
+3. The worked example's trace and views (`fixtures/beat-four-and-a-fill.json`)
    through all three harnesses, the beat read by `pib_read`.
 4. A differential fuzz: random edits on an engine, saved, written as text, read back: the
    same bytes, every seed.
@@ -157,17 +157,17 @@ and cables.
 
 | Beat | Text | Snapshot |
 |---|---|---|
-| The worked example below: two patterns, a chain of four | 428 bytes (counted: `fixtures/designed/beat-four-and-a-fill.beat`) | 3 004 bytes |
+| The worked example below: two patterns, a chain of four | 428 bytes (counted: `fixtures/beat-four-and-a-fill.beat`) | 3 004 bytes |
 | One pattern of four sounds | about 250 bytes | 1 640 |
 | Sixteen full patterns, every step keeping one of 46 pairs | about 6 KB | 22 100 |
-| The worst: sixteen patterns, every step on with its own pair (`*` and `keep`) | under 64 KiB (`PIB_TEXT_MAX`) ⚠ by arithmetic; the build measures it | 22 100 |
+| The worst: sixteen patterns, every step on with its own pair (`*` and `keep`) | ~~under 64 KiB by arithmetic~~ 94 349 bytes, measured by the build; `PIB_TEXT_MAX` is 96 KiB ("Built", below) | 22 100 |
 
 **Assumed for the link (issue 7), not designed here:** a typical beat is under 2 KB of text,
 so a link can carry it compressed in its fragment (a browser has `CompressionStream`) or
 even as text. The characters are chosen so that nothing but the spaces and line ends needs
 escaping. A beat at the worst size may be too long for a link; issue 7 says what then.
 
-**Designed 2026-11-30 (D143, proposed): `docs/LINK.md`.** The link carries this text as a zlib
+**Designed 2026-11-30 (D143, accepted in D147) and built: `docs/LINK.md`.** The link carries this text as a zlib
 stream in base64url, compressed by the beat crate itself rather than the browser's
 `CompressionStream`, so Rack and the terminal make the same link. Every beat makes one: the
 worst measured is 17 574 characters, the Amen 480 (542 since D151 made it the closer
@@ -175,7 +175,7 @@ candidate: `docs/LINK.md`, "Lengths").
 
 ## A worked example: "Four and a fill"
 
-The file is `fixtures/designed/beat-four-and-a-fill.beat`, byte for byte. A real beat of our
+The file is `fixtures/beat-four-and-a-fill.beat`, byte for byte. A real beat of our
 own (CC0): a four-to-the-floor house pattern played three times, then a
 fill with a snare roll, chained. The Amen Break across four patterns is issue 134's, and
 what is relied on to ship its rhythm is not ruled there yet, so it is not the example.
@@ -231,7 +231,7 @@ What each line fills in snapshot version 5 (`ENGINE.md` §21's table):
 | (the end) | CRC; 276 + 2 × 1 364 = **3 004 bytes** |
 
 **What it plays** (by `ENGINE.md` §5, §17 and §21; the trace is in
-`fixtures/designed/beat-four-and-a-fill.json`, worked by hand). Bars 1 to 3 are pattern 1:
+`fixtures/beat-four-and-a-fill.json`, worked by hand). Bars 1 to 3 are pattern 1:
 the kick on every beat, the hat between, the clap on 2 and 4, none of them on an odd grid
 step, so the swing moves nothing. Bar 4 is pattern 2: the kick on 1, 5, 9 and 11, the hat on
 3 and 7, and the snare on 13, 14, 15 and 16, where 14 and 16 are odd grid steps, 12 ticks
@@ -243,11 +243,11 @@ its starter-pack sample.
 ## The terminal host's beat
 
 The terminal host saves its beat in one file today (`docs/TERMINAL.md`, "The beat": a
-version 4 snapshot, binary, at `~/.local/share/pocket-instruments/rhythm.beat`). Proposed
-(D134 item 5): it keeps that path and writes the **text** there from then on, so an agent or
+version 4 snapshot, binary, at `~/.local/share/pocket-instruments/rhythm.beat`). Accepted
+(D134 item 5, D136 item 8) and built in issue 143: it keeps that path and writes the **text** there from then on, so an agent or
 a person can open the beat in an editor. A file that starts with the bytes `PKIN` is read as
-a snapshot, as now, and written back as text at the next save. ⚠ Kenny to rule; the other
-reading keeps the binary file and adds `:w file.beat`.
+a snapshot, as now, and written back as text at the next save. The reading not
+taken kept the binary file and added `:w file.beat`.
 
 ## Built (issue 140, 2026-11-27)
 
@@ -276,7 +276,8 @@ finds its offsets.
   sixteen patterns, every step on with its own pair and a probability of 99, every sound apart
   from the rest; the bound summed line by line is 95 038 (`beat/src/tests/size.rs`). The
   arithmetic above, "under 64 KiB", left out the `prob` lists and the 46 value lines.
-- **Readings where this file is silent,** each ⚠ for Kenny, each built round and tested:
+- **Readings where this file is silent,** each built round and tested, and accepted as built, with
+  the text room of 96 KiB (D161 item 4, issue 161):
   1. `sliders` gives the value most sounds have, a tie to the lowest key's; the rest are `sound`
      lines' `a` and `b`.
   2. A line that comes once (`tempo`, `name`, a `sound` key, a `value` letter, a `pattern`, a
@@ -287,9 +288,10 @@ finds its offsets.
      refused.
   4. A `pattern` named with nothing in it is a cleared one: no block, as the core would save it.
   5. `name` and `credit`: the spaces at either end dropped, and again after a cut; no tabs or
-     control characters (C0, U+0000 to U+001F; DEL, U+007F; and since D203 C1, U+0080 to U+009F,
-     still beat 1); `name` with no text refused. `pib_write` refuses a snapshot whose name
-     or credit the text could not carry back to the same bytes.
+     control characters (C0, U+0000 to U+001F; DEL, U+007F; since D203 C1, U+0080 to U+009F;
+     and since D209 the direction characters U+202A to U+202E and U+2066 to U+2069; still beat 1);
+     `name` with no text refused. `pib_write` refuses a snapshot whose name or credit the text
+     could not carry back to the same bytes.
   6. `own`: a key it names plays its sample; `own` with `sound <key> code` is refused. Written
      after the `sound` lines, and only for keys that play a sample.
   7. Letters are given to steps that are on; a kept step that is off is always in `keep`.
@@ -332,12 +334,12 @@ refused, nothing loaded), and saves the beat again through `saveBeat` to its can
 
   Four planted faults each failed a named check.
 
-## The agent's command (designed 2026-11-27, D140; proposed, for Kenny to rule; not built)
+## The agent's command (designed 2026-11-27, D140; accepted in D147; built)
 
-**Built in issue 163, on D140 as proposed: "Built (issue 163)", at the end of this section.**
+**Built in issue 163: "Built (issue 163)", at the end of this section.**
 
 Issue 6: "a small command checks a beat file, renders it to sound, and makes a link or a Rack
-paste". Nothing below is built; the build is issue 163. Where this section and D140 differ,
+paste". This is the design as it stood before that build. Where this section and D140 differ,
 D140 is the record. The bank of beats it is proved on is `docs/BANK.md`.
 
 **What it is: `node beat/beat.mjs`, one Node script over the two committed `.wasm` files**
@@ -513,7 +515,7 @@ tempo, blocks of 128 frames), with `PLAY 0` added on the frame the chain would s
   ..."); the starter pack not given ("the worked example ...").
 - **Not tested by any file:** effect 4's lent line, since no bank beat and not the worked
   example uses effect 4 (Slow Bloom does, since D189: every render of the bank now runs it); it is lent by the same `renderKit` the P7 renders use.
-- **Readings where this section is silent,** each ⚠ for Kenny, each built and tested:
+- **Readings where this section is silent,** each built and tested, and accepted as built (D209):
   1. A grid's rows are the keys with a step on, inside the pattern's length, in the bar's
      pattern, and any key that fired in the bar; its columns are the pattern's length, in
      fours (a pattern of length 6 prints `|....|..|`). A column that fired ten times or more

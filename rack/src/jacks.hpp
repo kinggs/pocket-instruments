@@ -368,7 +368,7 @@ struct SaveGate {
     }
 };
 
-// PLAY in (D138; ENGINE.md §19, designed 2026-11-27; the rule ⚠ proposed, O39): whether this
+// PLAY in (D138; ENGINE.md §19, designed 2026-11-27; the rule accepted in D161 item 4): whether this
 // frame presses play. One rule for a gate and a trigger. A rise presses play if the module is
 // stopped. A fall after a gate (high for gateFrames or more: 10 ms) presses it if the module is
 // playing. A fall after a trigger presses it only if the module was playing at the rise and

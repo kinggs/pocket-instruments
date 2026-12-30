@@ -43,7 +43,7 @@ clang-format do the same for the JavaScript, CSS and C++ ([issue 221](https://gi
 ## What this is
 
 Small calculator-format musical instruments, free and open source (MIT). One Rust engine
-plays the same bits in VCV Rack and in a browser. Today there is one instrument, Rhythm.
+plays the same bits in VCV Rack, in a browser and in a terminal. Today there is one instrument, Rhythm.
 
 An affectionate, credited, non-commercial homage to Teenage Engineering's pocket operators.
 Not affiliated with Teenage Engineering; their names are used only to describe.
@@ -53,7 +53,7 @@ Not affiliated with Teenage Engineering; their names are used only to describe.
 | Path | What it holds |
 |---|---|
 | `core/` | The engine: one Rust crate, `no_std`, no allocator, no dependencies. Tests in `core/src/tests/`. The C contract is `core/include/pi_engine.h` |
-| `beat/` | The beat file's reader and writer (`docs/BEAT.md`): its own `no_std` crate beside the core, no dependency between them; the snapshot's offsets from `core/src/snapshot_layout.rs` by `include!`. The C contract is `beat/include/pi_beat.h`; `web/pi_beat.wasm` is committed. `beat/beat.mjs` is the agent's command ("Playing the instrument", below; D140, proposed), tested by `beat/beat.test.mjs` |
+| `beat/` | The beat file's reader and writer (`docs/BEAT.md`): its own `no_std` crate beside the core, no dependency between them; the snapshot's offsets from `core/src/snapshot_layout.rs` by `include!`. The C contract is `beat/include/pi_beat.h`; `web/pi_beat.wasm` is committed. `beat/beat.mjs` is the agent's command ("Playing the instrument", below; D140, accepted in D147), tested by `beat/beat.test.mjs` |
 | `rack/` | One VCV Rack plugin, slug `pocket-instruments`. A module an instrument: `src/Rhythm.cpp`. `src/Probe.cpp` is a test module, not an instrument |
 | `web/` | One site, a page an instrument: `rhythm.html`, its script `rhythm.mjs` and its style `rhythm.css` (issue 221). `worklet.js` runs the engine; `pi_core.wasm` is committed so GitHub Pages can serve it |
 | `term/` | The terminal host (`docs/TERMINAL.md`): its own crate and Cargo workspace, one command, `pocket-instruments`, with a menu of instruments (D125), on the core's static library through the C ABI. Tests in `term/tests/` |
@@ -68,12 +68,20 @@ Not affiliated with Teenage Engineering; their names are used only to describe.
 
 The live backlog is GitHub issues. There is no plan file.
 
+**Where this came from.** The project grew up in
+[`kinggs/sidequests`](https://github.com/kinggs/sidequests) and moved here on 2026-11-26 (D110).
+How the move was made and what it taught is `GRADUATING.md` in that repository; nothing there is
+maintained for this project. `docs/history/` was written there, and three of its habits no longer
+hold: direct commits to `main` became pull requests, that repository's gate became this one's
+(the two speeds above, and CI), and the plan file became issues. A session changes this repository
+only when it was opened in this folder, and reads the other with read-only commands.
+
 | Document | What it is | How it changes |
 |---|---|---|
 | `docs/ENGINE.md` | The engine's specification | By a decision; the header and fixtures change with it |
-| `docs/BEAT.md` | The beat file: a beat as text, one to one with the snapshot (D134; designed, not built) | By a decision, with its own version number |
-| `docs/BANK.md` | The bank of beats, and the beat a new player opens on (D141, D142; proposed, not built) | By a decision |
-| `docs/LINK.md` | The link that carries a beat, sharing on each host, and issue 22's carriers (D143 to D146; proposed, not built) | By a decision |
+| `docs/BEAT.md` | The beat file: a beat as text, one to one with the snapshot (D134, accepted in D136; built) | By a decision, with its own version number |
+| `docs/BANK.md` | The bank of beats, and the beat a new player opens on (D141, D142, accepted in D147; built; nine beats since D189) | By a decision |
+| `docs/LINK.md` | The link that carries a beat, sharing on each host, and issue 22's carriers (D143 to D146, accepted in D147; built) | By a decision |
 | `docs/EXPANDERS.md` | The modules beside Rhythm in Rack: the ruled arrangement, how the editor talks to Rhythm, Rack 2's expander mechanics, what Rack 3 changes and how sure we are, and the `expanders` branch the builds live on (D176 to D180, D187) | With the decisions it points to |
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/OUTPUT-CAP.md` | Whether the core should cap its own output, four options measured (issue 235; D169, ruled: no cap in the core). `node harness/cap-compare.mjs` writes the files to hear | A proposal, kept as written; a build is its own issue |
@@ -84,7 +92,7 @@ The live backlog is GitHub issues. There is no plan file.
 | `docs/REFERENCES.md` | Outside facts, with source and date | Re-check an old entry before leaning on it |
 | `docs/LEARNINGS.md` | Dated notebook of what surprised us | Append only |
 | `docs/WORKFLOW.md`, `docs/VOICES.md` | What each press does; the sixteen sounds | With the maintainer's rulings |
-| `manual/rhythm.md` | Rhythm's manual, for a player: a two-minute start, every key combination, jack, sound and effect, and a section a host (D175; the links to it from the hosts and its site page are issue 254's build) | In the same pull request as any change a player would notice, checked against the code |
+| `manual/rhythm.md` | Rhythm's manual, for a player: a two-minute start, every key combination, jack, sound and effect, and a section a host (D175). Rack's right-click menu links to it (#265); the rest of its build is issue 254 | In the same pull request as any change a player would notice, checked against the code |
 | `docs/RACK-RULES.md` | What any Rack module of ours is held to | Re-read VCV's manual first |
 | `docs/ARCHITECTURE.md` | How the pieces join, and where a second instrument would go | A map, not a framework |
 | `docs/BRIEF-v0.1.md`, `docs/REVIEW.md` | The first brief and its review | The brief is frozen |
@@ -263,9 +271,6 @@ An agent may prepare the material for these: a patch to open, a page to hear, a 
 of what to check.
 
 ## Playing the instrument
-
-⚠ The command below is built on D140, which Kenny has not yet ruled (O40). If he rules
-otherwise, this section changes with it.
 
 A beat is a text file, `docs/BEAT.md` ("The form"): sixteen patterns of sixteen steps, a
 chain, the tempo, each sound's sliders. Keys: 1 kick, 2 snare, 3 hat, 4 open hat, 5 synth

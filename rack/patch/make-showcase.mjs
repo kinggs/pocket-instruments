@@ -728,7 +728,7 @@ function clock(clocked) {
 // ---- Starting together (issue 147, D138). ----
 // One Push, its GATE (output 1; Fundamental 2.6.4 src/Push.cpp: outputs TRIG 0, GATE 1; params
 // PUSH 0, HOLD 1) into both modules' PLAY in (input 6, the end of Rhythm.cpp's InputId). A gate
-// plays while high and stops when it goes low (D138 item 4, proposed: O39), so pressing Push's
+// plays while high and stops when it goes low (D138 item 4, accepted in D161), so pressing Push's
 // HOLD starts both stopped modules from step 1 on the same next clock edge, and pressing it
 // again stops both on the same frame. HOLD is written off (data.hold false), so the patch
 // opens stopped, as the modules do (Push.cpp saves and restores hold: a patch saved while

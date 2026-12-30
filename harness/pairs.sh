@@ -1,7 +1,7 @@
 #!/bin/sh
 # `make pairs OLD=<bench>`: two or more bench programs, ten rounds interleaved (each round runs
 # every one once, the order turned by one each round), one CPU, then each case's median and
-# range. How a session says what a change costs (PLAN.md's ground rules): only builds read in
+# range. How a session says what a change costs (AGENTS.md's rules): only builds read in
 # the same minute on the same core compare (LEARNINGS.md, Session 29).
 #
 #   sh harness/pairs.sh CPU BENCH...

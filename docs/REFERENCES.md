@@ -6,6 +6,11 @@ that was not confirmed at its primary source.
 
 **Since D124 (2026-11-26):** "the owner" in an entry written before D124 means Kenny, the maintainer. Those entries are not rewritten.
 
+**How to read an old name (added 2026-12-30, issue 76):** entries from before 2026-11-26 were written in
+another repository, with every file in one folder. `PLAN.md` means [`history/PLAN.md`](history/PLAN.md) or
+[`history/PLAN-HISTORY.md`](history/PLAN-HISTORY.md), both frozen; the rest are in [`README.md`](README.md),
+"Older entries". No entry is reworded.
+
 All entries below were checked on **2026-11-18**.
 
 ## Rules and rights

@@ -229,8 +229,9 @@ The fragment is input from anyone. Besides `pib_read`'s refusals:
   text (`textContent`), never as HTML. `pib_read` already refuses control characters in both,
   C0, DEL and C1 (`BEAT.md`, "Built", reading 5; D203), so a name cannot carry a
   terminal's escape codes either.
-  ⚠ Characters that change a line's direction (U+202E) are not refused; a name could read
-  backwards. For Kenny: refuse them in `pib_read` or show them as they are.
+  Since D209 it refuses the characters that override a line's direction too (U+202A to U+202E,
+  U+2066 to U+2069), so a name cannot make a line read backwards. The direction marks (U+200E,
+  U+200F, U+061C) are taken: a name written right to left can need them.
 - **Nothing plays by itself.** Opening a link loads a beat at most. Sound starts on the player's
   touch, as it does today.
 - **Where a link is seen:** the browser's history, and every app that carries it, holds the beat.
@@ -295,9 +296,9 @@ there.)
 - **Either way the page then takes `#beat=...` out of its address** (`history.replaceState`),
   so a reload does not ask again. A refused link stays in the address, so a reload after an
   update tries it again.
-- ⚠ **Your last beat holds one beat.** A player who loaded from the bank and then opens a link
-  keeps the bank's beat as their last, not the work before it. The prompt's "Save yours as a
-  file first" is the way out; a history of beats is not designed.
+- **Your last beat holds one beat** (accepted, D209; a history of beats is issue 355). A player
+  who loaded from the bank and then opens a link keeps the bank's beat as their last, not the
+  work before it. The prompt's "Save yours as a file first" is the way out.
 - Under `?auto` the page reads no link but in the checks that ask for it, as for the bank (D142
   item 5), so no other test moves.
 
@@ -327,8 +328,8 @@ is issue 178's design; this file says what it does.
     with "Copy this link".
   - Over 2 000 characters, the length warning above is added.
 - **The page's own address,** so a link made on `make hear` or a pull request's preview opens
-  there. ⚠ The other reading always writes the published address, so preview links outlive their
-  preview; for Kenny.
+  there. Accepted (D209). The reading not taken always writes the published address, so preview
+  links outlive their preview.
 
 **In Rack:** two lines in the Rhythm module's Beat menu, beside Open and Save (issue 142):
 
