@@ -2268,3 +2268,17 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   same race for the chosen sound was still there, and is closed.
 - **On a branch that contains pull request 336, this message is a finding.** Do not rerun it, as
   issue 264 first said to.
+
+## 2026-12-30 — two play test failures in one afternoon, one cause (pull request 356)
+
+- **Two messages, one fault.** "Timed out waiting for swing 0 and 120 bpm" on a laptop and "timed
+  out waiting for bpm held" in CI, both in Firefox. The worklet, stopped, posted a view only when
+  its bytes had changed. A command that changes nothing there (a slider's `PARAM_END`, a volume it
+  already has) and falls in a block of its own was taken and never counted, so a page waiting for
+  `taken` to reach `sent` waited for ever. `docs/ENGINE.md` §8 asks for that count.
+- **A plausible cause that gives the right message is not yet the cause.** A stall between the two
+  clicks of a double-click gave the first message word for word, and could not give the second.
+  Thirty-two more runs of the whole test showed nothing.
+- **Make the rare order the only order.** With the worklet taking one command a block, the old page
+  failed every run in both browsers and the mended one passed the whole test. The `latch` phase now
+  sends such a command alone, which fails every time without the fix.
