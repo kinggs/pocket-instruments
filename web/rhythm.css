@@ -500,7 +500,11 @@ button {
 .chain .place.now {
   box-shadow: inset 0 0 0 4px var(--ochre);
 }
-.chain .place.wait {
+/* Outside the loop, or the waiting place's dark half (after .now, whose frame it keeps). */
+.chain .place.dark {
+  color: var(--thread);
+}
+.chain .place:not(.in):not(.plus):not(:empty) {
   background: var(--tile);
 }
 .chain .place.plus {

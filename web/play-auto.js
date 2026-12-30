@@ -3252,7 +3252,10 @@ async function phasePanel() {
   }
   // The places, playing: the third tapped, the bar waited out, and copied; let go; held, a key pressed.
   r.send([27, 0, 0, 0], [28, 0, 0, 1], [28, 0, 0, 4], [5, 0, 0, 1]);
-  await settle((v) => v[24] & 8 && v[25] >= 2 && v[66] === 3, "a chain of three plays");
+  await settle(
+    (v) => v[24] & 8 && v[25] >= 2 && !v[67] && nibbles(v, 72, v[66]) === "014",
+    "a chain of three plays",
+  );
   const at = (n) => [...document.querySelectorAll("#chain .place")][n];
   N.loop = [await act(() => tap(at(2), pid++))];
   await sleep(300);
@@ -3268,20 +3271,20 @@ async function phasePanel() {
   ];
   N.removed = [await act(() => tap(byId("chainRemove"), pid++))];
   r.send([5, 0, 0, 0]);
-  await settle((v) => !(v[24] & 1) && v[66] === 2, "stopped, two places");
+  await settle((v) => !(v[24] & 1) && (v[67] || v[66]) === 2, "stopped, two places on show");
   N.removed.push(
     await act(() => byId("chainRemove").click()),
     await act(() => byId("chainRemove").click()),
   );
-  N.removed.push(r.latest.view[66]);
+  N.removed.push(r.latest.view[67] || r.latest.view[66]);
   // esc again, and the backquote: nothing shuts them.
   esc();
   key("keydown", "Backquote");
   key("keyup", "Backquote");
   await frames2();
   N.stays = [state(), !byId("patterns").hidden];
-  r.send([27, 0, 0, 0]);
-  await saved();
+  r.send([27, 0, 0, 0], [5, 0, 0, 1]);
+  await settle((v) => v[24] & 1, "playing again");
   // The instrument plays on: the computer keys are its own, and space with a name focused is play, not
   // the name.
   tab(3).focus();

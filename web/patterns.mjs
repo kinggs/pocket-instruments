@@ -58,7 +58,9 @@ export function patternReader() {
     );
     // Live whatever the counts say: the view is never older than the snapshot it came with.
     if (live[chosen]?.taken === taken) rows[chosen] = live[chosen].steps;
-    const slots = [...Array(16).keys()];
+    const list = next.length ? next : chain, // the chain on show (D214)
+      ask = v[91] ? [v[90], v[90] + v[91] - 1] : null, // the places asked to loop, first and last
+      source = ask ? list[ask[0]] : active;
     return {
       p, // the pattern the rows are of
       active,
@@ -70,33 +72,35 @@ export function patternReader() {
       through: u16(v, 58),
       step: playing && v[24] & 8 ? v[25] : null, // the playhead's
       chain,
-      // Stopped, play starts the chain again from its first place, or a waiting one's (§21).
-      place: playing ? v[65] : next.length ? null : 0,
+      // The place now: the playing step's (65), or, before one, where play will begin (92; D214).
+      place: next.length ? null : v[24] & 8 ? v[65] : v[92],
+      ask,
+      // The place that plays next, while a chain or a loop waits for the end of the bar.
+      waits: next.length || v[88] !== v[90] || v[89] !== v[91] ? v[92] : null,
+      source, // what `copy` copies: the picked place's pattern, a range's first, or the one playing
       next,
       used,
       // A pattern key's stitch (§21): the next chain while one waits, else the chain.
       chained: (next.length ? next : chain).reduce((m, n) => m | (1 << n), 0),
-      // Where duplicate copies to (§22, E3): the lowest unused slot, and never the active one, which
-      // is unused itself while it is empty.
-      free: slots.find((n) => n !== active && !((used >> n) & 1)) ?? null,
     };
   };
 }
 
-// The chain line (D213, D216): what each of the sixteen places says and its lights. A chain that waits
-// takes the line, its first place lit and dark in turn (`flicker`) until the bar ends. `+` follows the
-// last place, lit while the keys add to the chain (`adding`), and goes when all sixteen are full.
-export function chainLine(g, { adding, flicker }) {
-  const waiting = g.next.length > 0,
-    list = waiting ? g.next : g.chain;
+// The chain line (D213, D214, D216): what each of the sixteen places says and its lights. The chain, or one
+// that waits; dark outside the places asked to loop, or, while a finger drags, outside its range (`drag`,
+// first and last). The place that plays next is lit and dark in turn (`flicker`) while anything waits.
+// `+` follows the last place, lit while the keys add to the chain (`adding`), and goes when all are full.
+export function chainLine(g, { adding, flicker, drag }) {
+  const list = g.next.length ? g.next : g.chain,
+    range = drag ?? g.ask;
   return Array.from({ length: 16 }, (_, i) => {
     if (i > list.length) return { word: "", look: "" };
     if (i === list.length) return { word: "+", look: adding ? "plus lit" : "plus" };
-    const now = !waiting && i === g.place;
-    return {
-      word: String(list[i] + 1),
-      look: now ? "in now" : waiting && i === 0 && !flicker ? "wait" : "in",
-    };
+    const looks = [];
+    if (range && (i < range[0] || i > range[1])) looks.push("dark");
+    else if (i !== g.waits || flicker) looks.push("in");
+    if (i === g.place) looks.push("now");
+    return { word: String(list[i] + 1), look: looks.join(" ") };
   });
 }
 
@@ -115,5 +119,7 @@ export function atRest(snapshot) {
     chain,
     place: 0,
     next: [],
+    ask: null,
+    waits: null,
   };
 }
