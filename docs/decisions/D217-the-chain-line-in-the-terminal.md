@@ -36,7 +36,29 @@ the rulings and the board leave unsaid. Everything marked ⚠ is a reading, for 
     step (beside, the words by `copy` and `remove` say it); the line that spelled the chain in the display
     while `pattern` is held.
 
-Until the engine's additions are merged, space on a place and on `remove` does nothing but say so.
+*(2026-12-30, later: items 1 to 10 are built. Kenny has accepted, through the design session, the words at
+the top, the red edge on the steps' side and the chain line under the weave at 80 by 24: O213 (2) to (4)
+are answered, and D213 carries his words. Items 11 to 16 are the second build, on the engine's commands of
+D214 and D215.)*
+
+11. **Space on a place** sends `LOOP` with that place, every time; the engine decides whether it loops or
+    lets go. The places outside the loop asked for go dark. Whatever is asked for and not yet landed, a
+    loop, a loop let go, a new chain or a removal, the place that plays next flickers until it does. The
+    ochre place is now, and none is while a next chain waits, since its places are not the playing chain's.
+12. **Shift and the arrows pick a range,** along the places only, from the place the cursor stood on. It is
+    bracketed and red until it is finished, and then goes once, as a drag does: `LOOP` first, last. ⚠
+    **Finished** is Shift coming up, where the terminal reports that, and space where it does not; space
+    works in both. `esc`, an arrow without Shift, or another window taking the keyboard drops it, unsent.
+13. **Space on `remove`** sends `REMOVE`, and the cursor stays there to take another.
+14. **`copy`, or a held place, then a key** sends `COPY_FROM`: the looped place's pattern (a range's first),
+    or the one playing if none is picked; from a held place, that place's. ⚠ A place is held where key-up
+    is reported: space down on it, then a key. So there space acts when it comes up, as a finger does on
+    the page, and a place held for a copy does not loop. The keys show as patterns once space repeats, or at
+    the first key, so that a tap does not flash them.
+15. ⚠ **Copying onto the pattern playing asks for a second press,** used or not, since it is heard at once
+    (O215 (1)).
+16. **The status line's `→`** names the pattern that plays next of the chain that waits, which after a
+    removal need not be its first. A loop that waits is the chain line's to say.
 
 ⚠ The pocket screen has no chain line: it has no display, and its status line says the place.
 
@@ -44,4 +66,4 @@ Until the engine's additions are merged, space on a place and on `remove` does n
 
 | ID | Question | Needs |
 |---|---|---|
-| O217 | What D213 leaves unsaid, read by the build ⚠: (1) under the weave the chain line takes the effect ticks' row, and an effect is a fern hatch in the step's mark; (2) the words' place, the backquote before them; (3) at 150 columns the backquote goes to the steps and back; (4) how a firing step looks in cells; (5) `+` and `copy` end by `esc`, by moving off, and by a function key's list; (6) at 80 no line names the cursor's sound and step; (7) the pocket screen has no chain line | Kenny, by trying it. Recommended: all seven as built |
+| O217 | What D213 leaves unsaid, read by the build ⚠: (1) under the weave the chain line takes the effect ticks' row, and an effect is a fern hatch in the step's mark; (2) the words' place, the backquote before them; (3) at 150 columns the backquote goes to the steps and back; (4) how a firing step looks in cells; (5) `+` and `copy` end by `esc`, by moving off, and by a function key's list; (6) at 80 no line names the cursor's sound and step; (7) the pocket screen has no chain line; (8) a range is finished when Shift comes up, or by space; (9) a place is held with space, which then acts as it comes up, and the keys show as patterns once it repeats; (10) copying onto the pattern playing always asks | Kenny, by trying it. Recommended: all ten as built |

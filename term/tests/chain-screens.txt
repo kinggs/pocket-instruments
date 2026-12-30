@@ -47,7 +47,35 @@ the clap sound. The chain is 1 1 1 2, its first place playing; patterns 1 and 2 
 08|    13 14     ▄▄▄     ▄▄▄                                                ▄▄▄
 09|    15 16                              ▀▀▀
 10| copy remove  1   1 [ 1 ] 2   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
-23| arrows move  o stop  esc leave  ` weave  ? help
+23| arrows move  shift range  space loop  o stop  esc leave  ` weave  ? help
+
+== 80 by 24, the third place looped, the cursor on it
+00| rhythm  pattern 1 3/4         `  keys  steps                   step 13 120 bpm
+01|           1   2   3   4    q   w   e   r    a   s   d   f    z   x   c   v
+02|     1  2 ▀▀▀              ▀▀▀              ▀▀▀               █
+03|     3  4         ▀▀▀      ▄▄▄     ▀▀▀              ▀▀▀              ▀▀▀
+04|     5  6
+05|     7  8
+06|     9 10                                                     ▀
+07|    11 12
+08|    13 14     ▄▄▄     ▄▄▄                                                ▄▄▄
+09|    15 16                              ▀▀▀
+10| copy remove  1   1 [ 1 ] 2   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
+23| arrows move  shift range  space let go  o stop  esc leave  ` weave  ? help
+
+== 80 by 24, Shift and an arrow from the second place to the third
+00| rhythm  pattern 1 1/4         `  keys  steps                   step 13 120 bpm
+01|           1   2   3   4    q   w   e   r    a   s   d   f    z   x   c   v
+02|     1  2 ▀▀▀              ▀▀▀              ▀▀▀               █
+03|     3  4         ▀▀▀      ▄▄▄     ▀▀▀              ▀▀▀              ▀▀▀
+04|     5  6
+05|     7  8
+06|     9 10                                                     ▀
+07|    11 12
+08|    13 14     ▄▄▄     ▄▄▄                                                ▄▄▄
+09|    15 16                              ▀▀▀
+10| copy remove  1 [ 1   1 ] 2   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
+23| shift+arrows more  space loop them  esc not now  o stop  ? help
 
 == 80 by 24, + pressed, the keys add
 00| rhythm  pattern 1 1/4         `  keys  steps                   step 13 120 bpm
@@ -110,5 +138,30 @@ the clap sound. The chain is 1 1 1 2, its first place playing; patterns 1 and 2 
 18|                                                                                   16  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
 19|
 20|                                                                                       1   1 [ 1 ] 2   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
-21|                                                                                      copy remove   place 3, pattern 1
-23| arrows move  o stop  esc leave  ` keys  ? help
+21|                                                                                      copy remove   place 3, pattern 1   space loops it
+23| arrows move  shift range  space loop  o stop  esc leave  ` keys  ? help
+
+== 150 by 24, Shift and an arrow from the second place to the third
+00| rhythm  pattern 1 1/4         `  keys  steps                   step 13 120 bpm
+01|                                                                                   pattern 1 · 16 steps
+02|                                                                                       1   2   3   4   q   w   e   r   a   s   d   f   z   x   c   v
+03|                                                                                    1 ███  ·   ·   ·  ███  ·   ·   ·  ███  ·   ·   ·  ▌█▐  ·   ·   ·
+04|                                                                                    2  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·  ▌█▐  ·   ·   ·
+05|                                                                                    3  ▪   ·  ███  ·   ▪   ·  ███  ·   ▪   ·  ███  ·   ▪   ·  ███  ·
+06|                                                                                    4  ▪   ·   ·   ·  ███  ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+07|                                                                                    5  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+08|                                                                                    6  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+09|                                                                                    7  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+10|                                                                                    8  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+11|                                                                                    9  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·  ▌█▐  ·   ·   ·
+12|                                                                                   10  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+13|                                                                                   11  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+14|                                                                                   12  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+15|                                                                                   13  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+16|                                                                                   14  ▪  ███  ·  ███  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·  ███
+17|                                                                                   15  ▪   ·   ·   ·   ▪   ·   ·  ███  ▪   ·   ·   ·   ▪   ·   ·   ·
+18|                                                                                   16  ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·
+19|
+20|                                                                                       1 [ 1   1 ] 2   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
+21|                                                                                      copy remove   places 2 to 3   space loops them
+23| shift+arrows more  space loop them  esc not now  o stop  ? help
