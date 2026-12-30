@@ -344,7 +344,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
         ],
         map: "`t` `g`, `y` `h`",
         help: Some(("t g y h", "sliders")),
-        helper: Some((1, "t g / y h", "slider A / B up, down")),
+        helper: Some((1, "t g / y h", "slider A / B; shift, finer")),
     },
     Shortcut {
         hits: &[(Hit::Any(' '), Does::Play)],
@@ -660,12 +660,27 @@ pub fn help_keys(width: usize) -> String {
     lines.join("\n")
 }
 
-/// One press of a shortcut: D122 item 2's defaults, tuned in use by D126. A slider moves a
-/// 64th of its travel; a held key repeats at the terminal's rate for a long move.
-pub const SLIDER_STEP: i32 = 1024;
+/// One press of a shortcut: D122 item 2's defaults. A slider moves a 16th of its travel, as on the
+/// page and in Rack, and with Shift a 64th (D219, amending D126).
+pub const SLIDER_STEP: i32 = 4096;
+pub const SLIDER_FINE: i32 = 1024;
+/// The pace of a held slider key where key-up is reported: the whole travel in this long (⚠ D219
+/// item 2, for Kenny to feel). Two 16ths a step at 120 bpm.
+pub const SLIDER_TRAVEL_MS: u64 = 1000;
+/// A press shorter than this is one step and no more (⚠ D219 item 3).
+pub const SLIDER_TAP_MS: u64 = 120;
 pub const TEMPO_STEP: i32 = 1000;
 pub const TEMPO_MIN: i32 = 60_000;
 pub const TEMPO_MAX: i32 = 240_000;
+
+/// A slider key that is down, where key-up is reported (D219).
+#[derive(Clone, Copy)]
+struct Glide {
+    up: bool,
+    /// Where the slider was, and when (`Host::tick`'s clock), as the key went down.
+    from: i32,
+    at: u64,
+}
 
 pub struct Host {
     pub mode: Mode,
@@ -681,6 +696,10 @@ pub struct Host {
     /// A slider a key moved, to be let go once a step has arrived since (D199): 0 no, 1 moved, else
     /// 2 and the step it was moved in.
     loose: [u64; 2],
+    /// The key that is moving each slider (D219 item 2).
+    glide: [Option<Glide>; 2],
+    /// `tick`'s last time, in milliseconds.
+    now: u64,
     pub view: [u8; PI_VIEW_SIZE],
     pub overlay: Overlay,
     /// What the terminal has room for now; main.rs sets it.
@@ -710,6 +729,8 @@ impl Host {
             hand: [None, None],
             hand_of: 0,
             loose: [0; 2],
+            glide: [None; 2],
+            now: 0,
             view: [0; PI_VIEW_SIZE],
             overlay: Overlay::None,
             room: Room::Main,
@@ -1167,6 +1188,7 @@ impl Host {
 
     /// A key whose release this host will never see (the terminal lost focus).
     pub fn release_all(&mut self, who: u8) {
+        self.glide = [None; 2];
         for k in 0..PI_KEYS as u8 {
             self.release(k, who);
         }
@@ -1199,6 +1221,7 @@ impl Host {
         if all && view[PI_VIEW_SEL] != self.hand_of {
             self.hand = [None, None];
             self.hand_of = view[PI_VIEW_SEL];
+            self.glide = [None; 2]; // the key was moving the other sound's
         }
         if all {
             self.let_loose_go();
@@ -1275,14 +1298,61 @@ impl Host {
         self.slide(which, v);
     }
 
-    /// A slider key: one step of the slider, or with bpm held one of the swing or tempo.
-    fn slider_key(&mut self, which: usize, up: bool) {
+    /// A slider key: with bpm held one step of the swing or tempo; else a 16th, and where key-up is
+    /// reported the slider goes on moving until it comes up (`tick`), so the terminal's repeats are not
+    /// counted; with Shift a 64th, repeating as the terminal does (D219).
+    fn slider_key(&mut self, which: usize, up: bool, shift: bool, repeat: bool) {
         let d = if up { 1 } else { -1 };
         if self.held_in_view(PI_KEY_BPM) {
-            self.bpm_slide(which, d);
-        } else {
-            self.nudge(which, d * SLIDER_STEP);
+            self.glide[which] = None;
+            return self.bpm_slide(which, d);
+        }
+        if repeat && self.mode == Mode::Hold && (!shift || self.glide[which].is_some()) {
+            return;
+        }
+        self.glide[which] = (!shift && self.mode == Mode::Hold).then(|| Glide {
+            up,
+            from: self.cap(which) as i32,
+            at: self.now,
+        });
+        self.nudge(which, d * if shift { SLIDER_FINE } else { SLIDER_STEP });
+        self.loose[which] = 1;
+    }
+
+    /// The time, in milliseconds from any start, once a frame: a held slider key moves its slider to
+    /// where it is by now (D219 items 2 and 3).
+    pub fn tick(&mut self, now: u64) {
+        self.now = now;
+        if self.held_in_view(PI_KEY_BPM) {
+            self.glide = [None; 2]; // the sliders are the swing and the tempo now
+        }
+        for which in 0..2 {
+            let Some(g) = self.glide[which] else { continue };
+            // Recorded for as long as it is down, at the end of the travel too (D199).
             self.loose[which] = 1;
+            let held = now.saturating_sub(g.at);
+            if held < SLIDER_TAP_MS {
+                continue;
+            }
+            let moved = (65536 * held.min(SLIDER_TRAVEL_MS) / SLIDER_TRAVEL_MS) as i32;
+            let to = (g.from + if g.up { moved } else { -moved }).clamp(0, 65535);
+            if to != self.cap(which) as i32 {
+                self.slide(which, to);
+            }
+        }
+    }
+
+    /// A slider key came up: its slider stops, unless the other key has it now.
+    fn slider_up(&mut self, e: &KeyEvent) {
+        for (c, which, up) in [
+            ('t', 0, true),
+            ('g', 0, false),
+            ('y', 1, true),
+            ('h', 1, false),
+        ] {
+            if e.key == Key::Char(c) && self.glide[which].is_some_and(|g| g.up == up) {
+                self.glide[which] = None;
+            }
         }
     }
 
@@ -1325,6 +1395,9 @@ impl Host {
 
     /// One key event from the terminal.
     pub fn key(&mut self, e: KeyEvent) {
+        if e.kind == Kind::Release {
+            self.slider_up(&e); // whatever else is down, or it would run on
+        }
         if e.key == Key::Char(' ') && self.held_space(e.kind) {
             return;
         }
@@ -1488,7 +1561,9 @@ impl Host {
             return true;
         }
         match d {
-            Does::Slider(which, up) => self.slider_key(which, up),
+            Does::Slider(which, up) => {
+                self.slider_key(which, up, e.shift, e.kind == Kind::Repeat);
+            }
             Does::Play => match self.spot() {
                 Some(at) => self.press_spot(at),
                 None => {

@@ -37,7 +37,8 @@ after a step and up after 700 ms.
 | A | 36864 | 36864 | 40632 | 40960 | 49152 | 57344 | 65535 | 65535 | up | 65535 | 65535 |
 | The step that arrives keeps | | | | 40960 | 49152 | 57344 | 65535 | 65535 | | 65535 | what it kept |
 
-The host moves once a frame, about 16 ms, so a step keeps the value of the frame before it.
+The host moves once a frame, about 16 ms, so a step keeps the value of the frame before it,
+and the first step may keep the 16th alone.
 
 **For Kenny, not built:** other ways to play a slider from a keyboard.
 

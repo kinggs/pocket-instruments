@@ -34,6 +34,11 @@ path = "src/lib.rs"
 crossterm = { version = "0.29", default-features = false, features = ["windows"] }
 cpal = "0.18"
 
+[target.'cfg(unix)'.dependencies]
+# The signals that end the program, so the terminal is put back (src/signals.rs); a terminal of its own in
+# tests/leaving.rs. Already built for cpal and crossterm.
+libc = "0.2"
+
 [features]
 # cpal's own PipeWire host beside ALSA (--audio pipewire). Needs libpipewire and clang to build.
 pipewire = ["cpal/pipewire"]

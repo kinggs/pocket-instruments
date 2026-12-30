@@ -133,7 +133,7 @@ On Unix the host reads the terminal's bytes itself:
 - **At start it asks:** it pushes the kitty keyboard protocol's flags 1, 2, 4 and 8
   (disambiguate, event types, alternate keys, every key as an escape) and sends the query
   `CSI ? u` followed by `CSI c`. A reply to the query before the device attributes means
-  the protocol is on. It pops the flags at exit, and on a panic.
+  the protocol is on. It pops the flags at exit, and on a panic ("Leaving", below).
 - **With the protocol** (`CSI code[:shifted[:base]] ; mods[:type] u`) a key is its base
   layout code when the terminal sends one, else its unshifted code. So the key's place
   decides, as the page's `e.code` does: on a French layout the key where `q` is on a US one
@@ -143,6 +143,25 @@ On Unix the host reads the terminal's bytes itself:
   its key, and `&` `*` `(` are Shift with `7` `8` `9` on a US layout ⚠ (another layout
   sends another character, which is then not the latch). A lone `ESC` is esc; `Ctrl+Q`
   (0x11) and `Ctrl+C` (0x03) quit.
+
+### Leaving
+
+The program turns on raw mode, the other screen, the key reports above, focus in and out (`?1004`) and
+bracketed paste (`?2004`), and hides the cursor. `restore` in `term/src/main.rs` puts all of it back, once, and
+pops the key reports only if they were pushed. It asks for no mouse. It writes to the clipboard only when a
+link is shown (`:link`; OSC 52, `docs/LINK.md`).
+
+- **`Ctrl+Q`, `Ctrl+C`, `:q`, `q` in the menu, an error at start-up, a panic on any thread:** put back.
+- **SIGTERM, SIGHUP, SIGINT, SIGQUIT** (`term/src/signals.rs`): noted, and the loop leaves as by `Ctrl+Q`, with the
+  beat saved; the exit status is 128 and the signal's number. A second one while the first waits kills it as
+  if neither were caught.
+- **SIGTSTP:** put back before it stops, and set up again when it is continued.
+- **SIGKILL** cannot be caught: the terminal is left as it was, and `reset` puts it right.
+
+Until 2026-12-30 those five signals killed it where it stood, with every one of these modes left on, and a
+terminal that had reported no key-up had a level of key reports popped that was never pushed.
+`term/tests/leaving.rs` runs the program in a terminal of its own and holds each way but the panics and the
+error, which were run by hand.
 
 ### Hold or tap
 
@@ -175,8 +194,8 @@ fx, which stays latched until Shift-pressed again and is down only while a grid 
 ### The map
 
 The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the steps of D122,
-but for the sliders. A slider key's 1024 is deliberate: D126 tuned it for the terminal after
-Kenny played it; the page and Rack keep D122's 4096.
+the sliders' again too: D126 made a slider key 1024 here, and D219 gave that to Shift and put
+back 4096, with a pace of the host's own while the key is held.
 
 | Keys | Do |
 |---|---|
@@ -184,7 +203,7 @@ Kenny played it; the page and Rack keep D122's 4096.
 | `7` `8` `9` | sound, pattern, bpm |
 | `u` `i` `o` `p` | function, fx, play, write |
 | Shift + a function key | latch it |
-| `t` `g`, `y` `h` | slider A, B up and down: 1024 (a 64th) from where the hand left it; with bpm held, one swing step (A) or one bpm (B), still as a slider move (D126). A held key repeats |
+| `t` `g`, `y` `h` | slider A, B up and down: 4096 (a 16th) from where the hand left it. Held, where key-up is reported, it moves on until the key comes up, the whole travel in a second; elsewhere each repeat is another 16th. With Shift 1024 (a 64th), repeating (D219). With bpm held, one swing step (A) or one bpm (B), still as a slider move, repeating (D126) |
 | `space` | play, stop; while the cursor is up, the step under it on or off (D211), or what it stands on in the chain line (D217) |
 | `,` `.` | tempo down, up: 1 bpm, 60 to 240 |
 | `<` `>` | swing less, more: 1, 0 to 48 |
@@ -801,3 +820,12 @@ The second build, the same day:
 | Twelve planted faults | Each built. Eleven failed a named test; the twelfth, Shift and right on the last place marking a range that had not moved, failed none, so the check was added and it was planted again: `a_range_is_dropped_unsent_by_esc_a_plain_arrow_another_key_or_another_window` failed. Restored |
 | The program in tmux 3.8 (`--audio none`, a scratch beat) | In tap mode: a place looped, a range by space, both landing at the end of the bar, `copy` of the looped place at 150 columns. With `--keys hold` and the bytes foot sends (R78): a range finished by Shift coming up, `remove` of it, a held place copied. The saved file has the chain and no loop. ⚠ Not tried by hand in a terminal that reports key-up |
 | The kept pictures | `design/term/term-chain-display-{range,loop}*.ans`, `term-chain-beside-{range,loop}*.ans` |
+
+## Built (D219, 2026-12-30, on `expanders`): a slider key moves as a hand does
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/keys.rs`, 6 new tests, D219's table worked by hand and committed before the code | A press, Shift, repeats with no key-up, and a held key against a clock the test holds; the key pressed last; everything that stops one; on the real engine, a ramp recorded a step at a time, held at the end, and let go a step after the key |
+| Nine planted faults | Each built, and a named test failed: the pace, the tap's wait, a key at rest, a key up under Ctrl, the other key's release, another sound, a run with no key-up, the terminal's repeats counted, Shift. Restored |
+| Three more, for "Leaving" | The signals not caught, a pop with no push, a screen not set up again: `term/tests/leaving.rs` failed for each. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat, the bytes foot sends) | Held `g`: slider A from the middle to the bottom in half a second. Playing with write mode on, `t` held 0.7 s: the saved beat has 4096, 15794, 24248, 32702, 40108 and 46465 on the steps that arrived. In tap mode, a sixteenth a repeat. After SIGTERM the pane is off the other screen with its cursor |
