@@ -1438,7 +1438,8 @@ for (const [how, act, open, again] of [
   );
   await click(g.cells[16 * 12 + 1]);
   await new Promise((r) => setTimeout(r, 600));
-  const after = { ...(await run(CHOSEN)), kick: bits((await run(ROW)).on) };
+  const heard = await run("return !!rhythm.latest.view;");
+  const after = { ...(heard && (await run(CHOSEN))), kick: bits((await run(ROW)).on) };
   hold(
     `the first click of all: ${JSON.stringify(after)}, the kick ${was.kick}`,
     after.chosen === 12 && after.field === 2 && after.kick === was.kick,
