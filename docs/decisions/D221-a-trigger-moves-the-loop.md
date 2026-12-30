@@ -67,6 +67,21 @@ all three are here.
     right socket ends where the cells do. The words over them are 2.6 mm on two lines, at y 106.8 and 109.8, the
     group's first, as `FX` over `SEND`. No cell, place or key moved or shrank.
 
+14. **What it costs a frame.** Headless Rack under `perf`, 48 kHz, one core, a beat playing, four runs of 12 s, the
+    machine's load 0.8 to 2.3; user cycles, the median and the range, before (`96d1418`) and after:
+
+    | | Rhythm's `process` | The engine's `pi_process` | Rack's `doProcess`, all modules |
+    |---|---|---|---|
+    | Rhythm alone, before | 101 (90 to 114) | 144 (140 to 150) | 49 (46 to 56) |
+    | Rhythm alone, after | 114 (93 to 120) | 145 (142 to 152) | 55 (42 to 62) |
+    | With Rhythm Pattern, before | 120 (104 to 128) | 158 (152 to 164) | 68 (60 to 71) |
+    | With Rhythm Pattern, after | 120 (119 to 123) | 149 (146 to 156) | 71 (55 to 74) |
+    | And a cable in each jack | 115 (105 to 156) | 166 (139 to 194) | 77 (71 to 89) |
+
+    Rhythm's own `process` counts about 10 instructions more (160 to 170 alone, 167 to 178 beside; the ranges
+    overlap). Rhythm Pattern's `process` is some 35 instructions and took 2 cycles or fewer in the samples, some of
+    it perhaps counted under `doProcess`. In cycles no difference is clear of the noise.
+
 **Not chosen:** a voltage that addresses a place (issue 362's second version, once this has been played); the jacks on
 Rhythm (its foot is full); the count kept in the module (it would go wrong when the player clicks a place); a queue
 into Rhythm in place of the message (none or one frame late, by which thread ran first).
