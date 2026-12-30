@@ -50,7 +50,9 @@ struct Pattern : Module {
     std::vector<uint8_t> snap;
     uint32_t snapSeen = 0;
     double coreUntil[PI_TRACKS] = {};
-    double waitSince = 0;           // when a chain began to wait: its first place flickers from lit
+    double waitSince =
+        0;  // when something began to wait: the place that plays next flickers from lit
+    double downSince = 0;           // when the mouse button went down on a place
     std::atomic<uint32_t> sent{0};  // commands, for the self-test
 
     Pattern() { config(0, 0, 0, 0); }
@@ -88,11 +90,12 @@ struct Pattern : Module {
             snapSeen = count;
         }
         const BesideView& v = b->besideView();
-        bool waited = g.waiting;
+        bool moved = g.moving;
         reader.read(v.v, v.seen, snap.empty() ? nullptr : snap.data(), snapSeen, g);
-        if (g.waiting && !waited) waitSince = system::getTime();
+        double now = system::getTime();
+        if (g.moving && !moved) waitSince = now;
         std::copy(v.coreUntil, v.coreUntil + PI_TRACKS, coreUntil);
-        hand.follow(g);
+        hand.follow(g, now - downSince >= 0.25);
         for (int k; b->besideRoom(4) && (k = b->besideKey()) >= 0;) {
             if (k == Beside::BESIDE_ESC)
                 hand.back();
@@ -113,9 +116,22 @@ struct Pattern : Module {
         if (t.kind == pi::PATTERN_NOTHING || !look() || !hand.answers(t, g)) return false;
         Beside* b = beside();
         if (!b->besideRoom(4)) return true;  // Rhythm is not running and its queue is full
+        downSince = system::getTime();
         send(b, hand.press(t, g));
         b->besideTaking(hand.taking(g));  // now, not at the next frame: a key may come first
         return true;
+    }
+
+    // The mouse, still down: at x mm of the face, wherever it is. And the button come up.
+    void dragTo(float x) {
+        if (look()) hand.drag(x, g);
+    }
+    void release() {
+        if (!look()) return void(hand = pi::PatternHand());
+        Beside* b = beside();
+        pi::PatternSent s = hand.release(g);
+        if (b->besideRoom(4)) send(b, s);
+        b->besideTaking(hand.taking(g));
     }
 
     // ---- The self-test. ----
@@ -161,10 +177,21 @@ struct Pattern : Module {
             y = pi::PATTERN_KEYS_Y + 1.f;
         }
     }
-    void click(pi::PatternKind k, int a = 0, int b = 0) {
+    void push(pi::PatternKind k, int a = 0, int b = 0) {
         float x, y;
         middle(k, a, b, x, y);
         turn([&] { pressAt(x, y); });
+    }
+    void buttonUp() {
+        turn([&] { release(); });
+    }
+    void click(pi::PatternKind k, int a = 0, int b = 0) {
+        push(k, a, b);
+        buttonUp();
+    }
+    // The loop asked for, `len` places from `first`; 0 for the whole chain.
+    bool loops(int first, int len) const {
+        return g.pickLen == len && (len == 0 || g.pick == first);
     }
     void rest(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
     void finger(int key, bool on) {
@@ -199,7 +226,7 @@ struct Pattern : Module {
         hold(until([&] { return g.active == 0 && rowsAre(want[0]); }), "pattern 1's sixteen rows");
         hold(until([&] {
                  return lineIs({0, 1, 2, 3}) && !g.waiting && g.place == -1 && g.used == 15 &&
-                        !g.playing && g.length == 16 && g.free == 4;
+                        !g.playing && g.length == 16 && pi::patternFree(g, g.active) == 4;
              }),
              "the chain 1 2 3 4, stopped, 16 steps");
         hold(says() == "pattern 1 \xC2\xB7 16 steps", "the head");
@@ -297,7 +324,8 @@ struct Pattern : Module {
         // `copy`, then a key: the next free, then a used one, which asks.
         before = sent.load();
         click(pi::PATTERN_COPY);
-        hold(says() == "copy 1 to: press a key on Rhythm" && g.free == 4, "copy waits for a key");
+        hold(says() == "copy 1 to: press a key on Rhythm" && hand.taking(g).free == 4,
+             "copy waits for a key");
         // The module taken away meanwhile: Rhythm lets go by itself, or its keys would be dead.
         // Rack's engine finds the neighbour again at its next block, so this may take a second try.
         bool letGo = false;
@@ -325,13 +353,72 @@ struct Pattern : Module {
         hold(rhythmKey(4, [&] { return g.active == 4 && rowsAre(want[0]); }),
              "pattern 5 has pattern 1's rows");
         finger(int(PI_KEY_PATTERN), false);
+        until([&] { return !(g.held >> PI_KEY_PATTERN & 1); });  // or the next chain is this one's
         click(pi::PATTERN_COPY);
         hold(hand.back() && !hand.back(), "esc: copy lets go, and then it is not ours");
-        // Until the engine has them, a place and remove send nothing (D218 item 10).
+
+        // The chain's places (D214, D215). 1 2 3 stopped, where a loop lands at once.
+        finger(int(PI_KEY_PATTERN), true);
+        rhythmKey(0, [&] { return lineIs({0}); });
+        rhythmKey(1, [&] { return lineIs({0, 1}); });
+        rhythmKey(2, [&] { return lineIs({0, 1, 2}); });
+        finger(int(PI_KEY_PATTERN), false);
+        until([&] { return !(g.held >> PI_KEY_PATTERN & 1); });
         before = sent.load();
+        click(pi::PATTERN_PLACE, 1);
+        hold(until([&] { return loops(1, 1) && g.active == 1 && rowsAre(want[1]); }) &&
+                 lineIs({0, 1, 2}) && sent.load() == before + 1,
+             "a click loops place 2, the chain kept whole");
+        click(pi::PATTERN_PLACE, 1);
+        hold(until([&] { return loops(0, 0) && g.active == 0; }), "and again: the whole chain");
+        push(pi::PATTERN_PLACE, 2);
+        turn([&] { dragTo(pi::PATTERN_X + pi::PATTERN_PITCH * 1 + 1.f); });
+        hold(sent.load() == before + 2 && pi::patternPlace(g, hand, 0, true).dark &&
+                 !pi::patternPlace(g, hand, 1, true).dark,
+             "a drag from 3 to 2 shows what it would loop, and sends nothing");
+        buttonUp();
+        hold(until([&] { return loops(1, 2); }) && sent.load() == before + 3,
+             "and loops both when the button comes up");
+        play(1);
+        hold(until([&] { return g.place == 1 && g.step >= 0; }), "it plays from the range's first");
         click(pi::PATTERN_PLACE, 0);
+        hold(until([&] { return loops(0, 1) && g.moving && g.place == 1 && g.then == 0; }),
+             "playing, a loop on place 1 waits, and flickers");
+        hold(until([&] { return !g.moving && g.place == 0 && g.active == 0; }, 15000), "and lands");
+        // copy of a picked place that is not playing: 3 is asked for while 1 plays.
+        click(pi::PATTERN_PLACE, 2);
+        until([&] { return loops(2, 1); });
+        click(pi::PATTERN_COPY);
+        hold(says() == "copy 3 to: press a key on Rhythm", "copy is of the place picked");
+        hold(rhythmKey(7, [&] { return g.used >> 7 & 1; }), "copy then key 8");
+        // remove takes that place out; what plays goes on.
+        before = sent.load();
         click(pi::PATTERN_REMOVE);
-        hold(sent.load() == before && lineIs({4}), "a place and remove do nothing yet");
+        hold(until([&] { return lineIs({0, 1}) && loops(0, 0); }) && sent.load() == before + 1,
+             "remove takes the picked place out");
+        play(0);
+        until([&] { return !g.playing; });
+        click(pi::PATTERN_REMOVE);
+        hold(until([&] { return lineIs({0}) && !g.waiting; }), "with none picked, the last");
+        // A place held, then a key: its pattern, and no loop when the button comes up.
+        push(pi::PATTERN_PLACE, 0);
+        hold(until([&] { return beside()->takingShown().mode == pi::TAKING_COPY; }),
+             "a place held takes Rhythm's next key");
+        hold(rhythmKey(8, [&] { return g.used >> 8 & 1; }), "and key 9 copies it there");
+        before = sent.load();
+        buttonUp();
+        rest(100);
+        hold(until([&] { return loops(0, 0); }) && sent.load() == before &&
+                 beside()->takingShown().mode == pi::TAKING_NOTHING,
+             "let go, it does not loop");
+        finger(int(PI_KEY_PATTERN), true);
+        hold(rhythmKey(7, [&] { return g.active == 7 && rowsAre(want[2]); }),
+             "pattern 8 has pattern 3's rows");
+        hold(rhythmKey(8, [&] { return lineIs({7, 8}); }), "and 9 after it");
+        finger(int(PI_KEY_PATTERN), false);
+        until([&] { return !(g.held >> PI_KEY_PATTERN & 1); });
+        click(pi::PATTERN_PLACE, 1);
+        hold(until([&] { return g.active == 8 && rowsAre(want[0]); }), "9 has pattern 1's rows");
     }
     // Rhythm plays the fixture and holds it, but asks here for each cell (Rhythm.cpp, selfTest).
     void testCells() {
@@ -415,6 +502,15 @@ struct PatternFace : widget::Widget {
             (e.mods & RACK_MOD_MASK))
             return;
         if (m->pressAt(e.pos.x / mm2px(1.f), e.pos.y / mm2px(1.f))) e.consume(this);
+    }
+    // Rack gives these to the widget the press was on, wherever the pointer has gone since. A drag's
+    // own event has no position, so it is the rack's less the module's.
+    void onDragMove(const DragMoveEvent& e) override {
+        if (!m || !parent || e.button != GLFW_MOUSE_BUTTON_LEFT || m->hand.down < 0) return;
+        m->dragTo((APP->scene->rack->getMousePos().x - parent->box.pos.x) / mm2px(1.f));
+    }
+    void onDragEnd(const DragEndEvent& e) override {
+        if (m && e.button == GLFW_MOUSE_BUTTON_LEFT && m->hand.down >= 0) m->release();
     }
 
     static void number(NVGcontext* vg, float x, float y, int n, NVGcolor c) {
@@ -518,7 +614,7 @@ struct PatternFace : widget::Widget {
             }
         }
 
-        // The chain line, a place under each step (D218 items 1 to 3), and its keys.
+        // The chain line, a place under each step (D218 items 1 to 3 and 10), and its keys.
         const float y = pi::PATTERN_LINE_Y;
         text(vg, mm2px(5.f), mm2px(y + C / 2), 3.2f, LILAC, LEFT, "chain");
         bool turn = !m || pi::patternFlicker(system::getTime() - m->waitSince);
@@ -540,7 +636,10 @@ struct PatternFace : widget::Widget {
                     frame(vg, x, y, C, C, 0.6f, OCHRE);
                     frame(vg, x + 0.6f, y + 0.6f, C - 1.2f, C - 1.2f, 0.25f, GROUND);
                 }
-                number(vg, x + C / 2, y + C / 2, l.pattern + 1, l.lit ? GROUND : ECRU);
+                number(vg, x + C / 2, y + C / 2, l.pattern + 1,
+                       l.lit    ? GROUND
+                       : l.dark ? THREAD
+                                : ECRU);
             }
         }
         auto key = [&](float x, bool on, const char* s) {
@@ -591,7 +690,6 @@ struct PatternWidget : ModuleWidget {
         for (int i = 0; i < 4; i++) g.line[i] = uint8_t(i);
         g.used = 15;
         face->shotSounds = 1 << 0 | 1 << 2;
-        g.free = 4;
         face->haveShot = true;
     }
 #endif
@@ -600,7 +698,7 @@ struct PatternWidget : ModuleWidget {
         if (Pattern* m = getModule<Pattern>()) m->look();
         ModuleWidget::step();
     }
-    // esc, with the pointer over the module: `+` or `copy` lets go.
+    // esc, with the pointer over the module: `+`, `copy` or a drag lets go.
     void onHoverKey(const HoverKeyEvent& e) override {
         Pattern* m = getModule<Pattern>();
         if (m && e.key == GLFW_KEY_ESCAPE && e.action == GLFW_PRESS && !(e.mods & RACK_MOD_MASK) &&

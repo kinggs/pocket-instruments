@@ -302,6 +302,8 @@ uint32_t u32(const uint8_t* v, unsigned i) {
 void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
     if (format == 8) format = 4;  // format 8 is one more command, not one more field
     if (format == 9) format = 5;  // and format 9 two
+    bool loop = format == 10;     // format 5 with the loop (ABI 22)
+    if (loop) format = 5;
     unsigned flags = b[PI_VIEW_FLAGS];
     char step[4] = "-";
     if (flags & PI_VIEW_FLAG_STEP)
@@ -339,6 +341,20 @@ void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
         n += std::snprintf(out + n, cap - size_t(n), " pat=%u pos=%u chain=%s next=%s used=%04x",
                            unsigned(b[PI_VIEW_PATTERN]), unsigned(b[PI_VIEW_POS]), chain, next,
                            unsigned(u16(b, PI_VIEW_USED)));
+    }
+    // Format 10 (ENGINE.md §21, D214): the loop playing and the loop asked for, each its first and last
+    // place, or "-"; then the place that plays next.
+    if (loop && n > 0 && size_t(n) < cap) {
+        const char* hex = "0123456789abcdef";
+        char range[2][3] = {"-", "-"};
+        for (int i = 0; i < 2; i++) {
+            unsigned at = i ? PI_VIEW_ASK : PI_VIEW_LOOP, first = b[at], len = b[at + 1];
+            if (!len) continue;
+            range[i][0] = hex[first & 15];
+            range[i][1] = hex[(first + len - 1) & 15];
+        }
+        n += std::snprintf(out + n, cap - size_t(n), " loop=%s ask=%s then=%c", range[0], range[1],
+                           hex[b[PI_VIEW_THEN] & 15]);
     }
     // Format 7 (ENGINE.md §16, ABI 18; D167): the shed, then the cloth newest first, each
     // entry <fired>.<effect>.<density>; "-" before any step is woven.
@@ -570,7 +586,7 @@ struct Rhythm : Module, Beside {
         uint32_t param;
         float value;
         bool end;            // not a value: the slider `param` let go (format 8)
-        const FixCmd* cell;  // nor a parameter: a cell (format 9)
+        const FixCmd* cell;  // nor a parameter: a cell (format 9), or format 10's three
     };
     Press presses[64];
     uint32_t npresses = 0, pressed = 0;
@@ -1307,7 +1323,8 @@ struct Rhythm : Module, Beside {
                         presses[npresses++] =
                             Press{uint32_t(KEY_PARAMS + c.a), c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f,
                                   false, nullptr};
-                } else if (c.type == PI_CMD_CELL) {
+                } else if (c.type == PI_CMD_CELL || c.type == PI_CMD_LOOP ||
+                           c.type == PI_CMD_REMOVE || c.type == PI_CMD_COPY_FROM) {
                     if (npresses < 64) presses[npresses++] = Press{0, 0.f, false, &c};
                 } else if (c.type == PI_CMD_PARAM_END) {
                     if (npresses < 64) presses[npresses++] = Press{c.a, 0.f, true, nullptr};
@@ -1330,7 +1347,8 @@ struct Rhythm : Module, Beside {
         // fixtures/README.md: a key lands a frame after its step's boundary. Then one a frame.
         if (pressed < npresses && frameInRun == stepStart + 1 + pressed) {
             const Press& p = presses[pressed];
-            if (p.cell && cellsBeside) {  // the pattern module beside us presses it
+            if (p.cell && p.cell->type == PI_CMD_CELL &&
+                cellsBeside) {  // the pattern module beside us presses it
                 if (!asking) {
                     askedCell = BesideCell{p.cell->a, p.cell->b, uint8_t(p.cell->value)};
                     cellAsks.fetch_add(1, std::memory_order_release);
@@ -1340,7 +1358,7 @@ struct Rhythm : Module, Beside {
                 n++;
                 asking = false;
             } else if (p.cell)  // the module has no cells: the command the pattern module sends
-                cmds[n++] = pi_cmd{0, PI_CMD_CELL, p.cell->a, p.cell->b, 0, p.cell->value};
+                cmds[n++] = pi_cmd{0, p.cell->type, p.cell->a, p.cell->b, 0, p.cell->value};
             else if (p.end)
                 dragEnded(int(p.param));
             else
