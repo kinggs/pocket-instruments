@@ -466,3 +466,57 @@ test("a link in place of a file: render gives the file's WAV, named for the beat
   const n = beat("check", d["not-a-beat"]);
   assert.equal(n.code, 2, n.out);
 });
+
+// D201: what the command says holds no control character (Unicode's Cc, the set the terminal
+// program's `printable` drops) but the newline that ends each line. Worked out by hand: U+009B and
+// U+009D go, and what followed them stays, "31m" among it, as plain text.
+const unprintable = (s) => [...s].filter((c) => c !== "\n" && /\p{Cc}/u.test(c));
+const C1_BEAT =
+  "pocket-instruments beat 1\nname A\u009b31mB\u009dC\ncredit D\u009b2JE\nseed 1\n\n" +
+  "pattern 1\n1  kick x...............\n";
+const C1_SAID =
+  'ok. "A31mBC", 120 bpm, chain 1: 1 bar, 2.000 s; patterns 1; snapshot 1 640 bytes\n';
+
+test("control characters in a beat's name are not printed: check and render, of a file and a link", () => {
+  const file = join(scratch, "c1.beat");
+  writeFileSync(file, C1_BEAT);
+  const link = beat("pack", file, "--link").out.trimEnd();
+  assert.deepEqual(beat("check", file), {
+    code: 0,
+    outBytes: Buffer.from(`${file}: ${C1_SAID}`),
+    out: `${file}: ${C1_SAID}`,
+    err: "",
+  });
+  assert.equal(beat("check", link).out, `the link: ${C1_SAID}`);
+  for (const arg of [file, link])
+    for (const more of [[], ["--trace"]]) {
+      const r = beat("render", arg, "-o", join(scratch, "c1.wav"), ...more);
+      assert.equal(r.code, 0, r.err);
+      assert.deepEqual(unprintable(r.out + r.err), []);
+    }
+  // pack's output is the file itself, not a line said: its bytes are the beat's.
+  assert.equal(beat("pack", file).out, C1_BEAT);
+});
+
+test("control characters in a path are not printed: read, refused, missing, rendered, misused", () => {
+  const odd = (name) => join(scratch, `p\u009b2J\u001b[31m\u007f${name}`);
+  const said = (name) => join(scratch, `p2J[31m${name}`);
+  writeFileSync(odd("good.beat"), C1_BEAT);
+  writeFileSync(odd("bad.beat"), "pocket-instruments beat 2\n");
+  const refused = `${said("bad.beat")}: line 1: this is beat 2; this build reads beat 1\n`;
+  const missing = `${said("none.beat")}: cannot read: no such file\n`;
+  assert.equal(beat("check", odd("good.beat")).out, `${said("good.beat")}: ${C1_SAID}`);
+  assert.equal(beat("check", odd("bad.beat")).out, refused);
+  assert.equal(beat("check", odd("none.beat")).out, missing);
+  for (const verb of ["render", "pack"]) {
+    assert.equal(beat(verb, odd("bad.beat")).err, refused);
+    assert.equal(beat(verb, odd("none.beat")).err, missing);
+  }
+  const r = beat("render", odd("good.beat"), "-o", odd("out.wav"));
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(unprintable(r.out), []);
+  const m = beat("check", "--\u009b2J");
+  assert.equal(m.code, 2);
+  assert.equal(m.err.split("\n")[0], "check: unknown flag --2J");
+  assert.deepEqual(unprintable(m.err), []);
+});
