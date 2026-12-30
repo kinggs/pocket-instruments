@@ -24,6 +24,9 @@ too_many_arguments = "allow"
 # P1: no unwinding can reach C. `cargo test` ignores this and unwinds, as it must.
 [profile.dev]
 panic = "abort"
+# The core's and the beat crate's tests are optimised (D204, issue 211): unoptimised, the core's were
+# the longest step of the gate. Debug assertions and overflow checks stay on, as this profile's defaults.
+opt-level = 3
 
 [profile.release]
 panic = "abort"

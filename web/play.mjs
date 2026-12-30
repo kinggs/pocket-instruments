@@ -235,6 +235,7 @@ import {
   chromiumPage,
   FIREFOX_CONSOLE,
   FIREFOX_CONSOLE_PREFS,
+  FIREFOX_MUTE,
   firefoxPolicy,
 } from "./browsers.mjs"; // closes them on every way out (issue 211); reads their consoles (D185)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
@@ -337,6 +338,7 @@ async function launch(name, profile, at = url) {
     join(profile, "user.js"),
     'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n' +
       FIREFOX_CONSOLE_PREFS +
+      FIREFOX_MUTE +
       (REDUCED ? 'user_pref("ui.prefersReducedMotion", 1);\n' : ""),
   );
   const child = startBrowser(
