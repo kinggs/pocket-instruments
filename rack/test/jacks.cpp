@@ -299,7 +299,7 @@ static void silence() {
     check(!triggersBad, "silence", "TRIGGERS changed when RETURN was patched");
 }
 
-// Kenny's patch (PLAN.md, Session 18): TRIGGERS out to drums, the drums back into RETURN,
+// Kenny's patch (docs/history/PLAN-HISTORY.md, Session 18): TRIGGERS out to drums, the drums back into RETURN,
 // and a punch must be heard on them. Here the drums are the module's own VOICES.
 static void punch() {
     std::vector<int16_t> smp = sample();

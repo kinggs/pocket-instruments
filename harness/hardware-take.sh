@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Session 22: record the PO-12 through the Scarlett, for measuring (PLAN.md).
+# Session 22: record the PO-12 through the Scarlett, for measuring (docs/history/PLAN-HISTORY.md).
 #
 #   harness/hardware-take.sh check      five seconds, then the level on inputs 1 and 2
 #   harness/hardware-take.sh a          record pass "a" until Ctrl-C
 #
 # The file goes OUTSIDE the repo (README rule 6: no recording of the hardware enters it), to
 # $PI_TAKES, by default ~/Music/pocket-instruments-hardware. 48 kHz, 24-bit, inputs 1 and 2.
-# It records through PipeWire, so Rack can stay open on its PulseAudio driver (PLAN.md,
-# Machine state).
+# It records through PipeWire, so Rack can stay open on its PulseAudio driver
+# (docs/history/PLAN.md, "Machine state").
 set -euo pipefail
 
 dir="${PI_TAKES:-$HOME/Music/pocket-instruments-hardware}"

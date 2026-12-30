@@ -7,7 +7,7 @@
 // browser that is not installed is skipped, none at all is exit 2. The page runs three
 // phases, reloading itself between them in the same profile.
 //
-// The bar, written before the page first ran (PLAN.md, Session 12):
+// The bar, written before the page first ran (docs/history/PLAN-HISTORY.md, Session 12):
 //   - the first touch starts the audio thread and counts as a press (write comes on);
 //   - straight-sixteenths' pattern entered by keys while stopped, then the play key: the
 //     worklet's trace over the first two bars is that fixture's `expect`, line for line
@@ -172,7 +172,7 @@
 //   - (D185 item 7) in each launch, each browser reports nothing of the page's Content
 //     Security Policy, from the first parse of the HTML to the last phase. Planted: a style=""
 //     attribute put back, and the policy without 'wasm-unsafe-eval'; each failed in both.
-// Each line fails once on a planted fault (PLAN.md, Session 12's Handover).
+// Each line fails once on a planted fault (docs/history/PLAN-HISTORY.md, "After Session 12").
 //
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";

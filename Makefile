@@ -370,7 +370,7 @@ race: build test-node
 
 # What a frame of pi_process costs, in nanoseconds, on the release library: idle, the minimum
 # beat, all sixteen sounds (harness/bench.cpp says how). Not part of `make test`: a number, not
-# a pass or fail. A change on the audio path records it before and after (PLAN.md).
+# a pass or fail. A change on the audio path records it before and after (AGENTS.md).
 # Pinned to one CPU (BENCH_CPU): on a CPU of two dies, as this laptop's 7950X3D is, a run
 # lands on either and reads ~2 ns apart (Session 29). `make pairs OLD=<another bench>` reads
 # this build beside another, ten rounds interleaved, medians (harness/pairs.sh).
