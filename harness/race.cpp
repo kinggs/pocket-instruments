@@ -47,6 +47,8 @@
 //   loose-slider  the same in an atomic: no data race, but the audio thread may read a value
 //                 newer than the message, one moved after write came up. It starts on a queue
 //                 six blocks after it last found it empty, so that it is behind in every run
+//   lost-end      the audio thread drops the end of a slider's drag (D193): the recording outlives
+//                 the drag, and the steps after it take the resting value
 //
 // SPDX-License-Identifier: MIT
 #include "fixture.hpp"
@@ -69,7 +71,8 @@ enum Mode {
     TORN,
     TORN_VIEW,
     BARE_SLIDER,
-    LOOSE_SLIDER
+    LOOSE_SLIDER,
+    LOST_END
 };
 
 // Since ABI 16 (ENGINE.md section 21) a snapshot is as long as pi_save says, up to
@@ -136,7 +139,7 @@ struct Allowed {
     // model's does. Each step alone: that two neighbours could not both hold what they do, given
     // the order steps arrive in, is not caught.
     std::map<uint32_t, std::vector<Kept>> steps;
-    uint8_t rec = 0;  // the sliders moved in this hold of write: bit 0 A, bit 1 B
+    uint8_t rec = 0;                     // the sliders being recorded: bit 0 A, bit 1 B
     bool write = false, before = false;  // write mode, and what it was before write went down
 
     static uint32_t at(uint32_t p, uint32_t t, uint32_t st) { return p << 8 | t << 4 | st; }
@@ -149,21 +152,24 @@ struct Allowed {
         bool playing = view.b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING;
         uint32_t p = Layout::active(now);
 
-        // The keys' table. When a recording stops is here and nowhere else (issue 324 changes it).
+        // The keys' table. When a recording stops is here and nowhere else.
         if (c.type == PI_CMD_KEY_DOWN && c.a == PI_KEY_WRITE && !(held >> PI_KEY_WRITE & 1)) {
             rec = 0;
             before = write;
             write = !write;
-        } else if (c.type == PI_CMD_KEY_UP && c.a == PI_KEY_WRITE)
-            rec = 0;
-        else if (c.type == PI_CMD_PARAM && (held >> PI_KEY_WRITE & 1) &&
+        } else if (c.type == PI_CMD_KEY_UP && c.a == PI_KEY_WRITE && (held >> PI_KEY_WRITE & 1))
+            rec = 0;  // a key that is not down does not come up: in write mode nothing ends (D199)
+        else if (c.type == PI_CMD_PARAM_END)
+            rec &= uint8_t(~(1u << c.a));  // D193: that slider alone; write and write mode stay
+        else if (c.type == PI_CMD_PARAM && (held >> PI_KEY_WRITE & 1 || write) &&
                  !(held >> PI_KEY_BPM & 1) && playing &&
                  c.value != u16_at(view.b + (c.a ? PI_VIEW_B : PI_VIEW_A))) {
-            if (rec == 0) write = before;  // D188 item 9
+            // D188 item 9, a hold's; since D199 write mode on records too, and stays on.
+            if (rec == 0 && (held >> PI_KEY_WRITE & 1)) write = before;
             rec |= uint8_t(1 << c.a);
         }
-        // A cell on another row ends it (section 13, D198).
-        if (c.type == PI_CMD_CELL && was.b[Layout::CHOSEN] != now.b[Layout::CHOSEN]) rec = 0;
+        // D194: another sound chosen, whichever way (a cell on its row, D198); its sliders have not been moved.
+        if (was.b[Layout::CHOSEN] != now.b[Layout::CHOSEN]) rec = 0;
 
         // What the message itself does to what a step keeps: as today, whatever was recorded.
         if (c.type == PI_CMD_COPY && c.value != p) {
@@ -364,6 +370,7 @@ static void audio(Shared& s) {
                 edits++;
                 dirty = true;
                 if (s.mode == DROP_EDIT && edits % 1000 == 0) continue;
+                if (m.cmd.type == PI_CMD_PARAM_END && s.mode == LOST_END) continue;
                 if (m.cmd.type == PI_CMD_PARAM && s.mode == BARE_SLIDER)
                     m.cmd.value = s.bare[m.cmd.a];
                 if (m.cmd.type == PI_CMD_PARAM && s.mode == LOOSE_SLIDER)
@@ -440,6 +447,7 @@ struct Other {
     Seen last{};  // the last view taken
     uint64_t reads = 0, torn = 0, wrong = 0, rounds = 0, views = 0, holds = 0;
     uint64_t strayed = 0, modes = 0, reloads = 0, took = 0, gestures = 0;
+    uint64_t outlived = 0;  // drags let go after which a step still took the slider (D193)
     explicit Other(Shared& shared) : s(shared) {
         pi_cmd start[2] = {pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_EDGES},
                            pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1}};
@@ -661,7 +669,11 @@ struct Other {
             case 7:
                 // With write down while playing, recorded into the steps that arrive (section 20,
                 // D188): Allowed says which pairs each may then keep.
-                edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
+                // Or a slider let go (D193), whatever is held and whether or not it was moved.
+                if (rnd() % 4 == 0)
+                    edit(pi_cmd{0, PI_CMD_PARAM_END, uint8_t(rnd() % 2), 0, 0, 0});
+                else
+                    edit(pi_cmd{0, PI_CMD_PARAM, uint8_t(rnd() % 2), 0, 0, rnd() % 65536});
                 break;
             case 0:
                 // A step by an edit, or by a finger on its cell (section 13, D198), which also
@@ -724,6 +736,23 @@ struct Other {
             step = last.b[PI_VIEW_STEP];
             if (i % 8 == 7) settle();  // a save in the middle of a recording
         }
+        // D193: the sliders let go, write still down. A step may keep what it took while they were
+        // held, so the round is settled first; no step that arrives after that may change.
+        edit(pi_cmd{0, PI_CMD_PARAM_END, 0, 0, 0, 0});
+        edit(pi_cmd{0, PI_CMD_PARAM_END, 1, 0, 0, 0});
+        edit(pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1});  // an edit above may have stopped it
+        settle();
+        // Three steps, by the tick: a pattern one step long never shows another step number.
+        auto tick = [&] { return u16_at(last.b) | uint32_t(u16_at(last.b + 2)) << 16; };
+        uint32_t from = tick();
+        auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+        while (tick() - from < 3 * PI_TICKS_PER_STEP) {
+            if (std::chrono::steady_clock::now() > give_up) die("no step arrived after a drag");
+            read(scratch);
+        }
+        uint64_t before = strayed;
+        settle();
+        outlived += strayed != before;
         // And quickly: the last moves, write let go, and the hand still moving. What it moves to
         // after write came up must be in no step.
         for (int i = 0; i < 4; i++) {
@@ -790,6 +819,9 @@ struct Other {
             return settle().snap;
         }
         for (uint8_t k = 0; k <= PI_KEY_WRITE; k++) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
+        // And both sliders: since D199 write mode records with write up, so the keys let go do not
+        // end a recording, and a step that arrived would write over what is entered below.
+        for (uint8_t i : {0, 1}) edit(pi_cmd{0, PI_CMD_PARAM_END, i, 0, 0, 0});
         for (uint8_t k : {PI_KEY_BPM, 11u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
         for (uint8_t k : {11u, PI_KEY_BPM}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
         for (uint8_t k : {PI_KEY_SOUND, 0u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
@@ -849,7 +881,7 @@ int main(int argc, char** argv) {
     if (argc < 3)
         die("usage: race <fixtures dir> <out file> "
             "[safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view|bare-slider|"
-            "loose-slider] [idle us]");
+            "loose-slider|lost-end] [idle us]");
     std::string m = argc > 3 ? argv[3] : "safe";
     Mode mode = m == "safe"           ? SAFE
                 : m == "two-buffers"  ? TWO_BUFFERS
@@ -860,6 +892,7 @@ int main(int argc, char** argv) {
                 : m == "torn-view"    ? TORN_VIEW
                 : m == "bare-slider"  ? BARE_SLIDER
                 : m == "loose-slider" ? LOOSE_SLIDER
+                : m == "lost-end"     ? LOST_END
                                       : (die("unknown mode " + m), SAFE);
 
     std::vector<std::filesystem::path> files;
@@ -916,6 +949,9 @@ int main(int argc, char** argv) {
         (unsigned long long)shared.recorded, (unsigned long long)other.took,
         (unsigned long long)other.strayed, (unsigned long long)other.modes,
         (unsigned long long)other.reloads);
+    if (other.outlived)
+        std::printf("race: a recording outlived its drag: %llu times a step took a slider let go\n",
+                    (unsigned long long)other.outlived);
     // A run that recorded next to nothing has not checked it (docs/PROOFS.md, P6: the bar).
     bool blind = shared.recorded < 100 || other.took < 100;
     if (blind) std::printf("race: too few sliders were recorded for the check to mean anything\n");

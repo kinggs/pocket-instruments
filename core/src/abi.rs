@@ -34,6 +34,8 @@ pub const CMD_COPY: u8 = 29;
 pub const CMD_KEY_DOWN: u8 = 32;
 pub const CMD_KEY_UP: u8 = 33;
 pub const CMD_PARAM: u8 = 34;
+/// §20 (D193, ABI 20): the hand has let slider `a` go; it is no longer recorded.
+pub const CMD_PARAM_END: u8 = 35;
 /// §13 (D198, ABI 21): a finger on the cell of track `a` and step `b`, in the pattern `value`.
 pub const CMD_CELL: u8 = 36;
 

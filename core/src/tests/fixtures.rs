@@ -30,7 +30,7 @@ pub(super) fn fixtures() -> Vec<(String, Json)> {
         .map(|n| {
             let j = parse(&std::fs::read_to_string(format!("{dir}/{n}")).unwrap());
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (D167).
-            assert!(matches!(j.num("format"), 1..=5 | 7 | 9), "{n}");
+            assert!(matches!(j.num("format"), 1..=5 | 7..=9), "{n}");
             assert!(
                 j.num("format") >= 2 || j.get("views").is_none(),
                 "{n}: views are format 2's to 9's"
@@ -69,7 +69,7 @@ fn is_edit(name: &str) -> bool {
 
 /// Format 2: what a finger did. These land a frame after their step's boundary.
 fn is_key(name: &str) -> bool {
-    matches!(name, "key_down" | "key_up" | "param" | "cell")
+    matches!(name, "key_down" | "key_up" | "param" | "param_end" | "cell")
 }
 
 fn to_cmd(c: &Json) -> Cmd {
@@ -96,6 +96,7 @@ fn to_cmd(c: &Json) -> Cmd {
         "key_down" => cmd(CMD_KEY_DOWN, t("key"), 0, 0),
         "key_up" => cmd(CMD_KEY_UP, t("key"), 0, 0),
         "param" => cmd(CMD_PARAM, t("slider"), 0, v),
+        "param_end" => cmd(CMD_PARAM_END, t("slider"), 0, 0), // format 8 (§20, D193)
         "cell" => cmd(CMD_CELL, t("track"), t("step"), c.num("pattern") as u32), // format 9 (§13, D198)
         other => panic!("unknown fixture command {other}"),
     }
@@ -193,7 +194,7 @@ fn play(h: &mut Host, plan: &Plan, block: u32, label: &str) -> (Vec<(u64, Event)
         let got = match plan.format {
             7 => view_text_cloth(&h.view()),
             5 | 9 => view_text_pat(&h.view()),
-            4 => view_text_keep(&h.view()),
+            4 | 8 => view_text_keep(&h.view()),
             3 => view_text_fx(&h.view()),
             _ => view_text(&h.view()),
         };
@@ -272,7 +273,7 @@ pub(super) fn hex(b: &[u8]) -> String {
 #[test]
 fn every_fixture_everywhere() {
     let mut report = String::new();
-    let mut runs = 0;
+    let (mut runs, mut bare) = (0, 0);
     let all = fixtures();
     let count = all.len();
     let beats = all
@@ -357,6 +358,12 @@ fn every_fixture_everywhere() {
                 report.push_str(&text);
                 runs += 1;
 
+                // Not for a fixture in which a step that keeps nothing follows its sound's slider
+                // (`bare_steps`; fixtures/README.md, D194): kept, it would not.
+                if fx.num_or("bare_steps", 0) == 1 {
+                    bare += 1;
+                    continue;
+                }
                 // §20: and from the snapshot a beat entered by keys saves (Session 21).
                 let snap = kept_snapshot_of(&fx, rate);
                 let label = format!("{name} {source_name} {rate} from a kept snapshot");
@@ -375,7 +382,8 @@ fn every_fixture_everywhere() {
             }
         }
     }
-    assert_eq!(runs, (count - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
+    assert_eq!(bare, 2 * 3, "each-sound-its-own-sliders alone");
+    assert_eq!(runs + bare, (count - beats) * 2 * 3 * 5 + beats * 2 * 3 * 3);
     // The Makefile compares this file with the ones the Node and C++ harnesses write.
     if let Ok(path) = std::env::var("PI_REPORT") {
         std::fs::write(path, report).unwrap();

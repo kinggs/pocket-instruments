@@ -615,6 +615,20 @@ counts say that it does happen. That a step is heard with its value, on its boun
 `core/src/tests/record.rs`'s and the fixture's. It is the harness's audio thread, not Rack's and
 not a browser's. The fx key is still left out, for the reason the recording was.
 
+**A recording that ends with its drag, 2026-12-29 (issues 324 and 337; D193, D194): passed.** The
+bar, set by §20 before the run: check 3 above still holds with `param_end` among the edits, a slider
+let go writing nothing from the next boundary though write is down; and choosing another sound ends a
+recording. The harness now ends its drags with write still down and waits three steps, counting any
+that a finished drag wrote ("a recording outlived its drag").
+
+| Bar | Measured |
+|---|---|
+| D193: the runs | 20 of 20 flat out and 20 of 20 idle. Flat out, 7 231 to 10 445 blocks in which a step took a slider and 3 151 to 4 027 recorded steps judged; idle, 270 to 608 and 363 to 649 |
+| D193: the fault, `param_end` lost (`lost-end`, the ninth kept in `make race`) | 20 of 20 of each kind caught by the named check, 38 to 58 times a run flat out and 20 to 39 idle |
+| D194: the runs | The model ends a recording when another sound is chosen; `make race` whole passed in every run since. The rule itself is held by `core/src/tests/own.rs`, where taking it out fails by name |
+
+`make race` takes 16.4 to 17.2 s, from 14.9 s before.
+
 **To finish it:** listen on a phone while editing: play a beat, enter steps, move sliders,
 for a few minutes, and hear no dropout. Kenny's, with P8's first sitting. (To repeat the Rack row:
 `node rack/check-patch.mjs ~/.local/share/Rack2/autosave/patch.json target/report-node.txt`

@@ -68,8 +68,9 @@ pub struct Keys {
     /// §21: write mode as it was before write last went down, which a copy puts back
     /// (D133 item 6 ⚠), and so does the first recorded move (§20, D188 item 9 ⚠).
     write_was: bool,
-    /// §20, designed 2026-12-29 (D188): the sliders armed, bit 0 A and bit 1 B: moved while write
-    /// is down and the beat plays. Each step that arrives takes them, until write comes up.
+    /// §20 (D188, D199): the sliders armed, bit 0 A and bit 1 B: moved while write is down, or
+    /// write mode on, and the beat plays. Each step that arrives takes them, until write goes down or up or, for a
+    /// slider that was dragged, until it is let go (D193, `PARAM_END`).
     pub rec: u8,
     /// §21: a grid key has begun a chain since pattern last went down, so the next one adds.
     chained: bool,
@@ -90,6 +91,13 @@ impl Keys {
             write_was: false,
             rec: 0,
             chained: false,
+        }
+    }
+
+    /// §20 (D193), `PARAM_END`: the hand has let `slider` go. Write and write mode stay.
+    pub fn param_end(&mut self, slider: usize) {
+        if slider <= 1 {
+            self.rec &= !(1 << slider);
         }
     }
 
@@ -195,6 +203,11 @@ impl Engine {
         } else if self.keys.down(KEY_SOUND) {
             let old = core::mem::replace(&mut self.keys.sel, n as u8);
             self.saved_if(old != self.keys.sel);
+            if old != self.keys.sel {
+                // §20 (D194 ⚠): the sliders are another sound's now, and nobody has moved them. The
+                // recording waits for the next move, write still down.
+                self.keys.rec = 0;
+            }
             self.edit(CMD_FIRE, n, 0, 0, out); // choosing a sound plays it ⚠
         } else if self.keys.down(KEY_FX) {
             // §17: a punch. No sound, no step, whether write is on or off.
@@ -310,7 +323,7 @@ impl Engine {
                 k.update_lane_write();
             }
         } else if key == KEY_WRITE {
-            k.rec = 0; // §20 (D188): the recording ends with the hold
+            k.rec = 0; // §20 (D188): the recording ends with the hold; in write mode a move begins it again
         }
         // D130: down for fewer than half a second of frames is a press; longer is a hold.
         let held = self
@@ -349,15 +362,15 @@ impl Engine {
                 self.edit(CMD_TEMPO, 0, 0, bpm * 1000, out);
             }
         } else {
-            // §20 (D75): the sliders are the hand's. A move sets that slider for every sound.
-            for t in 0..TRACKS {
-                self.edit(CMD_SOUND, t, slider, v, out);
-            }
-            // §20, designed 2026-12-29 (D188): with write down while the beat plays, the move is a
-            // recording, and arms this slider alone. The hold was not a tap, so its first move
-            // puts write mode back to what it was (item 9 ⚠).
-            if self.keys.down(KEY_WRITE) && self.seq.playing() {
-                if self.keys.rec == 0 {
+            // §20 (D194): each sound keeps its own slider positions. A move sets the chosen
+            // sound's, and no other's. (All sixteen, D75, from Session 21 until then.)
+            self.edit(CMD_SOUND, self.keys.sel as usize, slider, v, out);
+            // §20 (D188, D199): with write down or write mode on while the beat plays, the move is a
+            // recording, and arms this slider alone. A hold was then not a tap, so its first move
+            // puts write mode back to what it was (D188 item 9 ⚠).
+            let hold = self.keys.down(KEY_WRITE);
+            if (hold || self.keys.write) && self.seq.playing() {
+                if hold && self.keys.rec == 0 {
                     self.keys.write = self.keys.write_was;
                 }
                 self.keys.rec |= 1 << slider;

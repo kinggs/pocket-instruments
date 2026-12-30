@@ -194,9 +194,16 @@ fn two_presses_on_one_frame_leave_the_step_as_it_was() {
     assert_eq!(seen(&h).1, 0);
 }
 
+/// Write as a player has it while recording: held, or write mode left on by a tap (D199).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Write {
+    Held,
+    ModeOn,
+}
+
 /// Slider A being recorded into sound 1, every step on and keeping (1, 2), then `press` and a whole
 /// bar more: the As that sound `t`'s sixteen steps are then hit with.
-fn recorded(press: Cmd, more: &[Cmd], t: u8) -> Vec<u16> {
+fn recorded(write: Write, press: Cmd, more: &[Cmd], t: u8) -> Vec<u16> {
     let mut h = fresh();
     for track in [0, 7] {
         for s in 0..16 {
@@ -210,11 +217,15 @@ fn recorded(press: Cmd, more: &[Cmd], t: u8) -> Vec<u16> {
         }
     }
     h.block(1, &[play(1), down(WRITE)]);
+    if write == Write::ModeOn {
+        h.block(1, &[up(WRITE)]);
+    }
     h.block(1, &[param(0, 50_000)]);
+    let was = h.view()[24] & 2;
     h.block(1, &[press]);
+    assert_eq!(h.view()[24] & 2, was, "write mode is left as it is");
     h.block(1, more);
     h.run(6000 * 16, 128, &[]);
-    h.block(1, &[up(WRITE), down(16), down(t), up(t), up(16)]);
     let b = h.save(); // version 4's layout: the values at 436 (§15)
     let read = |s: usize| {
         let at = 436 + 4 * (16 * t as usize + s);
@@ -225,19 +236,44 @@ fn recorded(press: Cmd, more: &[Cmd], t: u8) -> Vec<u16> {
 
 #[test]
 fn a_cell_on_another_row_ends_a_recording_and_one_on_the_same_row_does_not() {
-    // Another row, step 16 off: from here no step of either sound takes the slider.
-    let other = cell(7, 15);
-    let first = recorded(other, &[], 0);
-    assert!(
-        first.iter().filter(|a| **a == 50_000).count() <= 1,
-        "{first:?}"
+    for write in [Write::Held, Write::ModeOn] {
+        // Another row, step 16 off: from here no step of either sound takes the slider.
+        let other = cell(7, 15);
+        let first = recorded(write, other, &[], 0);
+        assert!(
+            first.iter().filter(|a| **a == 50_000).count() <= 1,
+            "{write:?} {first:?}"
+        );
+        let new_row = recorded(write, other, &[], 7);
+        assert_eq!(
+            new_row[..15],
+            [1; 15],
+            "{write:?}: the new row's steps are left alone"
+        );
+        // The slider moved again: the new row records, and the old one still does not.
+        let again = recorded(write, other, &[param(0, 60_000)], 7);
+        assert_eq!(again[..15], [60_000; 15], "{write:?}");
+        let old_row = recorded(write, other, &[param(0, 60_000)], 0);
+        assert!(!old_row.contains(&60_000), "{write:?} {old_row:?}");
+        // The same row: the recording goes on, into every step still on.
+        let same = recorded(write, cell(0, 15), &[], 0);
+        assert_eq!(same[..15], [50_000; 15], "{write:?}");
+    }
+}
+
+#[test]
+fn a_cell_writes_its_step_at_its_own_sound_s_slider_positions() {
+    let mut h = fresh();
+    // The hand moves A for sound 1, then for sound 9 (D194); a cell on each keeps that sound's own.
+    h.block(1, &[param(0, 11_000), cell(8, 0)]);
+    h.block(1, &[param(0, 22_000), cell(8, 1), cell(0, 2)]);
+    let b = h.save();
+    let kept = |t: usize, s: usize| {
+        let at = 436 + 4 * (16 * t + s);
+        u16::from_le_bytes([b[at], b[at + 1]])
+    };
+    assert_eq!(
+        (kept(8, 0), kept(8, 1), kept(0, 2)),
+        (32_768, 22_000, 11_000)
     );
-    let new_row = recorded(other, &[], 7);
-    assert_eq!(new_row[..15], [1; 15], "the new row's steps are left alone");
-    // The slider moved again, write still down: the new row records.
-    let again = recorded(other, &[param(0, 60_000)], 7);
-    assert_eq!(again[..15], [60_000; 15]);
-    // The same row: the recording goes on, into every step still on.
-    let same = recorded(cell(0, 15), &[], 0);
-    assert_eq!(same[..15], [50_000; 15]);
 }

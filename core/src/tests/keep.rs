@@ -1,9 +1,9 @@
-//! §20 (ABI 8; D75): the sliders are the hand's, and a step keeps what it was written with.
+//! §20 (ABI 8; D75, D194): each sound has its own sliders, and a step keeps what it was written with.
 //! A test for each row and bullet of §20, in its order. The fixture
 //! `keeps-what-it-was-written-with` holds the same rules as a player would meet them, and
 //! `harness/render-keep.json` the sound of it, native against WebAssembly; these hold each
-//! rule alone. The rules §20 changed in §13 and §14 (a slider sets every sound; choosing a
-//! sound moves no cap) are also held in `keys.rs`.
+//! rule alone. The rules §20 changed in §13 and §14 (a slider sets the chosen sound; the caps go
+//! to a sound's positions when it is chosen: D194) are also held in `keys.rs` and `own.rs`.
 
 use super::sound::render;
 use super::*;
@@ -11,6 +11,7 @@ use crate::crc::crc32;
 
 const SR: u32 = 48_000; // at 120 bpm a step is 6000 frames
 const STEP: u64 = 6000;
+const MID: u16 = 32_768;
 const CLICK: u8 = 9; // a sine whose pitch is slider A: the plainest to hear a value by
 
 const SOUND: u8 = 16;
@@ -181,7 +182,7 @@ fn with_bpm_held_a_slider_is_swing_and_tempo_and_no_sound_s_value_moves() {
 #[test]
 fn a_write_mode_key_that_turns_a_step_on_keeps_the_chosen_sound_s_own_as_they_are_on_that_frame() {
     let mut h = fresh();
-    // The hand at A 10000; sound 4's own B set apart by an edit.
+    // Sound 1's A at 10000, which is not sound 4's (D194); sound 4's own B set by an edit.
     h.block(
         1,
         &[
@@ -198,7 +199,7 @@ fn a_write_mode_key_that_turns_a_step_on_keeps_the_chosen_sound_s_own_as_they_ar
     h.block(1, &[down(6), up(6)]);
     assert_eq!(
         kept(&h, 3, 6),
-        Some((10_000, 777)),
+        Some((MID, 777)),
         "the chosen sound's own, B and all"
     );
     // On that frame: a move before the key in the same frame counts, one after does not.
@@ -210,7 +211,7 @@ fn a_write_mode_key_that_turns_a_step_on_keeps_the_chosen_sound_s_own_as_they_ar
     assert_eq!(kept(&h, 3, 8), Some((5, 777)));
     // Moving the sliders afterwards does not change a written step.
     h.block(1, &[param(0, 60_000), param(1, 100)]);
-    assert_eq!(kept(&h, 3, 6), Some((10_000, 777)));
+    assert_eq!(kept(&h, 3, 6), Some((MID, 777)));
     // Off is STEP 0: it forgets. On again keeps what the hand says now.
     h.block(1, &[down(6), up(6)]);
     assert_eq!(kept(&h, 3, 6), None);
@@ -284,12 +285,13 @@ fn clear_forgets_every_step_s_values() {
 }
 
 #[test]
-fn choosing_a_sound_sets_nothing_and_moves_nothing() {
+fn choosing_a_sound_sets_nothing_and_shows_that_sound_s_own() {
     let mut h = fresh();
     h.block(1, &[param(0, 1234), param(1, 4321), keep(5, 5, 9, 9)]);
-    let (before, caps_before) = (h.save(), caps(&h));
+    let before = h.save();
+    assert_eq!(caps(&h), (1234, 4321));
     h.block(1, &[down(SOUND), down(5), up(5), up(SOUND)]);
-    assert_eq!(caps(&h), caps_before, "no cap moves");
+    assert_eq!(caps(&h), (MID, MID), "sound 6 has not been moved (D194)");
     let after = h.save();
     for (i, (x, y)) in before.iter().zip(after.iter()).enumerate() {
         if !(i == 379 || i >= SNAP - 4) {
@@ -450,10 +452,10 @@ fn the_second_mark_is_the_chosen_sound_s_last_hit_and_its_own_until_then() {
     // A tap of the chosen sound: its own, the hand's.
     h.block(1, &[down(0), up(0)]);
     assert_eq!(mark(&h), (900, 32768));
-    // Choosing sound 5, which was hit by that FIRE with its own (900, 32768), and is fired
-    // again by choosing it (§13 ⚠): the mark is that sound's last hit.
+    // Choosing sound 5, which was hit by that FIRE with its own, and is fired again by choosing
+    // it (§13 ⚠): the mark is that sound's last hit, and nobody has moved its sliders (D194).
     h.block(1, &[param(1, 3), down(SOUND), down(4), up(4), up(SOUND)]);
-    assert_eq!(mark(&h), (900, 3));
+    assert_eq!(mark(&h), (MID, MID));
 }
 
 #[test]
