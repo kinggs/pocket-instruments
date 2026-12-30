@@ -1409,3 +1409,24 @@ steps, 8 hits), 11 views.
 
 It waited in `designed/` for D194's build (pull request 336): a slider moved for sound 3 must leave
 sound 1 where it was. Then it moved up, unchanged, and every harness runs it, Rack's self-test too.
+
+## Format 10, and `patterns-loop` (2026-12-30: a loop inside the chain, `ENGINE.md` §21, D214, D215)
+
+Format 9, and three commands that land where a key does, a frame after their step's boundary: `loop`
+(`first`, `last`, `value`), `remove`, and `copy_from` (`from`, the pattern copied, and `value`, the slot).
+The view's line is format 5's with ` loop=<range> ask=<range> then=<place>` on its end: bytes 88 to 92, a
+range as its first and last place, a hex digit each, or `-` for none; a place as one hex digit.
+
+**Written by hand before any core had the commands,** from the table in §21, "Worked by hand:
+`patterns-loop`", laid out by a throwaway script with every value typed in. 33 run steps, 34 trace lines
+(27 steps, 7 hits), 20 views. What the table does not say:
+
+- **`step`** is the run step less 2, by 4, while playing.
+- **The lights:** sound 1 is chosen throughout, so `field` is `0001` where pattern 1 or its copy, 6, is
+  active and `stitch` is `0001` for the other three.
+- **`used`** goes from `000f` to `002f` at 24, the copy.
+- **`chain`, `pattern` and `play` are edits,** so they land on the boundary itself: the `pattern` at 25 is
+  in place before the wrap at 26, and the stop at 29 before a step 29 could arrive.
+
+It waited in `designed/` for the build and moved up unchanged. Rack's self-test leaves it out until the
+module sends the three commands (`rack/rhythm.jq`).

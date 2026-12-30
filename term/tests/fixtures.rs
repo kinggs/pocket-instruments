@@ -203,14 +203,19 @@ fn fixtures() -> Vec<(String, Json)> {
             let fx = Parser { s: &text, i: 0 }.value();
             let format = fx.n("format");
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
-            assert!(matches!(format, 1..=5 | 7..=9) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
+            assert!(
+                matches!(format, 1..=5 | 7..=10) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP
+            );
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
         .collect()
 }
 
 fn is_key(name: &str) -> bool {
-    matches!(name, "key_down" | "key_up" | "param" | "param_end" | "cell")
+    matches!(
+        name,
+        "key_down" | "key_up" | "param" | "param_end" | "cell" | "loop" | "remove" | "copy_from"
+    )
 }
 
 fn is_edit(name: &str) -> bool {
@@ -265,6 +270,16 @@ fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
         // This host sends none (D193: only a drag ends, and here only keys move a slider), so the
         // engine is given it directly.
         "param_end" => return vec![Cmd::new(PI_CMD_PARAM_END, c.n("slider") as u8, 0, 0)],
+        // Format 10's three (D214, D215): given to the engine directly until this host sends them.
+        "loop" => {
+            let (first, last) = (c.n("first") as u8, c.n("last") as u8);
+            return vec![Cmd::new(PI_CMD_LOOP, first, last, c.n("value") as u32)];
+        }
+        "remove" => return vec![Cmd::new(PI_CMD_REMOVE, 0, 0, 0)],
+        "copy_from" => {
+            let value = c.n("value") as u32;
+            return vec![Cmd::new(PI_CMD_COPY_FROM, c.n("from") as u8, 0, value)];
+        }
         // The cursor walked there by the arrows, then space (D211). The screen shows the fixture's
         // pattern: this host is given no view here, so it is told that and a length of sixteen.
         "cell" => {
@@ -451,7 +466,7 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
             u16_at(b, PI_VIEW_USED)
         );
     }
-    if format >= 7 {
+    if format == 7 {
         // §16 (ABI 18; D167): the shed, then the cloth newest first, each entry
         // <fired>.<effect>.<density>; "-" before any step is woven.
         let woven = u32::from_le_bytes(b[PI_VIEW_WOVEN..PI_VIEW_WOVEN + 4].try_into().unwrap());
@@ -469,6 +484,20 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
             } else {
                 cloth.join(",")
             }
+        );
+    }
+    if format == 10 {
+        // §21 (ABI 22; D214): the loop playing and the loop asked for, first and last place, a hex
+        // digit each, or "-"; then the place that plays next.
+        let range = |at: usize| match b[at + 1] {
+            0 => "-".to_string(),
+            n => format!("{:x}{:x}", b[at], b[at] + n - 1),
+        };
+        s += &format!(
+            " loop={} ask={} then={:x}",
+            range(PI_VIEW_LOOP),
+            range(PI_VIEW_ASK),
+            b[PI_VIEW_THEN]
         );
     }
     s

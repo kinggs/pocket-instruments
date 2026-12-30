@@ -10,6 +10,7 @@ mod fx;
 mod json;
 mod keep;
 mod keys;
+mod loops;
 mod own;
 mod patterns;
 mod quiet;
@@ -304,6 +305,25 @@ pub fn view_text_pat(b: &[u8]) -> String {
         nibbles(72, b[66]),
         next,
         u16::from_le_bytes([b[68], b[69]]),
+    )
+}
+
+/// §21's text line since ABI 22 (D214): format 10's, format 5's with the loop playing, the loop asked
+/// for (each its first and last place, a hex digit each, or `-`) and the place that plays next.
+pub fn view_text_loop(b: &[u8]) -> String {
+    let range = |at: usize| match b[at + 1] {
+        0 => {
+            assert_eq!(b[at], 0, "no loop has no first place");
+            "-".to_string()
+        }
+        n => format!("{:x}{:x}", b[at], b[at] + n - 1),
+    };
+    format!(
+        "{} loop={} ask={} then={:x}",
+        view_text_pat(b),
+        range(88),
+        range(90),
+        b[92]
     )
 }
 

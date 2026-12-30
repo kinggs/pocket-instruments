@@ -127,7 +127,7 @@ static pi_cmd cmd(uint8_t type, uint8_t a = 0, uint8_t b = 0, uint32_t value = 0
 // Format 2: what a finger did. These land a frame after their step's boundary.
 [[maybe_unused]] static bool is_key(const std::string& name) {
     return name == "key_down" || name == "key_up" || name == "param" || name == "param_end" ||
-           name == "cell";
+           name == "cell" || name == "loop" || name == "remove" || name == "copy_from";
 }
 
 static bool is_edit(const std::string& name) {
@@ -161,6 +161,10 @@ static pi_cmd to_cmd(const Json& c) {
         return cmd(PI_CMD_PARAM_END, uint8_t(c.n("slider")));  // format 8 (section 20, D193)
     if (name == "cell")                                        // format 9 (section 13, D198)
         return cmd(PI_CMD_CELL, track, step, uint32_t(c.n("pattern")));
+    if (name == "loop")  // format 10's three (section 21, D214, D215)
+        return cmd(PI_CMD_LOOP, uint8_t(c.n("first")), uint8_t(c.n("last")), value);
+    if (name == "remove") return cmd(PI_CMD_REMOVE);
+    if (name == "copy_from") return cmd(PI_CMD_COPY_FROM, uint8_t(c.n("from")), 0, value);
     if (name == "sound")
         return cmd(PI_CMD_SOUND, track, uint8_t(c.n_or("param", 0)), value);        // P7 only
     if (name == "route") return cmd(PI_CMD_ROUTE, uint8_t(c.n("what")), 0, value);  // P7 only (§19)
@@ -177,9 +181,9 @@ static Json read_fixture(const std::string& path) {
     Json fx = p.value();
     uint64_t format = fx.n("format");
     // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (section 16, D167).
-    if (format < 1 || format > 9 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
+    if (format < 1 || format > 10 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
         die(path + ": not a format this harness runs");
-    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 9's");
+    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 10's");
     // A fixture's "beat" (issue 140) is read by harness.cpp with the beat reader; race.cpp leaves
     // such a fixture out.
     if (fx.find("beat") && fx.at("beat").kind != Json::Str) die(path + ": beat names a file");
@@ -239,7 +243,7 @@ static Json read_fixture(const std::string& path) {
                " chain=" + nibbles(PI_VIEW_CHAIN, b[PI_VIEW_CHAIN_LEN]) + " next=" + next +
                " used=" + used;
     }
-    if (format >= 7) {
+    if (format == 7) {
         // Section 16, ABI 18 (D167): the shed, and the cloth newest first, each entry
         // <fired>.<effect>.<density>; "-" before any step is woven.
         char shed[16];
@@ -258,6 +262,18 @@ static Json read_fixture(const std::string& path) {
                           unsigned(b[at + 3]));
             out += e;
         }
+    }
+    if (format == 10) {
+        // Section 21, ABI 22 (D214): the loop playing and the loop asked for, each its first and
+        // last place, a hex digit each, or "-"; then the place that plays next.
+        auto range = [&](unsigned at) {
+            const char* hex = "0123456789abcdef";
+            unsigned first = b[at], len = b[at + 1];
+            return len ? std::string{hex[first & 15], hex[(first + len - 1) & 15]}
+                       : std::string("-");
+        };
+        out += " loop=" + range(PI_VIEW_LOOP) + " ask=" + range(PI_VIEW_ASK) + " then=";
+        out += "0123456789abcdef"[b[PI_VIEW_THEN] & 15];
     }
     return out;
 }
