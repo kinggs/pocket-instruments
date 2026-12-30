@@ -245,11 +245,11 @@ packed)
     case $2 in
     tarball)
         part="the tarball"
-        want=$(printf "pocket-instruments-$v-lin-x64/%s\n" CREDITS.md LICENSE THIRD-PARTY-LICENSES.txt pocket-instruments)
+        want=$(printf "pocket-instruments-$v-lin-x64/%s\n" CREDITS.md LICENSE THIRD-PARTY-LICENSES.txt pocket-instruments rust-std-COPYRIGHT.html stmlib-plaits-MIT.txt)
         ;;
     deb)
         part="the .deb"
-        want=$(echo ./usr/bin/pocket-instruments && printf './usr/share/doc/pocket-instruments/%s\n' CREDITS.md LICENSE THIRD-PARTY-LICENSES.txt copyright)
+        want=$(echo ./usr/bin/pocket-instruments && printf './usr/share/doc/pocket-instruments/%s\n' CREDITS.md LICENSE THIRD-PARTY-LICENSES.txt copyright rust-std-COPYRIGHT.html stmlib-plaits-MIT.txt)
         ;;
     deb-control)
         part="the .deb's control part"

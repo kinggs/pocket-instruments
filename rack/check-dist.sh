@@ -9,6 +9,7 @@
 #   - and the starter pack (D50): res/samples/tracks.txt and the sixteen samples it names;
 #   - and the Rhythm module's panel, font and font licence (Session 13);
 #   - and the MIT notice of the stmlib and Plaits code the effects port (D77 item 5);
+#   - and the Rust standard library's notices, and our own LICENSE (D208);
 #   - lin-x64: needs no glibc newer than 2.23 and nothing from the system's libstdc++;
 #   - win-x64: needs no DLL that neither Windows nor Rack's own folder provides;
 #   - mac-*: one architecture, the right one; libRack found where Rack puts it
@@ -51,6 +52,10 @@ done
 # D77 item 5: the notice MIT asks for in every copy, and a .vcvplugin is a copy with no source.
 grep -q 'Copyright 2014 Emilie Gillet' "$dir/res/stmlib-plaits-MIT.txt" 2>/dev/null ||
     fail "no res/stmlib-plaits-MIT.txt with Emilie Gillet's notice: the plugin ships her MIT code without it"
+# D208: what the core links of the Rust standard library, and our own licence.
+grep -q 'Copyright notices for The Rust Standard Library' "$dir/res/rust-std-COPYRIGHT.html" 2>/dev/null ||
+    fail "no res/rust-std-COPYRIGHT.html: the plugin ships the Rust standard library without its notices"
+cmp -s "$(dirname "$0")/../LICENSE" "$dir/LICENSE" || fail "no LICENSE, or not the repository's"
 
 case $platform in
 lin-x64)

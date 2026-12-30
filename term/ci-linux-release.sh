@@ -6,8 +6,9 @@
 #
 #   ci-linux-release.sh <tag> <commit>    writes target/release-term/pocket-instruments-<version>-lin-x64.tar.gz
 #
-# It builds the release binary and packs it with LICENSE, CREDITS.md and
-# THIRD-PARTY-LICENSES.txt; nothing more. The last is written before this runs, on the runner, by
+# It builds the release binary and packs it with LICENSE, CREDITS.md, THIRD-PARTY-LICENSES.txt and
+# the notices of what cargo does not list (D208): stmlib's, whose filter the core ports, and the
+# Rust standard library's, the toolchain's own file; nothing more. THIRD-PARTY-LICENSES.txt is written before this runs, on the runner, by
 # `make third-party` (cargo-about from term/Cargo.lock; issue 214): the image has no mise, and the
 # file depends on the lock file alone, not on where it is written. Its tests run on a current Ubuntu with a real Node, by Kenny's choice
 # (D154, departing from D150's "in the same image"): the workflow's terminal-test job runs
@@ -42,7 +43,9 @@ out=target/release-term
 rm -rf -- target/release-term
 mkdir -p "$out/$name"
 [ -s target/THIRD-PARTY-LICENSES.txt ] || { echo "ci-linux-release: no target/THIRD-PARTY-LICENSES.txt (make third-party, before this)"; exit 1; }
-cp "$bin" LICENSE CREDITS.md target/THIRD-PARTY-LICENSES.txt "$out/$name/"
+cp "$bin" LICENSE CREDITS.md target/THIRD-PARTY-LICENSES.txt core/stmlib-plaits-MIT.txt "$out/$name/"
+cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$out/$name/rust-std-COPYRIGHT.html"
+chmod 0644 "$out/$name/rust-std-COPYRIGHT.html"
 # Owner and order fixed, so the listing says nothing of the machine that packed it.
 tar --sort=name --owner=0 --group=0 --numeric-owner -C "$out" -czf "$out/$name.tar.gz" "$name"
 echo "GLIBC_FLOOR=$floor" > "$out/glibc-floor.txt"

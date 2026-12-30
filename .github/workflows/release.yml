@@ -54,6 +54,7 @@ on:
       - term/about.*
       - term/about/**
       - term/notices.*
+      - core/stmlib-plaits-MIT.txt
       - rack/ci-linux*
   workflow_dispatch:
 
@@ -369,7 +370,7 @@ jobs:
           # The same binary as the tarball's: the .deb is made from it, never a second build.
           tar -xzf dist/*.tar.gz -C dist
           cmp /usr/bin/pocket-instruments dist/pocket-instruments-*-lin-x64/pocket-instruments
-          for f in LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt copyright; do
+          for f in LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt rust-std-COPYRIGHT.html stmlib-plaits-MIT.txt copyright; do
             [ -s "/usr/share/doc/pocket-instruments/$f" ] || { echo "The .deb has no /usr/share/doc/pocket-instruments/$f"; exit 1; }
           done
           runner="$(. /etc/os-release && echo "$PRETTY_NAME") (libasound2t64 $alsa): $version"
