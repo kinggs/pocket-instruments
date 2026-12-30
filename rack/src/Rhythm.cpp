@@ -95,6 +95,7 @@
 
 using namespace rack;
 extern Plugin* pluginInstance;
+extern Model* modelPattern;
 extern const char* const pi_build;  // plugin.cpp: the commit this plugin was built from
 
 namespace {
@@ -1120,8 +1121,9 @@ struct Rhythm : Module, Beside {
         latched &= ~(1u << k);
         set(k, LATCH, false);
     }
-    // esc (D119 item 3): every latch lets go, fx's too.
+    // esc (D119 item 3): every latch lets go, fx's too. And what the pattern module waits for.
     void letGo() {
+        escaped = taker.armed().mode != pi::TAKING_NOTHING;
         for (int j = 0; j < 23; j++)
             if (latched >> j & 1) unlatch(j);
     }
@@ -2348,6 +2350,15 @@ struct Rhythm : Module, Beside {
                     if (!(changed >> k & 1) || (pass == 0 && !down) || (pass == 2 && down) ||
                         n >= PI_EVENTS_MIN + 30)
                         continue;
+                    if (k < 16) {  // the pattern module beside us may be waiting for it (D218)
+                        uint32_t held = 0;
+                        for (int f = 16; f < 23; f++) held |= uint32_t(keyDown[f]) << f;
+                        if (taker.takes(k, down, held)) {
+                            keyDown[k] = down;
+                            changed &= ~(1u << k);
+                            continue;
+                        }
+                    }
                     cmds[n++] = pi_cmd{
                         0, uint8_t(down ? PI_CMD_KEY_DOWN : PI_CMD_KEY_UP), uint8_t(k), 0, 0, 0};
                     keyDown[k] = down;
@@ -2696,12 +2707,29 @@ struct Rhythm : Module, Beside {
     // ---- For the pattern module on the left (beside.hpp; D177, D187): Rack's drawing thread, or
     // in a headless Rack that module's self-test in its place. Nothing here is on the audio thread.
     BesideView shown;
+    pi::KeyTaker taker;
+    bool escaped = false;  // esc, for the module to take
+    uint8_t lastFires[PI_TRACKS] = {};
     // The one reader of viewOut. The count is read first, so a snapshot of a higher number is newer
     // than this view (pi::PatternReader).
     const View* takeView() {
         uint32_t count = published.load(std::memory_order_acquire);
         const View* v = viewOut.take();
+        // Nobody beside us now: nothing waits for our keys (D218 item 4).
+        Module* left = leftExpander.module;
+        if (!left || left->model != modelPattern) besideTaking(pi::Taking{});
         if (v) {
+            // A firing lights the core for half a step at the view's tempo, 40 to 120 ms; since ABI
+            // 15 at the tempo the edges play while the view has one (ext, §14; jacks.hpp). In every
+            // row, write on or off (D120; until then a white face, only while the grid was sounds).
+            double now = system::getTime();
+            uint32_t mbpm = std::max<uint32_t>(1, pi::whiteMbpm(v->b));
+            double hold = std::min(0.120, std::max(0.040, 7500.0 / mbpm));
+            for (uint32_t t = 0; t < PI_TRACKS; t++) {
+                uint8_t f = v->b[PI_VIEW_FIRES + t];
+                if (shown.have && f != lastFires[t]) shown.coreUntil[t] = now + hold;
+                lastFires[t] = f;
+            }
             std::memcpy(shown.v, v->b, PI_VIEW_SIZE);
             shown.have = true;
         }
@@ -2718,6 +2746,19 @@ struct Rhythm : Module, Beside {
         return true;
     }
     void besideTake() override { takeView(); }
+    void besideTaking(const pi::Taking& t) override { taker.arm(t); }
+    int besideKey() override {
+        if (escaped) {
+            escaped = false;
+            return BESIDE_ESC;
+        }
+        return taker.next();
+    }
+    // What our keys show for it: nothing while a key held here gives them a meaning of its own.
+    pi::Taking takingShown() const override {
+        return pi::KeyTaker::own(pi::viewU32(shown.v, PI_VIEW_HELD)) ? pi::Taking{} : taker.armed();
+    }
+    void besideHold(int key, bool on) override { hold(key, MOUSE, on); }
     // A fixture whose cells the pattern module presses ("cellsBeside"): the audio thread stops at
     // each, asks, and goes on with whatever command comes, held to the fixture as any other.
     std::atomic<bool> cellsBeside{false};
@@ -2965,8 +3006,7 @@ const NVGcolor FN_COLOUR[7] = {MADDER, OCHRE, SKY, ECRU, ECRU, ECRU, ECRU};
 struct Face {
     uint8_t v[PI_VIEW_SIZE] = {};
     bool have = false;
-    uint8_t lastFires[PI_TRACKS] = {};
-    double coreUntil[PI_TRACKS] = {};
+    double coreUntil[PI_TRACKS] = {};  // Rhythm::takeView works them out
     // §21's flicker counts from the moment pattern went down (held, or latched by the host), so
     // the active pattern's key is lit for the first quarter second, as on the page.
     bool patternWas = false;
@@ -2979,19 +3019,8 @@ struct Face {
     void take(Rhythm* m) {
         const View* nv = m ? m->takeView() : nullptr;
         if (!nv) return;
-        double now = system::getTime();
-        // A firing lights the core for half a step at the view's tempo, 40 to 120 ms; since ABI
-        // 15 at the tempo the edges play while the view has one (ext, §14; jacks.hpp). In every
-        // row, write on or off (D120; until then a white face, only while the grid was sounds).
-        uint32_t mbpm = std::max<uint32_t>(1, pi::whiteMbpm(nv->b));
-        double hold = std::min(0.120, std::max(0.040, 7500.0 / mbpm));
-        for (uint32_t t = 0; t < PI_TRACKS; t++) {
-            uint8_t f = nv->b[PI_VIEW_FIRES + t];
-            if (have && f != lastFires[t]) coreUntil[t] = now + hold;
-            lastFires[t] = f;
-        }
         std::memcpy(v, nv->b, PI_VIEW_SIZE);
-        std::memcpy(m->shown.coreUntil, coreUntil, sizeof coreUntil);
+        std::memcpy(coreUntil, m->shown.coreUntil, sizeof coreUntil);
         have = true;
     }
 #ifdef PI_FACE_SHOT
@@ -3146,6 +3175,7 @@ struct RhythmKey : app::ParamWidget {
         const uint8_t* v = face ? face->v : nullptr;
         bool have = face && face->have;
         pi::Lights l{};
+        pi::Taking taking{};
         if (have) {
             pi::Routes r{
                 rm ? rm->routeShown[PI_ROUTE_SOUNDS].load(std::memory_order_relaxed) : 0u,
@@ -3164,6 +3194,12 @@ struct RhythmKey : app::ParamWidget {
 #endif
             l = pi::keyLights(v, k, now < face->coreUntil[k], rm && (rm->latched >> PI_KEY_FX & 1),
                               r, rm && (rm->latched >> PI_KEY_PATTERN & 1), flicker);
+            // The pattern module waits for a key: they are the patterns (D218 item 5).
+            if (rm) taking = rm->takingShown();
+            if (taking.mode) {
+                l = pi::takingLights(v, k, flicker);
+                if (rm->holders[k]) l.pressed = true;  // the core is not told of it
+            }
         }
         float f = w / 8.f;  // the frame: an eighth of the key; the twill as wide again
         float u =
@@ -3202,7 +3238,7 @@ struct RhythmKey : app::ParamWidget {
         }
         if (l.bar)
             fillRect(vg, f, h - f - 1.0f * u, w - 2 * f, 1.0f * u,
-                     face->held(PI_KEY_PATTERN) ? OCHRE : MADDER);
+                     face->held(PI_KEY_PATTERN) || taking.mode ? OCHRE : MADDER);
         if (l.mark != pi::MARK_NONE) {  // D112 item 4: a dash, a ring or a disc, top left
             NVGcolor c = lit ? GROUND : ECRU;
             float r = 0.75f * u, cx = in + r, cy = in + r;
@@ -3226,6 +3262,14 @@ struct RhythmKey : app::ParamWidget {
             fillRect(vg, (w - c) / 2, (h - c) / 2, c, c, GROUND);
             fillRect(vg, (w - c) / 2 + line, (h - c) / 2 + line, c - 2 * line, c - 2 * line,
                      l.fern ? FERN : WHITE);
+        }
+        // `copy` waits: the next free pattern in a frame, "free"; a used one that asks, "copy".
+        bool asks = taking.mode && taking.again == k, unused = taking.mode && taking.free == k;
+        if ((asks || unused) && !l.pressed) {
+            band(vg, 0.7f * u, 0.7f * u, w - 1.4f * u, h - 1.4f * u, 0.5f * u,
+                 asks ? GROUND : ECRU);
+            text(vg, w / 2, h - 2.9f * u, 2.6f, lit ? GROUND : ECRU,
+                 NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, asks ? "copy" : "free");
         }
         char num[12];
         std::snprintf(num, sizeof num, "%d", k + 1);
@@ -3862,7 +3906,8 @@ struct RhythmWidget : ModuleWidget {
     void step() override {
         Rhythm* m = getModule<Rhythm>();
         face.take(m);
-        face.patternShown(face.held(PI_KEY_PATTERN) || (m && (m->latched >> PI_KEY_PATTERN & 1)),
+        face.patternShown(face.held(PI_KEY_PATTERN) || (m && (m->latched >> PI_KEY_PATTERN & 1)) ||
+                              (m && m->takingShown().mode),
                           system::getTime());
 #ifdef PI_FACE_SHOT
         if (!m && !face.have) face.shot();

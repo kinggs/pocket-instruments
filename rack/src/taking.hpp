@@ -1,0 +1,68 @@
+// A key on Rhythm that completes a gesture begun on the pattern module beside it (D213 gestures 2 and
+// 5; D218 item 4): `+` or `copy` waits there, and until it is done Rhythm hands the number of a grid key
+// pressed on it to that module in place of playing it. The module sends the command (pattern.hpp,
+// PatternHand::key). No Rack is here, so rack/test/pattern.cpp holds it.
+//
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+
+#include "handoff.hpp"
+#include "pi_engine.h"
+
+namespace pi {
+
+enum TakingMode : uint8_t { TAKING_NOTHING, TAKING_ADD, TAKING_COPY };
+struct Taking {
+    uint8_t mode;
+    int free, again;  // for Rhythm's keys: the next free pattern, a used one that asks; -1 for none
+};
+
+class KeyTaker {
+    std::atomic<uint32_t> what;  // the mode, and free + 1 and again + 1 in a byte each
+    Queue<uint8_t, 32> keys;     // the audio thread writes, the drawing thread reads
+    uint32_t down;               // audio thread: the keys whose press went to the module
+
+   public:
+    // Whether a key held on Rhythm gives its grid a meaning of its own.
+    static bool own(uint32_t held) {
+        return held & (1u << PI_KEY_SOUND | 1u << PI_KEY_PATTERN | 1u << PI_KEY_BPM |
+                       1u << PI_KEY_FUNCTION | 1u << PI_KEY_FX);
+    }
+    KeyTaker() : what(0), keys(), down(0) {}
+
+    // Drawing thread. Stored only when it changes: the module says it every frame.
+    void arm(const Taking& t) {
+        uint32_t w = t.mode ? t.mode | uint32_t(t.free + 1) << 8 | uint32_t(t.again + 1) << 16 : 0u;
+        if (w != what.load(std::memory_order_relaxed)) what.store(w, std::memory_order_relaxed);
+    }
+    Taking armed() const {
+        uint32_t w = what.load(std::memory_order_relaxed);
+        return Taking{uint8_t(w & 255), int(w >> 8 & 255) - 1, int(w >> 16 & 255) - 1};
+    }
+    int next() {  // the next key taken, or -1
+        uint8_t k;
+        return keys.pop(k) ? int(k) : -1;
+    }
+
+    // Audio thread, when key k has just gone down or come up: true if that is the module's and the core
+    // is not told. `held`: the keys down. One of the five that give the grid a meaning keeps it
+    // Rhythm's. A press and its release always go the same way.
+    bool takes(int k, bool on, uint32_t held) {
+        if (k > 15) return false;
+        uint32_t bit = 1u << k;
+        if (!on) {
+            bool ours = down & bit;
+            down &= ~bit;
+            return ours;
+        }
+        if (!what.load(std::memory_order_relaxed) || own(held)) return false;
+        keys.push(uint8_t(k));
+        down |= bit;
+        return true;
+    }
+};
+
+}  // namespace pi

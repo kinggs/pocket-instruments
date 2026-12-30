@@ -324,6 +324,21 @@ inline Lights keyLights(const uint8_t* v, int n, bool coreOn, bool fxLatched, Ro
     }
     return l;
 }
+// The same while the pattern module beside Rhythm waits for a key (D218 item 5): the patterns, as the
+// core lights them under a held pattern (ENGINE.md §21, "The view"), worked out here from bytes 64 to
+// 87, since no key is held. rack/test/pattern.cpp holds the two to each other.
+inline Lights takingLights(const uint8_t* v, int n, bool flickerLit) {
+    Lights l{};
+    uint32_t bit = 1u << n, next = v[PI_VIEW_NEXT_LEN];
+    uint32_t at = next ? PI_VIEW_NEXT : PI_VIEW_CHAIN, len = next ? next : v[PI_VIEW_CHAIN_LEN];
+    l.bar = uint32_t(n) == v[PI_VIEW_PATTERN];
+    l.field =
+        l.bar ? flickerLit : (uint32_t(v[PI_VIEW_USED]) | uint32_t(v[PI_VIEW_USED + 1]) << 8) & bit;
+    for (uint32_t i = 0; i < len && i < 16; i++)
+        if ((v[at + i / 2] >> 4 * (i & 1) & 15) == n) l.stitch = true;
+    l.pressed = viewU32(v, PI_VIEW_HELD) & bit;
+    return l;
+}
 // The flicker's turn `seconds` after pattern went down, on the drawing thread's clock: lit for a
 // quarter of a second, then dark for one (§21: "2 flickers"; ⚠ the rate is ours, not measured).
 inline bool patternFlicker(double seconds) { return seconds < 0 || uint64_t(seconds * 4) % 2 == 0; }

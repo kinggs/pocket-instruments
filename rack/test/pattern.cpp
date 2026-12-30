@@ -181,7 +181,8 @@ static void read() {
     c.send({}, 72000);
     reader.read(c.view, 2, c.snap.data(), 2, g);
     same(line(g), "6 6 @0", "it has landed");
-    hold(g.active == 5 && g.length == 16 && g.rows[3] == 0, "an unwritten pattern: empty, 16 steps");
+    hold(g.active == 5 && g.length == 16 && g.rows[3] == 0,
+         "an unwritten pattern: empty, 16 steps");
 }
 
 static void press() {
@@ -229,7 +230,9 @@ static void press() {
     same(go(pi::PATTERN_NOTHING), "", "nothing");
 
     // The chain is 1: place 1 is a pattern, 2 is `+`, the rest are empty and answer nothing.
-    auto answers = [&](int i) { return h.answers(pi::PatternTarget{pi::PATTERN_PLACE, uint8_t(i), 0}, g); };
+    auto answers = [&](int i) {
+        return h.answers(pi::PatternTarget{pi::PATTERN_PLACE, uint8_t(i), 0}, g);
+    };
     hold(answers(0) && answers(1) && !answers(2) && !answers(15), "a place, + and an empty one");
     same(key(4), "", "a key with nothing waiting for one");
     same(go(pi::PATTERN_PLACE, 1), "", "+ sends nothing");
@@ -301,8 +304,7 @@ static void press() {
 // Rhythm's side: which key presses are the module's (audio thread), and what the keys show.
 static void taking() {
     pi::KeyTaker t;
-    const uint32_t PLAY = 1u << PI_KEY_PLAY,
-                   WRITE = 1u << PI_KEY_WRITE;
+    const uint32_t PLAY = 1u << PI_KEY_PLAY, WRITE = 1u << PI_KEY_WRITE;
     hold(!t.takes(4, true, 0) && !t.takes(4, false, 0) && t.next() == -1,
          "nothing armed: Rhythm's own");
     t.arm(pi::Taking{pi::TAKING_ADD, -1, -1});
@@ -481,7 +483,8 @@ int main() {
     words();
     room();
     readers();
-    std::printf("Pocket Instruments: the pattern module (pattern.hpp, taking.hpp): %d of %d checks.\n",
-                checks - bad, checks);
+    std::printf(
+        "Pocket Instruments: the pattern module (pattern.hpp, taking.hpp): %d of %d checks.\n",
+        checks - bad, checks);
     return bad ? 1 : 0;
 }

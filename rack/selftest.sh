@@ -246,19 +246,20 @@ runrack "$user/autosave/patch.json"
 runrack "$user/patch-b.json"
 (export PI_RHYTHM_BANK="$user/broken-bank"; runrack "$user/patch-c.json" 5) # set -e stops the script if it fails
 mv "$user/all.txt" "$user/abc.txt"
-runrack "$user/patch-d.json" 15
+runrack "$user/patch-d.json" 30
 mv "$user/all.txt" "$user/d.txt"
 cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
 pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
 echo "$pt" | sed 's/^.*report\] //; s/^.*~Pattern\] //'
-for m in "1: grid: 20" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
+for m in "1: grid: 36" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
     echo "$pt" | grep -qE "pattern \(removed\): module $m checks held, 0 not;" || { echo "selftest: FAILED (the pattern module $m checks at $rate Hz)"; exit 1; }
 done
 for m in 5 6 7; do
     echo "$pt" | grep -qE "pattern \(removed\): module $m: .*; 0 commands sent" || { echo "selftest: FAILED (pattern module $m has no Rhythm on its right and sent something at $rate Hz)"; exit 1; }
 done
-# The fixture's nine cells a pass, each the pattern module's press: its trace and every view.
-echo "$pt" | grep -qE 'pattern \(removed\): module 3: .*; 27 commands sent' || { echo "selftest: FAILED (27 cells were asked for in three passes, and as many commands were not sent, at $rate Hz)"; exit 1; }
+# The fixture's nine cells a pass, eight of them the pattern module's presses: its trace and every view. The
+# ninth names a pattern that is not playing, which no press here can (D218): its command is sent as it is.
+echo "$pt" | grep -qE 'pattern \(removed\): module 3: .*; 24 commands sent' || { echo "selftest: FAILED (24 of the 27 cells asked for in three passes are the pattern playing's, and as many commands were not sent, at $rate Hz)"; exit 1; }
 echo "$pt" | grep -qE "\(removed\): fixture cells-choose-and-write on the table: 3 passes matched, 0 did not, .* 33 views held, 0 not; rate $rate Hz, 0 events dropped" || { echo "selftest: FAILED (cells-choose-and-write pressed on the pattern module at $rate Hz)"; exit 1; }
 cp "$user/abc.txt" "$user/all.txt" # the rest reads the first three patches alone
 lines=$(grep 'Pocket Instruments probe' "$user/all.txt" || true)
@@ -366,7 +367,7 @@ if [ -n "$el" ]; then
 else
     echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
-echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, slots and copies pressed; cells-choose-and-write three times over with every cell pressed on it, the fixture's trace and views; alone, on Rhythm's right and beside an LFO, it says so and sends nothing."
+echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, + and copy pressed and Rhythm's own keys completing them, a chain that waits and lands, a step lit as it fires; cells-choose-and-write three times over with every cell of the pattern playing pressed on it, the fixture's trace and views; alone, on Rhythm's right and beside an LFO, it says so and sends nothing."
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."
