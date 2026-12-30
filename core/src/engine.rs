@@ -482,6 +482,11 @@ impl Engine {
                 self.param(a, v, out);
                 false
             }
+            // §20 (D193): a dragged slider let go. No edit: nothing a snapshot holds moves.
+            CMD_PARAM_END => {
+                self.keys.param_end(a);
+                false
+            }
             // Anything else is unknown, and ignored.
             _ => false,
         };

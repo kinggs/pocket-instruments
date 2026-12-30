@@ -29,6 +29,7 @@ const CMD = {
   keyDown: 32,
   keyUp: 33,
   param: 34,
+  paramEnd: 35,
 };
 const KEY = { sound: 16, pattern: 17, bpm: 18, function: 19, fx: 20, play: 21, write: 22 };
 // Function keys: their band and, latched, their face (design/DESIGN.md, "Function key").
@@ -148,7 +149,8 @@ let node = null,
 const early = []; // messages from before the engine was ready, in order
 const latest = { view: null, taken: 0, snapshot: null, snapTaken: 0, loaded: null };
 const listeners = [];
-const hand = [null, null]; // §20: where the hand left each slider; null: take the view's
+const hand = [null, null]; // §20: where the hand left the chosen sound's sliders; null: the view's
+let handOf = null; // the sound `hand` is about (§20, D194)
 let reseatAt = Infinity; // the queue entry count at which a load has been taken
 
 function post(msg, entries) {
@@ -208,6 +210,7 @@ async function start() {
     if (d.view) {
       latest.view = new Uint8Array(d.view);
       latest.taken = d.taken;
+      letLooseGo(latest.view);
       schedule();
     }
     if (d.snapshot) {
@@ -284,8 +287,12 @@ function release(k, who) {
   // key pressed with Shift keeps pattern's latch (⚠ pattern's alone: write, latched for a
   // copy, lets go as the others do; D135 names only pattern).
   const keep = shifted.delete(`${k} ${who}`);
+  // D199: choosing a sound keeps write's latch, so that the new sound can be recorded.
+  const choosing = k === KEY.sound || (k < 16 && holders[KEY.sound].size > 0);
   if (who !== "L")
-    [...latched].filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern)).forEach(unlatch);
+    [...latched]
+      .filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern) && !(choosing && j === KEY.write))
+      .forEach(unlatch);
 }
 // D60, D61, D113: Shift+click or Shift+key (Ctrl+click until D113) holds sound, pattern, bpm or
 // function down ("L") until a press ends or it is latched again. Play is left out: it stays
@@ -418,10 +425,29 @@ function shortcut(e) {
     if (v) send([CMD.swing, 0, 0, Math.max(0, Math.min(48, v[29] + d))]);
   }
 }
+// §20 (D199): a key has nothing to let go of, and write mode stays on. So when it is write mode that
+// records and write is not down, a key's move is let go once a step has arrived since: that
+// step takes it and the next does not. `after`: the messages a view must hold to show the move; then
+// the step it was made in.
+const loose = [null, null]; // { after, step }
+function letLooseGo(v) {
+  for (const which of [0, 1]) {
+    const l = loose[which];
+    if (!l || latest.taken < l.after) continue;
+    const step = Math.floor(u32(v, 0) / 96);
+    if (!(v[24] & 1) || !(v[24] & 2) || (u32(v, 8) >> KEY.write) & 1) loose[which] = null;
+    else if (l.step === null) l.step = step;
+    else if (step !== l.step) {
+      loose[which] = null;
+      send([CMD.paramEnd, which, 0, 0]);
+    }
+  }
+}
 // The slider from where the hand is (§20), as a drag would move it.
 function nudge(which, d) {
   const from = latest.view ? capOf(latest.view, which) : 32768;
   slide(which, from + d);
+  loose[which] = finger[which] ? null : { after: sent, step: null };
   placeCap(which, Math.max(0, Math.min(65535, from + d)));
 }
 // The volume has no edit of its own: it is bpm held and a key (ENGINE.md §13), and that use of
@@ -653,10 +679,11 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // --- Sliders: a finger drags the cap from where it shows; a touch alone moves nothing. ---
-// §20 (D75): the cap is the hand. It moves by itself only while bpm is held (to show swing
-// and tempo, the view's bytes 20 to 23) and after a load (to what was loaded); otherwise it
-// stays where the hand left it, whichever sound is chosen. The second mark is the view's
-// bytes 60 to 63: what the chosen sound was last hit with.
+// §20 (D194): each sound has its own positions, and a move sets the chosen sound's. The cap is
+// where the hand left it, and moves by itself when another sound is chosen (to that sound's, the
+// view's bytes 20 to 23), while bpm is held (to swing and tempo, the same bytes) and after a load.
+// Never under a finger. The second mark is the view's bytes 60 to 63: what the chosen sound was
+// last hit with.
 const CAP_H = 44; // the cap's height in px, as .sl .cap draws it (D139; 26 until then)
 const finger = [null, null]; // { id, y, from, value } while a finger is on it
 const bpmHeld = (v) => !!v && !!((u32(v, 8) >> KEY.bpm) & 1);
@@ -712,6 +739,9 @@ sliders.forEach((el, which) => {
     if (!finger[which] || finger[which].id !== e.pointerId) return;
     finger[which] = null;
     el.classList.remove("held");
+    // §20 (D193): a dragged slider is recorded until it is let go; write stays down. After the
+    // drag's last PARAM, in the same queue. The computer keys send none: a key is not a drag.
+    send([CMD.paramEnd, which, 0, 0]);
     schedule();
   };
   el.addEventListener("pointerup", up);
@@ -1028,8 +1058,16 @@ function draw() {
     hand.fill(null);
     reseatAt = Infinity;
   }
+  // §20 (D194): another sound chosen, and the view holds all that was sent: the hand's memory was
+  // the last sound's, and this one's is the view's. (Kept until then, so that two quick presses of
+  // a slider's key add up before the view comes back.)
+  if (v[26] !== handOf && latest.taken >= sent) {
+    if (handOf !== null) hand.fill(null);
+    handOf = v[26];
+  }
   for (const which of [0, 1]) {
-    if (hand[which] === null) hand[which] = shown(v, which);
+    // Not with bpm held: the view's are swing and tempo then, which are no sound's.
+    if (hand[which] === null && !bpmHeld(v)) hand[which] = shown(v, which);
     if (!finger[which]) placeCap(which, capOf(v, which));
     placeHit(which, u16(v, 60 + 2 * which));
   }

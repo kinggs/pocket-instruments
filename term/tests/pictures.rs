@@ -185,7 +185,8 @@ impl Rig {
     /// Bytes as a terminal sends them, read as the program reads them; then one block, so the
     /// engine has had them.
     fn send(&mut self, bytes: &[u8]) {
-        self.host.view = self.shared.view();
+        let (view, all) = self.shared.view_held();
+        self.host.see(view, all);
         for i in self.reader.feed(bytes) {
             if let Input::Key(e) = i {
                 self.host.key(e);

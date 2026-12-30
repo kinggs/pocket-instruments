@@ -264,7 +264,7 @@ impl Live {
         let cmds = self.t.bytes(bytes);
         let mut ev = [Event::default(); 8];
         self.e.process(1, &cmds, &mut ev, None, PI_AUDIO_NONE);
-        self.t.host.view = self.e.view();
+        self.t.host.see(self.e.view(), true);
     }
     fn swing(&self) -> u8 {
         self.t.host.view[PI_VIEW_SWING]
@@ -272,6 +272,43 @@ impl Live {
     fn bpm(&self) -> u32 {
         u32_at(&self.t.host.view, PI_VIEW_TEMPO) / 1000
     }
+}
+
+#[test]
+fn choosing_a_sound_moves_the_caps_to_its_own_and_its_keys_go_from_there() {
+    // ENGINE.md section 20, D194: each sound keeps its own slider positions.
+    let mut l = Live::new();
+    let mid = l.t.host.cap(0);
+    let choose = |l: &mut Live, k: char| {
+        l.send(&kitty_bytes('7', false, Kind::Press));
+        l.send(&kitty_bytes(k, false, Kind::Press));
+        l.send(&kitty_bytes(k, false, Kind::Release));
+        l.send(&kitty_bytes('7', false, Kind::Release));
+    };
+    let (first, third) = ('1', '3');
+    for _ in 0..3 {
+        l.send(b"t");
+    }
+    assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1, three steps up");
+    choose(&mut l, third);
+    assert_eq!(l.t.host.view[PI_VIEW_SEL], 2);
+    assert_eq!(l.t.host.cap(0), mid, "sound 3 is where it was");
+    l.send(b"g");
+    assert_eq!(l.t.host.cap(0), mid - 1024, "and its key goes from there");
+    choose(&mut l, first);
+    assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1 as it was left");
+    // Two presses quick on the heels of a choice: the first view back holds the choice and not the
+    // presses. The hand is not dropped until a view holds everything, so the second goes on from
+    // the first.
+    let mut chosen = l.t.bytes(&kitty_bytes('7', false, Kind::Press));
+    chosen.extend(l.t.bytes(&kitty_bytes(third, false, Kind::Press)));
+    let first = l.t.bytes(b"t");
+    let mut ev = [Event::default(); 8];
+    l.e.process(1, &chosen, &mut ev, None, PI_AUDIO_NONE);
+    l.t.host.see(l.e.view(), false);
+    assert_eq!(l.t.host.view[PI_VIEW_SEL], 2);
+    let second = l.t.bytes(b"t");
+    assert_eq!(second[0].value, first[0].value + 1024, "they add up");
 }
 
 #[test]
@@ -575,7 +612,7 @@ impl Band {
     fn cmds(&mut self, cmds: &[Cmd]) {
         let mut ev = [Event::default(); 64];
         self.e.process(1, cmds, &mut ev, None, PI_AUDIO_NONE);
-        self.t.host.view = self.e.view();
+        self.t.host.see(self.e.view(), true);
     }
     /// Bytes from the terminal; returns what the host sent.
     fn send(&mut self, bytes: &[u8]) -> Vec<Cmd> {
@@ -609,7 +646,7 @@ impl Band {
             self.e.process(n, &[], &mut ev, None, PI_AUDIO_NONE);
             left -= n;
         }
-        self.t.host.view = self.e.view();
+        self.t.host.see(self.e.view(), true);
     }
     fn v(&self) -> &[u8; PI_VIEW_SIZE] {
         &self.t.host.view
@@ -865,6 +902,81 @@ fn a_change_lands_at_the_end_of_the_bar_in_hold_and_in_tap() {
         &hold.iter().map(|b| b.as_slice()).collect::<Vec<_>>(),
     );
     lands_at_the_end_of_the_bar(Mode::Tap, &[b"8", b"3"]);
+}
+
+/// D199: choosing a sound keeps a latched write, by a held `sound`, a latched one and in tap mode;
+/// any other press that ends lets it go (D60).
+#[test]
+fn choosing_a_sound_keeps_a_latched_write_and_any_other_press_lets_it_go() {
+    let shift = |c| {
+        let mut v = kitty_bytes(c, true, Kind::Press);
+        v.extend(kitty_bytes(c, true, Kind::Release));
+        v
+    };
+    let held = |c| {
+        let mut v = kitty_bytes('7', false, Kind::Press);
+        v.extend(kitty_bytes(c, false, Kind::Press));
+        v.extend(kitty_bytes(c, false, Kind::Release));
+        v.extend(kitty_bytes('7', false, Kind::Release));
+        v
+    };
+    let mut latched = shift('7');
+    latched.extend(kitty_bytes('r', false, Kind::Press));
+    latched.extend(kitty_bytes('r', false, Kind::Release));
+    let ways = [
+        ("7 held", Mode::Hold, shift('p'), held('r')),
+        ("7 latched", Mode::Hold, shift('p'), latched),
+        ("tap", Mode::Tap, b"P".to_vec(), b"7r".to_vec()),
+    ];
+    for (way, mode, write, choose) in ways {
+        let mut b = Band::new(mode);
+        b.send(&write);
+        b.send(&choose);
+        assert_eq!(b.v()[PI_VIEW_SEL], 7, "{way}");
+        assert!(b.t.host.is_latched(PI_KEY_WRITE), "{way}: write latched");
+        assert!(!b.t.host.is_latched(PI_KEY_SOUND), "{way}: sound let go");
+        let one = if mode == Mode::Tap {
+            b"1".to_vec()
+        } else {
+            let mut v = kitty_bytes('1', false, Kind::Press);
+            v.extend(kitty_bytes('1', false, Kind::Release));
+            v
+        };
+        b.send(&one);
+        assert!(
+            !b.t.host.is_latched(PI_KEY_WRITE),
+            "{way}: a step lets it go"
+        );
+    }
+}
+
+/// D199: with write mode on and write not down, a slider key's move is let go once a step has
+/// arrived since; with write held, not at all.
+#[test]
+fn in_write_mode_a_slider_key_is_let_go_after_the_next_step() {
+    let mut b = Band::new(Mode::Hold);
+    b.key('p');
+    b.key('o');
+    b.run(100);
+    assert_eq!(b.press('t').len(), 1);
+    b.release('t');
+    b.run(1000);
+    assert_eq!(b.t.host.take_cmds(), vec![], "the same step");
+    b.run(STEP_FRAMES);
+    let end = Cmd::new(PI_CMD_PARAM_END, 0, 0, 0);
+    let sent = b.t.host.take_cmds();
+    assert_eq!(sent, vec![end], "the next step has it");
+    b.cmds(&sent);
+    b.run(2 * STEP_FRAMES);
+    assert_eq!(b.t.host.take_cmds(), vec![], "once");
+    b.press('p');
+    b.press('y');
+    b.run(3 * STEP_FRAMES);
+    assert_eq!(
+        b.t.host.take_cmds(),
+        vec![],
+        "write held: until it comes up"
+    );
 }
 
 /// §20, D188 (issue 315): with write down while the beat plays, a slider key is recorded into the
