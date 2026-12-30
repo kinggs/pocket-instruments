@@ -85,6 +85,8 @@
 #include <thread>
 #include <vector>
 
+#include "beside.hpp"
+#include "face.hpp"
 #include "handoff.hpp"
 #include "jacks.hpp"
 #include "pi_beat.h"
@@ -366,7 +368,7 @@ struct View {
 
 }  // namespace
 
-struct Rhythm : Module {
+struct Rhythm : Module, Beside {
     enum ParamId { KEY_PARAMS = 0, SLIDER_A = 23, SLIDER_B = 24, PARAMS_LEN };
     // Rack ties a cable to a port's number: new ports go after the old ones, always (D76 item 2).
     // D138: PLAY in, input 6, at the end.
@@ -428,9 +430,9 @@ struct Rhythm : Module {
     std::atomic<int> testedFixture{-1}, testedEdges{0};
     char firstMismatch[900] = {};  // written once by the audio thread, read when the module goes
     std::atomic<bool> haveMismatch{false};
-    pi::Latest<Snap> saved;      // audio thread writes; Rack's saving thread reads
-    pi::Latest<Snap> inbox;      // Rack's loading thread writes; audio thread reads
-    pi::Latest<View> viewOut;    // audio thread writes; the drawing thread reads
+    pi::Shared<Snap> saved;    // audio thread writes; the saving and drawing threads read, in turn
+    pi::Latest<Snap> inbox;    // Rack's loading thread writes; audio thread reads
+    pi::Latest<View> viewOut;  // audio thread writes; the drawing thread reads
     pi::Queue<pi_cmd, 64> menu;  // the menu's edits (VOICE, FIRE), in order, to the audio thread
     // Saving while playing (ENGINE.md §21; pi::SaveGate): the audio thread saves at most four
     // times a second. So that a patch saved between two of those saves still holds the last move,
@@ -662,6 +664,7 @@ struct Rhythm : Module {
     ~Rhythm() {
         testerStop = true;
         if (tester.joinable()) tester.join();
+        std::lock_guard<std::mutex> nobody(besideTurn());  // a self-test beside us has let go
         report("removed");
     }
 
@@ -759,12 +762,11 @@ struct Rhythm : Module {
     std::vector<uint8_t>
     settled() {  // the module's saved beat once the last load asked for is in it
         for (int ms = 0; ms < 3000 && !testerStop.load(); ms++) {
-            const Snap* s = saved.latest();
-            if (s && s->loads >= loadsAsked && loadsTaken.load() >= loadsAsked) {
+            uint32_t loads = 0;
+            if (!newest(&loads).empty() && loads >= loadsAsked && loadsTaken.load() >= loadsAsked) {
                 std::this_thread::sleep_for(
                     std::chrono::milliseconds(300));  // a save made after the load
-                s = saved.latest();
-                return std::vector<uint8_t>(s->b, s->b + s->len);
+                return newest();
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
@@ -822,9 +824,7 @@ struct Rhythm : Module {
         // not a pace. The beat before must be the bank's, so an empty save is Initialize's doing.
         bool emptied = false;
         for (int ms = 0; ms < 5000 && !emptied && !testerStop.load(); ms++) {
-            const Snap* s = saved.latest();
-            emptied =
-                !freshWanted.load() && s && std::vector<uint8_t>(s->b, s->b + s->len) == empty;
+            emptied = !freshWanted.load() && newest() == empty;
             if (!emptied) std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         (!empty.empty() && loaded != empty && emptied ? bankEmptied : bankEmptyNot)++;
@@ -995,9 +995,8 @@ struct Rhythm : Module {
                 beatWhy[0] ? beatWhy : "nothing");
         // Issue 164 (D142, proposed): a new module, and whether its beat is the bank's first now.
         if (int o = openedNew.load()) {
-            const Snap* s = saved.latest();
-            bool same = s && !defaultBeat.empty() &&
-                        std::vector<uint8_t>(s->b, s->b + s->len) == defaultBeat;
+            std::vector<uint8_t> s = newest();
+            bool same = !defaultBeat.empty() && s == defaultBeat;
             INFO("Pocket Instruments rhythm bank (%s): module %lld: new: %s", when, (long long)id,
                  o == 1 ? string::f("opened on the bank's first beat, %s, %zu bytes; the module's "
                                     "beat is it: %s",
@@ -1006,7 +1005,7 @@ struct Rhythm : Module {
                         : string::f("started empty: the bank's first beat did not open: %s; the "
                                     "module's beat is empty: %s",
                                     defaultWhy.c_str(),
-                                    s && s->len && u16(s->b, 92) == 0 ? "yes" : "no")
+                                    !s.empty() && u16(s.data(), 92) == 0 ? "yes" : "no")
                               .c_str());
         }
         if (bankSame.load() + bankNot.load())
@@ -1329,7 +1328,16 @@ struct Rhythm : Module {
         // fixtures/README.md: a key lands a frame after its step's boundary. Then one a frame.
         if (pressed < npresses && frameInRun == stepStart + 1 + pressed) {
             const Press& p = presses[pressed];
-            if (p.cell)  // the module has no cells: the command an expander will push (§13, D198)
+            if (p.cell && cellsBeside) {  // the pattern module beside us presses it
+                if (!asking) {
+                    askedCell = BesideCell{p.cell->a, p.cell->b, uint8_t(p.cell->value)};
+                    cellAsks.fetch_add(1, std::memory_order_release);
+                    asking = true;
+                }
+                if (!menu.pop(cmds[n])) return;  // this frame waits, uncounted (process)
+                n++;
+                asking = false;
+            } else if (p.cell)  // the module has no cells: the command the pattern module sends
                 cmds[n++] = pi_cmd{0, PI_CMD_CELL, p.cell->a, p.cell->b, 0, p.cell->value};
             else if (p.end)
                 dragEnded(int(p.param));
@@ -2271,6 +2279,7 @@ struct Rhythm : Module {
                 edgesRun = edges;
             }
             selfTest(cmds, n, clockIn);
+            if (asking) return;  // only a self-test with a pattern module beside it
             pi_cmd drop;
             while (menu.pop(drop)) {
             }  // the self-test plays alone
@@ -2668,11 +2677,59 @@ struct Rhythm : Module {
             (int32_t(saveDone.load(std::memory_order_acquire) - want) < 0 ? asksLate
                                                                           : asksAnswered)++;
         }
-        const Snap* s = saved.latest();
+        uint32_t loads = 0;
+        std::vector<uint8_t> s = newest(&loads);
         // A load asked for and not yet taken by the audio thread is still the beat to keep.
-        if (s && s->loads >= loadsAsked) return std::vector<uint8_t>(s->b, s->b + s->len);
-        return pendingLoad;
+        return !s.empty() && loads >= loadsAsked ? s : pendingLoad;
     }
+    // The newest snapshot published, copied out under the readers' lock (D187 item 3): the one way
+    // any thread but the audio one reads it. Empty if there is none. Never waits for a save.
+    std::vector<uint8_t> newest(uint32_t* loads = nullptr) {
+        std::vector<uint8_t> out;
+        saved.read([&](const Snap& s) {
+            out.assign(s.b, s.b + s.len);
+            if (loads) *loads = s.loads;
+        });
+        return out;
+    }
+
+    // ---- For the pattern module on the left (beside.hpp; D177, D187): Rack's drawing thread, or
+    // in a headless Rack that module's self-test in its place. Nothing here is on the audio thread.
+    BesideView shown;
+    // The one reader of viewOut. The count is read first, so a snapshot of a higher number is newer
+    // than this view (pi::PatternReader).
+    const View* takeView() {
+        uint32_t count = published.load(std::memory_order_acquire);
+        const View* v = viewOut.take();
+        if (v) {
+            std::memcpy(shown.v, v->b, PI_VIEW_SIZE);
+            shown.have = true;
+        }
+        shown.seen = count;
+        return v;
+    }
+    const BesideView& besideView() override { return shown; }
+    uint32_t besideCount() override { return published.load(std::memory_order_acquire); }
+    std::vector<uint8_t> besideSnapshot() override { return newest(); }
+    bool besideRoom(uint32_t n) override { return menu.room() >= n; }
+    bool besideSend(const pi_cmd* c, uint32_t n) override {
+        if (menu.room() < n) return false;  // whole or not at all: a key down needs its key up
+        for (uint32_t i = 0; i < n; i++) menu.push(c[i]);
+        return true;
+    }
+    void besideTake() override { takeView(); }
+    // A fixture whose cells the pattern module presses ("cellsBeside"): the audio thread stops at
+    // each, asks, and goes on with whatever command comes, held to the fixture as any other.
+    std::atomic<bool> cellsBeside{false};
+    bool asking = false;  // audio thread only
+    BesideCell askedCell = {};
+    std::atomic<uint32_t> cellAsks{0};
+    bool besideAsks(uint32_t answered, BesideCell& c) override {
+        if (cellAsks.load(std::memory_order_acquire) <= answered) return false;
+        c = askedCell;
+        return true;
+    }
+
     // A snapshot to load, of any version the core has written: the core checks which, and
     // refuses the rest. Version 5 can be as short as PI_SNAPSHOT_SIZE_MIN, 276 (ABI 16), under
     // version 1. The audio thread loads it between two frames (§8).
@@ -2863,6 +2920,7 @@ struct Rhythm : Module {
             for (size_t i = 0; i < FIXTURES.size(); i++)
                 if (json_is_string(j) && FIXTURES[i].name == std::string(json_string_value(j)))
                     fixtureWanted = int(i);
+        cellsBeside = json_is_true(json_object_get(root, "cellsBeside"));
         int fw = fixtureWanted.load();
         if (fw >= 0 && FIXTURES[fw].beat[0] && !tester.joinable())
             tester = std::thread([this, fw] { beatTester(fw); });
@@ -2879,15 +2937,10 @@ struct Rhythm : Module {
 
 // ---- The face. Everything below runs on Rack's drawing thread. ----
 
+using namespace face;
+
 namespace {
 
-const NVGcolor GROUND = nvgRGB(0x14, 0x13, 0x1F), TILE = nvgRGB(0x2B, 0x29, 0x42),
-               DISPLAY = nvgRGB(0x0B, 0x0A, 0x12), TABLE = nvgRGB(0x07, 0x06, 0x0C),
-               ECRU = nvgRGB(0xF2, 0xE8, 0xD0), WHITE = nvgRGB(0xFF, 0xFF, 0xFF),
-               OCHRE = nvgRGB(0xF0, 0xB4, 0x29), MADDER = nvgRGB(0xF0, 0x65, 0x4A),
-               SKY = nvgRGB(0x8F, 0xAA, 0xF7), LILAC = nvgRGB(0xC9, 0xC2, 0xDD),
-               THREAD = nvgRGB(0x6E, 0x6A, 0x92),
-               FERN = nvgRGB(0x6F, 0xD6, 0xA0);  // the effects (D112 item 3; a proposed value)
 // design/DESIGN.md, "Function key": the band, and latched, the face. fx's band is fern
 // (D112 item 3); its latched face stays ecru, as the other four's.
 const NVGcolor FN_BAND[7] = {MADDER, OCHRE, SKY, ECRU, FERN, ECRU, ECRU};
@@ -2905,37 +2958,6 @@ const float CAP_W_MM = 8.f, CAP_H_MM = 4.5f;
 const float FN_CX[7] = {94.46f, 109.66f, 124.86f, 92.56f, 103.96f, 115.36f, 126.76f};
 const float FN_CY[2] = {57.85f, 86.15f}, FN_W_MM[2] = {14.6f, 10.8f}, FN_H_MM = 27.7f;
 const NVGcolor FN_COLOUR[7] = {MADDER, OCHRE, SKY, ECRU, ECRU, ECRU, ECRU};
-
-void fillRect(NVGcontext* vg, float x, float y, float w, float h, NVGcolor c) {
-    nvgBeginPath(vg);
-    nvgRect(vg, x, y, w, h);
-    nvgFillColor(vg, c);
-    nvgFill(vg);
-}
-// A band of width t inside the rectangle (the frame, the rim).
-void band(NVGcontext* vg, float x, float y, float w, float h, float t, NVGcolor c) {
-    nvgBeginPath(vg);
-    nvgRect(vg, x, y, w, h);
-    nvgPathWinding(vg, NVG_SOLID);
-    nvgRect(vg, x + t, y + t, w - 2 * t, h - 2 * t);
-    nvgPathWinding(vg, NVG_HOLE);
-    nvgFillColor(vg, c);
-    nvgFill(vg);
-}
-std::shared_ptr<window::Font> font() {
-    return APP->window->loadFont(
-        asset::plugin(pluginInstance, "res/fonts/JetBrainsMono-ExtraBold.ttf"));
-}
-bool text(NVGcontext* vg, float x, float y, float sizeMm, NVGcolor c, int align, const char* s) {
-    std::shared_ptr<window::Font> f = font();
-    if (!f || f->handle < 0) return false;
-    nvgFontFaceId(vg, f->handle);
-    nvgFontSize(vg, mm2px(sizeMm));
-    nvgFillColor(vg, c);
-    nvgTextAlign(vg, align);
-    nvgText(vg, x, y, s, nullptr);
-    return true;
-}
 
 }  // namespace
 
@@ -2955,7 +2977,7 @@ struct Face {
     }
 
     void take(Rhythm* m) {
-        const View* nv = m ? m->viewOut.take() : nullptr;
+        const View* nv = m ? m->takeView() : nullptr;
         if (!nv) return;
         double now = system::getTime();
         // A firing lights the core for half a step at the view's tempo, 40 to 120 ms; since ABI
@@ -2969,6 +2991,7 @@ struct Face {
             lastFires[t] = f;
         }
         std::memcpy(v, nv->b, PI_VIEW_SIZE);
+        std::memcpy(m->shown.coreUntil, coreUntil, sizeof coreUntil);
         have = true;
     }
 #ifdef PI_FACE_SHOT

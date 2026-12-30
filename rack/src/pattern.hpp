@@ -200,13 +200,14 @@ struct PatternHand {
         }
         return s;
     }
-    // esc: a step back. False when there is nothing of ours to let go.
-    bool back() {
+    // esc: a step back. A chain can bring what plays to the pattern shown (`active`): then that is
+    // not a step. False when there is nothing of ours to let go.
+    bool back(int active = -1) {
         full = false;
         if (copying) {
             copying = false;
             again = -1;
-        } else if (shown >= 0)
+        } else if (shown >= 0 && shown != active)
             shown = -1;
         else
             return false;

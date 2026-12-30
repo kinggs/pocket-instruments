@@ -213,6 +213,29 @@ printf 'pocket-instruments beat 1\ntempo 999\n' > "$user/broken-bank/amen-break.
 cat > "$user/patch-c.json" <<JSON
 {"version":"2.6.6","modules":[$(fresh 70)],"cables":[]}
 JSON
+# Issue 5 (D177, D187, D190): the pattern module, in a fourth short patch with a log of its own, so the
+# counts above and below stay as they are. Rack's expanders are the patch's leftModuleId and
+# rightModuleId. Pattern modules: 1, on the left of a new Rhythm (2), so on the bank's first beat;
+# 3, on the left of a Rhythm (4) whose fixture's cells are pressed here and nowhere else; and three
+# with no Rhythm on their right: 5 alone, 6 on Rhythm 2's right, 7 on an LFO's left (8).
+# The rows of the Amen, by hand from beats/amen-break.beat's grids, bit s for step s + 1: kick
+# x.x.......ax.... is steps 1 3 11 12, 1 + 4 + 1024 + 2048 = 3077, and so on.
+amen='[[3077,37520,21845,4369],[3077,37520,21845,4369],[1029,17040,21845,4369],[1036,17042,20821,4369,0,0,1024]]'
+pattern() { # id, x, y, its data, its neighbours
+    printf '{"id":%s,"plugin":"pocket-instruments","model":"RhythmPattern","version":"2.0.0","params":[],"pos":[%s,%s],"data":{"patternTest":{%s}}%s}' "$1" "$2" "$3" "$4" "$5"
+}
+cat > "$user/patch-d.json" <<JSON
+{"version":"2.6.6","modules":[
+ $(pattern 1 0 0 "\"kind\":\"grid\",\"rows\":$amen" ',"rightModuleId":2'),
+ {"id":2,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[20,0],"leftModuleId":1,"rightModuleId":6},
+ $(pattern 6 47 0 '"kind":"alone"' ',"leftModuleId":2'),
+ $(pattern 3 0 1 '"kind":"cells"' ',"rightModuleId":4'),
+ {"id":4,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[20,1],"leftModuleId":3,"data":{"fixture":"cells-choose-and-write","cellsBeside":true}},
+ $(pattern 5 0 2 '"kind":"alone"' ''),
+ $(pattern 7 0 3 '"kind":"alone"' ',"rightModuleId":8'),
+ {"id":8,"plugin":"Fundamental","model":"LFO","version":"2.6.4","params":[],"pos":[20,3],"leftModuleId":7}],
+"cables":[]}
+JSON
 : > "$user/all.txt"
 runrack() { # one patch, its log added to all.txt; a second argument: seconds, in place of $secs
     [ "$1" = "$user/autosave/patch.json" ] || cp "$1" "$user/autosave/patch.json"
@@ -222,6 +245,22 @@ runrack() { # one patch, its log added to all.txt; a second argument: seconds, i
 runrack "$user/autosave/patch.json"
 runrack "$user/patch-b.json"
 (export PI_RHYTHM_BANK="$user/broken-bank"; runrack "$user/patch-c.json" 5) # set -e stops the script if it fails
+mv "$user/all.txt" "$user/abc.txt"
+runrack "$user/patch-d.json" 15
+mv "$user/all.txt" "$user/d.txt"
+cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
+pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
+echo "$pt" | sed 's/^.*report\] //; s/^.*~Pattern\] //'
+for m in "1: grid: 20" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
+    echo "$pt" | grep -qE "pattern \(removed\): module $m checks held, 0 not;" || { echo "selftest: FAILED (the pattern module $m checks at $rate Hz)"; exit 1; }
+done
+for m in 5 6 7; do
+    echo "$pt" | grep -qE "pattern \(removed\): module $m: .*; 0 commands sent" || { echo "selftest: FAILED (pattern module $m has no Rhythm on its right and sent something at $rate Hz)"; exit 1; }
+done
+# The fixture's nine cells a pass, each the pattern module's press: its trace and every view.
+echo "$pt" | grep -qE 'pattern \(removed\): module 3: .*; 27 commands sent' || { echo "selftest: FAILED (27 cells were asked for in three passes, and as many commands were not sent, at $rate Hz)"; exit 1; }
+echo "$pt" | grep -qE "\(removed\): fixture cells-choose-and-write on the table: 3 passes matched, 0 did not, .* 33 views held, 0 not; rate $rate Hz, 0 events dropped" || { echo "selftest: FAILED (cells-choose-and-write pressed on the pattern module at $rate Hz)"; exit 1; }
+cp "$user/abc.txt" "$user/all.txt" # the rest reads the first three patches alone
 lines=$(grep 'Pocket Instruments probe' "$user/all.txt" || true)
 echo "$lines" | sed 's/^.*report\] //'
 n=$(echo "$lines" | grep -c '(removed)' || true)
@@ -327,6 +366,7 @@ if [ -n "$el" ]; then
 else
     echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
+echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, slots and copies pressed; cells-choose-and-write three times over with every cell pressed on it, the fixture's trace and views; alone, on Rhythm's right and beside an LFO, it says so and sends nothing."
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."

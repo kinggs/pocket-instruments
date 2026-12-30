@@ -47,7 +47,7 @@ OBJECTS += $(PI_LIB) $(PI_BEAT_LIB)
 # copied in at build time so the repo holds one copy.
 PACK := $(patsubst ../samples/raw/%,res/samples/%,$(wildcard ../samples/raw/*.s16)) res/samples/tracks.txt
 # The Rhythm module's panel (design/make_panel.py draws it) and its typeface with the licence.
-PACK += res/panel.svg res/fonts/JetBrainsMono-ExtraBold.ttf res/fonts/OFL.txt
+PACK += res/panel.svg res/panel-pattern.svg res/fonts/JetBrainsMono-ExtraBold.ttf res/fonts/OFL.txt
 # D77 item 5: the MIT notice of the stmlib and Plaits code the effects port, beside the OFL.
 PACK += res/stmlib-plaits-MIT.txt
 # The bank (docs/BANK.md; D141 item 5, proposed; issue 164): beats/ copied in as the files are,
@@ -65,7 +65,7 @@ res/samples/%: ../samples/raw/%
 res/samples/tracks.txt: ../samples/tracks.txt
 	@mkdir -p res/samples
 	cp $< $@
-res/panel.svg: ../design/panel.svg
+res/panel.svg res/panel-pattern.svg: res/%: ../design/%
 	@mkdir -p res
 	cp $< $@
 res/fonts/%: ../design/fonts/%
