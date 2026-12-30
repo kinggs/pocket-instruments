@@ -517,6 +517,7 @@ function judge(phases) {
   // passed them, and no other step or slider moves.
   const alike = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   if (R.sounds?.length !== 4) bad.push(`D199: ${R.sounds?.length} of 4 sequences ran`);
+  if (!R.sounds?.[0]?.key) bad.push("D199: no press of t was tried");
   for (const q of R.sounds || []) {
     const how = `D199, ${q.shift ? "Shift+click" : "a plain click"} on write, sound ${q.order.map((n) => n + 1).join(" then ")}`;
     for (const [i, d] of q.drags.entries()) {
@@ -539,7 +540,7 @@ function judge(phases) {
       if (!(q.shift ? down && !d.after.write : !d.before.held && !d.after.held && d.after.write))
         bad.push(`${how}: write was not as it was left: ${JSON.stringify([d.before, d.after])}`);
     }
-    if (!q.shift) {
+    if (q.key) {
       const j = q.order[1] === 0 ? 0 : 1;
       const want = q.kept[j].map((ab, s) => (s === q.key.step ? [q.key.to, ab[1]] : ab));
       if (!alike(q.keyed, want) || alike(q.keyed, q.kept[j]))
