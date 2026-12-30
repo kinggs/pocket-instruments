@@ -1209,7 +1209,8 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 | Ruler | 1 5 9 13 at y 13.0 (2.6 mm numerals), ticks at 16.0 |
 | Rows; the chain line (D218) | y 17.85 to 98.63; sixteen places at y 100.0 to 104.58, on the cells' x and size |
 | `copy`; `remove` (D218) | y 106.7 to 112.46; x 15.57 and 35.89, each 19.82 wide |
-| Below 112.46 | nothing to click: cables from Rhythm's jack row (y 116.3) hang there ⚠ |
+| The three inputs (D221) | sockets as Rhythm's, on its jack row: y 116.3, x 68.95, 80.65 and 92.35; their words at y 106.8 and 109.8, 2.6 mm |
+| Below 112.46, left of the inputs | nothing to click: cables from Rhythm's jack row hang there ⚠ |
 
 - Clicks (D218): a row number sends the finger sound + key n; a cell sets or clears its step; a place loops, a
   drag a range; `remove` takes them out; `+` or `copy`, then a key on Rhythm, adds or copies.

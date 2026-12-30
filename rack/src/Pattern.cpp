@@ -201,14 +201,29 @@ struct Pattern : Module {
         if (look()) act();
         return true;
     }
-    // Turns until `ok`, for `most` ms, five seconds: Rack's engine may run slower than the clock.
+    // Nothing here waits by the clock, but by what Rack's engine has done: its own count of frames. With no
+    // audio device it runs in blocks with a sleep between, on a CI runner slower than the clock and in
+    // bursts, so that a press of so many ms could begin and end with no frame run (docs/LEARNINGS.md,
+    // 2026-12-30).
+    engine::Engine* engine = nullptr;
+    int64_t frames(int ms) { return int64_t(engine->getSampleRate() * ms / 1000.f); }
+    // Turns until `ok`, for as many frames as `most` ms are.
     bool until(const std::function<bool()>& ok, int most = 5000) {
         bool done = false;
-        for (int ms = 0; ms < most && !done && !stop.load(); ms += 2) {
+        int64_t from = engine->getFrame();
+        while (!done && !stop.load() && engine->getFrame() - from < frames(most)) {
             turn([&] { done = ok(); });
             if (!done) std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
         return done;
+    }
+    // Until the engine has run `n` frames more, then one turn. By 64 Rhythm has read its keys and its
+    // commands and told its view, each every 16th.
+    void ran(int64_t n = 64) {
+        int64_t from = engine->getFrame();
+        while (!stop.load() && engine->getFrame() - from < n)
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        turn([] {});
     }
     void middle(pi::PatternKind k, int a, int b, float& x, float& y) {
         const float half = pi::PATTERN_CELL_MM / 2;
@@ -237,17 +252,16 @@ struct Pattern : Module {
     bool loops(int first, int len) const {
         return g.pickLen == len && (len == 0 || g.pick == first);
     }
-    void rest(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+    // A key on Rhythm held or let go, and the engine has read it.
     void finger(int key, bool on) {
         turn([&] { beside()->besideHold(key, on); });
+        ran();
     }
-    // Key n + 1 on Rhythm, down until `ok`, then up and seen up: Rhythm reads its keys every 16th
-    // frame and Rack's engine may run slower than the clock.
+    // Key n + 1 on Rhythm, down until `ok`, then up and read as up.
     bool rhythmKey(int n, const std::function<bool()>& ok) {
         finger(n, true);
         bool done = until(ok);
         finger(n, false);
-        rest(100);
         return done;
     }
     std::string says() {
@@ -318,7 +332,7 @@ struct Pattern : Module {
         // Rows 9, 6 and 9: the first is saved at once, so the next save is a quarter second off, and
         // row 6 is edited and left before any snapshot can have it. It must not flicker off.
         uint32_t count = snapSeen;
-        rest(400);
+        ran(frames(400));
         click(pi::PATTERN_CELL, 8, 1);
         hold(until([&] { return g.chosen == 8 && g.rows[8] == 0x0002 && snapSeen != count; }),
              "a cell of row 9, step 2");
@@ -452,7 +466,7 @@ struct Pattern : Module {
         hold(rhythmKey(8, [&] { return g.used >> 8 & 1; }), "and key 9 copies it there");
         before = sent.load();
         buttonUp();
-        rest(100);
+        ran();
         hold(until([&] { return loops(0, 0); }) && sent.load() == before &&
                  beside()->takingShown().mode == pi::TAKING_NOTHING,
              "let go, it does not loop");
@@ -469,9 +483,8 @@ struct Pattern : Module {
     // bass drum, by a cable from its TRIG, is the trigger into each jack (drivers: NEXT BAR's and NEXT
     // NOW's into this module, RESET's into the one on the right).
     int64_t driver[INPUTS_LEN] = {-1, -1, -1};
-    engine::Engine* engine = nullptr;
     void testBoth() {
-        rest(1000);  // the patch has loaded
+        ran();  // the patch has loaded: only then does the engine run
         Beside* tap[INPUTS_LEN] = {};
         for (int i = 0; i < INPUTS_LEN; i++)
             if (Module* m = engine->getModule(driver[i])) tap[i] = dynamic_cast<Beside*>(m);
@@ -497,22 +510,22 @@ struct Pattern : Module {
                 },
                 most);
         };
-        // Drawing on for so long by the clock, not by a count of sleeps.
-        auto draw = [&](double seconds) {
-            double end = system::getTime() + seconds;
-            each([&] { return system::getTime() >= end; });
-        };
+        // A driver's bass drum, down until the engine is seen to have taken it, then up until that is seen
+        // too; and each for longer than its TRIG's millisecond, so that every press is a rise of its own.
         auto trigger = [&](int jack) {
-            {
-                std::lock_guard<std::mutex> mine(besideTurn());
-                tap[jack]->besideHold(0, true);
+            for (bool on : {true, false}) {
+                {
+                    std::lock_guard<std::mutex> mine(besideTurn());
+                    tap[jack]->besideHold(0, on);
+                }
+                int64_t from = engine->getFrame();
+                bool taken = each([&] {
+                    tap[jack]->besideTake();
+                    return bool(tap[jack]->besideView().v[PI_VIEW_HELD] & 1) == on &&
+                           engine->getFrame() - from >= frames(3);
+                });
+                if (!taken) hold(false, "a driver's key was never read");
             }
-            draw(0.06);
-            {
-                std::lock_guard<std::mutex> mine(besideTurn());
-                tap[jack]->besideHold(0, false);
-            }
-            draw(0.06);
         };
         auto there = [&](pi::PatternKind k, int a, int b = 0) {
             float x, y;
@@ -543,7 +556,7 @@ struct Pattern : Module {
         hold(each([&] { return lineIs({0, 1, 2, 3, 4}) && other->g.lineLen == 5; }),
              "key 5: one place more, on both");
         finger(4, false);
-        rest(100);
+        ran();
         there(pi::PATTERN_PLACE, 5);
         there(pi::PATTERN_REMOVE, 0);
         hold(each([&] { return lineIs({0, 1, 2, 3}) && !other->hand.adding; }),
@@ -601,7 +614,7 @@ struct Pattern : Module {
         hold(each([&] { return lineIs({0}) && !g.playing; }), "one place, stopped");
         finger(0, false);
         finger(int(PI_KEY_PATTERN), false);
-        rest(100);
+        each([&] { return !(g.held >> PI_KEY_PATTERN & 1); });
         trigger(NEXT_BAR_INPUT);
         hold(each([&] { return lineIs({0}) && loops(0, 0); }), "NEXT BAR with one place: nothing");
     }
@@ -609,7 +622,7 @@ struct Pattern : Module {
     void testCells() {
         uint32_t answered = 0;
         const uint32_t CELLS = 9, PASSES = 3;
-        for (int ms = 0; ms < 60000 && !stop.load() && answered < CELLS * PASSES; ms++) {
+        while (!stop.load() && answered < CELLS * PASSES) {
             BesideCell c;
             bool asked = false;
             turn([&] {
@@ -630,7 +643,7 @@ struct Pattern : Module {
     }
     // Every target pressed, for two seconds of them: nothing is sent, and the head says why.
     void testAlone() {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));  // the patch has loaded
+        ran();  // the patch has loaded: only then does the engine run
         bool any = false;
         for (int round = 0; round < 3 && !stop.load(); round++) {
             for (int t = 0; t < 16; t++) {
@@ -665,10 +678,10 @@ struct Pattern : Module {
             json_array_foreach(p, j, r) if (i < 4 && j < PI_TRACKS) want[i][j] =
                 uint16_t(json_integer_value(r));
         }
+        engine = APP->engine;
         if (testKind == "grid") tester = std::thread([this] { testGrid(); });
         json_array_foreach(json_object_get(t, "drivers"), i, p) if (i < INPUTS_LEN) driver[i] =
             json_integer_value(p);
-        engine = APP->engine;
         if (testKind == "both") tester = std::thread([this] { testBoth(); });
         if (testKind == "cells") tester = std::thread([this] { testCells(); });
         if (testKind == "alone") tester = std::thread([this] { testAlone(); });

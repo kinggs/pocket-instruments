@@ -223,7 +223,8 @@ JSON
 # that touch no Rhythm: 5 alone, 6 on another pattern module's right (11), 7 on an LFO's left (8).
 # Since D220 (issue 361): 9, on the right of a new Rhythm (10), the same test as 1; and 12 and 11 on the
 # left and the right of one Rhythm (13), 12 with another (14) on its own left. Since D221 (issue 362): the
-# jacks of those two, driven by the bass drums of Rhythms 14 (NEXT BAR), 15 (NEXT NOW) and 16 (RESET).
+# jacks of those two, driven by the bass drums of Rhythms 14 (NEXT BAR), 15 (NEXT NOW) and 16 (RESET). Those three come after 12:
+# Rack removes modules in the patch's order, and 12's test must have ended before what it presses goes.
 # The rows of the Amen, by hand from beats/amen-break.beat's grids, bit s for step s + 1: kick
 # x.x.......ax.... is steps 1 3 11 12, 1 + 4 + 1024 + 2048 = 3077, and so on.
 amen='[[3077,37520,21845,4369],[3077,37520,21845,4369],[1029,17040,21845,4369],[1036,17042,20821,4369,0,0,1024]]'
@@ -236,11 +237,11 @@ cat > "$user/patch-d.json" <<JSON
  {"id":2,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[20,0],"leftModuleId":1},
  {"id":10,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,4],"rightModuleId":9},
  $(pattern 9 27 4 "\"kind\":\"grid\",\"rows\":$amen" ',"leftModuleId":10'),
- {"id":14,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,5],"rightModuleId":12},
  $(pattern 12 27 5 "\"kind\":\"both\",\"drivers\":[14,15,16],\"rows\":$amen" ',"leftModuleId":14,"rightModuleId":13'),
  {"id":13,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[47,5],"leftModuleId":12,"rightModuleId":11},
  {"id":11,"plugin":"pocket-instruments","model":"RhythmPattern","version":"2.0.0","params":[],"pos":[74,5],"leftModuleId":13,"rightModuleId":6},
  $(pattern 6 94 5 '"kind":"alone"' ',"leftModuleId":11'),
+ {"id":14,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,5],"rightModuleId":12},
  {"id":15,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,6]},
  {"id":16,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[30,6]},
  $(pattern 3 0 1 '"kind":"cells"' ',"rightModuleId":4'),
@@ -260,7 +261,9 @@ runrack "$user/autosave/patch.json"
 runrack "$user/patch-b.json"
 (export PI_RHYTHM_BANK="$user/broken-bank"; runrack "$user/patch-c.json" 5) # set -e stops the script if it fails
 mv "$user/all.txt" "$user/abc.txt"
-runrack "$user/patch-d.json" 30
+# Its modules wait for the engine and not by the clock, so where the engine is slow they need the longer time
+# such a runner is given ($secs, 60 on a Mac).
+runrack "$user/patch-d.json" "$([ "$secs" -gt 30 ] && echo "$secs" || echo 30)"
 mv "$user/all.txt" "$user/d.txt"
 cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
 pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
