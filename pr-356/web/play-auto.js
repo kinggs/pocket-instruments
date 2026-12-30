@@ -772,6 +772,11 @@ async function phaseLatch() {
   v = await settle((x) => u32(x, 8) === 0, "Ctrl+click let sound go");
   await frames2();
   L.ctrl.after = u32(v, 8);
+  // A command that changes nothing in the view, alone and stopped, is still counted: the page's
+  // `taken` reaches `sent`. (Until 2026-12-30 it did only if a block took it with one that did.)
+  await sleep(50);
+  r.send([35, 0, 0, 0]);
+  await settle(() => true, "a command that changes nothing to be counted", 2000);
   L.ctrl.lit = r.fkeys[0].classList.contains("latched");
   // D112 item 4: with sound latched, key 3's sample shows as a dash, and no other key's.
   shiftClick(r.fkeys[0]);
