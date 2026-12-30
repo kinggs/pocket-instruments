@@ -7,7 +7,7 @@ use crate::clock::{MBPM_MAX, MBPM_MIN};
 use crate::crc::crc32;
 use crate::engine::{CREDIT, Engine, NAME};
 use crate::keys::VOLUME_MAX;
-use crate::seq::{FX_MAX, PATTERNS, Pattern, STEPS, SWING_MAX, TRACKS};
+use crate::seq::{FX_MAX, PATTERNS, Pattern, Range, STEPS, SWING_MAX, TRACKS};
 // §21's offsets live in one file of constants, which `beat/` includes too (D134 item 2).
 use crate::snapshot_layout::*;
 use crate::voice::PARAM_DEFAULT;
@@ -237,7 +237,9 @@ pub fn load(e: &mut Engine, buf: &[u8]) -> i32 {
         pat.clear();
     }
     (bank.chain, bank.chain_len, bank.pos, bank.active) = ([0; PATTERNS], 1, 0, 0);
-    (bank.next, bank.next_len) = ([0; PATTERNS], 0);
+    (bank.next, bank.next_len, bank.from) = ([0; PATTERNS], 0, 0);
+    // §21 (D213, D214): a beat opened plays its whole chain; no snapshot holds a loop.
+    (bank.looping, bank.ask) = (Range::NONE, Range::NONE);
     e.name = [0; NAME];
     e.credit = [0; CREDIT];
     if version == VERSION {

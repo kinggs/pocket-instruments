@@ -8,7 +8,7 @@ use crate::snapshot;
 use crate::voice::{LOOP, LOOP_SLIDERS};
 use crate::weave;
 
-pub const ABI_VERSION: u32 = 21;
+pub const ABI_VERSION: u32 = 22;
 
 pub const CMD_CLOCK: u8 = 1;
 pub const CMD_RESET: u8 = 2;
@@ -38,6 +38,11 @@ pub const CMD_PARAM: u8 = 34;
 pub const CMD_PARAM_END: u8 = 35;
 /// §13 (D198, ABI 21): a finger on the cell of track `a` and step `b`, in the pattern `value`.
 pub const CMD_CELL: u8 = 36;
+/// §21 (D214, ABI 22): places `a` to `b` of the chain on show loop, or let go; the places picked, or
+/// the last, leave the chain. (D215): pattern `a` copied to slot `value`.
+pub const CMD_LOOP: u8 = 37;
+pub const CMD_REMOVE: u8 = 38;
+pub const CMD_COPY_FROM: u8 = 39;
 
 pub const EV_STEP: u8 = 1;
 pub const EV_TRIG: u8 = 2;
