@@ -1,6 +1,6 @@
 # The bank of beats, and the beat a new player opens on
 
-**Status:** designed 2026-11-27 for issue 134 (D141, D142), proposed, for Kenny to rule. The
+**Status:** designed 2026-11-27 for issue 134 (D141, D142), ~~proposed, for Kenny to rule~~ accepted in D147. The
 ~~seven~~ beats, nine since D189 (2026-12-29), are written and committed in `beats/`; ~~no host offers them yet~~ the three hosts
 offer them since issue 164 ("Built", at the end). **Nobody has heard them**
 (the first seven, when that was written; Kenny made the last two on the page). Where this file and D141 or D142 differ, the decisions are the record. The
@@ -244,9 +244,9 @@ and CC0 starter samples, with no recording or sample of the record, and credited
 in `CREDITS.md` and in `docs/REFERENCES.md` (R97 to R100). Wikipedia records that "The
 copyright owner of 'Amen, Brother', including the Amen break, was the Winstons bandleader,
 Richard Lewis Spencer" (R97). No legal conclusion is drawn; Kenny rules (D131 item 7: no
-lawyer's view). ⚠ The licence the other six carry (CC0, as `fixtures/beat-four-and-a-fill.beat`)
+lawyer's view). The licence the other six carry (CC0, as `fixtures/beat-four-and-a-fill.beat`)
 is not written into the Amen's credit: whether we can dedicate a writing-out of someone else's
-rhythm is part of the same ruling.
+rhythm was part of the same ruling, and D147 accepted the credit with no licence word.
 
 ## Naming and crediting a beat
 
@@ -342,7 +342,7 @@ So the patch and the bank cannot drift: the same file, with one lane added and s
 Notes line. ⚠ Two throws in four bars, not four, is ours for Kenny's ear. The MELODY module
 keeps its one bar: four drum bars under a one-bar melody loop four times.
 
-**Built (issue 165, 2026-11-27),** on D142 item 6 as proposed, not yet ruled by Kenny (O40).
+**Built (issue 165, 2026-11-27),** on D142 item 6, accepted since (D147).
 `amen()` in `rack/patch/make-showcase.mjs` reads the file with `pib_read` (`web/pi_beat.wasm`),
 loads the snapshot into `web/pi_core.wasm`, adds the throw by the core's own edits (PATTERN and
 FX for patterns 1 and 2, then PATTERN and CHAIN to put the chain back) and saves. It reads the
@@ -421,7 +421,7 @@ harmless, no longer needed for the swing. Whether they stay is Kenny's (O44, `EN
 
 ## Built (issue 164, 2026-11-27): the bank and the default on the three hosts
 
-Built on D141 and D142 **as proposed, not yet ruled by Kenny** (O40). Which beat is the default
+Built on D141 and D142, accepted since (D147). Which beat is the default
 is `beats/bank.txt`'s first line and nothing else: no host, test or check names the Amen as the
 default. A ruling that moves it changes `bank.txt`, and then `fixtures/beat-amen-break.json` must
 name the new first beat (two checks say so: the terminal's and the page's). No file of the
@@ -484,7 +484,7 @@ their engines directly, and its start-up test points `--beat` at a missing file 
 folder. `target/report-rust.txt` and every `target/render-*.f32` are the same bytes as before
 the first change but for `beat-amen-break`'s own runs (the pull request has the comparison).
 
-**⚠ Readings the build made where D141 and D142 are silent:**
+**Readings the build made where D141 and D142 are silent,** accepted as built (D161 item 4):
 
 1. **Empty and `:new` keep the beat they replace,** as a bank load does (Rack's Initialize is
    in Rack's undo history too). D142 says only "an empty instrument in one gesture".

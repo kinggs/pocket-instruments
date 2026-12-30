@@ -88,6 +88,6 @@ sha256sum -c --ignore-missing SHA256SUMS
 
 ## Licence and credits
 
-MIT. The plugin's effects port code from Emilie Gillet's stmlib and Plaits (MIT); her notice is in the plugin, at `res/stmlib-plaits-MIT.txt`. The typeface, JetBrains Mono, comes with its licence (OFL) at `res/fonts/OFL.txt`. The sixteen starter samples are CC0. The terminal program links crossterm (MIT) and cpal (Apache-2.0); every linked library's licence is in `THIRD-PARTY-LICENSES.txt`, in its tarball and its `.deb`. All credits: [CREDITS.md](https://github.com/kinggs/pocket-instruments/blob/main/CREDITS.md).
+MIT. The effects' filter is ported from Émilie Gillet's stmlib (MIT); the notice is `stmlib-plaits-MIT.txt`, in the terminal's tarball and `.deb`, and in the plugin under `res/`. The Rust standard library's notices are `rust-std-COPYRIGHT.html`, in the same places. The typeface, JetBrains Mono, comes with its licence (OFL) at `res/fonts/OFL.txt`. The sixteen starter samples are CC0. The terminal program links crossterm (MIT) and cpal (Apache-2.0); every linked library's licence is in `THIRD-PARTY-LICENSES.txt`, in its tarball and its `.deb`. All credits: [CREDITS.md](https://github.com/kinggs/pocket-instruments/blob/main/CREDITS.md).
 
-An affectionate, non-commercial homage to Teenage Engineering's pocket operators. Not affiliated with Teenage Engineering. Their names are used only to describe.
+An affectionate, non-commercial homage to Teenage Engineering's pocket operators. Not affiliated with Teenage Engineering. Their names are used only to describe. The real thing is theirs: <https://teenage.engineering/products/po>.

@@ -32,9 +32,9 @@ each fact was checked.
 
 | Source | Author | Licence | What is here | Where the notice lives |
 |---|---|---|---|---|
-| [stmlib](https://github.com/pichenettes/stmlib), `dsp/filter.h` | Émilie Gillet | MIT | The effects' state-variable filter and its polynomial `tan`, written again in Rust in the core's `bus.rs`. A few lines | `core/stmlib-plaits-MIT.txt`, the head of `bus.rs`, the page's credits, the Rack module's description. The plugin package ships the notice file |
+| [stmlib](https://github.com/pichenettes/stmlib), `dsp/filter.h` | Émilie Gillet | MIT | The effects' state-variable filter and its polynomial `tan`, written again in Rust in the core's `bus.rs`. A few lines | `core/stmlib-plaits-MIT.txt`, the head of `bus.rs`, the page's credits, the Rack module's description. The plugin package, the terminal's tarball and its `.deb` ship the notice file, and the page's credits link to it |
 | [Sonic Pi's bundled samples](https://github.com/sonic-pi-net/sonic-pi/blob/dev/etc/samples/README.md) | Freesound authors (below), gathered by the Sonic Pi project | CC0 1.0 ⚠ | Sixteen FLAC files in `samples/`, byte for byte as Sonic Pi ships them, and the same sounds as raw 16-bit audio in `samples/raw/` | [samples/README.md](samples/README.md) |
-| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), ExtraBold | The JetBrains Mono Project Authors | SIL Open Font License 1.1 | One font file, `design/fonts/JetBrainsMono-ExtraBold.ttf`. Used for the panel and the Rack module. The plugin package ships the font. The page uses the same typeface, loaded from Google Fonts and not from this file | `design/fonts/OFL.txt`, shipped beside the font |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), ExtraBold | The JetBrains Mono Project Authors | SIL Open Font License 1.1 | One font file, `design/fonts/JetBrainsMono-ExtraBold.ttf`. Used for the panel and the Rack module. The plugin package ships the font. The page serves the same font as `web/fonts/JetBrainsMono-ExtraBold.woff2` | `design/fonts/OFL.txt` and `web/fonts/OFL.txt`, shipped beside the font |
 
 ### The starter samples, sample by sample
 
@@ -87,12 +87,21 @@ Not affiliated with any of them.
 
 | Source | Author | Licence | What is here | What we take |
 |---|---|---|---|---|
-| [VCV Rack](https://vcvrack.com/) | VCV | See [VCV's plugin licensing page](https://vcvrack.com/manual/PluginLicensing) | Nothing. The plugin is built against the Rack SDK 2.6.6, which stays outside the repository | The host. `docs/RACK-RULES.md` holds our modules to VCV's panel, voltage and plugin guides |
+| [VCV Rack](https://vcvrack.com/) | VCV | See [VCV's plugin licensing page](https://vcvrack.com/manual/PluginLicensing) | One picture, `design/rack-showcase.png` (the README's): the panels of VCV's Core and Fundamental modules in it are © VCV, [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). No code: the plugin is built against the Rack SDK 2.6.6, which stays outside the repository | The host. `docs/RACK-RULES.md` holds our modules to VCV's panel, voltage and plugin guides |
 | [Surge XT for Rack](https://github.com/surge-synthesizer/surge-rack) | Surge Synth Team | GPL-3.0 | Nothing. No code, no artwork | Ideas: how modulation shows on a control, and how modules connect to their neighbours |
 | [sst-rackhelpers](https://github.com/surge-synthesizer/sst-rackhelpers) | Surge Synth Team | MIT | Nothing yet | Decided: adopt it for neighbour connection. Not done yet. When it is, its notice goes here |
 | [MindMeld MixMaster](https://github.com/MarcBoule/MindMeldModular) | MindMeld | GPL-3.0-or-later | Nothing | Nothing. We read its manual to patch into it well. MixMaster cannot spread one polyphonic cable over its tracks, so today it takes VCV Split and sixteen cables; a breakout is proposed, not built (D70) |
 
 Not affiliated with any of them.
+
+### Linked into what we build
+
+Neither is in the repository. Both were accepted in D208.
+
+| Source | Licence | Where it is | What it asks |
+|---|---|---|---|
+| The Rust standard library, The Rust Project Developers and others | MIT or Apache-2.0, with parts under the other licences its notices name | Every binary and `.wasm` | Its notices: `rust-std-COPYRIGHT.html`, the toolchain's own file, in the plugin, the terminal's tarball and its `.deb` |
+| The Rack SDK's headers (VCV) and GCC's C++ runtime (the Free Software Foundation) | GPL-3.0-or-later, with VCV's Non-Commercial Plugin License Exception; GPL-3.0-or-later with the GCC Runtime Library Exception | The plugin | VCV's: that the plugin is free of charge. GCC's: nothing, for a program built as ours is |
 
 ### Linked into the terminal host
 

@@ -10,7 +10,7 @@ fact and its source are in `REFERENCES.md` under the number given. Re-read the s
 leaning on a line that is old.
 
 **must** is something Rack will not draw or run correctly without. **should** is VCV's advice.
-**ours** is what we measured ourselves (PLAN.md: efficient, measured).
+**ours** is what we measured ourselves (`AGENTS.md`: "Efficiency is measured, not guessed").
 
 ## The panel
 
@@ -32,7 +32,7 @@ leaning on a line that is old.
 | ours | Group jacks by what they carry: an output beside the input that answers it, a loop reading left to right as it is patched | The patch can be read off the panel | D76 |
 | ours | Check the drawing by arithmetic before looking at it: no label within 1 mm of its neighbour's, nothing a jack draws within 0.5 mm of the next jack's, nothing past the margin. `design/make_panel.py --check` | At 2.6 mm a word of eight letters is 13 mm wide: wider than a socket's 11.67 mm pitch. D76's first positions overlapped twice | Session 18, D80 items 16 and 17 |
 | ours | A label too wide for its pitch goes on two lines over its socket, the group's name first (FX over SEND). Do not shrink the type | 2.6 mm is what 100% zoom needs | Session 18 |
-| ours | Look at the face in Rack's screenshot mode at 100% zoom before anything is built on a panel (`PLAN.md`, Machine state), unlit and with a face filled by hand | A headless Rack draws nothing | Sessions 13 and 18 |
+| ours | Look at the face in Rack's screenshot mode at 100% zoom before anything is built on a panel (`docs/history/PLAN.md`, "Machine state"), unlit and with a face filled by hand | A headless Rack draws nothing | Sessions 13 and 18 |
 | ours | A display draws what the core computed and holds no copy of it: the weave's cells, colours and glide come from `pi_weave`, `pi_weave_rgb` and `pi_weave_glide`, and `rack/weave-shot.sh` reads a screenshot back against them | The page, the terminal and Rack cannot drift apart if none of them holds a palette or a drawing rule | D167, 2026-12-02 |
 | ours | A display's mark that a rule sizes as a fraction of a cell is never thinner than one screen pixel: the weave's fern hatch is a sixth of a cell, 0.4 px at 100% | It must show at the zoom a player uses; the page holds its hatch to 1 px too | D171 (Kenny), 2026-12-02 |
 

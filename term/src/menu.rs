@@ -81,6 +81,7 @@ pub struct Intro<'a> {
 
 const WHAT: &str = "Small calculator-format instruments, free and open source.";
 const HOMAGE: &str = "An homage to Teenage Engineering's pocket operators; not affiliated.";
+const REAL: &str = "The real thing: https://teenage.engineering/products/po";
 
 fn rows(i: &Intro) -> [(&'static str, String, From); 4] {
     let s = i.settings;
@@ -192,6 +193,7 @@ pub fn intro_screen(m: &Menu, i: &Intro) -> Grid {
     }
     g.text(2, 2, WHAT, Tok::Ecru, Tok::Ground);
     g.text(2, 3, HOMAGE, Tok::Lilac, Tok::Ground);
+    g.text(2, 4, REAL, Tok::Lilac, Tok::Ground);
     g.text(2, 6, "instruments", Tok::Lilac, Tok::Ground);
     menu_lines(&mut g, m, 2, 7, 50);
     g.text(2, 11, "settings", Tok::Lilac, Tok::Ground);
