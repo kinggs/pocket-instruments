@@ -91,7 +91,9 @@ OUT: VCA Mix > Audio 2.
 https://github.com/kinggs/
 pocket-instruments
 Not affiliated with Teenage
-Engineering.`;
+Engineering. The real thing:
+https://teenage.engineering/
+products/po`;
 
 const NOTE_MELODY = `MELODY: no drums.
 Its sound 15 plays the LEAD,

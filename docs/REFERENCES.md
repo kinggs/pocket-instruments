@@ -523,6 +523,12 @@ engine ABI 19).
 | R182 | **Rack 2.6.6's MIDI-Map writes a mapped parameter over and over, not only when the controller moves.** In `MIDIMap::process`, on every 32nd frame, for each mapped control that has sent a value since the map was made, it calls `APP->engine->setParamValue` with the controller's last value (smoothed). So a parameter its own module has moved is put back. ⚠ Read, not tried. Answers part of D54's ⚠ | <https://github.com/VCVRack/Rack/blob/v2.6.6/src/core/MIDIMap.cpp>, read 2026-12-29 |
 | R183 | **Rack 2 reports a double-click on the press, before that press's drag ends.** In `EventState::handleButton`, a left press sets the dragged widget, which sends `onDragStart`; then, if the last click on the same widget was recent, `onDoubleClick` is sent, in the same call. `onDragEnd` comes from the release. So what a slider does at a drag's end also covers a double-click. ⚠ Read, not tried. Answers D193's ⚠ | <https://github.com/VCVRack/Rack/blob/v2/src/widget/event.cpp>, read 2026-12-29 |
 
+## Teenage Engineering's plans for synthesizers, read 2026-12-30 (D208)
+
+| # | Fact | Source |
+|---|---|---|
+| R184 | **An interview with Teenage Engineering's founder reports a plan to stop making synthesizers.** Highsnobiety, "Teenage Engineering Is Going to Stop Making Synths", says of Jesper Kouthoofd that, in a reorganization last autumn, "he announced to his team he is planning to stop making synthesizers altogether". That sentence is the writer's, not a quotation; quoted from Kouthoofd is "for us, the products aren't the business". No date for the end is given, and the pocket operators are not named. Their own product page lists nine pocket operators, each with "add to cart". ⚠ The date, 7 October 2026, and that the company shared the interview on its Instagram, are Gearnews' report. ⚠ No statement on the company's own site was found | <https://www.highsnobiety.com/p/teenage-engineering-interview/> · <https://www.gearnews.com/teenage-engineering-wants-to-stop-making-synths/> · <https://teenage.engineering/products/po>, read 2026-12-30 |
+
 ## Not yet checked
 
 - EUIPO and UK registered designs and trade marks for Teenage Engineering AB.
