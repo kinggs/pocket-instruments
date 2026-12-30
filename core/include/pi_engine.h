@@ -55,7 +55,7 @@
 extern "C" {
 #endif
 
-#define PI_ABI_VERSION 20u
+#define PI_ABI_VERSION 21u
 
 #define PI_TICKS_PER_STEP 96u /* a step is a sixteenth note */
 #define PI_TRACKS 16u         /* one per grid key: key n plays track n (D30) */
@@ -189,6 +189,12 @@ extern "C" {
                                Sent after the drag's last PARAM; and, when it is write mode that
                                records and write is not down, for a slider that nothing holds (a
                                key's move), once the next step has arrived (D199) */
+#define PI_CMD_CELL 36u /* a: track, b: step, value: 0..15, the pattern the player was looking at.
+                               ABI 21 (section 13, D198): a finger on one cell of the pattern. That
+                               track becomes the chosen sound, in silence, and the step flips: on, it
+                               keeps the sound's own A and B; off, it forgets. Stopped, the sound then
+                               plays once, on or off. Whatever keys are held, and not a key itself. A
+                               pattern that is not the active one, or an index past 15: ignored */
 
 /* Keys. 0..15 are the grid, left to right, top to bottom. */
 #define PI_KEY_SOUND 16u

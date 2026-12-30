@@ -3,7 +3,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 
-pub const PI_ABI_VERSION: u32 = 20;
+pub const PI_ABI_VERSION: u32 = 21;
 pub const PI_TRACKS: usize = 16;
 pub const PI_STEPS: usize = 16;
 /// ABI 18 (ENGINE.md §16, D167): 360 bytes, the weave's cloth from byte 96 (96 in ABI 17, 88 in
@@ -46,6 +46,8 @@ pub const PI_CMD_PARAM: u8 = 34;
 /// A key's move has no hand to let go of (`ENGINE.md` §20, D193): sent only when write mode records
 /// it, once a step has taken it (D199).
 pub const PI_CMD_PARAM_END: u8 = 35;
+/// A cell of the pattern (`ENGINE.md` §13, D198). Not sent yet: the cells are the editor's build.
+pub const PI_CMD_CELL: u8 = 36;
 
 pub const PI_KEY_SOUND: u8 = 16;
 pub const PI_KEY_PATTERN: u8 = 17;
