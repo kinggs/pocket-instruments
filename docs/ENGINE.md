@@ -1323,7 +1323,7 @@ file moving; the race harness with `CELL` among its edits; `make bench` before a
 cells themselves, and each host's press, are built and tested on `expanders`.
 
 **Built (2026-12-30, issue 322, pull request 344; ABI 21): the command alone.** `cell` in
-`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. No host sends it yet. The
+`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. The page sends it (on `expanders`). The
 fixture passed as worked, in Rust, C++, Node, the terminal's runner and Rack's self-test, and the rule
 tests are `core/src/tests/cells.rs`. D199 came between: with write mode on, as with write held, a cell on
 another row ends the recording until a slider moves again, and leaves write mode on. The race harness has

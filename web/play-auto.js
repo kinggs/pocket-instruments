@@ -3129,6 +3129,9 @@ async function phasePanel() {
     byId("rowPatterns").click();
     await saved();
   };
+  // Twice the tempo while the bars below are waited out: the checks count in ticks, the page's limit
+  // in seconds. Back at 120 before the chains that must wait for a bar's end.
+  r.send([4, 0, 0, 240000]);
   // Beside. The menu shuts and the panel opens; the beat is entered by tabs and keys.
   await open("beside");
   N.opened = {
@@ -3299,6 +3302,7 @@ async function phasePanel() {
   await frames2();
   tap(r.fkeys[5], pid++);
   await settle((v) => !(v[24] & 1), "stopped");
+  r.send([4, 0, 0, 120000]);
   // Each function key held by a finger (D200): the pattern up or not, how many keys show, the
   // display's chain and copies up or not, and, let go, the pattern back.
   const keysShown = () =>
