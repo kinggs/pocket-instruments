@@ -70,8 +70,15 @@ the chain line's text at 14 px; it is 16 here, Loom's least, because it fits.
    browser that has it keeps a word nobody reads, and shows the pattern.
 8. **A step that fires** has the key's white centre, fern while its sound goes through the effect heard, and
    its name or number is lit.
-9. **`remove`, a tap on a place and a drag** wait for the engine (D214, D215). Until that build they are drawn
-   and do nothing, `remove` in the dim colour.
+9. **A tap on a place** is one `LOOP` of it as the finger lifts, each time: the engine loops it, or lets it go.
+   **A drag** across places shows its range as it goes and is one `LOOP` on the lift; a drag is held to the
+   places in the chain. The places outside what is asked for are dark. A place that waits for the end of the
+   bar flickers, a loop's as a chain's.
+10. **`remove`** is one `REMOVE`. With one place left it is dim and does nothing.
+11. **`copy`** copies the picked place's pattern, the first of a range, or the one playing. **A place held for
+   0.4 s** ⚠ turns the keys into patterns at once, its own saying `copy`; a key then is the copy, and the place
+   does not loop. Let go with no key pressed, nothing happens ⚠. A key pressed sooner is the copy too. A used
+   key asks again, and the place may be let go before the second press. Every copy is `COPY_FROM`.
 
 `duplicate`, `copy to` and the chain in the display under a held `pattern` go (D200), and so does the line over
 the wide window's steps (D212 item 10).
@@ -80,7 +87,7 @@ the wide window's steps (D212 item 10).
 
 | ID | Question | Needs |
 |---|---|---|
-| O216 | (1) A tablet's layout from exactly 768 by 682 ("about 768 px wide, if tall enough" is Kenny's, O213 (5)); (2) keys of 60 px on a phone 640 tall, to make room for the chain line; (3) the backquote drawn where the pointer is fine or a computer key was pressed; (4) a waiting chain in place of the playing one, its first place flickering; (5) `again` on a used key; (6) `play` leaves `+` and `copy` on; (7) the wide chain line's text 16 px, not 14; (8) on a short phone, or one on its side with a notch, `function` closer set and 14 px, because its key no longer holds it at 16 | Kenny, on the preview. Recommended: all as built |
+| O216 | (1) A tablet's layout from exactly 768 by 682 ("about 768 px wide, if tall enough" is Kenny's, O213 (5)); (2) keys of 60 px on a phone 640 tall, to make room for the chain line; (3) the backquote drawn where the pointer is fine or a computer key was pressed; (4) a waiting chain in place of the playing one, its first place flickering; (5) `again` on a used key; (6) `play` leaves `+` and `copy` on; (7) the wide chain line's text 16 px, not 14; (8) on a short phone, or one on its side with a notch, `function` closer set and 14 px, because its key no longer holds it at 16; (9) a place held 0.4 s is for a copy, and does not loop when it is let go | Kenny, on the preview. Recommended: all as built |
 
 ## Answers
 
