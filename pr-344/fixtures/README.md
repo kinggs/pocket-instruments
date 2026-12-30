@@ -1311,7 +1311,87 @@ core had it: a step turned off while stopped is heard too. Its lines say so.
   a hit's values are "read after the frame's commands". The step still kept 10000. The move is now at
   4, a step later; the trace did not change.
 
-## Format 9, and `cells-choose-and-write` in `designed/` (2026-12-29: a cell of the pattern, `ENGINE.md` §13, D198; issue 322)
+## Format 8, and `records-while-dragged` (2026-12-29: `ENGINE.md` §20, D193; issue 324; in `designed/` until the build)
+
+Format 4, and:
+
+| Field | Meaning |
+|---|---|
+| `format` | 8 |
+| `commands` | one more, `param_end` (`slider`, 0 or 1): the hand has let that slider go. It lands with the keys and sliders, a frame after its run step's boundary |
+| `views` | format 4's line, unchanged |
+
+### `records-while-dragged`, worked by hand
+
+`ENGINE.md` §20's table, "Worked by hand: two drags under one write", laid out as a fixture by a
+throwaway script, with every tick, count and value in it typed in. Numbers are the trace's: track
+and step from 0. What the table does not say:
+
+- **The beat** is `records-a-slider`'s without its second track, so `stitch=0000` throughout.
+- **The hits** (`fires`): one on each of the six steps that are on, so 1, 2, 3, 4, 4, 5, 6, 6 in the
+  first pass and 7, 8, 9, 10, 10, 11, 12 in the second.
+- **Write mode** is on at 0 only: the first move, on 1, puts it back, and the second drag's first
+  move, on 4, puts it back again, which changes nothing.
+- **`held`** is write alone, `400000`, from 0 to 8.
+
+`records-a-slider` does not change. It holds no `param_end`, and so is the case of the computer keys.
+
+### One check of the page that changes with it (`web/play.mjs`), worked by hand
+
+"A bar with both sliders at rest flattens every step" latched `write`, moved A by `t` and B by a
+drag that was let go, and wanted both resting values in all sixteen steps. By D193 the drag ends when
+it is let go and the key's move does not. So over the bar that follows A is 1000 + 4096 = 5096 on every
+step, as before, and B is what every step already kept, 32768, in place of B's resting value. The check
+takes a new name for it. No other expectation in the page's tests moves.
+
+## A slider position a sound: ten view lines worked again, and `each-sound-its-own-sliders` (2026-12-29: `ENGINE.md` §20, D194; issue 337)
+
+Kenny ruled that each sound keeps its own slider positions, where the hand last left them while it was
+chosen. Until now a move set that slider for all sixteen (D75). Ten view lines say what the old rule
+gave, so they were worked again by hand and committed before the code. No trace line moves, and no
+command.
+
+- **`keys-tap-and-choose`, six views.** A was moved to 10000 while sound 1 was chosen, and B to 65535
+  while sound 4 was. At 6, 7 and 10 another sound is chosen, whose A nobody has moved: `a=32768` for
+  10000. At 12, 13 and 15 a sound is chosen whose B nobody has moved: `b=32768` for 65535.
+- **`records-a-slider`, the last four views.** The hand went to 5000 while sound 1 was chosen, and at
+  15 sound 2 is chosen, whose A nobody has moved: `a=32768` for 5000 at 15, 18, 19 and 20. At 15
+  choosing it also plays it, at its own position: `ea=32768` for 5000. On 18, 19 and 20 its steps play
+  what they keep, as before. Its `about` still says that sound 2 "sounds with the hand's 5000": true
+  of the rule it was designed for, and kept as it was written.
+
+### `each-sound-its-own-sliders`, worked by hand (format 4; in `designed/` until the build)
+
+`ENGINE.md` §20's table, "Worked by hand: two sounds, one recording each", laid out by a throwaway
+script with every tick, count and value typed in. A view shows the chosen sound only, so its `ea` and
+`eb` are the kick's while the kick is chosen and the hat's while the hat is; the other's column is held
+by a rule test. What the table does not say:
+
+- **The keys:** `field` is the chosen sound's steps and `stitch` the other's: `0055` the kick's, `00aa`
+  the hat's; `bar` is `0001` or `0004`.
+- **The hits:** one a step that is on, and one more for each choice, which plays its sound: the hat's
+  second at 7 (two `672 trig 2 7` lines) and the kick's at 16 (two `1536 trig 0 0`).
+- **`eb`** is 32768 but for the hat's step 5, kept: 22000 at 13 and 14.
+- **Write mode** shows on at 0 only. At 15 write goes down and A moves on the same frame, so the view
+  after it has write mode back off.
+- **`bare_steps`: 1,** a field no other fixture has. Every harness also runs each fixture from a
+  *kept* snapshot ("From a kept snapshot", above), in which every step that is on is first given its
+  sound's own A and B to keep. That cannot be this beat: the kick's step 6 keeps nothing, and at 6 and
+  14 it plays the 60000 its slider was left at, which it could not if it kept the middle. So the
+  harnesses leave out that one run where the field is 1, and count what they left out.
+
+### `records-with-write-on`, worked by hand (format 8; D199; in `designed/` until the build)
+
+`ENGINE.md` §20's table, "Worked by hand: a click on write, two sounds", laid out by a throwaway script
+with every value typed in. No old line moves for D199: no other fixture moves a slider while playing
+with write mode on and write up. What the table does not say:
+
+- **The keys:** `field`, `stitch` and `bar` are `0055`, `00aa` and `0001` for sound 1, and `00aa`, `0055`
+  and `0080` for sound 8. `held` is 0 throughout.
+- **The hits:** one a step, and one more for each choice: `384 trig 7 4`, `960 trig 0 2` and `1248 trig 7 5`.
+- **Every step keeps a pair** from the start, so the run from a kept snapshot is the same beat.
+
+## Format 9, and `cells-choose-and-write` (2026-12-29: a cell of the pattern, `ENGINE.md` §13, D198; issue 322)
 
 Format 5, and two commands that land where a key does, a frame after their step's boundary: format 8's
 `param_end` (D193), and `cell` (`track`, `step`, and `pattern`, the pattern on show). The view's line is
@@ -1327,6 +1407,5 @@ steps, 8 hits), 11 views.
 - `960 trig 2 4`: the third number is where the playhead stopped, as for any `FIRE`.
 - `used` goes to `0000` at 1, when the pattern's only step goes off.
 
-**It waits in `designed/` for D194's build** (pull request 336): a slider moved for sound 3 must leave
-sound 1 where it was, and on a core without that rule some of its views would differ. No harness reads
-that folder. Until then the rule tests in `core/src/tests/cells.rs` hold the command.
+It waited in `designed/` for D194's build (pull request 336): a slider moved for sound 3 must leave
+sound 1 where it was. Then it moved up, unchanged, and every harness runs it, Rack's self-test too.

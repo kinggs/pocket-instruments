@@ -1,1 +1,1 @@
-pull request 344, v2.0.0-alpha.4 + 19, e980e28
+pull request 344, v2.0.0-alpha.4 + 26, d6f5a97
