@@ -296,8 +296,8 @@ there.)
 - **Either way the page then takes `#beat=...` out of its address** (`history.replaceState`),
   so a reload does not ask again. A refused link stays in the address, so a reload after an
   update tries it again.
-- **Your last beat holds one beat** (accepted, D209; a history of beats is issue 355). A player who loaded from the bank and then opens a link
-  keeps the bank's beat as their last, not the work before it. The prompt's "Save yours as a
+- **Your last beat holds one beat** (accepted, D209; a history of beats is issue 355). A player
+  who loaded from the bank and then opens a link keeps the bank's beat as their last, not the work before it. The prompt's "Save yours as a
   file first" is the way out.
 - Under `?auto` the page reads no link but in the checks that ask for it, as for the bank (D142
   item 5), so no other test moves.
