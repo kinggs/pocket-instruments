@@ -144,7 +144,9 @@ static void read() {
     hold(g.rows[0] == 0x0103 && g.rows[1] == 0 && g.length == 16, "no snapshot: the view's row");
 
     // Playing, the playhead is a step of the pattern that plays, and of no other shown.
-    c.send({cmd(5, 0, 0, 1)}, 6000 * 2 + 10);  // 120 bpm at 48 kHz: a step is 6000 frames
+    // 120 bpm at 48 kHz: a step is 6000 frames, and play starts at the next boundary (the header's
+    // PI_CMD_PLAY), 6000, since a few frames have run: steps 1, 2 and 3 at 6000, 12000 and 18000.
+    c.send({cmd(5, 0, 0, 1)}, 6000 * 3 + 10);
     reader.read(c.view, 2, c.snap.data(), 2, -1, g);
     hold(g.playing && g.step == 2, "the playhead on step 3");
     reader.read(c.view, 2, c.snap.data(), 2, 2, g);

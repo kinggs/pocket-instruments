@@ -27,6 +27,9 @@
 // (Pull request 319 built the recording and let write go before each slider move here, since the
 // model could not say which steps took a value. So from c67a9fc to issue 325 nothing was recorded
 // under a race. docs/PROOFS.md, P6, has the bar and the result.)
+// Since issue 5 (D187 item 3) a third thread reads the snapshots too, as the pattern module's drawing
+// does beside the thread that saves: through pi::Shared, whose readers take turns. Every one it reads
+// must be whole (check 2, by an engine of its own), and the sanitizer says if two ever overlap.
 // At the end each fixture's pattern is entered as edits while the core plays, and the
 // snapshot taken is written to <out file>. The Makefile then looks for those bytes in the
 // Node report: the wasm host loaded the same snapshot and gave that fixture's trace.
@@ -47,6 +50,7 @@
 //   loose-slider  the same in an atomic: no data race, but the audio thread may read a value
 //                 newer than the message, one moved after write came up. It starts on a queue
 //                 six blocks after it last found it empty, so that it is behind in every run
+//   bare-reader   a third thread reads the snapshots without the lock the two readers share
 //   lost-end      the audio thread drops the end of a slider's drag (D193): the recording outlives
 //                 the drag, and the steps after it take the resting value
 //
@@ -72,6 +76,7 @@ enum Mode {
     TORN_VIEW,
     BARE_SLIDER,
     LOOSE_SLIDER,
+    BARE_READER,
     LOST_END
 };
 
@@ -302,15 +307,20 @@ struct Core {
     }
 };
 
+// The snapshots, and the door the fault bare-reader goes in by.
+struct Saved : pi::Shared<Published> {
+    const Published* unlocked() { return newest.latest(); }
+};
+
 struct Shared {
     Mode mode;
     Core core{48000, 1};
     pi::Queue<Msg, 1024> msgs;
-    pi::Queue<Snap, 8> loads;     // the bytes a `load` message refers to, in the same order
-    pi::Latest<Published> saved;  // the audio thread's snapshots, for the other thread
-    pi::Latest<Seen> seen;        // and its views
-    pi::Latest<Snap> inbox;       // split-load only
-    Published two[2];             // two-buffers only
+    pi::Queue<Snap, 8> loads;  // the bytes a `load` message refers to, in the same order
+    Saved saved;               // the audio thread's snapshots, for the other threads
+    pi::Latest<Seen> seen;     // and its views
+    pi::Latest<Snap> inbox;    // split-load only
+    Published two[2];          // two-buffers only
     std::atomic<int> twoIndex{0};
     std::atomic<uint32_t> edits{0},
         loadsDone{0};                     // direct-save only: the counts, without a snapshot
@@ -319,6 +329,7 @@ struct Shared {
     std::atomic<bool> stop{false};
     int idle = 0;
     uint64_t blocks = 0, publishes = 0;  // the audio thread's; read after join
+    uint64_t drawn = 0, drawnTorn = 0;   // the third thread's reads; read after join
     uint64_t recorded = 0;               // its blocks in which a step that arrived took a slider
     explicit Shared(Mode m) : mode(m) {}
 };
@@ -424,6 +435,25 @@ static void audio(Shared& s) {
     if (core.dropped() != 0) die("events were dropped");
 }
 
+// The third thread: the pattern module's drawing, which wants the newest snapshot and no more.
+static void draw(Shared& s) {
+    Core own(48000, 1);
+    Published p{};
+    while (!s.stop.load(std::memory_order_acquire)) {
+        bool got = false;
+        if (s.mode == BARE_READER) {
+            const Published* q = s.saved.unlocked();
+            if ((got = q)) p = *q;
+        } else
+            got = s.saved.read([&](const Published& q) { p = q; });
+        if (got) {
+            s.drawn++;
+            if (own.load(p.snap) != PI_OK) s.drawnTorn++;
+        }
+        std::this_thread::sleep_for(std::chrono::microseconds(100));
+    }
+}
+
 // The second thread: what a UI and a saver do between them.
 struct Other {
     Shared& s;
@@ -471,9 +501,7 @@ struct Other {
             out.loads = s.loadsDone.load(std::memory_order_acquire);
             s.core.save(out.snap);
         } else {
-            const Published* p = s.saved.latest();
-            if (!p) return false;
-            out = *p;
+            if (!s.saved.read([&](const Published& p) { out = p; })) return false;
         }
         reads++;
         if (checker.load(out.snap) != PI_OK) torn++;
@@ -881,7 +909,7 @@ int main(int argc, char** argv) {
     if (argc < 3)
         die("usage: race <fixtures dir> <out file> "
             "[safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view|bare-slider|"
-            "loose-slider|lost-end] [idle us]");
+            "loose-slider|bare-reader|lost-end] [idle us]");
     std::string m = argc > 3 ? argv[3] : "safe";
     Mode mode = m == "safe"           ? SAFE
                 : m == "two-buffers"  ? TWO_BUFFERS
@@ -892,6 +920,7 @@ int main(int argc, char** argv) {
                 : m == "torn-view"    ? TORN_VIEW
                 : m == "bare-slider"  ? BARE_SLIDER
                 : m == "loose-slider" ? LOOSE_SLIDER
+                : m == "bare-reader"  ? BARE_READER
                 : m == "lost-end"     ? LOST_END
                                       : (die("unknown mode " + m), SAFE);
 
@@ -905,6 +934,10 @@ int main(int argc, char** argv) {
     shared.idle = argc > 4 ? std::atoi(argv[4]) : 0;
     Other other(shared);
     std::thread audio_thread(audio, std::ref(shared));
+    // Not in the two modes whose fault is how the snapshots travel: they publish none here.
+    bool drawing = mode != TWO_BUFFERS && mode != DIRECT_SAVE;
+    std::thread drawing_thread;
+    if (drawing) drawing_thread = std::thread(draw, std::ref(shared));
 
     other.churn(3000);
     std::string out;
@@ -928,6 +961,7 @@ int main(int argc, char** argv) {
 
     shared.stop.store(true, std::memory_order_release);
     audio_thread.join();
+    if (drawing) drawing_thread.join();
     std::ofstream(argv[2], std::ios::binary) << out;
     std::printf(
         "race (%s, idle %d): %llu rounds, %u edits and %u loads sent, %llu blocks, %llu publishes, "
@@ -952,11 +986,16 @@ int main(int argc, char** argv) {
     if (other.outlived)
         std::printf("race: a recording outlived its drag: %llu times a step took a slider let go\n",
                     (unsigned long long)other.outlived);
+    std::printf("race (%s, idle %d): %llu snapshots read by a third thread, %llu torn\n", m.c_str(),
+                shared.idle, (unsigned long long)shared.drawn,
+                (unsigned long long)shared.drawnTorn);
+    bool idleReader = drawing && shared.drawn < 100;
+    if (idleReader) std::printf("race: the third thread read too few snapshots to have raced\n");
     // A run that recorded next to nothing has not checked it (docs/PROOFS.md, P6: the bar).
     bool blind = shared.recorded < 100 || other.took < 100;
     if (blind) std::printf("race: too few sliders were recorded for the check to mean anything\n");
     return other.torn == 0 && other.wrong == 0 && other.strayed == 0 && other.modes == 0 &&
-                   other.reloads == 0 && !blind
+                   other.reloads == 0 && !blind && shared.drawnTorn == 0 && !idleReader
                ? 0
                : 1;
 }

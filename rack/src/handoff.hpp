@@ -3,8 +3,8 @@
 // harness/race.cpp runs both under ThreadSanitizer (P6), and the Rack module uses the same
 // file, so what the sanitizer checked is what ships.
 //
-// Each has exactly one writing thread and one reading thread. Neither allocates, locks or
-// waits. C++11, standard library only.
+// Each has exactly one writing thread and one reading thread, but Shared, which has many readers.
+// The audio thread's side never allocates, locks or waits. C++11, standard library only.
 //
 // SPDX-License-Identifier: MIT
 #pragma once
@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 
 namespace pi {
 
@@ -48,6 +49,33 @@ class Latest {
     }
 };
 
+// The same, for more than one reader (D187 item 3): Rhythm's snapshots, read by the thread that saves
+// and by the drawing thread. The readers take turns at a lock, held for one look and one copy; the
+// writer never takes it, so the audio thread publishes as it does to a Latest and never waits.
+template <class T>
+class Shared {
+    std::mutex turn;
+
+   protected:  // harness/race.cpp plants a reader that does not take the lock
+    Latest<T> newest;
+
+   public:
+    // Writer.
+    T& write() { return newest.write(); }
+    void publish() { newest.publish(); }
+
+    // Readers, on any thread but the writer's: `look` is given the newest value published, whether
+    // or not another reader has had it. False, and not called, if there never was one.
+    template <class Look>
+    bool read(Look look) {
+        std::lock_guard<std::mutex> mine(turn);
+        const T* v = newest.latest();
+        if (!v) return false;
+        look(*v);
+        return true;
+    }
+};
+
 // Every value arrives, in order: edits on their way to the audio thread.
 // A ring of N (a power of two). push() says no when it is full; the caller decides.
 template <class T, size_t N>
@@ -64,6 +92,10 @@ class Queue {
         ring[t & (N - 1)] = v;
         tail.store(t + 1, std::memory_order_release);
         return true;
+    }
+    // Writer: how many a push now would take at least; the reader can only make it more.
+    size_t room() const {
+        return N - (tail.load(std::memory_order_relaxed) - head.load(std::memory_order_acquire));
     }
     bool pop(T& v) {  // reader
         uint32_t h = head.load(std::memory_order_relaxed);

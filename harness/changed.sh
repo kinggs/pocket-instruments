@@ -30,7 +30,7 @@ for f in $files; do
     term/Cargo.toml) a="term release" ;;            # it carries the terminal's version
     term/*) a="term" ;;
     web/*) a="web" ;;
-    rack/math.mk|rack/test/*) a="jacks" ;;
+    rack/math.mk|rack/test/*|rack/src/*.hpp) a="jacks" ;;
     rack/plugin.json) a="release" ;;                # it carries the plugin's version
     rack/*) a="" ;;                                 # Rack's own check: make -C rack selftest
     design/term/*|design/term-*.svg) a="term" ;;     # the terminal's pictures: its tests hold them
