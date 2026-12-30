@@ -730,6 +730,10 @@ function fitWords(mode) {
     });
   }
 }
+// The typeface can come after the first layout; a word fitted in the fallback's letters is then too small.
+document.fonts.addEventListener("loadingdone", () =>
+  fitWords(document.documentElement.dataset.layout),
+);
 function layout() {
   const w = innerWidth,
     h = innerHeight,

@@ -103,8 +103,8 @@
   </section>
   <!-- The menu (D155 item 3, D157 items 1 to 6; issue 178): a dialog over the keys, opened by
        the menu target. Nine rows, Playing it first (eight until D177 put Patterns after Beat); a
-       row opens its sheet here, but Share, which shares at once, and Patterns, which opens its
-       panel. ? opens Keys and m opens Sounds at once; esc shuts it all. The ids inside Beat and
+       row opens its sheet here, but Share, which shares at once, and Patterns, which swaps the
+       keys and the steps. ? opens Keys and m opens Sounds at once; esc shuts it all. The ids inside Beat and
        Sounds are those they had below the instrument. ⚠ Every word in the rows and the five lines
        of Playing it is a stand-in. -->
   <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuHead" hidden>
@@ -151,6 +151,10 @@
         held the keys are the patterns: lit ones hold something, the one playing flickers, the corner
         square marks the chain. The display says which pattern plays, where the chain is (<b>2/4</b>)
         and what waits (<b>→ 5</b>).</p>
+        <p>The chain has a line of its own. Tap a place and it loops; tap it again for the whole chain;
+        drag for several. <b>+</b>, then keys, adds to the end; <b>remove</b> takes a place out;
+        <b>copy</b>, then a key, copies the pattern. On a phone the words <b>keys</b> and <b>steps</b>
+        swap the keys for every sound's steps.</p>
         <p>With a mouse or one hand: <b>Shift+click</b> or <b>Shift+key</b> sound, pattern, bpm or
         function to hold it down; the next key lets it go (so Shift+click sound, click 16), or
         Shift it again. <b>Shift+fx</b> stays on until you Shift it again: each key then plays that
@@ -188,7 +192,7 @@
           <dt>t g</dt><dd>slider A up, down</dd>
           <dt>y h</dt><dd>slider B up, down</dd>
           <dt>m</dt><dd>the sounds</dd>
-          <dt>`</dt><dd>the pattern or the keys, on the page</dd>
+          <dt>`</dt><dd>the steps or the keys, where they take turns</dd>
           <dt>?</dt><dd>this helper, on every host</dd>
         </dl>
       </section>

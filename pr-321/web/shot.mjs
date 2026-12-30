@@ -300,8 +300,8 @@ await shoot("page-weave-side-grey.png", true);
 await display("page-weave-side-display.png");
 // 7. The pattern (issues 5 and 322; D177, D190): a beat of our own on patterns 1 and 2, pattern 3 of
 // twelve steps with one kept past them, the chain 1 1 2 playing its third place and pattern 3 waiting,
-// caught just after a step fires. In the keys' place on a phone, on its side and in a window of 1024
-// by 768; then in the instrument's row (D212) at 1280 by 800, 1920 by 1080 and 2560 by 1400.
+// caught just after a step fires. In the keys' place on a phone, on its side; beside the keys on a
+// tablet (D216) of 768 by 1024 and of 1024 by 768; then in the instrument's row (D212) at 1280 by 800, 1920 by 1080 and 2560 by 1400.
 await turn(390, 844, 390, 844);
 await run(`${prelude}
   delete performance.now; await r.ctx.resume();
@@ -329,7 +329,9 @@ await shoot("page-patterns-phone.png");
 await shoot("page-patterns-phone-grey.png", true);
 await turn(844, 390, 844, 390);
 await shoot("page-patterns-side.png");
-await turn(1024, 768, 1920, 1080, undefined, 1);
+await turn(768, 1024, 768, 1024);
+await shoot("page-patterns-768.png");
+await turn(1024, 768, 1024, 768);
 await shoot("page-patterns-1024.png");
 await turn(1280, 800, 1920, 1080, undefined, 1);
 await shoot("page-patterns-beside.png");
@@ -338,8 +340,8 @@ await turn(1920, 1080, 1920, 1080, undefined, 1);
 await shoot("page-patterns-1920.png");
 await turn(2560, 1400, 2560, 1440, undefined, 1);
 await shoot("page-patterns-2560.png");
-// Pattern held by the page's own finger (D200), one waiting; then `copy to`, pattern let go, and a used
-// slot pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
+// Pattern held by the page's own finger (D200), one waiting; then pattern let go, `copy` (D216) and a used
+// key pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
 await turn(390, 844, 390, 844);
 await run(`${prelude}
   delete performance.now; delete r.ctx.resume; await r.ctx.resume();
@@ -355,7 +357,7 @@ await run(`${prelude}
   r.ctx.resume = async () => {};
   await sleep(200);`);
 await shoot("page-patterns-held.png");
-await run(`finger("down", document.getElementById("heldCopy"), 8); finger("up", rhythm.fkeys[1]);
+await run(`finger("up", rhythm.fkeys[1]); finger("down", document.getElementById("chainCopy"), 8);
   finger("down", rhythm.keys[0], 9);`);
 await shoot("page-patterns-copy-keys.png");
 ws.close();
