@@ -160,14 +160,14 @@ and cables.
 | The worked example below: two patterns, a chain of four | 428 bytes (counted: `fixtures/beat-four-and-a-fill.beat`) | 3 004 bytes |
 | One pattern of four sounds | about 250 bytes | 1 640 |
 | Sixteen full patterns, every step keeping one of 46 pairs | about 6 KB | 22 100 |
-| The worst: sixteen patterns, every step on with its own pair (`*` and `keep`) | under 64 KiB (`PIB_TEXT_MAX`) ⚠ by arithmetic; the build measures it | 22 100 |
+| The worst: sixteen patterns, every step on with its own pair (`*` and `keep`) | ~~under 64 KiB by arithmetic~~ 94 349 bytes, measured by the build; `PIB_TEXT_MAX` is 96 KiB ("Built", below) | 22 100 |
 
 **Assumed for the link (issue 7), not designed here:** a typical beat is under 2 KB of text,
 so a link can carry it compressed in its fragment (a browser has `CompressionStream`) or
 even as text. The characters are chosen so that nothing but the spaces and line ends needs
 escaping. A beat at the worst size may be too long for a link; issue 7 says what then.
 
-**Designed 2026-11-30 (D143, proposed): `docs/LINK.md`.** The link carries this text as a zlib
+**Designed 2026-11-30 (D143, accepted in D147) and built: `docs/LINK.md`.** The link carries this text as a zlib
 stream in base64url, compressed by the beat crate itself rather than the browser's
 `CompressionStream`, so Rack and the terminal make the same link. Every beat makes one: the
 worst measured is 17 574 characters, the Amen 480 (542 since D151 made it the closer
@@ -243,11 +243,11 @@ its starter-pack sample.
 ## The terminal host's beat
 
 The terminal host saves its beat in one file today (`docs/TERMINAL.md`, "The beat": a
-version 4 snapshot, binary, at `~/.local/share/pocket-instruments/rhythm.beat`). Proposed
-(D134 item 5): it keeps that path and writes the **text** there from then on, so an agent or
+version 4 snapshot, binary, at `~/.local/share/pocket-instruments/rhythm.beat`). Accepted
+(D134 item 5, D136 item 8) and built in issue 143: it keeps that path and writes the **text** there from then on, so an agent or
 a person can open the beat in an editor. A file that starts with the bytes `PKIN` is read as
-a snapshot, as now, and written back as text at the next save. ⚠ Kenny to rule; the other
-reading keeps the binary file and adds `:w file.beat`.
+a snapshot, as now, and written back as text at the next save. The reading not
+taken kept the binary file and added `:w file.beat`.
 
 ## Built (issue 140, 2026-11-27)
 
@@ -276,7 +276,8 @@ finds its offsets.
   sixteen patterns, every step on with its own pair and a probability of 99, every sound apart
   from the rest; the bound summed line by line is 95 038 (`beat/src/tests/size.rs`). The
   arithmetic above, "under 64 KiB", left out the `prob` lists and the 46 value lines.
-- **Readings where this file is silent,** each ⚠ for Kenny, each built round and tested:
+- **Readings where this file is silent,** each built round and tested, and accepted as built, with
+  the text room of 96 KiB (D161 item 4, issue 161):
   1. `sliders` gives the value most sounds have, a tie to the lowest key's; the rest are `sound`
      lines' `a` and `b`.
   2. A line that comes once (`tempo`, `name`, a `sound` key, a `value` letter, a `pattern`, a
@@ -332,12 +333,12 @@ refused, nothing loaded), and saves the beat again through `saveBeat` to its can
 
   Four planted faults each failed a named check.
 
-## The agent's command (designed 2026-11-27, D140; proposed, for Kenny to rule; not built)
+## The agent's command (designed 2026-11-27, D140; accepted in D147; built)
 
-**Built in issue 163, on D140 as proposed: "Built (issue 163)", at the end of this section.**
+**Built in issue 163: "Built (issue 163)", at the end of this section.**
 
 Issue 6: "a small command checks a beat file, renders it to sound, and makes a link or a Rack
-paste". Nothing below is built; the build is issue 163. Where this section and D140 differ,
+paste". This is the design as it stood before that build. Where this section and D140 differ,
 D140 is the record. The bank of beats it is proved on is `docs/BANK.md`.
 
 **What it is: `node beat/beat.mjs`, one Node script over the two committed `.wasm` files**

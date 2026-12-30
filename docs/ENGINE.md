@@ -107,12 +107,12 @@ PO-12 is read (issue 12). Built as designed: each section's "Built" note says ho
 was proven. The report and every older render file are as they were; `fx-wave`,
 `render-fx-15` and `render-fx-16` are new.
 
-**Designed, not built (2026-11-27, issue 4; D133 to D135): §21, sixteen patterns,** chosen,
+**~~Designed, not built~~ Built (ABI 16, issue 139; designed 2026-11-27, issue 4; D133 to D135): §21, sixteen patterns,** chosen,
 chained, copied and cleared, with the hardware's gestures; the view grows to 88 bytes,
 snapshot version 5 holds sixteen patterns and a chain, three edits (27 to 29), every host's
 room for the engine becomes 32 KiB: ABI 16. The readable beat file that maps one to one onto
-a version 5 snapshot is `docs/BEAT.md`. Until built, the code does what the sections before
-§21 say.
+a version 5 snapshot is `docs/BEAT.md`. ~~Until built, the code does what the sections before
+§21 say.~~
 
 **Where everything is, at ABI 12** (2026-11-24):
 
@@ -474,7 +474,7 @@ What turned out different, or is a reading:
 Pattern: for each of 16 tracks, 16 steps, each `on` or off with a probability 0 to 100
 (default 100). Plus `length` (1 to 16, default 16) and `swing` (0 to 48 ticks, default 0).
 
-**Designed 2026-11-27 (§21, D133; not built):** sixteen such patterns and a chain. The
+**Designed 2026-11-27 (§21, D133; ~~not built~~ built the same day, ABI 16):** sixteen such patterns and a chain. The
 sequencer plays the active one; at a wrap the chain moves on, or a chosen pattern lands (the
 end of the bar). `length` becomes each pattern's; `swing` stays global. §21's pseudo-code
 takes the place of `cur`'s two lines below.
@@ -1030,7 +1030,7 @@ all). A new press of bpm starts unused.
 |---|---|
 | bpm is held | `volume` becomes *n* + 1. Uses bpm |
 | sound is held | the chosen sound becomes track *n*, and it fires as `FIRE` does ⚠ |
-| pattern, fx or function is held | nothing (later rows of `WORKFLOW.md`). Designed, not built: fx held punches an effect (§17). **Designed 2026-11-27 (§21):** pattern held chooses or chains, pattern and write held copies |
+| pattern, fx or function is held | nothing (later rows of `WORKFLOW.md`). ~~Designed, not built:~~ Built since: fx held punches an effect (§17); **§21 (ABI 16):** pattern held chooses or chains, pattern and write held copies |
 | write is on | step *n* of the chosen sound flips, as `STEP` would. ~~No sound.~~ **Stopped, the chosen sound also fires, whether the step goes on or off; playing, no sound** (below; D191, D195; built 2026-12-29) |
 | otherwise | track *n* fires, as `FIRE` does. The chosen sound does not change |
 
@@ -1331,7 +1331,7 @@ bytes = pi_view(engine, buf, cap)        /* PI_VIEW_SIZE (64), or 0 if cap is to
 Everything a host draws, as one fixed block. Called on the audio thread like every other
 function on an engine (§8). It moves nothing: not the generation, not a counter.
 
-**Designed 2026-11-26 (D120, answering O32; D112, D119 item 7; not built):** a key's
+**Designed 2026-11-26 (D120, answering O32; D112, D119 item 7; ~~not built~~ built in issue 101):** a key's
 lights need no new byte. Two rows of the grid's table below change (marked D120), and the
 host reads the rest from bytes that exist: "§14 and §17, designed 2026-11-26" after this
 section has the whole of it, and replaces the host's list below for the grid keys.
@@ -1364,7 +1364,7 @@ first row that applies:
 |---|---|---|---|---|
 | bpm held | keys 1 to `volume` | none | ~~none~~ the chosen sound (D121) | no |
 | sound held | ~~none~~ the sounds in use (D120; D119 item 7) | none | the chosen sound | yes |
-| pattern held | none, **designed 2026-11-27 (§21; R90): the used patterns** | none, **designed: the chain's patterns ⚠** | key 1 (the one pattern), **designed: the active pattern** | no |
+| pattern held | ~~none~~ the used patterns (§21, ABI 16; R90) | ~~none~~ the chain's patterns ⚠ | ~~key 1 (the one pattern)~~ the active pattern | no |
 | write on | the chosen sound's steps | steps of any other sound | ~~none~~ the chosen sound (D121) | no |
 | write off | the chosen sound's steps (D82; was none) | ~~none~~ steps of any other sound (D120; D112 item 1) | ~~none~~ the chosen sound (D121) | yes |
 
@@ -1712,8 +1712,8 @@ was seen in screenshot mode (`design/rack-weave-*.png`). (Since D167's Rack buil
 
 ### §16, proposed 2026-12-01: a family's colour in the diamond, a twill where an effect was heard (ABI 17; D155 items 1 and 2, D156, accepted in D160; issue 175; built 2026-12-01, pull request 209)
 
-Kenny ruled what the weave shows (D155); how the view carries it is proposed (D156, O45).
-Nothing here is built. Where this and the section above differ, this is the later reading
+Kenny ruled what the weave shows (D155); how the view carries it is D156 (accepted in D160).
+~~Nothing here is built.~~ Built, as the heading says. Where this and the section above differ, this is the later reading
 for the cells it names; the beater, the shuttle, the warp, the flash, rule 7 and reduced
 motion are untouched.
 
@@ -1788,7 +1788,7 @@ every frame with a command or a tick, where what is heard can change, with or wi
 buffer. `pi_weave` reads at most 96 bytes of the `len` it is given.
 
 - The tests of the rules were committed before the code (`core/src/tests/weave.rs`, "The
-  colour"), and `fixtures/weave-families.json` (format 6) was worked by hand in
+  colour"), and `fixtures/weave-families.json` (format 6; replaced by `weave-cloth.json` at ABI 18, D167) was worked by hand in
   `fixtures/designed/` first and moved up unchanged. Planted, each built and caught by a named
   test: a track in the wrong family; the highest family taken in place of the first.
 - What must not move did not: every `target/render-*.f32` the same `sha256sum`; no line of
@@ -3633,7 +3633,7 @@ design held. What it did not say, or said wrongly, ruled in D80 and marked:
   OUT and B OUT into A IN and B IN, each frame to a second engine given what those cables
   should carry.
 
-### §19, designed 2026-11-27: PLAY in, several instruments started as one (D138; issue 147; the jack and its place ruled by Kenny, its rule proposed (O39); not built)
+### §19, designed 2026-11-27: PLAY in, several instruments started as one (D138; issue 147; the jack and its place ruled by Kenny, its rule accepted in D161 item 4; built, below)
 
 For Rack. Two Rhythm modules in one patch, a drums one and a melodic one, each have their own
 play key, so they cannot be started together (issue 147). One one-channel input, PLAY,
@@ -3645,7 +3645,7 @@ A module's own play key starts and stops only that module.
 
 - **PLAY in** (input 6, after B IN): read on every frame, as CLOCK and RESET are
   (`docs/RACK-RULES.md`), through a Schmitt trigger at 0.1 V and 2 V (R92; CLOCK's and
-  RESET's own thresholds). **⚠ Proposed (O39): one rule for a gate and a trigger:**
+  RESET's own thresholds). **One rule for a gate and a trigger (D138; accepted in D161 item 4):**
 
   ```
   on a rise:   if stopped: press play                    # start
@@ -3670,15 +3670,15 @@ A module's own play key starts and stops only that module.
   playing, `PLAY 0`. A chain restarts from its first pattern (§21; R90). The play key lights
   as for a finger; nothing is latched or unlatched. Before `CLOCK`, so that a press on the
   frame an edge arrives starts on that edge.
-- **⚠ Ours (O39): a finger wins.** While the play key is down (a mouse, the space bar, a
+- **Ours (D138; accepted in D161 item 4): a finger wins.** While the play key is down (a mouse, the space bar, a
   Shift latch), PLAY in presses nothing; the alternative would send a second `KEY_DOWN` the
   core ignores (§13) and a `KEY_UP` under the finger.
-- **⚠ Ours (O39): unpatching PLAY in presses nothing.** Rack sets an unpatched input to 0 V,
+- **Ours (D138; accepted in D161 item 4): unpatching PLAY in presses nothing.** Rack sets an unpatched input to 0 V,
   which would read as a fall: it is not a stop. A cable patched while it is high is a rise:
   a stopped module starts.
 - **Nothing is saved.** Playing is not saved (§21), so every module opens stopped; Push's
   HOLD (R94) opens off too. A cable that is high when the patch opens is a rise on the first
-  frame. ⚠ (O39) A clock that saves its own running state, SEQ3 or Clocked (R93, R95), opens
+  frame. (D138; accepted in D161 item 4) A clock that saves its own running state, SEQ3 or Clocked (R93, R95), opens
   running, so a trigger from its RUN out toggles a module that opened stopped the wrong way:
   save such a patch with the clock stopped.
 - **In step.** Every cable is one frame late (R92), so one signal into every PLAY in reaches
@@ -4821,7 +4821,8 @@ on the design canvas (CONTRIBUTING, "A look").
 ` pat=<64> pos=<65> chain=<digits> next=<digits or -> used=<four hex digits>` on its end.
 `chain` is the chain's entries, one lowercase hex digit each (`chain_len` of them); `next`
 the next chain's the same way, or `-` while `next_len` is 0. Formats 1 to 4 are unchanged:
-every existing fixture's views stay the same bytes.
+every existing fixture's views stay the same bytes. **But two (D161 item 4, issue 152):** the
+"pattern held" row above moves `keys-bpm-family` at 10 and `keys-tap-and-choose` at 13.
 
 ### Snapshot version 5 (D133 item 4)
 
@@ -4902,7 +4903,8 @@ machine; a phone is slower ⚠.
 
 ### What must not move, and what it costs
 
-- **Every trace and render file,** and every view of formats 1 to 4: a beat with one pattern
+- **Every trace and render file,** and every view of formats 1 to 4 but the two the "pattern held"
+  row moves (`keys-bpm-family` at 10, `keys-tap-and-choose` at 13; D161 item 4, issue 152): a beat with one pattern
   and a chain of one plays as before, bit for bit.
 - **The cost a frame, expected (the build measures it with `make bench` and `make pairs`):**
   nothing the bench can see. The sequencer reads `patterns[active]` where it read `pat`, one
@@ -4944,7 +4946,7 @@ trace and render file is the same bytes. Two views of format 2 moved, which the 
 existing fixture's views stay the same bytes" above did not foresee: the pattern-held row's
 stitch (and, with a grid key, its choice) reaches `keys-bpm-family` at 10 and
 `keys-tap-and-choose` at 13; worked again by hand before the core, `fixtures/README.md` says
-which and why ⚠ (for Kenny: the row stands; that sentence is what was wrong).
+which and why (the row stands, and that sentence was wrong: D161 item 4).
 - **Measured** (AMD Ryzen 9 7950X3D, release): `pi_size` **24 320** natively and **24 312** in
   the `.wasm`, inside 32 KiB (`core/src/tests/rules.rs`). The `.wasm` is **53 840** bytes (45 121
   at ABI 15): over the 50 000 this section and issue 139 name ⚠, under P1's bar of 64 KB since

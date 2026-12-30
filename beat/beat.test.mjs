@@ -1,5 +1,5 @@
 // The agent's command, beat/beat.mjs, held to docs/BEAT.md's "The agent's command" (D140,
-// proposed; issue 163). `make test` runs it (`node --test beat/`), after `make build`, so the
+// accepted in D147; issue 163). `make test` runs it (`node --test beat/`), after `make build`, so the
 // .wasm in target/ is there for --built. Each case runs the command as an agent would, a Node
 // process of its own, and reads its exit code, its output and the files it wrote.
 //
