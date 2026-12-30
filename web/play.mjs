@@ -438,6 +438,7 @@ function judge(phases) {
     "t twice": 9192,
     "sound 2 again": 20000,
     "bpm let go": 20000,
+    "loaded with bpm held, let go": 1000, // issue 264
   };
   for (const [what, a] of Object.entries(ownWant)) {
     const got = K.own?.find(([w]) => w === what);
@@ -1096,8 +1097,11 @@ function judge(phases) {
   return { bad, drawn, p6, pw, whites, woven, S, D };
 }
 
+// Three minutes since D210, two until then: it stops a page that hangs, and judges nothing else.
+const LIMIT = 180000;
+
 // One launch in a throwaway profile, at `at`, until the page says it is done: its phases in
-// `results`, and whether it finished within two minutes. What its console said of the page's
+// `results`, and whether it finished within LIMIT. What its console said of the page's
 // Content Security Policy is added to `policyMet`.
 const policyMet = [];
 async function runIn(name, at) {
@@ -1107,7 +1111,7 @@ async function runIn(name, at) {
   const child = await launch(name, profile, at);
   const ok = await Promise.race([
     done.then(() => true),
-    new Promise((r) => setTimeout(() => r(false), 120000)),
+    new Promise((r) => setTimeout(() => r(false), LIMIT)),
   ]);
   finished = null;
   await new Promise((r) => setTimeout(r, 300)); // a last message still on its way from the console
@@ -1245,14 +1249,14 @@ for (const name of browsers) {
   ran++;
   const ok = await runIn(name, url);
   const { bad, drawn, p6, pw, whites, woven, S, D } = judge(results);
-  if (!ok) bad.unshift("the page did not finish within two minutes");
+  if (!ok) bad.unshift("the page did not finish within three minutes");
   // Issue 7: the link Share made, opened in a fresh profile (a new player), then over a beat.
   const main = results;
   const link = main.find((r) => r.phase === "share")?.share?.link;
   if (!link) bad.push("Share made no link to open");
   else {
     const linkOk = await runIn(name, link.replace("#", "?auto=linkfirst#"));
-    if (!linkOk) bad.push("the link's page did not finish within two minutes");
+    if (!linkOk) bad.push("the link's page did not finish within three minutes");
     bad.push(...judgeLinks(results, link));
     if (process.env.PI_DEBUG)
       console.log(

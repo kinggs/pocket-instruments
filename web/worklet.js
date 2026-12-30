@@ -24,8 +24,8 @@
 //        { mark }: also queued: the trace starts again here (the page's checks only).
 //        { save }: post a snapshot now, whether or not the generation moved.
 //        { trace }: post the trace since the last mark.
-//   out  { view, taken }: the 64 bytes, when anything past the tick has changed, and at least
-//                  sixty times a second while playing (§14).
+//   out  { view, taken }: the 64 bytes, when anything past the tick has changed or an entry of the
+//                  queue has been taken, and at least sixty times a second while playing (§14).
 //        { snapshot, taken, result }: when the generation has moved, at most four a second
 //                  (§8); `result` is the load's, on the first one after a load.
 //   `taken` counts queue entries (each command, load and mark) taken so far: a page that
@@ -123,6 +123,7 @@ class Engine extends AudioWorkletProcessor {
     this.wantTrace = false;
     this.lastView = null;
     this.viewAt = 0; // the frame the last view was posted at
+    this.viewTaken = 0; // `taken`, as the last view posted had it
     this.snapAt = -Infinity; // the frame the last snapshot was posted at
     this.loadResult = null; // the last load's result, until a snapshot carries it
     if (this.instrument) {
@@ -159,9 +160,14 @@ class Engine extends AudioWorkletProcessor {
     const playing = view[24] & 1;
     let moved = !this.lastView;
     for (let i = 4; !moved && i < VIEW_SIZE; i++) moved = view[i] !== this.lastView[i];
-    if (moved || (playing && this.now - this.viewAt >= sampleRate / 60)) {
+    // Also when a command moved nothing the view shows (a slider's PARAM_END, a volume it already
+    // has): until 2026-12-30 no view followed one taken in a block of its own while stopped, and a
+    // page waiting for `taken` to reach what it had sent waited for ever.
+    const counted = this.taken !== this.viewTaken;
+    if (moved || counted || (playing && this.now - this.viewAt >= sampleRate / 60)) {
       this.lastView = view.slice();
       this.viewAt = this.now;
+      this.viewTaken = this.taken;
       this.port.postMessage({ view: this.lastView.buffer.slice(0), taken: this.taken });
     }
     const gen = pi.pi_generation(this.e);
