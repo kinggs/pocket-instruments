@@ -409,7 +409,7 @@ cloth, and so does a reset while playing.
 #### Ruled 2026-12-01: a family's colour in the diamond, and the weave is decoration (D155 items 1 and 2; D156, accepted in D160; built 2026-12-01, issue 175, pull request 209)
 
 The board: ["C, the diamond takes the colour"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-WeaveColourC)
-on the design canvas. ⚠ Its cells are the board's own drawing; the cells to build are
+on the design canvas, page "The weave", drawn on the first weave, which D167 replaced. ⚠ Its cells are the board's own drawing; the cells to build are
 `docs/ENGINE.md` §16, "proposed 2026-12-01" (D156).
 
 - **A diamond's outer ring takes the colour of the family of the sound that fired on its
@@ -579,7 +579,8 @@ already needs. **The picture of it** is on [the design canvas](https://claude.ai
 page "Rhythm": ["Ruled: larger keys at 27 HP, today beside it"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Rack),
 with ["lit and playing"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Lit) and
 [every size](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Sizes) beside it.
-The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once also `tui/Panel.dc.html`, D160) shows layout B as first drawn: the
+The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once also `tui/Panel.dc.html`, D160; now on
+["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive)) shows layout B as first drawn: the
 jack row and the side jacks still stand, the rest is superseded as a picture.
 
 ```
@@ -668,7 +669,7 @@ arithmetic below, measured by `--check` and put to Kenny:
 - The names in code, the tooltips and the menu were not changed (not ruled ⚠).
 
 Kenny ruled the layout (D114), then the width, 27 HP, and the labels (D119 items 1 and
-2). ~~The width is not ruled (O34) and the labels are not (O35).~~ The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once `tui/Panel.dc.html`, D160) now
+2). ~~The width is not ruled (O34) and the labels are not (O35).~~ The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once `tui/Panel.dc.html`, D160; archived, replaced by `P150Rack`)
 draws 27 HP only, with the `?`; the 24 HP column below is kept as what was not chosen. ⚠ Every number here is the design session's
 arithmetic from `make_panel.py`'s own clearances. **None of it has been through
 `make_panel.py --check`,** and the board was not seen rendered.
@@ -871,7 +872,7 @@ the function keys side by side.
     line, below, replaced it (D213).
 
 - **Ruled 2026-12-30 (D213); built on `expanders` (D216): the chain line, and a layout for a tablet.** The
-  boards are on ["The pattern"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern): PatRule, PatChain, PatPhone,
+  boards are on ["The pattern on every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern): PatRule, PatChain, PatPhone,
   PatSide, PatWide. `web/hit.mjs` holds every size below in Chromium.
   - **The words** `keys` (46 by 22) and `steps` (56 by 22) end the display's pattern line where the two take
     turns; the one in sight is ecru, the other tile. The backquote stands before them, in lilac, where a
@@ -966,7 +967,8 @@ section and that document differ, that document is the later reading.
 
 A terminal host is part of the showpiece (D111 item 3, ruled by D118 item 3; issue 8) and
 is not designed or built. These are its
-first drawings, on the canvas (once in `tui/`, D160): [`Main`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Main), [`Sound`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Sound), [`Pocket`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Pocket) and [`States`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-States). The colours are the
+first drawings, on the canvas (once in `tui/`, D160): [`Main`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Main), [`Sound`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Sound), [`Pocket`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Pocket) and [`States`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-States). They are archived
+now, on ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); pictures of the build are on `BuiltTerminal` and `BuiltPatTerm`. The colours are the
 tokens above, as truecolour.
 
 **The screen, 80 by 24, fits exactly:**
@@ -1057,9 +1059,10 @@ weave, no lettering, no Teenage Engineering shape.
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
 ["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The pattern on every host is
-built from a page of its own, ["The pattern"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern) (D213), whose
+built from a page of its own, ["The pattern on every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern) (D213), whose
 board [`PatAnswers`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PatAnswers) lists each older question and what
-holds now; the editor's earlier boards are on "Archive: the pattern editor" and are not for building. The index board,
+holds now; the editor's earlier boards are on ["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor),
+and what else was not chosen is on ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); neither page is for building. The index board,
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
@@ -1140,7 +1143,8 @@ A sound's sixteen steps are a **row** here, because "the lane" is the effect lan
 
 Boards: [`Ar1`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar1) (A, B, C),
 [`Ar2`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar2) (D to G at 100%),
-[`Ar3`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar3) (the faces at 200%). A to E
+[`Ar3`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar3) (the faces at 200%). Ar1 and Ar3 are archived, on
+["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); Ar2 is on the Expanders page and says what was ruled. A to E
 draw older stand-ins, labelled so; F and G the proposed faces. Rack only: the page and the terminal
 have no expanders and no jacks to break out.
 
@@ -1168,7 +1172,8 @@ ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's
 Boards: [`EdRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdRack),
 [`EdPage`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPage),
 [`EdPhone`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPhone),
-[`EdStates`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdStates). Recommended:
+[`EdStates`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdStates), all archived, on
+["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor). Recommended:
 **A, the grid is for seeing** (amended 2026-12-29: its cells are pressed on the phone and the page as
 in Rack, D190). Every host shows the whole pattern, 16 rows of 16 steps, with the
 chain, the next chain and the sixteen slots. A row tab chooses that sound, and the instrument's keys
@@ -1349,12 +1354,15 @@ only, never an effect's name. Mono jacks, no stitches. Ecru and ground only.
 
 ### Not chosen, kept on the canvas
 
+The editor's two are on ["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor), the others on
+["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive).
+
 - [`EdNotB`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdNotB): swatches, each row a 4 × 4, 16 HP; time no longer runs left to right.
 - [`EdNotC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdNotC): every cell a 48 px key in a moving window, 29 HP; 32 of 256 cells upright, and a missed thumb is an edit.
 - [`BrNotA`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrNotA): one mirroring expander with a menu (D86 item 4), 32 jacks and a lit kind word, a lamp off a key.
 - [`BrNotB`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrNotB): a fixed 7 HP SOUNDS expander where plugging jack n takes sound n out, so D33 is decided on the face.
 - [`SdNotChosenA`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenA): one neutral kind whose window reads FX or SOUNDS; it cannot print SEND and RETURN.
-- [`SdNotChosenC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenC): sends outputs only, no editor (not Ar1's C). The arrangement's A to D and F are on Ar1 and Ar2.
+- [`SdNotChosenC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenC): sends outputs only, no editor (not Ar1's C). The arrangement's A to D and F are on Ar1 (archived) and Ar2.
 
 ### What each constrains later
 

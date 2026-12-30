@@ -383,7 +383,8 @@ hatching and the core its dark neighbours, so no light is told by hue alone (D11
   (D112 item 1).
 - `Pocket` draws the fx key's band ecru: fern (D112 item 3).
 - `Pocket` has no core, twill or bar: all three, as above.
-- The screens are still *Proposed* on the canvas. They are built as stand-ins; Kenny
+- `Main`, `Sound`, `Pocket` and `States` are archived on the canvas (2026-12-30); `BuiltTerminal` and
+  `BuiltPatTerm` show the build. The screens are built as stand-ins; Kenny
   rules the look after seeing them (issue 8's last box).
 
 ## The beat

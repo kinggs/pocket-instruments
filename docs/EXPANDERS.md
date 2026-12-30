@@ -7,8 +7,10 @@ differ, the decisions are right. Written 2026-12-07 at Kenny's request.
 Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md), [D206](decisions/D206-the-terminals-pattern-takes-the-display.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
 rows O53 to O57, O60 and O61. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
 canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
-and, for the pattern on every host, [The pattern](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern)
-(D213; the older page, "Archive: the pattern editor", is not for building).
+and, for the pattern on every host, [The pattern on every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern)
+(D213). Two pages are not for building: ["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor), the older
+boards of the pattern, and ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive), the arrangements,
+breakouts and sends not chosen.
 Issues: [5](https://github.com/kinggs/pocket-instruments/issues/5) (the row and chain editor),
 [322](https://github.com/kinggs/pocket-instruments/issues/322) (the same editor on every host, D190),
 [13](https://github.com/kinggs/pocket-instruments/issues/13) (the voice breakout),
