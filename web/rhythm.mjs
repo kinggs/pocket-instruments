@@ -1112,12 +1112,15 @@ function draw() {
   // §20 (D194): another sound chosen, and the view holds all that was sent: the hand's memory was
   // the last sound's, and this one's is the view's. (Kept until then, so that two quick presses of
   // a slider's key add up before the view comes back.)
+  // The page's first drawing too (issue 264): it can be of a view from before the sound was chosen,
+  // and the hand it remembered is then that sound's.
   if (v[26] !== handOf && latest.taken >= sent) {
-    if (handOf !== null) hand.fill(null);
+    hand.fill(null);
     handOf = v[26];
   }
   for (const which of [0, 1]) {
-    // Not with bpm held: the view's are swing and tempo then, which are no sound's.
+    // Not with bpm held: the view's are swing and tempo then, which are no sound's. Kept as the
+    // sound's, they stayed on the caps after bpm was let go (issue 264).
     if (hand[which] === null && !bpmHeld(v)) hand[which] = shown(v, which);
     if (!finger[which]) placeCap(which, capOf(v, which));
     placeHit(which, u16(v, 60 + 2 * which));

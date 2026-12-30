@@ -953,6 +953,11 @@ async function phaseLatch() {
   v = await settle((x) => u32(x, 8) === 0, "Ctrl+click let sound go");
   await frames2();
   L.ctrl.after = u32(v, 8);
+  // A command that changes nothing in the view, alone and stopped, is still counted: the page's
+  // `taken` reaches `sent`. (Until 2026-12-30 it did only if a block took it with one that did.)
+  await sleep(50);
+  r.send([35, 0, 0, 0]);
+  await settle(() => true, "a command that changes nothing to be counted", 2000);
   L.ctrl.lit = r.fkeys[0].classList.contains("latched");
   // D112 item 4: with sound latched, key 3's sample shows as a dash, and no other key's.
   shiftClick(r.fkeys[0]);
@@ -1389,6 +1394,18 @@ async function phaseKeep() {
   lift(r.fkeys[2], b);
   v = await settle((x) => u32(x, 8) === 0, "bpm let go");
   await look("bpm let go");
+  // Issue 264: a load empties the hand's memory, as a page just opened has it. With bpm held the
+  // next drawing has only swing and tempo to show, and must not remember them as the sound's.
+  const c = pid++;
+  hold(r.fkeys[2], c);
+  tap(r.keys[11], pid++);
+  await settle((x) => u32(x, 8) === 1 << 18, "bpm held again");
+  r.post({ load: v3.buffer });
+  await settle((x) => u32(x, 8) === 1 << 18 && x[26] === 0, "the old beat loaded with bpm held");
+  await frames2();
+  lift(r.fkeys[2], c);
+  v = await settle((x) => u32(x, 8) === 0 && u16(x, 20) === 1000, "bpm let go after the load");
+  await look("loaded with bpm held, let go");
 }
 
 // §20 (D188; issue 315): a slider's movement recorded. Sound 1 on all sixteen steps by keys,
@@ -1586,7 +1603,7 @@ async function phaseRecord() {
   // 6. D199, Kenny's sequence (2026-12-29): record one sound, choose another, record that, by a mouse.
   // Once with a plain click on write, which holds nothing, and once latched; in both orders, each
   // from a cleared pattern with both sounds on all sixteen steps. Then, the first time, one press of t.
-  // At 240 bpm, but for the press: the whole play test has two minutes (2026-12-30).
+  // At 240 bpm, but for the press: the whole play test has three minutes (D210).
   const click = (el, shiftKey = false) => {
     for (const type of ["pointerdown", "pointerup"])
       el.dispatchEvent(
