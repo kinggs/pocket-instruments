@@ -271,7 +271,7 @@ The computer keys are the same on every host:
 | `t` `g` | Slider A up and down |
 | `y` `h` | Slider B up and down |
 | `m` | The sounds list (in Rack, the module's menu) |
-| `` ` `` | On the page, the pattern or the keys. It is the key left of `1` |
+| `` ` `` | The pattern, every sound at once: on the page, that or the keys; in a terminal, that or the weave. It is the key left of `1` |
 | `?` | The keys helper |
 | `esc` | Lets every latch go, and closes a sheet. With the page's pattern up, one step back at a time |
 
@@ -1011,6 +1011,38 @@ list marks each one `used`, `chain` or `next`.
 The status line shows the pattern playing, the chain's place, the pattern that waits, the step
 and the tempo.
 
+### The pattern in the terminal
+
+The sixteen keys show one sound's steps. The pattern shows all sixteen sounds. Press `` ` ``, the
+key left of `1`, and it takes the weave's place across the top. Press it again and the weave is back.
+Nothing else moves: the keys, the sliders and the function keys stay lit and work as they always do.
+
+![The pattern across the top, with the keys, the sliders and the function keys below](../design/term-pattern-display.svg)
+
+Each column is a step, under the letter of the key that plays it. Each line holds two sounds: the
+upper half of the line is the first number's, the lower half the second's.
+
+| You see | Means |
+|---|---|
+| A lit block | That sound has a step there |
+| A bright white block | That sound is firing |
+| A lit letter, with its column lighter | The step playing now |
+| A lit number | The chosen sound |
+| No columns at the end | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
+
+It is for looking. Steps are written on the keys, as ever, and the pattern shows them as you write.
+Hold or latch `sound`, `pattern`, `bpm`, `function` or `fx` and the display lists what the keys now
+mean; let go and the pattern returns.
+
+**In a terminal 150 columns wide or more,** and 24 rows or more, the pattern stands beside the
+instrument, a line for each sound, and the weave stays. It is there from the start; `` ` `` puts it
+away and brings it back. Under it are the sixteen pattern slots: the one playing is marked, and the
+used ones are lit.
+
+![The instrument with the pattern beside it](../design/term-pattern-beside.svg)
+
+The pocket screen has no room for the pattern, and says so when you press the key.
+
 ### Commands
 
 Press `:` and type a command, then enter. `esc` closes the line.
@@ -1048,6 +1080,7 @@ When `:bank`, `:new` or a link replaces your beat, the terminal first writes you
 
 | The terminal is | Rhythm draws |
 |---|---|
+| 150 by 24 or larger | The main screen, with the pattern beside it |
 | 80 by 24 or larger | The main screen |
 | 48 by 10 up to 79 by 23 | The pocket screen. `--pocket` forces it |
 | Smaller | One line that asks for 48 by 10. The sound goes on |

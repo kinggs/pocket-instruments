@@ -8,3 +8,6 @@
 - On a phone or in a smaller window, hold `pattern` and the display shows the chain with two keys:
   `duplicate` copies the pattern playing to the first unused slot, and `copy to` copies it to the
   slot you press next (D200; #321).
+- In a terminal, see every sound's steps at once. The backquote, left of `1`, puts the pattern in the
+  weave's place, with the keys, the sliders and the function keys still below it. In a terminal 150
+  columns wide or more the pattern stands beside the instrument (D206; #321).
