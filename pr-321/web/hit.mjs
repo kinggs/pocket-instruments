@@ -71,7 +71,7 @@
 //     x 898, 6 px from it; a tab 48 by 48, 1 and 2 at (898, y) and (1224, y), pairs 50 apart; a cell
 //     14 by 21; a slot 92 by 48, `duplicate` and `copy to` 185 by 48; nothing in it scrolls; shut,
 //     the table is back at 198. Every target answers at its centre and 2 px inside its corners, a
-//     cell answers as no target, all 256 cells are in sight, no word is cut and the page does not
+//     cell is under no other target, all 256 cells are in sight, no word is cut and the page does not
 //     scroll.
 //   - (issue 322; D190; design/DESIGN.md, "The phone"; worked from it and the board PropEdE, layout
 //     1, before the page's code) under 1280 px the pattern takes the keys' square, and nothing else
@@ -89,9 +89,16 @@
 //       G, 1024 by 768, 414 by 414 at (78, 177): pitch 25; the first cell 23 by 23 at (84, 183)
 //     One tap (or, at G, a click) on the display swaps them, either way, wherever on it but `menu`,
 //     which stays menu's. While the pattern is up: the display, both sliders, all seven function keys
-//     and menu are where they were and answer there; no key does; a cell answers as no target until
-//     the engine has a command for it (CELL, D198); the page does not scroll. Swapped back, every key
+//     and menu are where they were and answer there; no key does; no cell is under another target;
+//     the page does not scroll. Swapped back, every key
 //     answers. Cells are under the 48 px floor of D155 item 3: D190.
+//   - (D190 item 6, D198; ENGINE.md §13; worked before the page's code) a cell is pressed. At each of
+//     these sizes, and in the panel at F by a mouse: a press at the centre of sixteen cells, one in
+//     every row and every column, sends CELL with that row, that step and the pattern playing, once,
+//     and nothing else; so does one a pixel past a cell's right edge or its foot, in the gap, for that
+//     cell. In the panel a touch sends nothing (D200 item 5). By real fingers at 390 by 844: `write`
+//     held by one and a cell pressed by a second is one CELL more, the row chosen, the step flipped,
+//     the pattern still up; and by a real mouse at F.
 //   - (D200; the board PropEdCopy; worked before the page's code) `pattern` held by one finger, by
 //     touch: the sixteen keys are back and answer; the display holds the chain's first place, 24 by 24
 //     at (82, 22), and `duplicate` and `copy to`, 172 by 48 at (20, 78) and (196, 78), each answering
@@ -647,6 +654,32 @@ hold(
 // The patterns panel (issue 5; the bar is in the header), at whatever size the window is now.
 // A target is named by what it is and its number, never by its lights: they follow the beat loaded.
 let panelPresses = 0;
+// Cells pressed (the bar is in the header): sixteen, a row and a column each, at the centre and in the
+// gaps after them; twice each, so the beat is as it was. What was sent, against what should be.
+let cellPresses = 0;
+const cellsCase = async (name, root, pointerType) => {
+  const g = await run(`
+    const r = window.rhythm, sent = [], want = [], p = r.latest.view[64], was = r.onPost;
+    r.onPost = (m) => m.cmds && sent.push(...m.cmds.map((c) => c.join(" ")));
+    const cells = [...document.querySelectorAll("${root} .pc")];
+    const at = (x, y) => { for (const type of ["pointerdown", "pointerup"]) document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(type,
+      { pointerId: 77, bubbles: true, cancelable: true, pointerType: "${pointerType}", clientX: x, clientY: y })); };
+    for (let t = 0; t < 16; t++) {
+      const s = (5 * t + 3) % 16, b = cells[16 * t + s].getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+      for (const [px, py] of [[x, y], [x, y], [b.right + 0.9, y], [x, b.bottom + 0.9]]) { at(px, py); want.push([36, t, s, p].join(" ")); }
+    }
+    r.onPost = was;
+    return { sent, want };`);
+  const want = pointerType === "touch" && root === "#patterns" ? [] : g.want;
+  hold(
+    `${name}: cells pressed by ${pointerType} sent ${JSON.stringify(g.sent.slice(0, 8))}, ${g.sent.length} in all, not ${JSON.stringify(want.slice(0, 8))}, ${want.length}`,
+    JSON.stringify(g.sent) === JSON.stringify(want),
+  );
+  cellPresses += want.length;
+};
+// What the engine has after a real press: the chosen sound and its row, and the pattern still up.
+const CHOSEN = `await new Promise((x) => setTimeout(x, 200));
+  const v = window.rhythm.latest.view; return { chosen: v[26], field: v[12] | (v[13] << 8), open: window.rhythm.patterns().open, square: !document.getElementById("square").hidden };`;
 const panelCase = async (name, want) => {
   const g = await run(`
     await Promise.race([window.rhythm.ready.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
@@ -703,7 +736,10 @@ const panelCase = async (name, want) => {
 // The pattern in the keys' square (issue 322; the bar is in the header): `first` is the first cell's
 // x, y, width and height, `pitch` across and down.
 let squarePresses = 0;
-const squareCase = async (name, { first, pitch, touch = true, copies = null, slot = 16 }) => {
+const squareCase = async (
+  name,
+  { first, pitch, touch = true, copies = null, slot = 16, fingers = false },
+) => {
   const LOOK = `
     const box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
     const all = (q) => [...document.querySelectorAll(q)];
@@ -738,8 +774,9 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null, slo
     squarePresses++;
     return run(LOOK);
   };
-  const up = await swap(),
-    back = await swap();
+  const up = await swap();
+  await cellsCase(name, "#square", touch ? "touch" : "mouse");
+  const back = await swap();
   const same = (g) =>
     g.rest.length === before.rest.length &&
     g.rest.every((b, i) => ["x", "y", "w", "h"].every((q) => near(b[q], before.rest[i][q])));
@@ -791,6 +828,26 @@ const squareCase = async (name, { first, pitch, touch = true, copies = null, slo
       last: (window.rhythm.latest.view[69] >> ${slot - 9}) & 1,
       boxes: ["#heldChain .pplace", "#heldDuplicate", "#heldCopy"].map((q) => { const el = held.querySelector(q), b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }),
       answer: ["heldDuplicate", "heldCopy"].filter((id) => { const el = document.getElementById(id), b = el.getBoundingClientRect(); return [[b.left + b.width / 2, b.top + b.height / 2], [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2], [b.right - 2, b.bottom - 2]].every(([x, y]) => el.contains(document.elementFromPoint(x, y))); }).length };`;
+  // `write` under one finger and a cell under a second (D198): sound 7's step 6, then again.
+  if (fingers) {
+    const writeKey = before.rest.slice(5, 12)[6],
+      cell = up.cells[16 * 6 + 5];
+    await touches("touchStart", [1, writeKey]);
+    const cellViews = [];
+    for (let i = 0; i < 2; i++) {
+      await touches("touchStart", [1, writeKey], [2, cell]);
+      await touches("touchEnd", [2, cell]); // the finger that lifts
+      cellViews.push(await run(CHOSEN));
+    }
+    await touches("touchEnd");
+    await touches("touchStart", [1, writeKey]); // write mode as it was
+    await touches("touchEnd");
+    hold(
+      `${name}: write held and a cell pressed twice by a second finger: ${JSON.stringify(cellViews)}`,
+      cellViews.every((c) => c.chosen === 6 && c.square) &&
+        (cellViews[0].field ^ cellViews[1].field) === 1 << 5,
+    );
+  }
   const fn = before.rest.slice(5, 12)[1], // the function keys follow the display's and the sliders' five
     slotKey = before.rest.slice(12)[slot - 1], // unused: the beat, and so a copy, is kept across the sizes
     copyTo = { x: copies[2][0], y: copies[2][1], w: copies[2][2], h: copies[2][3] };
@@ -870,6 +927,7 @@ await squareCase("the pattern at 390 by 844", {
     [196, 78, 172, 48],
   ],
   slot: 15,
+  fingers: true,
 });
 // On its side (issue 205; the bar is in the header).
 const side = async ({
@@ -1198,6 +1256,31 @@ hold(
   `F: a cell is ${F.cells[0].w} by ${F.cells[0].h}, not 14 by 21`,
   F.cells.every((c) => near(c.w, 14) && near(c.h, 21)),
 );
+// The panel's cells, by a mouse: sent as they should be; then one by the real one.
+await run(`document.getElementById("menumark").click(); document.getElementById("rowPatterns").click();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`);
+await cellsCase("F: the panel", "#patterns", "mouse");
+await cellsCase("F: the panel", "#patterns", "touch");
+{
+  const c = F.cells[16 * 6 + 5],
+    seen = [];
+  for (let i = 0; i < 2; i++) {
+    for (const type of ["mousePressed", "mouseReleased"])
+      await cdp("Input.dispatchMouseEvent", {
+        type,
+        x: c.x + c.w / 2,
+        y: c.y + c.h / 2,
+        button: "left",
+        clickCount: 1,
+      });
+    seen.push(await run(CHOSEN));
+  }
+  hold(
+    `F: a cell clicked twice by the mouse: ${JSON.stringify(seen)}`,
+    seen.every((x) => x.chosen === 6 && x.open) && (seen[0].field ^ seen[1].field) === 1 << 5,
+  );
+}
+await run(`document.getElementById("patClose").click();`);
 await side({ w: 1024, h: 768, sw: 1920, sh: 1080, mobile: false });
 await squareCase("G 1024 by 768, a desktop window: the pattern", {
   first: [84, 183, 23, 23],
@@ -1267,6 +1350,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the patterns panel at 1280 by 800: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1280 by 800, and with a notch: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the patterns panel at 1280 by 800: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);

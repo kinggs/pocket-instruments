@@ -1468,6 +1468,7 @@ html[data-patterns="beside"] .patterns {
   grid-template-rows: repeat(16, var(--py));
   padding: var(--top) 0 0 var(--left);
   background: var(--table);
+  touch-action: none;
 }
 .square[hidden],
 .square [hidden] {

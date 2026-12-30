@@ -124,7 +124,7 @@
 //   - every drawing of the panel is held to the view and the snapshot: the sixteen rows, the bar on
 //     the chosen one, the playhead's column by its place on the screen, a core only on the
 //     playhead's set cell of a sound sounding, the chain, the next chain, the slots, the head;
-//   - a tab sends sound down, key n down and up, sound up, and nothing else; a cell sends nothing;
+//   - a tab sends sound down, key n down and up, sound up, and nothing else;
 //     straight-sixteenths entered by tabs and keys is what the rows show and its trace is the
 //     fixture's `expect`, line for line;
 //   - duplicate sends COPY into the lowest unused slot alone and shows it; a slot pressed while
@@ -141,7 +141,7 @@
 //   - every drawing of it is held as the panel's rows are, and the display says `sound n`, the chosen
 //     row, but while an effect is heard, whose word has that place;
 //   - the menu's row, a press on the display and the backquote key each swap it and the keys, either
-//     way, and send nothing; it is no dialog; a cell sends nothing (until CELL, D198);
+//     way, and send nothing; it is no dialog;
 //   - the computer keys and the function keys are themselves while it is up;
 //   - esc lets the latches go, then brings the keys back;
 //   - a window made narrower with `copy to` on or another pattern shown: both are let go.
@@ -161,6 +161,13 @@
 //     finger, a used one wants a second press, its key framed and the display asking; then the keys
 //     or the pattern are as before; esc, a function key or the menu lets it go, and the function key
 //     is itself; a latched pattern lets go after the slot, as after any key.
+// Changed for D198 (D190 item 6; ENGINE.md §13, "The hosts"; written before the page's code). Two bars
+//   above went, "a cell sends nothing", in the panel and in the keys' place. A press of a cell:
+//   - sends one CELL, its row, its step and the pattern on show, as it goes down, and nothing as it
+//     comes up; the engine's view then has that row chosen and that step flipped, and, stopped, one
+//     more firing of it a press; write mode is as it was, and a latched key stays latched;
+//   - beside, a mouse presses; a touch sends nothing (D200 item 5). In the keys' place a touch does;
+//   - with another pattern shown it carries that one's number, and the chosen sound does not change.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -228,6 +235,7 @@ import {
   chromiumPage,
   FIREFOX_CONSOLE,
   FIREFOX_CONSOLE_PREFS,
+  FIREFOX_MUTE,
   firefoxPolicy,
 } from "./browsers.mjs"; // closes them on every way out (issue 211); reads their consoles (D185)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
@@ -330,6 +338,7 @@ async function launch(name, profile, at = url) {
     join(profile, "user.js"),
     'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n' +
       FIREFOX_CONSOLE_PREFS +
+      FIREFOX_MUTE +
       (REDUCED ? 'user_pref("ui.prefersReducedMotion", 1);\n' : ""),
   );
   const child = startBrowser(
@@ -881,7 +890,16 @@ function judge(phases) {
         ([t, sel, s]) =>
           sel === t && eq(s, ["32 16 0 0", `32 ${t} 0 0`, `33 ${t} 0 0`, "33 16 0 0"]),
       ),
-    "a cell is for seeing: it sends nothing": eq(PT.cells, []),
+    "beside, a cell under a mouse is one CELL, and a touch there nothing":
+      eq(PT.cells, ["36 4 6 0", "36 4 6 0", "36 4 9 0"]) && eq(PT.cellsTouched, []),
+    "its row is chosen, its step flipped, each press heard once, write mode as it was": eq(
+      PT.cellView,
+      { chosen: 4, field: 1 << 9, fired: 3, write: 2, row: 1 << 9 },
+    ),
+    "with another pattern shown a cell carries its number and changes nothing": eq(PT.otherCell, [
+      ["36 0 3 1"],
+      true,
+    ]),
     "its rows are the steps entered, a set cell ecru and an unset one tile":
       PT.rows?.length === 16 &&
       eq(PT.rows, PT.wantRows) &&
@@ -935,7 +953,12 @@ function judge(phases) {
       ["Backquote", false, []],
       ["Backquote", true, []],
     ]),
-    "in the keys' place a cell sends nothing": eq(PT.squareCells, []),
+    "in the keys' place a cell under a finger is one CELL, and a latch stays":
+      PT.squareCells?.sent.length === 2 &&
+      eq(PT.squareCells.sent, PT.squareCells.want) &&
+      PT.squareCells.chosen === 5 &&
+      PT.squareCells.latched &&
+      PT.squareCells.up,
     "in the keys' place the computer keys and the function keys are themselves": eq(PT.squareKeys, [
       "32 4 0 0",
       "33 4 0 0",

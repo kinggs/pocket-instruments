@@ -3129,6 +3129,9 @@ async function phasePanel() {
     byId("rowPatterns").click();
     await saved();
   };
+  // Twice the tempo while the bars below are waited out: the checks count in ticks, the page's limit
+  // in seconds. Back at 120 before the chains that must wait for a bar's end.
+  r.send([4, 0, 0, 240000]);
   // Beside. The menu shuts and the panel opens; the beat is entered by tabs and keys.
   await open("beside");
   N.opened = {
@@ -3146,13 +3149,27 @@ async function phasePanel() {
     for (const s of steps) tap(r.keys[s], pid++);
     await settle();
   }
-  // A cell is for seeing: a press on one sends nothing.
+  // A cell under a mouse (D198); then the steps and the chosen sound put back, by cells.
+  const cell = (t, s) => panelEl(".pc")[16 * t + s];
   log = [];
-  for (const el of panelEl(".pc").slice(0, 40)) {
-    el.click();
-    tap(el, pid++);
-  }
+  for (const el of panelEl(".pc").slice(0, 40)) tap(el, pid++);
+  N.cellsTouched = [...log];
+  const firedBefore = r.latest.view[32 + 4];
+  for (const s of [6, 6, 9]) click(cell(4, s));
   N.cells = [...log];
+  await saved();
+  {
+    const v = r.latest.view;
+    N.cellView = {
+      chosen: v[26],
+      field: u16(v, 12),
+      fired: (v[32 + 4] - firedBefore) & 255,
+      write: v[24] & 2,
+      row: drawnRows()[4],
+    };
+  }
+  click(cell(4, 9));
+  for (let i = 0; i < 2; i++) click(cell(PATTERN.at(-1)[0], 0));
   await saved();
   N.rows = drawnRows();
   N.wantRows = N.rows.map((_, t) =>
@@ -3173,6 +3190,14 @@ async function phasePanel() {
   N.copyRows = drawnRows();
   N.back = await press(slot(0));
   N.show = await press(slot(1));
+  {
+    const was = r.latest.view[26];
+    log = [];
+    click(cell(0, 3));
+    N.otherCell = [[...log]];
+    await saved();
+    N.otherCell.push(r.latest.view[26] === was);
+  }
   N.showEmpty = await press(slot(8));
   await saved();
   N.emptyRows = drawnRows();
@@ -3242,12 +3267,20 @@ async function phasePanel() {
     await saved();
     N.swaps.push([how, r.patterns().open, [...log]]);
   }
+  key("keydown", "KeyU", { shiftKey: true });
+  key("keyup", "KeyU", { shiftKey: true });
   log = [];
-  for (const el of squareEl(".pc").slice(0, 40)) {
-    el.click();
-    tap(el, pid++);
-  }
-  N.squareCells = [...log];
+  for (let i = 0; i < 2; i++) tap(squareEl(".pc")[16 * 5 + 3], pid++);
+  N.squareCells = {
+    sent: [...log],
+    want: [0, 1].map(() => `36 5 3 ${r.latest.view[64]}`),
+    latched: r.latched.has(19),
+    up: !byId("square").hidden,
+  };
+  await saved();
+  N.squareCells.chosen = r.latest.view[26];
+  key("keydown", "KeyU", { shiftKey: true });
+  key("keyup", "KeyU", { shiftKey: true });
   // Played with it up: the computer keys, a function key, an effect (its word takes the row's).
   log = [];
   key("keydown", "KeyQ");
@@ -3269,6 +3302,7 @@ async function phasePanel() {
   await frames2();
   tap(r.fkeys[5], pid++);
   await settle((v) => !(v[24] & 1), "stopped");
+  r.send([4, 0, 0, 120000]);
   // Each function key held by a finger (D200): the pattern up or not, how many keys show, the
   // display's chain and copies up or not, and, let go, the pattern back.
   const keysShown = () =>

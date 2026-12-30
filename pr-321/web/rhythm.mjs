@@ -34,6 +34,7 @@ const CMD = {
   keyUp: 33,
   param: 34,
   paramEnd: 35,
+  cell: 36,
 };
 const KEY = { sound: 16, pattern: 17, bpm: 18, function: 19, fx: 20, play: 21, write: 22 };
 // Function keys: their band and, latched, their face (design/DESIGN.md, "Function key").
@@ -1179,6 +1180,29 @@ const place = (el, column, row) => {
   el.style.gridRow = row;
   return el;
 };
+// The row and step under a press: the cell itself, or the nearest one from the gap beside it, so that a
+// finger between two cells is not lost.
+const GAP = 3; // px, half the widest gap between two cells
+function cellAt(rows, e) {
+  const t = rows.findIndex((cells) => cells.includes(e.target));
+  if (t >= 0) return [t, rows[t].indexOf(e.target)];
+  const nearest = (els, from, to, v) => {
+    const off = els.map((el) => {
+      const b = el.getBoundingClientRect();
+      return Math.max(b[from] - v, v - b[to], 0);
+    });
+    const least = Math.min(...off);
+    return least <= GAP ? off.indexOf(least) : -1;
+  };
+  const s = nearest(rows[0], "left", "right", e.clientX),
+    row = nearest(
+      rows.map((cells) => cells[0]),
+      "top",
+      "bottom",
+      e.clientY,
+    );
+  return s < 0 || row < 0 ? null : [row, s];
+}
 // Sixteen rows of sixteen cells in `into`, and the playhead, one frame down a column. `column` and
 // `row` say where a step and a sound go; rhythm.css says how wide and tall they are.
 function cellsIn(into, column, row) {
@@ -1188,7 +1212,22 @@ function cellsIn(into, column, row) {
   const drawn = rows.map(() => new Array(16).fill(""));
   const head = make("span", "pnow", into);
   head.hidden = true;
+  let shown = null; // the pattern last drawn here
+  // A cell pressed (D190 item 6; ENGINE.md §13, "The hosts"): CELL as it goes down, and nothing else.
+  // The core chooses its row, flips its step and says whether it is heard; it is no finger on a key, so
+  // no latch lets go. ⚠ Beside, a mouse or a pen and not a touch (D200 item 5).
+  into.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || shown === null || e.target.closest("button")) return;
+    if (e.pointerType === "touch" && pat.place === "beside") return;
+    const at = cellAt(rows, e);
+    if (!at) return;
+    e.preventDefault();
+    wake();
+    send([CMD.cell, ...at, shown]);
+  });
+  into.addEventListener("pointerup", wake); // some browsers start the sound only on a release
   return (g, now) => {
+    shown = g.p;
     rows.forEach((cells, t) => {
       const chosen = t === g.chosen,
         sounding = now < coreUntil[t];
