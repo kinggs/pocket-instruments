@@ -3,8 +3,8 @@
 
 The page's checks run in headless Chromium and Firefox, and part of what they played came out of the
 speakers of whoever ran the gate. Issue 211 proposed muting them, with a ⚠: check first that a muted
-browser still runs the audio worklet at real time. Its comment of 2026-12-01 withdrew that unchecked:
-"The browsers are not muted. Item 3 is withdrawn, with its ⚠: the play test judges what the page
+browser still runs the audio worklet at real time. Its comment of 2026-12-01 withdrew that,
+unchecked: "The browsers are not muted. Item 3 is withdrawn, with its ⚠: the play test judges what the page
 sounds."
 
 What was found when it was checked: under `?auto` the page has always put its engine through a gain
@@ -17,8 +17,9 @@ Kenny, asked whether to reverse the ruling that the browsers are not muted, with
 
 1. **Chromium is started with `--mute-audio`,** in `web/browsers.mjs`, so every script that starts
    one has it. **Firefox's throwaway profile sets `media.volume_scale` to `"0.0"`,** in the three
-   scripts that start one: `web/play.mjs`, `web/desktop.mjs` and `web/listen.mjs`. Today that is a second
-   lock on pages that are silent already; it holds if a script ever opens the page as a person does.
+   scripts that start one: `web/play.mjs`, `web/desktop.mjs` and `web/listen.mjs`. Today that is a
+   second lock on pages that are silent already; it holds if a script ever opens the page as a person
+   does.
 2. **The mute is inside the browser, after the page.** The browser still opens its stream to the
    sound server, which still asks it for sound at the device's pace. So the audio clock the checks
    depend on is the same one. The machine's own volume, outputs and links are not touched.
