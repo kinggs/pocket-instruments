@@ -44,13 +44,21 @@ export function profileDir(prefix) {
 // Chrome for Testing 158 opened 780 by 380 inside, which the page reads as a phone on its side
 // too small to play (D158), so it drew no instrument and four phases of web/play.mjs failed on
 // what was not there (found 2026-12-02).
+//
+// Muted (D205): the page's stream still opens and is asked for sound at the device's pace, so the
+// audio clock is the one an unmuted run has; what reaches the speakers is silence. No check here
+// listens to the output. Firefox's half is FIREFOX_MUTE, for its profile's user.js.
 function chromiumArgs(args) {
   return [
     ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
+    "--mute-audio",
     ...(args.some((a) => a.startsWith("--window-size")) ? [] : ["--window-size=1280,1100"]),
     ...args,
   ];
 }
+
+// Firefox muted (D205), as --mute-audio does it above: a line for the profile's user.js.
+export const FIREFOX_MUTE = 'user_pref("media.volume_scale", "0.0");\n';
 
 export function launch(command, args, options = {}) {
   const child = spawn(command, command === "chromium" ? chromiumArgs(args) : args, {

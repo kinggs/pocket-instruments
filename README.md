@@ -302,7 +302,7 @@ make web         # after the core changes: copy the new .wasm into web/
 make term        # the terminal host: term/target/release/pocket-instruments
 ```
 
-`make test` takes about 40 seconds on the maintainer's laptop. It passed if it exited 0.
+`make test` takes about 25 seconds on the maintainer's laptop. It passed if it exited 0.
 
 The Rack plugin:
 

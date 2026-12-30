@@ -10,7 +10,7 @@ Profile: released (for settings audits: public, with published releases; issue 2
 | The moment | What to run |
 |---|---|
 | After every edit | `make verify-and-fix`. It formats the Rust, the JavaScript and CSS and the C++, refreshes a stale `web/*.wasm`, and runs only what the change touches, Clippy and Biome's lint for those areas included. Seconds |
-| Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two minutes |
+| Before you say a piece of work is done, or open a pull request | `make verify`, once. Paste its closing banner (the line that starts `✅ make verify`) in the pull request. About two and a half minutes |
 | After an edit, in the middle of the work | Never `make verify`, `make test` or `make play`. The full gate is for the end |
 | You changed `web/` | The fast path only parses it. It is not working until `make verify` has run the page in the browsers |
 | A player would do, see or hear something differently, in any host | Change `manual/rhythm.md` in the same pull request: the section the change touches, each statement checked against the code, not against a document. Why: the manual is what Rack's manual link opens, and a player trusts it over the code (D175) |
@@ -190,12 +190,12 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 
 - `make verify-and-fix` asks git what changed against
   `origin/main` (`harness/changed.sh`; `BASE=<ref>` for another) and runs only that area's
-  steps: no browser, no sound, no network. About 20 to 25 seconds for a change to `core/`,
+  steps: no browser, no sound, no network. About 10 to 15 seconds for a change to `core/`,
   `beat/` or `term/`; under a second for `web/`, which it only parses. A change to a workflow
   or `.github/dependabot.yml` runs every area, the workflow lint (`lint-workflows`) among them.
   Its banner says "fast path".
 - `make verify` runs everything `make test` and `make play` run, nothing fixed, about two
-  minutes. A banner that names a skipped step says what did not run.
+  and a half minutes on 32 cores. A banner that names a skipped step says what did not run.
 - Both print each step's time and the wall time. Wait for either to finish before going on.
 
 | Command | What it does |
@@ -204,14 +204,14 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make verify-and-fix` | The daily loop: the toolchain check, `fmt` (`cargo fmt` on both workspaces, `biome format` and `clang-format`), `fix` (refreshes a stale `web/*.wasm`, as `make web`), then only what the change touches, Clippy for those areas among it, each step timed |
 | `make verify` | The full gate: `make test`'s steps, then `make play`'s, each timed, ending in the banner a pull request pastes |
 | `make build` | The static library and the `.wasm`, the core's and the beat file's (`libpi_beat.a`, `pi_beat.wasm`) |
-| `make test` | About 25 seconds on 32 cores, its steps side by side (`JOBS=<n>`). Checks the format (`fmt-check`), runs Clippy on each package (`lint-core`, `lint-beat`, `lint-term`) and Biome's lint (`lint-js`), warnings denied; checks the terminal's dependency licences against `term/deny.toml` (`lint-deps`, issue 214); lints `.github/` with actionlint (shellcheck on each `run:` script) and zizmor, offline, at `mise.toml`'s versions, any finding failing (`lint-workflows`, issue 291: a finding is fixed, or ignored once where it is with its reason and listed for the maintainer, as `CONTRIBUTING.md` says). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
+| `make test` | About 25 seconds on 32 cores and a minute on 4, its steps side by side (`JOBS=<n>`). The core's and the beat crate's tests are built optimised, their debug assertions and overflow checks on (D204). Checks the format (`fmt-check`), runs Clippy on each package (`lint-core`, `lint-beat`, `lint-term`) and Biome's lint (`lint-js`), warnings denied; checks the terminal's dependency licences against `term/deny.toml` (`lint-deps`, issue 214); lints `.github/` with actionlint (shellcheck on each `run:` script) and zizmor, offline, at `mise.toml`'s versions, any finding failing (`lint-workflows`, issue 291: a finding is fixed, or ignored once where it is with its reason and listed for the maintainer, as `CONTRIBUTING.md` says). Runs every fixture through Rust, C++ and Node and compares the three reports byte for byte; then checks the display cells, the Rack jack maths and the rendered audio the same way; then a ThreadSanitizer run if `clang++` is there. Needs a C++ compiler, binutils and Node. Each step is also a target (`make test-core`, `make race`) |
 | `make open-questions` | Every open question, a line each (tab-separated: ID, where, question, needs, what is answered), then the next free decision number. Reads only. `make check-records`, in both gates, names a number taken twice (D197) |
 | `make web` | Copies the new `.wasm` files to `web/pi_core.wasm` and `web/pi_beat.wasm`. `make test` fails if a committed copy is stale |
 | `make bench` | Nanoseconds a frame of `pi_process`. Pinned to one CPU: `BENCH_CPU=<n>` |
 | `make pairs OLD=<a bench>` | This build beside another, ten interleaved rounds |
 | `make fuzz OLD=<an older libpi_core.a>` | Differential fuzz: a change that must move no byte runs this |
 | `make targets` | The library for all four Rack targets (first run downloads three) |
-| `make play` | About 100 seconds: the phone page in headless Chromium and Firefox, `web/hit.mjs` and `web/install.mjs`, all four at once, each on its own port and profile. Not muted: the play test judges what the page sounds. Run `make test` first |
+| `make play` | About two minutes: the phone page in headless Chromium and Firefox, `web/hit.mjs` and `web/install.mjs`, all four at once, each on its own port and profile. Muted (D205): the checks read the worklet's own numbers, and the browsers still need a sound device, real or a null sink. Run `make test` first |
 | `make p4`, `make listen` | The desktop and listening pages in the same two browsers (`chromium` and `firefox` on the PATH). Run `make test` first |
 | `make hear` | Serves the repository on `127.0.0.1:8417`. It prints the address of the listening page (`web/listen.html`); the instrument is at `/web/rhythm.html`. Ctrl+C stops it |
 | `make term` | The terminal host, `term/target/release/pocket-instruments` (`… rhythm` goes straight in). Needs ALSA's headers (`alsa-lib`, `libasound2-dev`). `make test` runs its tests (`make term-test`) |
