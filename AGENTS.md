@@ -43,7 +43,7 @@ clang-format do the same for the JavaScript, CSS and C++ ([issue 221](https://gi
 ## What this is
 
 Small calculator-format musical instruments, free and open source (MIT). One Rust engine
-plays the same bits in VCV Rack and in a browser. Today there is one instrument, Rhythm.
+plays the same bits in VCV Rack, in a browser and in a terminal. Today there is one instrument, Rhythm.
 
 An affectionate, credited, non-commercial homage to Teenage Engineering's pocket operators.
 Not affiliated with Teenage Engineering; their names are used only to describe.
