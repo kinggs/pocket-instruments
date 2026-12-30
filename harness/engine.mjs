@@ -34,9 +34,10 @@ export const CMD = {
   key_down: 32,
   key_up: 33,
   param: 34,
+  param_end: 35, // format 8 (§20, D193)
 };
 // Format 2: what a finger did. These land a frame after their step's boundary.
-const KEYS = new Set(["key_down", "key_up", "param"]);
+const KEYS = new Set(["key_down", "key_up", "param", "param_end"]);
 // Format 5's pattern, chain and copy are edits too: at step 0 they come from the snapshot.
 export const EDITS = new Set([
   "step",
@@ -186,6 +187,7 @@ export function schedule(fx, rate, source, fromSnapshot) {
 // patterns, the chain and the next chain a hex digit an entry; for format 7, §16's cloth (ABI
 // 18; format 6, ABI 17's colour, is retired with its fields).
 function viewText(v, p, format = 2) {
+  if (format === 8) format = 4; // format 8 is one more command, not one more field
   const nibbles = (at, len) =>
     Array.from({ length: len }, (_, i) =>
       ((v.getUint8(p + at + (i >> 1)) >> (4 * (i & 1))) & 15).toString(16),
