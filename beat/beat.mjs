@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The agent's command (docs/BEAT.md, "The agent's command"; D140, proposed, for Kenny to rule;
+// The agent's command (docs/BEAT.md, "The agent's command"; D140, accepted in D147;
 // issue 163). Checks a beat file, renders it to a WAV and reads every bar back as a grid, and
 // packs it in canonical form, over the two committed .wasm files: Node and nothing else.
 //

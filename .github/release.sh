@@ -31,6 +31,11 @@
 #                                     the run uploaded from <dir> (D183 item 1): exactly the
 #                                     release's files and SHA256SUMS, none missing, none more; the
 #                                     SHA256SUMS byte for byte <dir>'s; every file matching its sum
+#   release.sh packed <part>          exactly the files the terminal's downloads hold (issue 334), from
+#                                     the listing on standard input: `tarball` (tar -tzf), `deb`
+#                                     (dpkg-deb --fsys-tarfile | tar -t) or `deb-control`
+#                                     (--ctrl-tarfile); refused with the file's name for one
+#                                     missing or one more. Folders are not counted
 #   release.sh words                  README.md's install words are .github/release-notes.md's
 #
 # A refusal exits 1 and says why; misuse exits 2. RELEASE_ROOT names another tree to read
@@ -42,7 +47,7 @@ set -eu
 root=${RELEASE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 
 refuse() { echo "release: $*" >&2; exit 1; }
-usage() { echo "usage: release.sh versions | tag <tag> | listed | debversion <tag> | notes <section> <out> | dry-section | files <dir> | drafted <dir> <got> | words" >&2; exit 2; }
+usage() { echo "usage: release.sh versions | tag <tag> | listed | debversion <tag> | notes <section> <out> | dry-section | files <dir> | drafted <dir> <got> | packed tarball|deb|deb-control | words" >&2; exit 2; }
 
 versions() {
     plugin=$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$root/rack/plugin.json")
@@ -231,6 +236,33 @@ drafted)
     bad=$(cd "$got" && sha256sum -c "$sums" 2>/dev/null | sed -n 's/: FAILED.*$//p' | xargs)
     [ -z "$bad" ] || refuse "a file in the draft does not match its sum in this run's SHA256SUMS (D183 item 1): $bad"
     (cd "$got" && sha256sum -c --strict "$sums") || refuse "the draft's files could not all be checked against this run's SHA256SUMS"
+    ;;
+packed)
+    [ $# -eq 2 ] || usage
+    v=$(versions)
+    # Exactly these files in the terminal's two downloads (issue 334), one a line, against the
+    # listing on standard input. A folder (tar ends its name with /) is not a file.
+    case $2 in
+    tarball)
+        part="the tarball"
+        want=$(printf "pocket-instruments-$v-lin-x64/%s\n" CREDITS.md LICENSE THIRD-PARTY-LICENSES.txt pocket-instruments rust-std-COPYRIGHT.html stmlib-plaits-MIT.txt)
+        ;;
+    deb)
+        part="the .deb"
+        want=$(echo ./usr/bin/pocket-instruments && printf './usr/share/doc/pocket-instruments/%s\n' CREDITS.md LICENSE THIRD-PARTY-LICENSES.txt copyright rust-std-COPYRIGHT.html stmlib-plaits-MIT.txt)
+        ;;
+    deb-control)
+        part="the .deb's control part"
+        want=$(printf './%s\n' control md5sums)
+        ;;
+    *) usage ;;
+    esac
+    have=$(grep -v '/$' || true)
+    extra=$(printf '%s\n' "$have" | grep -vxF -e "$want" | grep . | paste -sd ' ' -) || true
+    missing=$(printf '%s\n' "$want" | grep -vxF -e "$have" | paste -sd ' ' -) || true
+    [ -z "$extra" ] || refuse "$part holds a file it should not: $extra (docs/RELEASING.md, What a release holds)"
+    [ -z "$missing" ] || refuse "$part lacks a file: $missing (docs/RELEASING.md, What a release holds)"
+    echo "$part holds exactly its $(printf '%s\n' "$want" | wc -l) files"
     ;;
 words)
     [ $# -eq 1 ] || usage

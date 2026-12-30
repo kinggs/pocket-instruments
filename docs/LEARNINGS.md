@@ -5,6 +5,11 @@ belongs in `PROOFS.md`, a change of course in `DECISIONS.md`, an outside fact in
 
 **Since D124 (2026-11-26):** "the owner" in an entry written before D124 means Kenny, the maintainer. Those entries are not rewritten.
 
+**How to read an old name (added 2026-12-30, issue 76):** entries from before 2026-11-26 were written in
+another repository, with every file in one folder. `PLAN.md` means [`history/PLAN.md`](history/PLAN.md) or
+[`history/PLAN-HISTORY.md`](history/PLAN-HISTORY.md), both frozen; the rest are in [`README.md`](README.md),
+"Older entries". No entry is reworded.
+
 ## 2026-11-18 — the first review
 
 - **A second AI's brief reads as verified when it is not.** The brief cited the VCV licensing
@@ -2252,6 +2257,36 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   one `make race`. The delay belongs in the fault. Run a new permanent fault as often as the check.
 - **An exit code can be right for the wrong reason.** `split-load` exits 1 when caught and also
   when the harness gives up waiting, and half its runs on main gave up: 20 s of the step, no check.
+
+## 2026-12-30 — the play test's last flake was the page's fault, not the check's (issue 264)
+
+- **The guess in the issue was wrong; the numbers were a clue to something else.** "Cap a drawn 203,
+  view 101.498" looked like one length read at two sizes. 203 px is the slider's whole travel, which
+  is swing 0, and 101.498 is the middle, where the sound's own slider was. The page remembered the
+  first view it drew as where the hand had left the sliders, even with `bpm` held, when those bytes
+  are swing and tempo. Let `bpm` go and the caps stayed there.
+- **A rare failure can be a player's bug at a rare moment.** It needed the page's first drawing to
+  land inside the check's burst of commands, so it showed about once in 40 runs. Forced to land
+  there, the old page failed 10 runs of 10. Force the moment before counting runs.
+- **Another change had fixed it, and no check held the fix.** Pull request 336 added the guard for
+  D194. The play test's `keep` phase now loads a beat with `bpm` held, and fails without it. The
+  same race for the chosen sound was still there, and is closed.
+- **On a branch that contains pull request 336, this message is a finding.** Do not rerun it, as
+  issue 264 first said to.
+
+## 2026-12-30 — two play test failures in one afternoon, one cause (pull request 356)
+
+- **Two messages, one fault.** "Timed out waiting for swing 0 and 120 bpm" on a laptop and "timed
+  out waiting for bpm held" in CI, both in Firefox. The worklet, stopped, posted a view only when
+  its bytes had changed. A command that changes nothing there (a slider's `PARAM_END`, a volume it
+  already has) and falls in a block of its own was taken and never counted, so a page waiting for
+  `taken` to reach `sent` waited for ever. `docs/ENGINE.md` §8 asks for that count.
+- **A plausible cause that gives the right message is not yet the cause.** A stall between the two
+  clicks of a double-click gave the first message word for word, and could not give the second.
+  Thirty-two more runs of the whole test showed nothing.
+- **Make the rare order the only order.** With the worklet taking one command a block, the old page
+  failed every run in both browsers and the mended one passed the whole test. The `latch` phase now
+  sends such a command alone, which fails every time without the fix.
 
 ## 2026-12-30 — the race step's two runs saved different beats (issue 358)
 

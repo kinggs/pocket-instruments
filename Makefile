@@ -1,5 +1,6 @@
 # Pocket Instruments. `make build` is P1's one command; `make test` is P2.
-# CI runs `make verify` on every pull request and every push to main (.github/workflows/test.yml).
+# CI runs `make verify` on every push to main and every pull request (.github/workflows/test.yml), but
+# `make verify-documents` on one that changes documents alone (D210).
 
 NATIVE := target/release/libpi_core.a
 WASM   := target/wasm32-unknown-unknown/release/pi_core.wasm
@@ -22,7 +23,7 @@ include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
 .PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release check-records open-questions changelog clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
-  verify verify-and-fix fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-lint-tools third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
+  verify verify-and-fix verify-documents fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-lint-tools third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install tools
 
@@ -108,8 +109,8 @@ test:
 # The two speeds of gate (issue 211). `make verify-and-fix` while working: it fixes what it can (fix), then runs
 # only what the change touches (harness/changed.sh asks git), with no browser, no sound and no
 # network. `make verify` once before a pull request: everything `make test` and `make play` run,
-# nothing fixed. CI runs it too, browsers included (since 2026-12-02; harness/tools.sh finds them):
-# a pull request pastes it. Wait for either to finish before going on.
+# nothing fixed. CI runs it too, browsers included (since 2026-12-02; harness/tools.sh finds them),
+# except for a pull request that changes documents alone (D210). A pull request pastes its banner. Wait for either to finish before going on.
 BASE ?= origin/main
 verify:
 	$(STEP) reset
@@ -133,6 +134,9 @@ FAST_records := check-records lint-js
 FAST_jacks   := test-jacks
 # The workflow lint (issue 291): harness/changed.sh puts a workflow or dependabot.yml in "all".
 FAST_workflows := lint-workflows
+# A change to documents alone (D210; harness/changed.sh says which files those are): the two steps
+# that read them. CI's short path too (`make verify-documents`, .github/workflows/test.yml).
+FAST_documents := check-records check-release
 FAST_all     := $(sort $(FAST_core) $(FAST_beat) $(FAST_term) $(FAST_web) $(FAST_release) $(FAST_records) $(FAST_jacks) $(FAST_workflows))
 verify-and-fix:
 	$(STEP) reset
@@ -142,12 +146,19 @@ verify-and-fix:
 	steps=""; for a in $$areas; do case $$a in \
 	  core) steps="$$steps $(FAST_core)";; beat) steps="$$steps $(FAST_beat)";; term) steps="$$steps $(FAST_term)";; \
 	  web) steps="$$steps $(FAST_web)";; release) steps="$$steps $(FAST_release)";; records) steps="$$steps $(FAST_records)";; jacks) steps="$$steps $(FAST_jacks)";; \
-	  all) steps="$(FAST_all)";; none) ;; esac; done; \
+	  documents) steps="$(FAST_documents)";; all) steps="$(FAST_all)";; none) ;; esac; done; \
 	if [ -n "$$steps" ]; then $(MAKE) $(SYNC) $$steps || { echo "❌ make verify-and-fix: a step failed (above). Fix it, then run make verify-and-fix again."; exit 1; }; fi; \
 	sh harness/step.sh table; \
 	case " $$areas " in *" web "*|*" all "*) web=" web/ was only parsed (web/syntax.mjs): the page runs only in make verify.";; *) web="";; esac; \
 	sh harness/step.sh banner "make verify-and-fix: fast path passed ($$areas)"; \
 	echo "  Not run: the browsers, race, the format check (fmt has just made it pass) and whatever the change does not touch.$$web Before a pull request: make verify."
+
+# CI on a pull request that changes documents alone (D210). It needs Node and git, not Rust.
+verify-documents:
+	$(STEP) reset
+	@$(MAKE) $(SYNC) $(FAST_documents)
+	$(STEP) table
+	$(STEP) banner "make verify-documents: the records and the release's words passed. Not run, as no document reaches them: every other step of make verify"
 
 check-web:
 	$(STEP) start $@
@@ -252,6 +263,7 @@ lint-deps: check-deps-tools
 	@cargo fetch --locked --manifest-path term/Cargo.toml -q
 	cargo deny --manifest-path term/Cargo.toml --config term/deny.toml --frozen check licenses || { echo "$@: a package above is under a licence term/deny.toml does not allow. Allowing one is a ruling (term/deny.toml says whose): never add one to pass"; exit 1; }
 	@$(WRITE_THIRD_PARTY)
+	node --test term/notices.test.mjs
 	$(STEP) done $@
 
 # THIRD-PARTY-LICENSES.txt for the release tarball (term/ci-linux-release.sh packs it): written by
@@ -259,11 +271,13 @@ lint-deps: check-deps-tools
 # and dasp_sample_mit.hbs, which it includes). Never edited by hand, and not kept in the repository.
 # lint-deps runs the same lines, not `$(MAKE) third-party`: a second make would run `tools` again,
 # which relinks the formatters while fmt-check runs beside it (pull request 275's first CI run).
+# Then no linked package may ship a NOTICE file that the licence file does not carry (issue 334).
 WRITE_THIRD_PARTY = mkdir -p $(dir $(THIRD_PARTY)) && \
   cargo fetch --locked --manifest-path term/Cargo.toml -q && \
   cargo about generate --frozen --fail -m term/Cargo.toml -c term/about.toml --name about term/about -o $(THIRD_PARTY) && \
   { [ -s $(THIRD_PARTY) ] || { echo "third-party: cargo-about wrote nothing"; exit 1; }; } && \
-  echo "third-party: $(THIRD_PARTY:$(CURDIR)/%=%), $$(grep -c '^- ' $(THIRD_PARTY)) lines naming a licence or a package"
+  echo "third-party: $(THIRD_PARTY:$(CURDIR)/%=%), $$(grep -c '^- ' $(THIRD_PARTY)) lines naming a licence or a package" && \
+  node term/notices.mjs $(THIRD_PARTY)
 third-party: check-deps-tools
 	@$(WRITE_THIRD_PARTY)
 
@@ -370,7 +384,7 @@ race: build test-node
 
 # What a frame of pi_process costs, in nanoseconds, on the release library: idle, the minimum
 # beat, all sixteen sounds (harness/bench.cpp says how). Not part of `make test`: a number, not
-# a pass or fail. A change on the audio path records it before and after (PLAN.md).
+# a pass or fail. A change on the audio path records it before and after (AGENTS.md).
 # Pinned to one CPU (BENCH_CPU): on a CPU of two dies, as this laptop's 7950X3D is, a run
 # lands on either and reads ~2 ns apart (Session 29). `make pairs OLD=<another bench>` reads
 # this build beside another, ten rounds interleaved, medians (harness/pairs.sh).

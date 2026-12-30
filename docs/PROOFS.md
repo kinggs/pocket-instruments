@@ -21,7 +21,7 @@ engineering gate the brief asks for (its D2). Nothing visual is built before P3 
 | P6 | Editing while playing is safe | running: ThreadSanitizer half and the save in Rack passed 2026-11-19, with a finding (D43); the browser's saved pattern passed 2026-11-23 (Session 12); left: listening for a dropout on a phone while editing |
 | P7 | Shared sound is worth sharing | passed 2026-11-19 |
 | P8 | It feels like the real thing | open |
-| P9 | The look is one we may publish | open |
+| P9 | The look is one we may publish | closed: no written yes given, no objection raised (D174) |
 
 ---
 
@@ -194,8 +194,8 @@ fixture. Every run matched, at each of 44.1, 48 and 96 kHz: at 48 kHz, 7, 5 and 
 on each clock, with 95, 53 and 26 views held and none missed. The two fixtures that fire
 sounded and sent triggers. One ran with its VOICES patched into its own RETURN. A Rhythm
 module given an old patch's version 1 snapshot loaded it. Nine planted faults in the module,
-each caught, and nine in `rack/src/jacks.hpp` caught by `rack/test/jacks.cpp` (`PLAN.md`,
-Session 13's Handover). Not seen headless: anything drawn or pressed by
+each caught, and nine in `rack/src/jacks.hpp` caught by `rack/test/jacks.cpp`
+(`docs/history/PLAN-HISTORY.md`, "After Session 13"). Not seen headless: anything drawn or pressed by
 hand. A screenshot from Rack's `-t` mode shows the panel and widgets drawn.
 
 The patch's wiring, which had never been seen on a screen when it was written, was right.
@@ -273,7 +273,7 @@ run; a stale `web/pi_core.wasm` fails `make test`.
 
 **To finish it:** `web/` is served by GitHub Pages as it stands (the `.wasm` is committed
 beside the page, and `make test` fails if it is not the one just built). On each phone open
-`…/sidequests/pocket-instruments/web/`, press Run the proof, then Play for ten minutes, then
+`https://kinggs.github.io/pocket-instruments/web/p4.html` (issue 38), press Run the proof, then Play for ten minutes, then
 film the Tap pad with a second device.
 
 ### P5 — It ships to other people's machines
@@ -350,7 +350,7 @@ library offered as the Windows one failed on its format; 128-bit arithmetic fail
 answered. Still not passed: none of the four has been loaded in Rack on its platform, and
 ~~VCV has not answered~~ (VCV answered 2026-11-23: item 4).
 
-`.github/workflows/pocket-instruments-rack.yml` links the plugin on each platform's own
+`.github/workflows/rack.yml` (then `pocket-instruments-rack.yml`, in `kinggs/sidequests`) links the plugin on each platform's own
 toolchain, checks the finished `.vcvplugin` with `rack/check-dist.sh`, and uploads it. It
 runs on every push that touches the core, the fixtures or `rack/`, and by hand from the
 Actions tab. First green run:
@@ -630,8 +630,8 @@ that a finished drag wrote ("a recording outlived its drag").
 `make race` takes 16.4 to 17.2 s, from 14.9 s before.
 
 **2026-12-30 (issue 358): two failures in CI, and it was the harness entering a beat with a slider
-still being recorded.** The two safe runs saved different snapshots of `patterns-change-playing` (CI runs 52729697915 and 52735188145):
-byte 576, whether pattern 1's step 1 of sound 1 keeps a pair. Since pull request 333 the churn can
+still being recorded.** The two safe runs saved different snapshots of `patterns-change-playing`
+(CI runs 52729697915, attempt 1, and 52735188145): byte 576, whether pattern 1's step 1 of sound 1 keeps a pair. Since pull request 333 the churn can
 leave a recording running, and a fixture that enters patterns returned before the keys and sliders
 were let go, so a step arriving between the load and the save wrote a pair into the beat, as §20
 says it should. Neither run was wrong by the engine's rules, but the two were no longer promised the
@@ -777,6 +777,10 @@ difference in what a press does.
 **Pass bar:** a written list of differences, each marked deliberate or to fix. Someone who
 learned a task on the prototype can do it on the hardware without being told how (D22).
 
+**Annotated 2026-12-30 (D161 item 6): no longer a gate.** D22 made showing the showpiece wait on
+this proof, and it was shown on 2026-11-30 without it. The list is still wanted, from the hour with
+the PO-12 (issue 131), each difference marked deliberate or to fix (D29).
+
 **Result:** —
 
 ### P9 — The look is one we may publish
@@ -790,4 +794,26 @@ Engineering design rights in `REFERENCES.md`, and whatever Teenage Engineering s
 
 **If it fails:** the engine and the instruments survive; the skin changes.
 
-**Result:** —
+**Annotated 2026-12-30, where its gates stand:**
+
+- **No lawyer's view** (D131 item 7): that gate no longer applies.
+- **Teenage Engineering answered on 2026-12-04** (R149, D174), so D161 items 1 and 2, on their
+  silence and what "go ahead" covered, were not needed. Kenny ruled the gate to the VCV Library open
+  the same day (D174). Nothing in the answer is an approval or a permission.
+
+**Result (2026-12-30): closed. Not passed as the bar was written, and it will not be.**
+
+- **The bar asked for a written yes. That was more than the letter could bring back.** Kenny,
+  2026-12-30: a written yes was not expected, because a company cannot give a project like this
+  one a stamp of approval. Kenny wrote to be open about the intent, and so that, if Teenage
+  Engineering had an objection, they could raise it early.
+- **They answered on 2026-12-04 and raised none** (R149, our paraphrase). They cannot officially
+  endorse outside projects. They like and encourage respectful community efforts. It matters to
+  them that the instrument is not taken for a product of theirs, and they judged that this had been
+  taken care of.
+- **So the answer is not a yes, and it is not a no.** Nothing in it is an approval, an endorsement
+  or a permission, and nothing we publish says it is.
+- **What stands in the bar's place** is what Kenny ruled the day the answer came (D174): the gate
+  to the VCV Library is open, and the charter binds us. Their names only describe and credit, and
+  their look and material stay out. We say plainly that we are not affiliated. If they object, we
+  change first and talk after.

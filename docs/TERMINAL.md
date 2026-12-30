@@ -62,7 +62,7 @@ Not used: a screen library (ratatui and the like): the screens are fixed grids o
 drawn from a cell buffer by this crate, with only what changed sent.
 
 Apache-2.0 allows linking into an MIT program; a binary someone distributes carries cpal's
-notice. `CREDITS.md` lists both.
+licence, which the release has in `THIRD-PARTY-LICENSES.txt` (D207). `CREDITS.md` lists both.
 
 ## The command, the menu and the config (D125)
 
@@ -85,7 +85,7 @@ menu, they hold for what it starts.
   | Row | What |
   |---|---|
   | top | `pocket instruments` and the version, as the status line is drawn |
-  | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." |
+  | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." Under it, "The real thing: https://teenage.engineering/products/po" (D208) |
   | the menu | `1  rhythm  a sixteen-step drum machine`, the chosen line a lit field |
   | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default; for colour also `TERM=dumb`, `no TERM`, `COLORTERM` and `no COLORTERM; --color forces it`, D166) |
   | bottom | `1 or enter play   ? options   q quit`, and the config file's path |
@@ -203,8 +203,8 @@ The rows from `t` `g` down are `SHORTCUTS` in `term/src/host.rs`, and the words 
 ⚠ `:` and Ctrl+Q are D116 item 2's, not ruled (D119 item 3 does not name them). This design
 proposes them as written; `:`'s "export" (D116) is left out until someone asks for it.
 
-**Ruled 2026-12-01 (D155 item 3), the build's reading proposed (D157 items 7 to 13); not
-built.** The colon opens one list in the display, and keeps its command line on the footer.
+**Ruled 2026-12-01 (D155 item 3), the build's reading (D157 items 7 to 13) accepted in
+D160; built in issue 204, below.** The colon opens one list in the display, and keeps its command line on the footer.
 Board: ["the terminal's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-MenuTerminal);
 ⚠ its letters were drawn without this map.
 
@@ -434,7 +434,7 @@ is Loom in cells and draws nothing of anyone else's.
 - Packaging, store listings, a plugin for any host program: Kenny's, after the demos.
 - More than one pattern (issue 4). **Designed 2026-11-27** (D133 to D135): the keys in
   `docs/WORKFLOW.md`, "Patterns, on every way of playing"; the engine in `ENGINE.md` §21; the
-  saved beat as text in `docs/BEAT.md`. Not built.
+  saved beat as text in `docs/BEAT.md`. ~~Not built.~~ Built in issue 143, below.
 - MIDI, a clock in or out, recording to a file.
 
 ## Built (issue 8, 2026-11-26)
@@ -586,7 +586,7 @@ canonical"); the note said for an old binary file is a stand-in's words.
 
 ## Built (issue 164, 2026-11-27): the bank, and a new player's first beat
 
-On D141 and D142, **proposed, not yet ruled by Kenny** (`docs/BANK.md`, "Built (issue 164)").
+On D141 and D142, accepted since in D147 (`docs/BANK.md`, "Built (issue 164)").
 The words are the build's ⚠, for Kenny to rule.
 
 - **The bank is compiled in** (`term/build.rs`): every `beats/*.beat` and `beats/bank.txt`, as
@@ -633,7 +633,7 @@ bracketed paste, so a link pasted on the `:` line with its line ends arrives who
 
 ## Built (issue 204, 2026-12-01): the colon's list
 
-On D155 item 3 (ruled) and D157 items 7 to 13, **proposed, not yet ruled by Kenny (O45)**:
+On D155 item 3 (ruled) and D157 items 7 to 13, accepted in D160:
 "The map", "Ruled 2026-12-01", is the brief (added by pull request 203). Every word of the list
 and the five lines of Playing it are stand-ins ⚠ for Kenny.
 

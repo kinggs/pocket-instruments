@@ -17,7 +17,7 @@ hardware business with no meaning in software.
 | ✓ | To do this | Press | Scope |
 |---|---|---|---|
 | ☐ | Choose a sound | hold sound + a grid key | in |
-| ☑ | Choose a pattern | hold pattern + a grid key. The active pattern's light blinks. **Kenny's PO-12 (R90):** it lands at the end of the bar; the chosen pattern flickers, a pattern with steps glows, an empty one is dark | ~~later~~ designed (D133, `ENGINE.md` §21; issue 4) |
+| ☑ | Choose a pattern | hold pattern + a grid key. The active pattern's light blinks. **Kenny's PO-12 (R90):** it lands at the end of the bar; the chosen pattern flickers, a pattern with steps glows, an empty one is dark | ~~later~~ built (D133, `ENGINE.md` §21; issue 4) |
 | ☐ | Start and stop | play | in |
 | ☐ | Turn write mode on or off | write. A record mark shows on the display | in |
 | ☐ | Put the chosen sound on a step | in write mode, a grid key. Stopped, the key is heard, the step going on or off; playing, it is silent (D191, D195; built 2026-12-29), a deliberate departure (below) | in |
@@ -29,11 +29,11 @@ hardware business with no meaning in software.
 | ☐ | Swing | hold bpm + turn A | in |
 | ☐ | Master volume, sixteen levels | hold bpm + a grid key | in |
 | ☐ | Repeat a step within itself (2, 4, 8, 16) | hold a grid key + bpm, again to cycle | later |
-| ☐ | Punch in an effect | while playing, hold fx + a grid key. It is recorded on the steps that pass, write on or off (R49, R53) | designed (D66; Session 16) |
-| ☐ | Clear the effects | hold fx alone while it plays: each step that passes is emptied | designed (D66; Session 16) |
-| ☑ | Chain patterns, up to sixteen, repeats allowed | hold pattern + grid keys in order. **Kenny's PO-12 (R90):** choosing one pattern while a chain plays replaces the chain at the end of the bar, and it stays replaced after stop and play; play restarts a chain from its first pattern | ~~later~~ designed (D133, §21) |
-| ☑ | Copy the pattern to another slot | hold write + pattern + a grid key. **Kenny's PO-12 (R90):** the effects copy with it | ~~later~~ designed (D133, §21) |
-| ☐ | Clear the pattern | function + pattern. Designed (D133): the active pattern only | in |
+| ☐ | Punch in an effect | while playing, hold fx + a grid key. It is recorded on the steps that pass, write on or off (R49, R53) | built (D66; Session 16) |
+| ☐ | Clear the effects | hold fx alone while it plays: each step that passes is emptied | built (D66; Session 16) |
+| ☑ | Chain patterns, up to sixteen, repeats allowed | hold pattern + grid keys in order. **Kenny's PO-12 (R90):** choosing one pattern while a chain plays replaces the chain at the end of the bar, and it stays replaced after stop and play; play restarts a chain from its first pattern | ~~later~~ built (D133, §21) |
+| ☑ | Copy the pattern to another slot | hold write + pattern + a grid key. **Kenny's PO-12 (R90):** the effects copy with it | ~~later~~ built (D133, §21) |
+| ☐ | Clear the pattern | function + pattern. Built (D133): the active pattern only | in |
 | ☐ | Change the sync mode | hold function + bpm | never (Rack has cables) |
 | ☐ | Clock, alarm, battery, power off, factory reset | various | never |
 
@@ -228,7 +228,7 @@ hand and eye, no recording:
 | ☐ | Choose an empty pattern and hold pattern | not answered | §21's ⚠ open (empty flicker): ours, it flickers |
 | ☐ | Copy with write mode off, then press a grid key | not asked | §21: ours, write mode is put back after a copy ⚠ |
 
-## Patterns, on every way of playing (D133, D135; designed, not built)
+## Patterns, on every way of playing (D133, D135; accepted in D136; built)
 
 What the core does is `ENGINE.md` §21; what each host sends for it is below. One rule for
 latches on every host (D113): **Shift latches; a latched key lets go after the next grid
@@ -293,7 +293,7 @@ explained. So far:
 | While bpm is held the grid shows the volume as a row of lit keys | D51: glowing keys can say it; ⚠ what the hardware shows is not known |
 | Probability on a step | not on the hardware; the brief asks for it. It needs a gesture that does not collide with anything above. Open |
 | A length under sixteen | same |
-| ~~One pattern at first~~ Sixteen patterns, designed 2026-11-27 (D133) | D12: the tiny rhythm machine came first. Sixteen sounds from the start (D30) |
+| ~~One pattern at first~~ Sixteen patterns (D133), built 2026-11-27 | D12: the tiny rhythm machine came first. Sixteen sounds from the start (D30) |
 | A pattern shorter than sixteen steps changes, and moves its chain on, at its own end, not at the grid's bar | D133 item 3: the hardware has no length (O10); on sixteen steps the two are the same, as R90 saw |
 | While pattern is held the chain's patterns carry the stitch ⚠ | Ours (§21's ⚠ open (chain lights)): what the PO-12 shows during a chain is not known (R90) |
 | An empty chosen pattern flickers while pattern is held ⚠ | Ours (§21's ⚠ open (empty flicker)), so a player always sees where they are; not seen on the PO-12 |
@@ -324,8 +324,10 @@ Kenny asked for the rule here as well as in `AGENTS.md` (issue 211, 2026-12-01).
   no sound. Seconds, not minutes. A change to `web/` is only parsed here.
 - **Once, before saying the work is done or opening a pull request: `make verify`.** Everything
   `make test` and `make play` run. Never after each edit.
-- **CI runs no browser,** so a pull request's description pastes the closing banner of a local
-  `make verify`. Nobody else will have run the page.
+- **CI runs the whole of `make verify`,** browsers included, since 2026-12-02 (until then it ran
+  none), on every push to main and every pull request, except one that changes documents alone:
+  there it runs `make verify-documents` (D210). A pull request's description still pastes the
+  closing banner of a local `make verify`.
 
 - **Rust is formatted by rustfmt and linted by Clippy** (issue 219). `make verify-and-fix`
   formats the change and lints the areas it touches; `make verify` and CI fail on a file

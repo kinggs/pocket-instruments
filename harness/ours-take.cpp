@@ -1,4 +1,4 @@
-// Session 26 (PLAN.md; D91 item 9): our instrument played as the PO-12's takes a and b were,
+// Session 26 (docs/history/PLAN-HISTORY.md; D91 item 9): our instrument played as the PO-12's takes a and b were,
 // for harness/hardware-fx.py to read the same way it read the hardware.
 //
 //   c++ -std=c++17 -O2 -Wall -Wextra -Werror -Icore/include harness/ours-take.cpp target/release/libpi_core.a -o target/ours-take

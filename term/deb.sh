@@ -14,7 +14,7 @@
 # name holds no ~ for GitHub to rewrite.
 #
 # What it holds: /usr/bin/pocket-instruments, and in /usr/share/doc/pocket-instruments/ the
-# tarball's LICENSE, CREDITS.md and THIRD-PARTY-LICENSES.txt, with
+# tarball's other files (LICENSE, CREDITS.md, THIRD-PARTY-LICENSES.txt and D208's two notices), with
 # Debian's `copyright` (its machine-readable form: the MIT licence, pointing at the others).
 # Not held: a Debian changelog, a manual page. Built with dpkg-deb, Debian's own tool, which
 # GitHub's Ubuntu has: no tool to install. xz, not Ubuntu's default zstd, which older dpkg
@@ -42,7 +42,7 @@ doc=$pkg/usr/share/doc/pocket-instruments
 mkdir -p "$pkg/DEBIAN" "$pkg/usr/bin" "$doc"
 cp "$src/pocket-instruments" "$pkg/usr/bin/"
 chmod 0755 "$pkg/usr/bin/pocket-instruments"
-for f in LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt; do
+for f in LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt rust-std-COPYRIGHT.html stmlib-plaits-MIT.txt; do
     [ -s "$src/$f" ] || { echo "deb: the tarball has no $f" >&2; exit 1; }
     cp "$src/$f" "$doc/"
 done
@@ -62,7 +62,9 @@ holder=$(sed -n 's/^Copyright (c) //p' "$src/LICENSE")
     echo "Upstream-Contact: $maintainer"
     echo "Source: $homepage"
     echo "Comment: The program links Rust libraries into itself. Each one's licence, with its full"
-    echo " text, is in /usr/share/doc/pocket-instruments/THIRD-PARTY-LICENSES.txt. Credits: CREDITS.md."
+    echo " text, is in /usr/share/doc/pocket-instruments/THIRD-PARTY-LICENSES.txt; the Rust"
+    echo " standard library's notices are in rust-std-COPYRIGHT.html and stmlib's in"
+    echo " stmlib-plaits-MIT.txt, beside it. Credits: CREDITS.md."
     echo
     echo "Files: *"
     echo "Copyright: $holder"
