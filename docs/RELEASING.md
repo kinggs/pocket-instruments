@@ -46,6 +46,12 @@ without the tag's suffix, as Rack's `plugin.mk` names the plugin files (D132 ite
 - a tag with no section in `CHANGELOG.md`, an empty one, or one with a line still marked
   `NOT YET MERGED`, and a tag with a file still in `changes/` (D197);
 - any set of files but the seven above;
+- a tarball or a `.deb` that does not hold exactly its files (`release.sh packed`; issue 334, D207): one
+  missing or one too many is refused by name, in `terminal-check` and `deb-check`, on the files the run
+  built. The tarball: the program, `CREDITS.md`, `LICENSE`, `THIRD-PARTY-LICENSES.txt`. The `.deb`: the
+  program, those three and `copyright`, and in its control part `control` and `md5sums` alone, so no
+  script for apt to run. Folders are not counted. To change what a download holds, change the list
+  there and in the table above together;
 - `README.md`'s install words differing from `.github/release-notes.md`'s;
 - a draft whose files, downloaded back from it, are not the ones the run uploaded
   (`release.sh drafted`, D183): a file missing or one too many, a `SHA256SUMS` that is not byte
@@ -283,7 +289,7 @@ be mended or tagged again under the same name (R169): the fix goes out as the ne
 
 ## The terminal program's dependencies
 
-The terminal program links its Rust dependencies statically (D162, D163; issue 214). Two things
+The terminal program links its Rust dependencies statically (D162, D163; issue 214). Three things
 hold them:
 
 - **A licence check on every change.** `make test` (its step `lint-deps`), and so CI, runs
@@ -301,6 +307,17 @@ hold them:
   runs it on the runner before the build, `ci-linux-release.sh` refuses to pack without it, and
   `terminal-check` refuses a tarball without it or whose file does not name cpal and crossterm.
   `lint-deps` writes it too, so a template or licence that breaks it fails the gate.
+- **A package's NOTICE file is carried** (issue 334). The Apache License 2.0, section 4(d), asks for it,
+  and cargo-about does not collect one (tried on 2026-12-30: a NOTICE planted in cfg-if was not in the
+  file it wrote). So `term/notices.mjs` runs each time the licence file is written, in the gate
+  (`lint-deps`) and in the release (`make third-party`): it looks through every linked package for a
+  file named NOTICE, and fails, naming the package, if the file's words are not in
+  `THIRD-PARTY-LICENSES.txt`. None of the 17 packages ships one today. When one does, put its text in
+  `term/about/about.hbs`. It does not see what cargo does not list: the Rust standard library, or the
+  core's own ported code.
+
+What every host ships of other people's work, and what is missing, was read once in
+[`THIRD-PARTY-AUDIT.md`](THIRD-PARTY-AUDIT.md) (issue 335, 2026-12-30), before the VCV Library submission.
 
 Both tools are pinned in `mise.toml`: cargo-deny from mise's registry, cargo-about through mise's
 `github:` backend (it is not in the registry). `alpha.1`'s and `alpha.2`'s tarballs are left as
