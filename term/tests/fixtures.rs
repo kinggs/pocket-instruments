@@ -265,10 +265,32 @@ fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
         // This host sends none (D193: only a drag ends, and here only keys move a slider), so the
         // engine is given it directly.
         "param_end" => return vec![Cmd::new(PI_CMD_PARAM_END, c.n("slider") as u8, 0, 0)],
-        // This host has no cells yet, so the engine is given the press directly (§13, D198).
+        // The cursor walked there by the arrows, then space (D211). The screen shows the fixture's
+        // pattern: this host is given no view here, so it is told that and a length of sixteen.
         "cell" => {
-            let (track, step) = (c.n("track") as u8, c.n("step") as u8);
-            return vec![Cmd::new(PI_CMD_CELL, track, step, c.n("pattern") as u32)];
+            host.view[PI_VIEW_PATTERN] = c.n("pattern") as u8;
+            host.view[PI_VIEW_LENGTH] = 16;
+            let to = (c.n("track") as u8, c.n("step") as u8);
+            let mut send = |host: &mut Host, bytes: &[u8]| {
+                for i in reader.feed(bytes) {
+                    if let Input::Key(e) = i {
+                        host.key(e);
+                    }
+                }
+            };
+            for _ in 0..40 {
+                let arrow = match host.cursor() {
+                    Some((t, _)) if t < to.0 => b"\x1b[B",
+                    Some((t, _)) if t > to.0 => b"\x1b[A",
+                    Some((_, s)) if s < to.1 => b"\x1b[C",
+                    Some((_, s)) if s > to.1 => b"\x1b[D",
+                    Some(_) => break,
+                    None => b"\x1b[B",
+                };
+                send(host, arrow);
+            }
+            assert_eq!(host.cursor(), Some(to), "the arrows reached the cell");
+            send(host, b" ");
         }
         "param" => host.slide(c.n("slider") as usize, c.n_or("value", 0) as i32),
         name => {

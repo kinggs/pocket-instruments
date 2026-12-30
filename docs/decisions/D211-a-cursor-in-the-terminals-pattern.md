@@ -24,10 +24,11 @@ words, which Kenny rules by trying the build ⚠:
 4. **The key that swaps is named on the screen:** `` ` pattern `` on the bottom line, `` ` the weave ``
    under the pattern, and both in `?`'s list. The manual calls it the backquote key, `` ` ``, under Esc
    and left of `1`. Which key it is stays O60 (7).
-5. **Two marks in madder stand either side of the cell,** beside the half of the line the cursor is on at
-   80 by 24, and as brackets on a wide terminal. The cell keeps its own colour, so lit and unlit, on the
-   playing column or off it, still read. With no colour the marks are the same shapes. The line under
-   the pattern names the sound and the step, and what the arrows, space and `esc` do.
+5. **The cursor is madder, either side of the cell's middle.** At 80 by 24 it has the outer two of the
+   cell's three columns, in the half of the line that is its sound's, and the middle one keeps the cell's
+   own colour; on a wide terminal it is two brackets round the cell. So lit and unlit, on the playing
+   column or off it, still read. With no colour the shapes are the same. The line under the pattern
+   names the sound and the step, and what the arrows, space and `esc` do.
 
 ## Open
 

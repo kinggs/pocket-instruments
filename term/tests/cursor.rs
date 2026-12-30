@@ -39,9 +39,7 @@ impl Rig {
     }
     fn run(&mut self, frames: u32, cmds: &[Cmd]) {
         let mut ev = [Event::default(); 256];
-        let n = self
-            .e
-            .process(frames, cmds, &mut ev, None, PI_AUDIO_NONE);
+        let n = self.e.process(frames, cmds, &mut ev, None, PI_AUDIO_NONE);
         for v in &ev[..n] {
             if v.ty == PI_EV_TRIG {
                 self.trigs.push((v.track as u8, v.step as u8));
@@ -133,7 +131,11 @@ fn while_playing_the_first_arrow_starts_on_the_step_that_plays() {
     r.send(RIGHT);
     assert_eq!(r.host.cursor(), Some((0, on)));
     r.run(6000 * 3, &[]);
-    assert_eq!(r.host.cursor(), Some((0, on)), "it does not follow the playhead");
+    assert_eq!(
+        r.host.cursor(),
+        Some((0, on)),
+        "it does not follow the playhead"
+    );
 }
 
 #[test]
@@ -203,7 +205,9 @@ fn stopped_space_turns_the_step_on_and_off_and_is_heard_each_time() {
         r.times(4, RIGHT); // step 5
         assert_eq!(r.send(b" "), cell(2, 4));
         assert_eq!((r.chosen(), r.field()), (2, 0x0010));
-        assert_eq!(r.trigs, [(2, 4)]);
+        // Heard as a finger's press is, so the event says step 0, as the fixture
+        // cells-choose-and-write has it for a cell pressed while stopped.
+        assert_eq!(r.trigs, [(2, 0)]);
         assert!(!r.flags(PI_VIEW_FLAG_PLAYING), "space did not start it");
         assert_eq!(r.send(b" "), cell(2, 4));
         assert_eq!((r.chosen(), r.field()), (2, 0));
@@ -374,7 +378,11 @@ fn the_pocket_screen_says_there_is_no_room_and_a_list_or_a_sheet_keeps_the_arrow
         )]
     );
     r.host.room = Room::Main;
-    for o in [Overlay::Sheet, Overlay::Helper, Overlay::Command("w".into())] {
+    for o in [
+        Overlay::Sheet,
+        Overlay::Helper,
+        Overlay::Command("w".into()),
+    ] {
         r.host.overlay = o.clone();
         r.send(RIGHT);
         assert_eq!(r.host.overlay, o);
@@ -448,7 +456,21 @@ fn draw(h: &Host, p: &Picture, wide: bool) -> Grid {
         message: None,
         pattern: Some(p),
     };
-    if wide { wide_screen(&s) } else { main_screen(&s) }
+    if wide {
+        wide_screen(&s)
+    } else {
+        main_screen(&s)
+    }
+}
+
+/// A row written by hand: words at columns.
+fn row(at: &[(usize, &str)]) -> String {
+    let mut out = String::new();
+    for &(x, t) in at {
+        out += &" ".repeat(x - out.chars().count());
+        out += t;
+    }
+    out
 }
 
 fn mono(g: &Grid, y: usize, from: usize) -> String {
@@ -461,23 +483,36 @@ fn at_80_by_24_two_marks_frame_the_half_the_cursor_is_on() {
     let p = bar();
     // Sound 4's step 5, lit: the lower half of line 2, columns 27 to 29.
     let g = draw(&at(Room::Main, 3, 4), &p, false);
-    assert_eq!(
-        mono(&g, 3, 0),
-        "     3  4         ▀▀▀     ▗▄▄▄▖    ▀▀▀              ▀▀▀              ▀▀▀"
-            .replacen("     3", "    ·3", 1)
-            .replace('·', " ")
-    );
+    let line = [
+        (4, " 3  4"),
+        (18, "▀▀▀"),
+        (26, "▗▄▄▄▖"),
+        (35, "▀▀▀"),
+        (52, "▀▀▀"),
+        (69, "▀▀▀"),
+    ];
+    assert_eq!(mono(&g, 3, 0), row(&line));
     assert_eq!(g.at(26, 3), Cell::text('▗', Tok::Madder, Tok::Display));
     assert_eq!(g.at(30, 3), Cell::text('▖', Tok::Madder, Tok::Display));
+    // Lit: ecru in the middle of madder.
+    let lit = Cell::Half {
+        top: Tok::Tile,
+        bottom: Tok::Ecru,
+    };
+    assert_eq!(g.at(28, 3), lit);
     // Sound 5's step 13, unlit, on the playing column: the upper half, columns 61 to 63.
     let g = draw(&at(Room::Main, 4, 12), &p, false);
     assert_eq!(g.at(60, 4), Cell::text('▝', Tok::Madder, Tok::Display));
     assert_eq!(g.at(64, 4), Cell::text('▘', Tok::Madder, Tok::Display));
-    assert_eq!(mono(&g, 4, 56), "    ▝   ▘");
-    // The cell itself is drawn as it was, and so is every other.
+    assert_eq!(mono(&g, 4, 56), "    ▝▀ ▀▘");
+    // The middle of the three still says what is there; every other cell is drawn as it was.
+    let half = |top, bottom| Cell::Half { top, bottom };
+    assert_eq!(g.at(61, 4), half(Tok::Madder, Tok::Column));
+    assert_eq!(g.at(62, 4), half(Tok::Column, Tok::Column));
+    assert_eq!(g.at(63, 4), half(Tok::Madder, Tok::Column));
     let plain = draw(&Host::new(Mode::Hold), &p, false);
     for y in 1..10 {
-        for x in (1..79).filter(|x| (y, *x) != (4, 60) && (y, *x) != (4, 64)) {
+        for x in (1..79).filter(|x| y != 4 || !matches!(x, 60 | 61 | 63 | 64)) {
             assert_eq!(g.at(x, y), plain.at(x, y), "column {x} of row {y}");
         }
     }

@@ -21,7 +21,7 @@
 use pi_term::audio::{Runner, Shared};
 use pi_term::bank::Bank;
 use pi_term::ffi::*;
-use pi_term::host::{self, Action, Host, Mode, Overlay};
+use pi_term::host::{self, Action, Host, Mode, Overlay, Room};
 use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 use pi_term::menu::{self, Intro, Menu};
 use pi_term::pattern::{Picture, Watch};
@@ -434,6 +434,40 @@ fn shots() -> Vec<Shot> {
         v.push(shot(mono, r.pattern(wide), true));
         v.push(shot(svg, r.pattern(wide), false));
     }
+    // The cursor (D211), stopped on the same bar: the snare's step 5 just written by space, and the
+    // cursor moved on to the open hat's step 7, which is off.
+    for (wide, colour, mono, svg) in [
+        (
+            false,
+            "term/term-cursor-display.ans",
+            "term/term-cursor-display-no-color.ans",
+            "term-cursor-display.svg",
+        ),
+        (
+            true,
+            "term/term-cursor-beside.ans",
+            "term/term-cursor-beside-no-color.ans",
+            "term-cursor-beside.svg",
+        ),
+    ] {
+        let mut r = Rig::new(Mode::Tap, BAR.as_bytes(), &tap);
+        if wide {
+            r.host.room = Room::Wide;
+        }
+        r.tap("72");
+        r.send(b"\x1b[B");
+        for _ in 0..4 {
+            r.send(b"\x1b[C");
+        }
+        r.send(b" ");
+        for arrow in [b"\x1b[B", b"\x1b[B", b"\x1b[C", b"\x1b[C"] {
+            r.send(arrow);
+        }
+        r.run(30);
+        v.push(shot(colour, r.pattern(wide), false));
+        v.push(shot(mono, r.pattern(wide), true));
+        v.push(shot(svg, r.pattern(wide), false));
+    }
 
     // The colon's list (D157) on the Amen Break, stopped: the list, then each row asked for.
     let colon = |typed: &str, pocket: bool| {
@@ -503,6 +537,10 @@ fn parts(c: Cell) -> ([Tok; 4], Glyph) {
             '▄' => ([bg, bg, fg, fg], None),
             '▌' => ([fg, bg, fg, bg], None),
             '▐' => ([bg, fg, bg, fg], None),
+            '▘' => ([fg, bg, bg, bg], None),
+            '▝' => ([bg, fg, bg, bg], None),
+            '▖' => ([bg, bg, fg, bg], None),
+            '▗' => ([bg, bg, bg, fg], None),
             _ => ([bg; 4], Some((ch, fg, under))),
         },
     }

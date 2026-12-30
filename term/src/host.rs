@@ -10,7 +10,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 use crate::ffi::*;
-use crate::input::{Key, KeyEvent, Kind};
+use crate::input::{Key, KeyEvent, Kind, Way};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -203,12 +203,14 @@ pub enum Hit {
     Shifted(char),
     Esc,
     Ctrl(char),
+    Arrow(Way),
 }
 
 impl Hit {
     fn reads(self, e: &KeyEvent) -> bool {
         match (self, e.key) {
             (Hit::Esc, Key::Esc) => !e.ctrl,
+            (Hit::Arrow(w), Key::Arrow(k)) => !e.ctrl && w == k,
             (Hit::Ctrl(c), Key::Char(k)) => e.ctrl && c == k,
             (Hit::Any(c), Key::Char(k)) => !e.ctrl && c == k,
             (Hit::Plain(c), Key::Char(k)) => !e.ctrl && !e.shift && c == k,
@@ -232,6 +234,8 @@ pub enum Does {
     Helper,
     /// The pattern or the cloth; beside the instrument, the pattern or nothing (D206).
     Pattern,
+    /// The pattern's cursor: there, then a cell that way (D211).
+    Cursor(Way),
     /// The command line; its words are `COMMANDS`.
     Line,
     LetGo,
@@ -242,7 +246,7 @@ impl Does {
     fn repeats(self) -> bool {
         matches!(
             self,
-            Does::Slider(..) | Does::Tempo(_) | Does::Swing(_) | Does::Volume(_)
+            Does::Slider(..) | Does::Tempo(_) | Does::Swing(_) | Does::Volume(_) | Does::Cursor(_)
         )
     }
 }
@@ -318,7 +322,19 @@ pub const SHORTCUTS: &[Shortcut] = &[
         hits: &[(Hit::Plain('`'), Does::Pattern)],
         map: "`` ` ``",
         help: Some(("`", "pattern")),
-        helper: Some((3, "`", "the pattern")),
+        helper: Some((4, "`", "the pattern or the weave")),
+    },
+    Shortcut {
+        // Space is above, with play: it is the cell's while the cursor is up (D211).
+        hits: &[
+            (Hit::Arrow(Way::Up), Does::Cursor(Way::Up)),
+            (Hit::Arrow(Way::Down), Does::Cursor(Way::Down)),
+            (Hit::Arrow(Way::Left), Does::Cursor(Way::Left)),
+            (Hit::Arrow(Way::Right), Does::Cursor(Way::Right)),
+        ],
+        map: "`↑` `↓` `←` `→`",
+        help: None, // --help is full: one screen of 22 lines. The screen itself names them.
+        helper: Some((4, "arrows  space", "move in it; step on, off")),
     },
     Shortcut {
         hits: &[(Hit::Shifted('/'), Does::Helper)],
@@ -330,13 +346,13 @@ pub const SHORTCUTS: &[Shortcut] = &[
         hits: &[(Hit::Esc, Does::LetGo)],
         map: "`esc`",
         help: Some(("esc", "lets go")),
-        helper: Some((4, "esc", "let every latch go")),
+        helper: Some((5, "esc", "leave the pattern; let every latch go")),
     },
     Shortcut {
         hits: &[(Hit::Shifted(';'), Does::Line)],
         map: "`:`",
         help: Some((":", "")),
-        helper: Some((5, ":", "a command line:")),
+        helper: Some((6, ":", "a command line:")),
     },
     Shortcut {
         hits: &[
@@ -345,7 +361,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
         ],
         map: "`Ctrl+Q`",
         help: Some(("^q", "quit")),
-        helper: Some((4, "^q", "quit")),
+        helper: Some((5, "^q", "quit")),
     },
 ];
 
@@ -605,6 +621,8 @@ pub struct Host {
     /// Each size remembers its own (⚠ D206, O206 (2)).
     in_display: bool,
     beside: bool,
+    /// The pattern's cursor: a sound and a step, from 0 (D211). `cursor()` says if it can be used.
+    cursor: Option<(u8, u8)>,
     /// What the colon's list needs from outside (D157); main.rs sets it.
     pub menu: MenuInfo,
     out: Vec<Cmd>,
@@ -626,6 +644,7 @@ impl Host {
             room: Room::Main,
             in_display: false,
             beside: true,
+            cursor: None,
             menu: MenuInfo::default(),
             out: Vec::new(),
             actions: Vec::new(),
@@ -669,7 +688,52 @@ impl Host {
         }
     }
 
+    /// The cell the cursor is on, a sound and a step from 0, while it can be seen (D211): not with
+    /// the pattern away, nor with a held key's list over it on the main screen. It is never past
+    /// the pattern's length, which can change under it.
+    pub fn cursor(&self) -> Option<(u8, u8)> {
+        let last = self.view[PI_VIEW_LENGTH].clamp(1, 16) - 1;
+        self.cursor
+            .filter(|_| self.pattern_up() && !self.pattern_covered())
+            .map(|(t, s)| (t, s.min(last)))
+    }
+
+    fn pattern_covered(&self) -> bool {
+        self.room == Room::Main && crate::screen::shown_fn(&self.view, self.latched).is_some()
+    }
+
+    /// An arrow: the pattern up if it is not, the cursor on the chosen sound at the step that
+    /// plays, or step 1; then a cell that way, stopping at the edges.
+    fn move_cursor(&mut self, way: Way, repeat: bool) {
+        if self.pattern_up() && self.pattern_covered() {
+            return;
+        }
+        let Some((t, s)) = self.cursor() else {
+            if repeat {
+                return; // esc put it away under a held arrow
+            }
+            if !self.pattern_up() {
+                self.swap_pattern();
+            }
+            if self.pattern_up() {
+                let on = PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_STEP;
+                let playing = self.view[PI_VIEW_FLAGS] & on == on;
+                let s = if playing { self.view[PI_VIEW_STEP] } else { 0 };
+                self.cursor = Some((self.view[PI_VIEW_SEL], s));
+            }
+            return;
+        };
+        let last = self.view[PI_VIEW_LENGTH].clamp(1, 16) - 1;
+        self.cursor = Some(match way {
+            Way::Up => (t.saturating_sub(1), s),
+            Way::Down => ((t + 1).min(15), s),
+            Way::Left => (t, s.saturating_sub(1)),
+            Way::Right => (t, (s + 1).min(last)),
+        });
+    }
+
     fn swap_pattern(&mut self) {
+        self.cursor = None;
         match self.room {
             Room::Wide => self.beside = !self.beside,
             Room::Main => self.in_display = !self.in_display,
@@ -1055,10 +1119,17 @@ impl Host {
         }
         match d {
             Does::Slider(which, up) => self.slider_key(which, up),
-            Does::Play => {
-                self.press(PI_KEY_PLAY, KBD);
-                self.release(PI_KEY_PLAY, KBD);
-            }
+            Does::Play => match self.cursor() {
+                Some((t, s)) => {
+                    // The pattern the screen shows: the core ignores a cell of any other (D198).
+                    let shown = self.view[PI_VIEW_PATTERN] as u32;
+                    self.send(Cmd::new(PI_CMD_CELL, t, s, shown));
+                }
+                None => {
+                    self.press(PI_KEY_PLAY, KBD);
+                    self.release(PI_KEY_PLAY, KBD);
+                }
+            },
             Does::Tempo(t) => self.tempo(t),
             Does::Swing(s) => self.swing(s),
             Does::Volume(v) => self.volume(v),
@@ -1075,6 +1146,8 @@ impl Host {
                 self.overlay = Overlay::Command(String::new());
             }
             Does::Pattern => self.swap_pattern(),
+            Does::Cursor(way) => self.move_cursor(way, e.kind == Kind::Repeat),
+            Does::LetGo if self.cursor().is_some() => self.cursor = None,
             Does::LetGo => self.let_go(),
             Does::QuitAll => self.actions.push(Action::QuitAll),
         }

@@ -90,7 +90,7 @@ fn mono_rows(g: &Grid, x0: usize, rows: std::ops::Range<usize>) -> Vec<String> {
     .collect()
 }
 
-const HINT: &str = "pattern, sixteen sounds, two a line     ` the cloth";
+const HINT: &str = "pattern, two sounds a line   arrows: a cursor, to write   ` the weave";
 
 #[test]
 fn at_80_by_24_the_pattern_has_the_displays_rows_two_sounds_a_line() {
@@ -326,7 +326,7 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
             83,
             "slots   1  2  3  4   5  6  7  8   9 10 11 12  13 14 15 16",
         )]),
-        String::new(),
+        row(&[(83, "arrows: a cursor, to write     ` puts the pattern away")]),
         String::new(),
         String::new(),
     ];

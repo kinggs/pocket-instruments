@@ -14,6 +14,10 @@
 - In a terminal, see every sound's steps at once. The backquote, left of `1`, puts the pattern in the
   weave's place, with the keys, the sliders and the function keys still below it. In a terminal 150
   columns wide or more the pattern stands beside the instrument (D206; #321).
+- In a terminal, write any sound's step with the arrow keys and space. An arrow puts a cursor in the
+  pattern, and brings the pattern up if the weave is there; space turns the step under it on or off,
+  and is stop and start again after `esc`. The bottom line names the key that swaps the pattern and the
+  weave, the backquote (D211; #321).
 - In VCV Rack, a new module, Rhythm Pattern: every sound's steps at once, with the chain and the pattern
   slots. Put it touching Rhythm's left edge, then click a cell, a sound's number, a slot, `duplicate`
   or `copy to` (D177, D190; #321).

@@ -991,6 +991,16 @@
 <text x="250" y="435" fill="#f2e8d0" textLength="20" lengthAdjust="spacingAndGlyphs">v▪</text>
 <text x="310" y="435" fill="#6e6a92" textLength="10" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="350" y="435" fill="#6e6a92" textLength="10" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="830" y="435" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">arrows:</text>
+<text x="910" y="435" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">a</text>
+<text x="930" y="435" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">cursor,</text>
+<text x="1010" y="435" fill="#c9c2dd" textLength="20" lengthAdjust="spacingAndGlyphs">to</text>
+<text x="1040" y="435" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">write</text>
+<text x="1140" y="435" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">`</text>
+<text x="1160" y="435" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">puts</text>
+<text x="1210" y="435" fill="#c9c2dd" textLength="30" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="1250" y="435" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">pattern</text>
+<text x="1330" y="435" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">away</text>
 <text x="310" y="455" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">g</text>
 <text x="350" y="455" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">h</text>
 <text x="10" y="475" fill="#f2e8d0" textLength="30" lengthAdjust="spacingAndGlyphs">1…v</text>
@@ -1005,10 +1015,10 @@
 <text x="350" y="475" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">B</text>
 <text x="380" y="475" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">space</text>
 <text x="440" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">stop</text>
-<text x="500" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">?</text>
-<text x="520" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">keys</text>
-<text x="580" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">:</text>
-<text x="600" y="475" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">command</text>
+<text x="500" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">`</text>
+<text x="520" y="475" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">pattern</text>
+<text x="610" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">?</text>
+<text x="630" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">keys</text>
 <text x="760" y="475" fill="#c9c2dd" textLength="30" lengthAdjust="spacingAndGlyphs">tap</text>
 </g>
 </svg>

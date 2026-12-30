@@ -6,7 +6,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 use crate::ffi::*;
-use crate::host::{Host, MENU_ROWS, Mode, Overlay, QUIT_ALONE, Shown, char_of};
+use crate::host::{Host, MENU_ROWS, Mode, Overlay, QUIT_ALONE, Room, Shown, char_of};
 use crate::pattern::Picture;
 use std::fmt::Write as _;
 
@@ -735,7 +735,7 @@ fn weave_tok(c: u8) -> Tok {
 
 /// The function key whose meaning the display lists (D117 item 2): held or latched; sound,
 /// then bpm, pattern, function, fx.
-fn shown_fn(v: &[u8; PI_VIEW_SIZE], latched: u32) -> Option<u8> {
+pub(crate) fn shown_fn(v: &[u8; PI_VIEW_SIZE], latched: u32) -> Option<u8> {
     let held = u32_at(v, PI_VIEW_HELD) | latched;
     [
         PI_KEY_SOUND,
@@ -1119,6 +1119,12 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
     let write = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE != 0;
     let playing = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING != 0;
     let tap = s.host.mode == Mode::Tap;
+    let stop = if playing { "stop" } else { "play" };
+    // The key that swaps, by its own character, and what it brings (D211).
+    let swap = match s.host.room {
+        Room::Main if s.host.pattern_up() => ("`", "weave"),
+        _ => ("`", "pattern"),
+    };
     let hints: Vec<(&str, &str)> = if pocket {
         vec![
             ("?", "keys"),
@@ -1152,13 +1158,23 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
             ("esc", "let go"),
             ("?", "keys"),
         ]
+    } else if s.host.cursor().is_some() {
+        vec![
+            ("arrows", "move"),
+            ("space", "on, off"),
+            ("o", stop),
+            ("esc", "leave"),
+            swap,
+            ("?", "keys"),
+        ]
     } else if write {
         vec![
             ("1…v", "step"),
             ("7+key", "sound"),
             ("t g", "A"),
             ("y h", "B"),
-            ("space", if playing { "stop" } else { "play" }),
+            ("space", stop),
+            swap,
             ("?", "keys"),
             (":", "command"),
             ("^q", "quit"),
@@ -1168,8 +1184,9 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
             ("1…v", "play"),
             ("7+key", "sound"),
             ("p", "write"),
-            ("i+key", "effect"),
-            ("space", if playing { "stop" } else { "play" }),
+            ("i+key", "fx"),
+            ("space", stop),
+            swap,
             ("?", "keys"),
             (":", "command"),
         ]
@@ -1644,6 +1661,7 @@ fn sound_number(g: &mut Grid, p: &Picture, t: usize, x: usize, y: usize) {
 fn pattern_in_display(g: &mut Grid, s: &Scene) {
     let Some(p) = s.pattern else { return };
     let at = |st: usize| 10 + st * 4 + st / 4;
+    let cursor = s.host.cursor();
     step_letters(g, p, 1, at);
     for line in 0..8 {
         let y = 2 + line;
@@ -1652,7 +1670,10 @@ fn pattern_in_display(g: &mut Grid, s: &Scene) {
         sound_number(g, p, b, 7, y);
         for st in 0..16 {
             // `i`: which of the step's three cells. A kept step is the middle one alone.
+            // The cursor has the outer two, so the middle one still says what is there.
+            let on = |t: usize| cursor == Some((t as u8, st as u8));
             let face = |t: usize, i: usize| match step_of(p, s.cores, t, st) {
+                _ if i != 1 && on(t) => Tok::Madder,
                 Step::Sounding => Tok::White,
                 Step::Set => Tok::Ecru,
                 Step::Clear if p.step == Some(st as u8) => Tok::Column,
@@ -1666,8 +1687,35 @@ fn pattern_in_display(g: &mut Grid, s: &Scene) {
             }
         }
     }
-    let hint = "pattern, sixteen sounds, two a line     ` the cloth";
-    g.text(4, 10, hint, Tok::Lilac, Tok::Display);
+    if let Some((t, st)) = cursor {
+        let (t, x) = (t as usize, at(st as usize));
+        let (left, right) = if t % 2 == 0 {
+            ('▝', '▘')
+        } else {
+            ('▗', '▖')
+        };
+        cursor_marks(g, x, 2 + t / 2, left, right);
+    }
+    let hint = cursor_words(s.host)
+        .unwrap_or("pattern, two sounds a line   arrows: a cursor, to write   ` the weave".into());
+    g.text(4, 10, &hint, Tok::Lilac, Tok::Display);
+}
+
+/// The cursor (D211): a mark either side of the cell whose three columns start at `x`. ⚠ A
+/// stand-in for Kenny.
+fn cursor_marks(g: &mut Grid, x: usize, y: usize, left: char, right: char) {
+    g.put(x - 1, y, Cell::text(left, Tok::Madder, Tok::Display));
+    g.put(x + 3, y, Cell::text(right, Tok::Madder, Tok::Display));
+}
+
+/// While the cursor is up: where it is, and what its keys do.
+fn cursor_words(host: &Host) -> Option<String> {
+    let (t, s) = host.cursor()?;
+    Some(format!(
+        "{}, step {}     arrows move   space on, off   esc leaves",
+        NAMES[t as usize],
+        s + 1
+    ))
 }
 
 /// The width at which the pattern sits beside the instrument (D206 item 3, the ruled drawing's):
@@ -1716,6 +1764,12 @@ pub fn wide_screen(s: &Scene) -> Grid {
             g.text(at(st), y, three, fg, bg);
         }
     }
+    if let Some((t, st)) = s.host.cursor() {
+        cursor_marks(&mut g, at(st as usize), 3 + t as usize, '[', ']');
+    }
+    let hint = cursor_words(s.host)
+        .unwrap_or("arrows: a cursor, to write     ` puts the pattern away".into());
+    g.text(x, 21, &hint, Tok::Lilac, bg);
     g.text(x, 20, "slots", Tok::Lilac, bg);
     for q in 0..16 {
         let (fg, bg) = if p.pattern as usize == q {

@@ -159,8 +159,12 @@ fn the_helpers_shortcut_lines() {
         [
             ("t g / y h", "slider A / B up, down"),
             ("space  , .  < >", "play; tempo; swing"),
-            ("- =  m  `", "volume; the sounds sheet; the pattern"),
-            ("esc  ^q", "let every latch go; quit"),
+            ("- =  m", "volume; the sounds sheet"),
+            (
+                "`  arrows  space",
+                "the pattern or the weave; move in it; step on, off"
+            ),
+            ("esc  ^q", "leave the pattern; let every latch go; quit"),
             (":", "a command line: w e link bank new q"),
         ]
     );

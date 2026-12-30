@@ -185,14 +185,15 @@ Kenny played it; the page and Rack keep D122's 4096.
 | `u` `i` `o` `p` | function, fx, play, write |
 | Shift + a function key | latch it |
 | `t` `g`, `y` `h` | slider A, B up and down: 1024 (a 64th) from where the hand left it; with bpm held, one swing step (A) or one bpm (B), still as a slider move (D126). A held key repeats |
-| `space` | play, stop |
+| `space` | play, stop; while the pattern's cursor is up, the step under it on or off (D211) |
 | `,` `.` | tempo down, up: 1 bpm, 60 to 240 |
 | `<` `>` | swing less, more: 1, 0 to 48 |
 | `-` `=` | volume down, up: 1, 1 to 16 (bpm held and a key, as the page sends it) |
 | `m` | the sounds sheet |
 | `` ` `` | the pattern or the cloth; on a wide terminal, the pattern beside the instrument or not (D206). ⚠ The key is O60 (7) |
+| `↑` `↓` `←` `→` | a cursor in the pattern, bringing the pattern up if it is away; then a sound or a step that way. A held key repeats (D211) |
 | `?` | the keys helper |
-| `esc` | lets every latch go; closes a sheet |
+| `esc` | puts the pattern's cursor away; then lets every latch go; closes a sheet |
 | `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
 
@@ -758,4 +759,15 @@ D206 as ruled; its O206 has the build's readings ⚠. No cell is pressed: the ke
 | The program in tmux 3.8 (`--audio none`, the Amen Break) | At 80, 149 and 150 columns and at 60 by 12: the pattern in the display, still there at 149, beside at 150, put away by the key, and the pocket screen's words |
 | The cost | A snapshot is 20 µs of the audio thread for the Amen Break and 74 µs with all sixteen patterns written (the best of 2,000, a release build). At most four a second, only while the pattern is shown, and only when the beat has changed. The save a second after a change already takes one |
 
-⚠ Not looked at in a real terminal by a person.
+~~⚠ Not looked at in a real terminal by a person.~~ Kenny tried it the same day, and asked for the cursor:
+
+### The cursor (D211, 2026-12-30, on `expanders`)
+
+D211 as asked for; its O211 has the build's readings ⚠. `Host::cursor` (`term/src/host.rs`) is the one
+place that says whether there is a cursor to use, for the keys and for the screens alike.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/cursor.rs`, 21 tests, the keys and the screens worked by hand and committed before the build | On the real engine, in hold and tap: the first press, each edge, a pattern cut short under the cursor; space on and off, stopped and playing; a latched `write` kept; a slider's recording ended by another sound's cell; space outside the pattern; `esc`, the swap, a list over the pattern; the arrow's bytes in three forms; both screens, their marks and their words |
+| `cells-choose-and-write` through the arrows and space (`term/tests/fixtures.rs`) | The hand-worked trace and views at three rates and three block sizes, on both clocks |
+| The kept pictures | `design/term/term-cursor-display*.ans`, `term-cursor-beside*.ans` and their two SVGs |

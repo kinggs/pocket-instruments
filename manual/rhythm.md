@@ -294,7 +294,7 @@ in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
 | Play a sound | A grid key, write mode off | The key's sound plays. The chosen sound does not change |
 | Choose a sound | Hold `sound` + a grid key | That sound plays and becomes the chosen sound |
 | Turn write mode on or off | `write` | The display shows `write` while it is on |
-| Write or remove any sound's step | A cell of [the pattern](#the-pattern-every-sound-at-once), on the page | The step turns on, keeping its sound's slider positions, or turns off. Its sound becomes the chosen sound. Stopped: you hear it once. Playing: silent |
+| Write or remove any sound's step | A cell of the pattern: pressed [on the page](#the-pattern-every-sound-at-once), clicked on [Rack's pattern module](#the-pattern-module), or in [the terminal](#the-pattern-in-the-terminal) the arrows, then space | The step turns on, keeping its sound's slider positions, or turns off. Its sound becomes the chosen sound. Stopped: you hear it once. Playing: silent |
 | Write or remove a step | A grid key, write mode on | The chosen sound's step turns on, keeping the sliders as they are now, or turns off. Stopped: you hear the sound, on or off. Playing: silent |
 | Start and stop | `play` | Starts from step 1 of the chain's first pattern. Stops at once |
 | Shape the sounds | Choose a sound, then move slider A or B | Sets that slider for that sound, from its next hit |
@@ -1054,8 +1054,9 @@ and the tempo.
 
 ### The pattern in the terminal
 
-The sixteen keys show one sound's steps. The pattern shows all sixteen sounds. Press `` ` ``, the
-key left of `1`, and it takes the weave's place across the top. Press it again and the weave is back.
+The sixteen keys show one sound's steps. The pattern shows all sixteen sounds. Press the backquote key,
+`` ` ``, under Esc and left of `1`, and it takes the weave's place across the top. Press it again and the
+weave is back. The bottom line of the screen names the key.
 Nothing else moves: the keys, the sliders and the function keys stay lit and work as they always do.
 
 ![The pattern across the top, with the keys, the sliders and the function keys below](../design/term-pattern-display.svg)
@@ -1071,10 +1072,27 @@ upper half of the line is the first number's, the lower half the second's.
 | A lit number | The chosen sound |
 | No columns at the end | The pattern is shorter than sixteen steps. A small mark is a step kept there, not played |
 
-Steps are written on the keys, and the pattern shows them as you write: `7` with a key chooses the
-sound, and with write mode on a key turns its step on or off. No cell is pressed in the terminal.
+**Write in it with the arrows and space.** Press an arrow key and a cursor stands on a cell, on the
+chosen sound's row. If the weave is up, the pattern comes up with it. Then:
+
+| Press | Does |
+|---|---|
+| `←` `→` | A step left or right, as far as the pattern is long |
+| `↑` `↓` | A sound up or down |
+| Space | Turns that step on or off, with write mode on or off. Its sound becomes the chosen sound. Stopped, you hear it once; playing, it is silent |
+| `o` | Plays and stops. Space is the cell's while the cursor is there |
+| `esc` | Puts the cursor away, and space plays and stops again |
+| `` ` `` | Puts the pattern away, and the cursor with it |
+
+![The cursor on the open hat's step 7, which is off](../design/term-cursor-display.svg)
+
+The cursor is the two marks either side of the cell, and the line under the pattern names its sound and
+step. Every other key does what it always does: `7` with a key chooses a sound, and with write mode on a
+grid key writes a step of the chosen sound, wherever the cursor is.
+
 Hold or latch `sound`, `pattern`, `bpm`, `function` or `fx` and the display lists what the keys now
-mean; let go and the pattern returns.
+mean; let go and the pattern returns. While the list covers the cursor, the arrows do nothing and space
+plays and stops.
 
 **In a terminal 150 columns wide or more,** and 24 rows or more, the pattern stands beside the
 instrument, a line for each sound, and the weave stays. It is there from the start; `` ` `` puts it
@@ -1083,7 +1101,7 @@ used ones are lit.
 
 ![The instrument with the pattern beside it](../design/term-pattern-beside.svg)
 
-The pocket screen has no room for the pattern, and says so when you press the key.
+The pocket screen has no room for the pattern, and says so when you press `` ` `` or an arrow.
 
 ### Commands
 

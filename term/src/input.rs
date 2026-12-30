@@ -14,6 +14,25 @@ pub enum Kind {
     Release,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+/// The arrow a sequence's last byte is, in `CSI` and in `SS3` (application cursor keys) alike.
+fn way(fin: u8) -> Option<Way> {
+    Some(match fin {
+        b'A' => Way::Up,
+        b'B' => Way::Down,
+        b'C' => Way::Right,
+        b'D' => Way::Left,
+        _ => return None,
+    })
+}
+
 /// A key by its place on a US layout: a lowercase letter, a digit, or the unshifted symbol.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
@@ -22,6 +41,7 @@ pub enum Key {
     Enter,
     Backspace,
     Tab,
+    Arrow(Way),
     /// A modifier key on its own (Shift, Ctrl, ...), or anything this host does not read.
     Other,
 }
@@ -191,11 +211,14 @@ impl Reader {
                         }
                         i = j + 1;
                     } else if b[i + 1] == b'O' {
-                        // SS3 (F1 to F4, keypad in application mode): three bytes, not read.
+                        // SS3, three bytes: an arrow in application mode; F1 to F4 and the
+                        // keypad are not read.
                         if i + 2 >= b.len() {
                             self.pending = b[i..].to_vec();
                             return out;
                         }
+                        let arrow = way(b[i + 2]).map(|w| special(Key::Arrow(w)));
+                        out.extend(arrow.map(|k| Event::Input(Input::Key(k))));
                         i += 3;
                     } else if b[i + 1] == 0x1b {
                         out.push(Event::Input(Input::Key(special(Key::Esc))));
@@ -274,9 +297,34 @@ fn csi(params: &[u8], fin: u8) -> Option<Input> {
         b'c' if p.starts_with('?') => Some(Input::DeviceAttributes),
         b'I' if p.is_empty() => Some(Input::FocusIn),
         b'O' if p.is_empty() => Some(Input::FocusOut),
-        // Arrows, function keys and the rest: not this host's.
-        _ => None,
+        // Function keys and the rest: not this host's.
+        _ => arrow(p, way(fin)?),
     }
+}
+
+/// `CSI A`, or `CSI 1 ; mods[:type] A` with a modifier or the kitty protocol.
+fn arrow(p: &str, way: Way) -> Option<Input> {
+    let field = p.split(';').nth(1).unwrap_or("");
+    let (shift, alt, ctrl, kind) = mods(field);
+    Some(Input::Key(KeyEvent {
+        shift,
+        alt,
+        ctrl,
+        kind,
+        ..special(Key::Arrow(way))
+    }))
+}
+
+/// `mods[:type]`: Shift, Alt, Ctrl, and whether it went down, repeated or came up.
+fn mods(field: &str) -> (bool, bool, bool, Kind) {
+    let mut parts = field.split(':').map(num);
+    let m = parts.next().flatten().unwrap_or(1).saturating_sub(1);
+    let kind = match parts.next().flatten().unwrap_or(1) {
+        2 => Kind::Repeat,
+        3 => Kind::Release,
+        _ => Kind::Press,
+    };
+    (m & 1 != 0, m & 2 != 0, m & 4 != 0, kind)
 }
 
 fn num(s: &str) -> Option<u32> {
@@ -287,21 +335,11 @@ fn num(s: &str) -> Option<u32> {
 fn kitty(p: &str) -> Option<Input> {
     let mut fields = p.split(';');
     let codes: Vec<&str> = fields.next().unwrap_or("").split(':').collect();
-    let mods_field: Vec<&str> = fields.next().unwrap_or("").split(':').collect();
+    let field = fields.next().unwrap_or("");
     let code = num(codes[0])?;
     let shifted = codes.get(1).and_then(|s| num(s));
     let base = codes.get(2).and_then(|s| num(s));
-    let mods = mods_field
-        .first()
-        .and_then(|s| num(s))
-        .unwrap_or(1)
-        .saturating_sub(1);
-    let kind = match mods_field.get(1).and_then(|s| num(s)).unwrap_or(1) {
-        2 => Kind::Repeat,
-        3 => Kind::Release,
-        _ => Kind::Press,
-    };
-    let (shift, alt, ctrl) = (mods & 1 != 0, mods & 2 != 0, mods & 4 != 0);
+    let (shift, alt, ctrl, kind) = mods(field);
     let place = base.unwrap_or(code);
     let key = match place {
         27 => Key::Esc,

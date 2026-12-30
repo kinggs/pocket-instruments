@@ -783,11 +783,13 @@
 <text x="240" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">p</text>
 <text x="260" y="475" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">write</text>
 <text x="330" y="475" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">i+key</text>
-<text x="390" y="475" fill="#c9c2dd" textLength="60" lengthAdjust="spacingAndGlyphs">effect</text>
-<text x="470" y="475" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">space</text>
-<text x="530" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">stop</text>
-<text x="590" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">?</text>
-<text x="610" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">keys</text>
+<text x="390" y="475" fill="#c9c2dd" textLength="20" lengthAdjust="spacingAndGlyphs">fx</text>
+<text x="430" y="475" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">space</text>
+<text x="490" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">stop</text>
+<text x="550" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">`</text>
+<text x="570" y="475" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">pattern</text>
+<text x="660" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">?</text>
+<text x="680" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">keys</text>
 <text x="760" y="475" fill="#c9c2dd" textLength="30" lengthAdjust="spacingAndGlyphs">tap</text>
 </g>
 </svg>
