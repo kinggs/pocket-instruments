@@ -1,6 +1,7 @@
 Pocket Instruments' effects' filter (core/src/bus.rs in the source) is ported from Emilie
 Gillet's stmlib (dsp/filter.h: the state-variable filter and its tan), written again in Rust.
-This plugin is a copy of that software, so it carries its notice (DECISIONS.md D77):
+The plugin, the terminal program and the page are copies of that software, so each carries its
+notice (DECISIONS.md D77; D208):
 
 Copyright 2014 Emilie Gillet.
 
