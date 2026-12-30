@@ -762,6 +762,10 @@ difference in what a press does.
 **Pass bar:** a written list of differences, each marked deliberate or to fix. Someone who
 learned a task on the prototype can do it on the hardware without being told how (D22).
 
+**Annotated 2026-12-30 (D161 item 6): no longer a gate.** D22 made showing the showpiece wait on
+this proof, and it was shown on 2026-11-30 without it. The list is still wanted, from the hour with
+the PO-12 (issue 131), each difference marked deliberate or to fix (D29).
+
 **Result:** —
 
 ### P9 — The look is one we may publish
@@ -774,5 +778,13 @@ Engineering design rights in `REFERENCES.md`, and whatever Teenage Engineering s
 **Pass bar:** a written yes from each gate that applies, or a design changed until it gets one.
 
 **If it fails:** the engine and the instruments survive; the skin changes.
+
+**Annotated 2026-12-30, where its gates stand:**
+
+- **No lawyer's view** (D131 item 7): that gate no longer applies.
+- **Teenage Engineering answered on 2026-12-04** (R149, D174), so D161 items 1 and 2, on their
+  silence and what "go ahead" covered, were not needed. Kenny ruled the gate to the VCV Library open
+  the same day (D174). Nothing in the answer is an approval or a permission.
+- ⚠ How that answer reads against "a written yes" is Kenny's (issue 53).
 
 **Result:** —
