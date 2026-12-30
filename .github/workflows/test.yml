@@ -1,5 +1,6 @@
-# Pocket Instruments: `make verify` and the Node harness, on every pull request and every push
-# to main. `make verify` is `make test`'s steps, then the page in the browsers (`make play`).
+# Pocket Instruments: `make verify` and the Node harness, on every push to main and every pull
+# request, but for a pull request that changes documents alone, which gets `make verify-documents`
+# (D210). `make verify` is `make test`'s steps, then the page in the browsers (`make play`).
 # `make test` builds the core twice (a static library and a .wasm), runs the same fixtures
 # through Rust, C++ and Node, and holds the three reports to the same bytes
 # (docs/PROOFS.md P1, P2, P6, P7).
@@ -22,6 +23,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # nothing here pushes: the token is not left in .git/config (issue 291)
+          fetch-depth: 2 # the merge commit and its two parents, for the step below
+
+      # Does the pull request change documents alone (D210)? The commit checked out is GitHub's own
+      # merge of the pull request, so its difference from its first parent, main, is what merging
+      # would change: neither names nor commits in the pull request move it. The script that judges
+      # is main's copy, so a pull request that edits it is judged by the one before the edit. Only
+      # the one word turns the short path on: a push to main, a failure here or anything unexpected
+      # runs the whole gate. The job and its name are the same either way: `test` is the required
+      # check, and it always reports.
+      - name: What the pull request changes
+        id: change
+        run: |
+          documents=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            git show HEAD^1:harness/changed.sh > "$RUNNER_TEMP/changed.sh"
+            areas=$(sh "$RUNNER_TEMP/changed.sh" HEAD^1) || areas=all
+            echo "The change touches: $areas"
+            if [ "$areas" = documents ]; then documents=true; fi
+          fi
+          if [ "$documents" = true ]; then echo "Documents alone: make verify-documents."; else echo "The whole gate: make verify."; fi
+          echo "documents=$documents" >> "$GITHUB_OUTPUT"
 
       # The harness is run with `node --test`. No version is pinned in the repository yet, so
       # this takes the current LTS.
@@ -34,6 +56,7 @@ jobs:
       # zizmor and shellcheck for lint-workflows (issue 291). mise-action keeps them in its cache
       # between runs. Rust comes from rustup, below.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        if: steps.change.outputs.documents != 'true'
         with:
           install_args: biome clang-format cargo-deny github:EmbarkStudios/cargo-about actionlint zizmor shellcheck
 
@@ -41,6 +64,7 @@ jobs:
       # arguments rustup installs what that file says. The target is added by name as well,
       # as `make check-toolchain` would.
       - name: Rust (from rust-toolchain.toml)
+        if: steps.change.outputs.documents != 'true'
         run: |
           rustup toolchain install
           rustup target add wasm32-unknown-unknown
@@ -50,6 +74,7 @@ jobs:
       # sha256sum. jq is only the Rack plugin's, and is on the runner too. If clang++ is
       # there, `make test` also runs the ThreadSanitizer harness (P6); if not, it says so.
       - name: Tools
+        if: steps.change.outputs.documents != 'true'
         run: |
           c++ --version | sed -n 1p
           node --version
@@ -58,6 +83,7 @@ jobs:
 
       # The terminal host's sound library (cpal) builds against ALSA's headers.
       - name: ALSA headers, for the terminal host
+        if: steps.change.outputs.documents != 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
 
       # The browsers `make play` runs the page in: the runner has Chromium and Firefox. Since
@@ -69,9 +95,11 @@ jobs:
       # 2026-12-02). Chromium's own advice for a machine made for one job is to lift that rule;
       # the sandbox stays on.
       - name: Let Chromium make its sandbox
+        if: steps.change.outputs.documents != 'true'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Browsers
+        if: steps.change.outputs.documents != 'true'
         run: |
           chromium --version && firefox --version
           timeout 60 chromium --headless=new --disable-gpu --dump-dom about:blank | head -c 200 || {
@@ -85,11 +113,17 @@ jobs:
       # with no sound device (its engine never started in the first run here, 2026-12-02): a
       # sound server with its null sink stands in for one. The browsers are muted (D205), and need it still.
       - name: A sound device that goes nowhere, for the browsers
+        if: steps.change.outputs.documents != 'true'
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio
           pulseaudio --start --exit-idle-time=-1
           pactl info | sed -n '/Default Sink/p'
 
       - run: make verify
+        if: steps.change.outputs.documents != 'true'
 
       - run: node --test harness/*.test.mjs
+        if: steps.change.outputs.documents != 'true'
+
+      - run: make verify-documents
+        if: steps.change.outputs.documents == 'true'
