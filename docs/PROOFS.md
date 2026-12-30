@@ -629,6 +629,21 @@ that a finished drag wrote ("a recording outlived its drag").
 
 `make race` takes 16.4 to 17.2 s, from 14.9 s before.
 
+**2026-12-30 (issue 358): two failures in CI, and it was the harness entering a beat with a slider
+still being recorded.** The two safe runs saved different snapshots of `patterns-change-playing`
+(CI runs 52729697915, attempt 1, and 52735188145): byte 576, whether pattern 1's step 1 of sound 1 keeps a pair. Since pull request 333 the churn can
+leave a recording running, and a fixture that enters patterns returned before the keys and sliders
+were let go, so a step arriving between the load and the save wrote a pair into the beat, as §20
+says it should. Neither run was wrong by the engine's rules, but the two were no longer promised the
+same bytes. Now every fixture is entered with both let go. No comparison and nothing in `core/`
+changed. On Kenny's laptop, on six CPUs:
+
+| | Before | After |
+|---|---|---|
+| Pairs of safe runs, as `make race` makes them, that differed | 1 of 160, CI's byte | 0 of 160, too few alone to show it |
+| That entry alone, after 200 rounds of churn, the save held back a bar so that a step does arrive | 213 of 2 000 saved another beat | 0 of 2 000 |
+| Planted, not kept: that bit flipped in one run's save; in both runs' | | the two files differ, CI's message; not a snapshot the wasm host ran |
+
 **To finish it:** listen on a phone while editing: play a beat, enter steps, move sliders,
 for a few minutes, and hear no dropout. Kenny's, with P8's first sitting. (To repeat the Rack row:
 `node rack/check-patch.mjs ~/.local/share/Rack2/autosave/patch.json target/report-node.txt`
