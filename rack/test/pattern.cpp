@@ -602,8 +602,10 @@ static void jacks() {
     same(frame(1.9f, 0.f, 0.f), "000", "1.9 V is not high");
     same(frame(2.f, 0.f, 0.f), "100", "2 V is: NEXT BAR");
     same(frame(10.f, 2.f, 0.f), "010", "once a rise; NEXT NOW is its own");
-    same(frame(0.2f, 0.f, 0.f) + frame(10.f, 0.f, 0.f), "000000", "0.2 V is not low");
-    same(frame(0.1f, 0.f, 0.f) + frame(10.f, 0.f, 0.f), "000100", "0.1 V is");
+    frame(0.2f, 0.f, 0.f);
+    same(frame(10.f, 0.f, 0.f), "000", "0.2 V is not low");
+    frame(0.1f, 0.f, 0.f);
+    same(frame(10.f, 0.f, 0.f), "100", "0.1 V is");
     frame(0.f, 0.f, 0.f);
     same(frame(10.f, 10.f, 10.f), "001", "all at once: RESET alone");
     for (int i = 1; i < 47; i++) frame(0.f, 0.f, 0.f);  // frames 1 to 46 after it
@@ -636,7 +638,8 @@ static void drive() {
     same(go(c, 0, 0, 0), "", "no trigger");
     same(go(c, 1, 0, 0), "37 1 1 1", "stopped, nothing looped: from the first place to the second");
     same(at(c), "1 -", "at once");
-    same(go(c, 1, 0, 0) + ", " + go(c, 1, 0, 0), "37 2 2 1, 37 3 3 1", "on");
+    same(go(c, 1, 0, 0), "37 2 2 1", "on");
+    same(go(c, 1, 0, 0), "37 3 3 1", "and on");
     same(go(c, 1, 0, 0), "37 0 0 1", "after the last, the first");
     same(go(c, 0, 0, 1), "2 0 0 0", "RESET, the first already looped: LOOP would let it go");
     same(go(c, 4, 0, 0), "", "four on, round to where it is: nothing");
@@ -662,8 +665,19 @@ static void drive() {
     c.send({cmd(27, 0, 0, 2), cmd(28, 0, 0, 1), cmd(28, 0, 0, 0)});  // a new chain, 3 2 1, waits
     same(go(c, 1, 0, 0), "37 0 0 1", "a chain that waits: the place that plays next");
     same(go(c, 1, 0, 0), "37 1 1 1", "and on from there");
+    same(go(c, 1, 0, 0), "37 2 2 1", "to its third and last");
+    same(go(c, 1, 0, 0), "37 0 0 1", "and round: its own length, not that of the four that play");
+    same(go(c, 1, 0, 0), "37 1 1 1", "and on");
     c.send({}, 24000);
     same(at(c), "1 0", "landed on its second place");
+
+    // Stopped on the second place with nothing looped, play would begin at the first: next is the second.
+    Core h;
+    three(h);
+    h.send({cmd(2, 0, 0, 0), cmd(5, 0, 0, 1)}, 24010);
+    same(at(h), "1 0", "the second place plays");
+    h.send({cmd(5, 0, 0, 0)});
+    same(go(h, 1, 0, 0), "37 1 1 1", "stopped there: next is after where play begins");
 
     // At once, on its own tempo: LOOP and RESET in one frame play the new first step in that frame.
     Core d;

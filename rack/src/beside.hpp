@@ -1,4 +1,4 @@
-// What Rhythm lets the pattern module on its left use (issue 5; D177, D187; docs/EXPANDERS.md): its
+// What Rhythm lets a pattern module beside it use (issue 5; D177, D187, D220; docs/EXPANDERS.md): its
 // view, its newest snapshot and its edit queue, the menu's own. All of it is Rack's drawing thread's,
 // as the menu's edits are; a headless Rack draws nothing, and there the pattern module's self-test is
 // that thread (Pattern.cpp). The audio thread's one part in it: a grid key pressed while that module
@@ -34,10 +34,13 @@ struct Beside {
     virtual bool besideSend(const pi_cmd* c, uint32_t n) = 0;  // all n, or none and false
     virtual void besideTake() = 0;  // the view: Rhythm's widget calls the same thing each frame
     // D218 item 4: what the module waits for, said every frame; and each grid key taken for it since,
-    // 0 to 15, BESIDE_ESC for esc pressed over Rhythm, or -1 for no more.
+    // 0 to 15, BESIDE_ESC for esc pressed over Rhythm, or -1 for no more. `side`: which of Rhythm's
+    // edges the module touches. besideTaking is false when the module on the other side has the keys
+    // since (D220 item 6): then let go.
     enum { BESIDE_ESC = 16 };
-    virtual void besideTaking(const pi::Taking& t) = 0;
-    virtual int besideKey() = 0;
+    enum { LEFT, RIGHT };
+    virtual bool besideTaking(int side, const pi::Taking& t) = 0;
+    virtual int besideKey(int side) = 0;
     virtual pi::Taking takingShown() const = 0;  // what Rhythm's keys show for it
     // A self-test's: a key held or let go by the function a mouse calls.
     virtual void besideHold(int key, bool on) = 0;

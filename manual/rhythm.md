@@ -555,7 +555,7 @@ for testing. It is not an instrument, and the module browser does not show it.
 
 ### The jacks
 
-Rhythm has fourteen jacks. The four beside the display carry one channel each. The ten along
+Rhythm has fourteen jacks. The pattern module has [three of its own](#its-jacks-step-through-the-chain). The four beside the display carry one channel each. The ten along
 the bottom carry sixteen channels each, and are grouped by what they carry.
 
 `[PICTURE TO COME: the Rack panel with each jack numbered to match this table]`
@@ -837,8 +837,8 @@ module in a saved patch opens on its own beat.
 ### The pattern module
 
 **Rhythm Pattern** shows all sixteen sounds' steps, sixteen rows of sixteen, with the chain in one line
-under them. Add it from the module browser and push it against Rhythm's **left** edge, so the two touch.
-It has no jacks and makes no sound of its own. It has no beat of its own either: it shows and changes
+under them. Add it from the module browser and push it against Rhythm, on **either side**, so the two touch.
+It makes no sound of its own, and it has no beat of its own either: it shows and changes
 Rhythm's, always the pattern playing or, when stopped, the one that will play.
 
 ![Rhythm Pattern](../design/rack-pattern-200.png)
@@ -880,8 +880,40 @@ While `+` or `copy` waits, Rhythm's sixteen keys show the patterns, as
 The rows you are not working on can be a quarter of a second behind. Anywhere nothing answers, drag to
 move the module. Rack's Edit, Undo does not take back a click here; click the cell again.
 
-If it says `no Rhythm beside me`, it is not touching Rhythm's left edge. It then does nothing. The
+You can put one on each side of Rhythm. Both show the same beat and both work. Rhythm's keys go to the one
+where you last clicked `+` or `copy`; the other lets go. Between two Rhythms, a pattern module belongs to the
+one on its right.
+
+If it says `no Rhythm beside me`, neither of its sides touches a Rhythm. It then does nothing. The
 computer keys play Rhythm only while the pointer is over Rhythm.
+
+#### Its jacks: step through the chain
+
+Three trigger inputs move the loop from place to place, as a sequential switch does. The chain is kept
+whole, and nothing of this is saved.
+
+| Jack | In or out | A trigger |
+|---|---|---|
+| `NEXT BAR` | In | Loops the next place of the chain, at the end of the bar. Stopped, at once |
+| `NEXT NOW` | In | Loops the next place at once, from its first step |
+| `RESET` | In | Goes to the first place at once, from its first step |
+
+- **Next** is the place after the one that loops, or after the one playing if none loops. After the last place
+  comes the first.
+- **Several triggers into `NEXT BAR` in one bar** each move on one more. The place that will play next flickers.
+- **Seven steps against sixteen:** divide the clock that goes into Rhythm's `CLOCK` by seven, and patch that
+  into `NEXT NOW`. Each place plays seven steps, then the next one starts.
+- **At once** means straight away when Rhythm plays at its own tempo, and at the next edge when something is
+  patched into `CLOCK`. The sound you are hearing rings on.
+- **`RESET` here and `RESET` on Rhythm** do the same while nothing loops: the whole chain starts again. While a
+  place loops, this one moves the loop to the first place; Rhythm's starts the loop again where it is.
+- **Click a place** at any time. The next trigger counts from it. To hear the whole chain again, click the
+  place that loops.
+- **With one place in the chain,** `NEXT BAR` does nothing. `NEXT NOW` and `RESET` start it again.
+
+The jacks read a rising edge at 2 V, low again at 0.1 V, on channel 1 of a cable. A trigger reaches Rhythm one
+sample later than a cable into Rhythm itself. So one that arrives on the very sample the bar ends counts for
+the bar that has just begun. For 1 ms after a `RESET` the other two are not read.
 
 ## On the page
 

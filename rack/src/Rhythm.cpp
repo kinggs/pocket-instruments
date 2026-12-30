@@ -86,6 +86,7 @@
 #include <vector>
 
 #include "beside.hpp"
+#include "drive.hpp"
 #include "face.hpp"
 #include "handoff.hpp"
 #include "jacks.hpp"
@@ -600,6 +601,10 @@ struct Rhythm : Module, Beside {
 
     Rhythm() {
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+        leftExpander.producerMessage = &driven[0][0];
+        leftExpander.consumerMessage = &driven[0][1];
+        rightExpander.producerMessage = &driven[1][0];
+        rightExpander.consumerMessage = &driven[1][1];
         for (int k = 0; k < 16; k++) configButton(KEY_PARAMS + k, string::f("Key %d", k + 1));
         for (int k = 0; k < 7; k++) configButton(KEY_PARAMS + 16 + k, FN_NAMES[k]);
         // 0 to 65535, the core's own units, so a value goes in and comes back exactly; shown in %.
@@ -2334,9 +2339,25 @@ struct Rhythm : Module, Beside {
                 cmds[n++] = pi_cmd{0, PI_CMD_KEY_DOWN, uint8_t(PI_KEY_PLAY), 0, 0, 0};
                 cmds[n++] = pi_cmd{0, PI_CMD_KEY_UP, uint8_t(PI_KEY_PLAY), 0, 0, 0};
             }
+            // D221: the pattern modules' triggers, before CLOCK. The view is as of the last frame, so an
+            // edit that waits is left for the next one: a click on the same place would let it go.
+            bool drove = false;
+            pi::DriveMessage &l = *(pi::DriveMessage*)leftExpander.consumerMessage,
+                             &r = *(pi::DriveMessage*)rightExpander.consumerMessage;
+            if (l.any() || r.any()) {
+                pi::DriveMessage m = {uint8_t(l.bar + r.bar), uint8_t(l.now + r.now),
+                                      uint8_t(l.reset + r.reset)};
+                l = r = pi::DriveMessage{};
+                n += pi::driveChain(view, m, cmds + n);
+                drove = true;
+                if (m.reset) {  // as RESET's own: no CLOCK for a millisecond
+                    sinceReset = 0;
+                    clockIn = false;
+                }
+            }
             if (edges && clockIn) cmds[n++] = pi_cmd{0, PI_CMD_CLOCK, 0, 0, 0, 0};
             pi_cmd c;
-            while (n < 40 && menu.pop(c)) cmds[n++] = c;
+            while (!drove && n < 40 && menu.pop(c)) cmds[n++] = c;
         }
 
         // A parameter's change is what a finger did (ENGINE.md §13), in key order. Read on every
@@ -2722,10 +2743,14 @@ struct Rhythm : Module, Beside {
         return out;
     }
 
-    // ---- For the pattern module on the left (beside.hpp; D177, D187): Rack's drawing thread, or
+    // ---- For a pattern module on either side (beside.hpp; D177, D187, D220): Rack's drawing thread, or
     // in a headless Rack that module's self-test in its place. Nothing here is on the audio thread.
     BesideView shown;
     pi::KeyTaker taker;
+    pi::KeySides sides;
+    // The pattern modules' jacks (D221), by Rack's expander messages: each side's module writes the one,
+    // process() reads the other, and Rack turns them over between frames when a trigger was written.
+    pi::DriveMessage driven[2][2] = {};
     bool escaped = false;  // esc, for the module to take
     uint8_t lastFires[PI_TRACKS] = {};
     // The one reader of viewOut. The count is read first, so a snapshot of a higher number is newer
@@ -2734,8 +2759,10 @@ struct Rhythm : Module, Beside {
         uint32_t count = published.load(std::memory_order_acquire);
         const View* v = viewOut.take();
         // Nobody beside us now: nothing waits for our keys (D218 item 4).
-        Module* left = leftExpander.module;
-        if (!left || left->model != modelPattern) besideTaking(pi::Taking{});
+        for (int side : {LEFT, RIGHT}) {
+            Module* m = getExpander(side == RIGHT).module;
+            if (!m || m->model != modelPattern) besideTaking(side, pi::Taking{});
+        }
         if (v) {
             // A firing lights the core for half a step at the view's tempo, 40 to 120 ms; since ABI
             // 15 at the tempo the edges play while the view has one (ext, §14; jacks.hpp). In every
@@ -2764,8 +2791,9 @@ struct Rhythm : Module, Beside {
         return true;
     }
     void besideTake() override { takeView(); }
-    void besideTaking(const pi::Taking& t) override { taker.arm(t); }
-    int besideKey() override {
+    bool besideTaking(int side, const pi::Taking& t) override { return sides.ask(side, t, taker); }
+    int besideKey(int side) override {
+        if (!sides.mine(side)) return -1;
         if (escaped) {
             escaped = false;
             return BESIDE_ESC;
@@ -3388,26 +3416,6 @@ struct RhythmSlider : app::SliderKnob {
             float ym = (1.f - h) * (box.size.y - capH) + capH / 2;
             fillRect(args.vg, x - mm2px(0.5f), ym - th / 2, capW + mm2px(1.f), th, MADDER);
         }
-    }
-};
-
-// design/DESIGN.md, "Socket": an ecru ring round a dark hole for an input, a dark ring round a
-// pale hole for an output.
-template <bool OUT>
-struct RhythmPort : app::PortWidget {
-    RhythmPort() { box.size = mm2px(Vec(8.f, 8.f)); }
-    void draw(const DrawArgs& args) override {
-        NVGcontext* vg = args.vg;
-        Vec c = box.size.div(2);
-        nvgBeginPath(vg);
-        nvgCircle(vg, c.x, c.y, mm2px(4.f));
-        nvgFillColor(vg, OUT ? GROUND : ECRU);
-        nvgFill(vg);
-        nvgBeginPath(vg);
-        nvgCircle(vg, c.x, c.y, mm2px(1.75f));
-        nvgFillColor(vg, OUT ? ECRU : TABLE);
-        nvgFill(vg);
-        PortWidget::draw(args);
     }
 };
 

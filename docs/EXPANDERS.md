@@ -44,7 +44,7 @@ parked again (D187).
 
 | Module | Kind | Where | Decision |
 |---|---|---|---|
-| The row and chain editor | the only expander, 20 HP | touching Rhythm's **left** edge | D177 |
+| The row and chain editor | the only expander, 20 HP | touching Rhythm, on either side (D220; until 2026-12-30 its **left** edge) | D177, D220 |
 | The voice breakout | a cabled module, 11 HP: POLY IN, REST beside it, OUT 1 to 16 | anywhere, on a cable | D178 |
 | The effect sends | a later third kind, an idea | Rhythm's right edge, kept for it | D179, parked until Rack 3 |
 
@@ -83,20 +83,27 @@ slots, `duplicate`, `copy to` and looking at a pattern that is not playing are g
 pattern playing. `+` and `copy` are completed by a key on Rhythm: while one waits, Rhythm hands a grid key's
 number to the module and does not play it, and the module sends the command by the same queue
 (`rack/src/pattern.hpp` holds the rules, `rack/src/beside.hpp` what goes between). Rhythm lets go by itself
-when no pattern module touches its left edge.
+when no pattern module touches it.
 
-**Not built, and not ruled.** Two design issues, both raised by Kenny on 2026-12-30 after trying the module:
+**Since 2026-12-30 (D220, issue 361)** it works on either side of Rhythm, and with one on each side both are live.
+Between two Rhythms it takes the right-hand one. Rhythm's keys go to one module at a time (`pi::KeySides`,
+`rack/src/taking.hpp`).
 
-- [Issue 361](https://github.com/kinggs/pocket-instruments/issues/361): should Rhythm Pattern work on either side of Rhythm?
-- [Issue 362](https://github.com/kinggs/pocket-instruments/issues/362): a trigger or a voltage that chooses which place of the chain plays.
+**Since 2026-12-30 (D221, issue 362)** it has three trigger inputs, `NEXT BAR`, `NEXT NOW` and `RESET`, that move the
+loop along the chain (`rack/src/drive.hpp`). They are the audio thread's, so they go by Rack's expander message
+and not by the widget: the module's `process` reads its jacks and writes a message on a trigger, and Rhythm's
+reads it one frame later.
+
+**Not built, and not ruled:** a voltage that addresses a place of the chain directly, the second version in
+[issue 362](https://github.com/kinggs/pocket-instruments/issues/362).
 
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 
 - **It writes** through Rhythm's widget: the editor's widget finds its neighbour, checks it is
   Rhythm, and pushes a `pi_cmd` into Rhythm's menu queue (`pi::Queue<pi_cmd, 64>`), which the
   audio thread takes at its next block. Every edit is one a finger can already send (D51).
-- **It finds Rhythm** by Rack's own pointer to the touching module, the editor's
-  `rightExpander.module`, checked to be Rhythm (D187). No library.
+- **It finds Rhythm** by Rack's own pointers to the touching modules, the editor's
+  `rightExpander.module` and then its `leftExpander.module` (D220), checked to be Rhythm (D187). No library.
 - **It reads** through Rhythm's widget too, on the drawing thread: the chosen row and the playhead
   from the view the widget keeps; the other fifteen rows from the last snapshot published, up to
   250 ms old.
@@ -116,14 +123,17 @@ when no pattern module touches its left edge.
 - **Expander messages** (R18, R164): each module has a left and a right expander; a module
   writes a double buffer its touching neighbour reads, with one engine frame of latency, one
   sample in Rack 2. A message reaches only a touching neighbour; a second hop needs the first
-  module to pass it on. **We do not use them:** the editor goes through the widgets, above.
+  module to pass it on. **The editor's drawing and presses do not use them:** they go through the widgets, above. Its
+  three jacks do (D221): a trigger is the audio thread's, Rack may run the two modules on two threads in one
+  frame, and the message is always exactly one frame late.
 - **Reaching into a neighbour directly** (its params and ports): the Plugin Guide warns of
   "inconsistent latency (0 or 1 engine frames)" (R164). We do not do it from the audio thread.
 - **A cable** is one sample in Rack 2 (R157). The breakout is cabled, so it needs no expander
   code and survives any rework. Out and back through it costs samples; summed with a dry copy it
   combs (D178 item 7, ENGINE §22's latency table).
-- **One module can touch Rhythm's right edge.** That is why the editor is on the left, leaving
-  the right for the sends (D176 item 4).
+- **One module can touch each of Rhythm's edges.** That is why the editor was on the left only, leaving
+  the right for the sends (D176 item 4), until D220 let it stand on either. A module beyond it does not touch
+  Rhythm: what that one would need is D220 item 7, not built.
 
 ## Rack 3: what we know, and how sure (read 2026-12-07)
 
@@ -143,7 +153,8 @@ What it means for us:
 - **The breakout** is cabled: no expander code, so nothing of it depends on the rework. Its
   REST loop back into SOUNDS IN is a feedback loop, so in Rack 3 it would take a block rather
   than samples (R162) ⚠, a reading.
-- **The editor** uses no expander messages, only the widgets. Whether Rack 3 keeps one widget
+- **The editor** uses expander messages for its three jacks (D221), which would be reworked with the API ⚠, and
+  the widgets for the rest. Whether Rack 3 keeps one widget
   able to find its neighbour is not said ⚠.
 - **The sends** need the expander API proper, so they wait for it (D179).
 
