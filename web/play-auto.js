@@ -3208,11 +3208,18 @@ async function phasePanel() {
   // `+` and keys, playing: each a CHAIN and no finger; `copy` in its place; play leaves it; the rest let go.
   N.add = [await act(() => tap(plus(), pid++)), state()];
   N.added = [
-    await act(() => [4, 0].forEach((k) => tap(r.keys[k], pid++))),
+    await act(() => {
+      for (const k of [4, 0]) tap(r.keys[k], pid++);
+    }),
     nibbles(r.latest.view, 72, r.latest.view[66]),
     state(),
   ];
-  N.addPlay = [await act(() => [5, 5].forEach((k) => tap(r.fkeys[k], pid++))), state()];
+  N.addPlay = [
+    await act(() => {
+      for (const k of [5, 5]) tap(r.fkeys[k], pid++);
+    }),
+    state(),
+  ];
   N.addCopy = [await act(() => tap(copy, pid++)), state()];
   N.gone = [];
   for (const how of [

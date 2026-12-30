@@ -41,7 +41,7 @@ decisions that follow (D214 on).
 6. Looking at a pattern that is not playing goes. Add it to the chain and loop its place.
 
 **Five rules.** Kenny asked for "a couple of simple rules" on what goes where and what drops out. ⚠ The
-wording is the design session's, on the board PatRule. **Kenny has not seen it yet.**
+wording is the design session's, on the board PatRule. **Kenny had not seen it when this was written; see `## Answers`.**
 
 1. *Five parts, one job each.* The display, the sixteen keys, the steps, the chain line, and the controls
    (two sliders, seven function keys). Each does the same job on every screen.
@@ -73,10 +73,17 @@ either way up.
 
 | ID | Question | Needs |
 |---|---|---|
-| O213 | What was not ruled. Each is built as recommended, marked ⚠ in the host's own decision: (1) the five rules' wording; (2) at 80 by 24, does the chain line stay under the weave, at the cost of one of its rows; (3) where the terminal's two words go: the picked option said the bottom line, which is full; (4) what the terminal's frame is; (5) from what size a tablet's layout starts: only 768 by 1024, 820 by 1180, 1024 by 768 and 1180 by 820 are drawn; (6) what the page does with a phone on its side in a browser tab (D155 item 4); (7) at 150 columns the key puts the pattern away (O206 (2)), which rule 2 does not allow; (8) what `remove` does with a dragged range picked | Kenny. Recommended: (1) as worded; (2) yes, it follows from c; (3) at the top, and the bottom line's "? keys" reads "? help"; (4) a red edge in the empty columns, one side at 150 columns and both at 80, for the steps' side only, and none with the cursor away; (5) from 768 px wide and tall enough for its parts, so that a phone on its side still swaps; (6) as it is; (7) rule 2: nothing puts it away there; (8) the whole range goes, but never the chain's last place |
+| O213 | What was not ruled. Each is built as recommended, marked ⚠ in the host's own decision: (1) the five rules' wording; (2) at 80 by 24, does the chain line stay under the weave, at the cost of one of its rows; (3) where the terminal's two words go: the picked option said the bottom line, which is full; (4) what the terminal's frame is; (5) from what size a tablet's layout starts: only 768 by 1024, 820 by 1180, 1024 by 768 and 1180 by 820 are drawn; (6) what the page does with a phone on its side in a browser tab (D155 item 4); (7) at 150 columns the key puts the pattern away (O206 (2)), which rule 2 does not allow; (8) what `remove` does with a dragged range picked; (9) D200 keeps the menu's `Patterns` row as "the swap and nothing else", and in a wide window there is nothing to swap | Kenny. Recommended: (1) as worded; (2) yes, it follows from c; (3) at the top, and the bottom line's "? keys" reads "? help"; (4) a red edge in the empty columns, one side at 150 columns and both at 80, for the steps' side only, and none with the cursor away; (5) from 768 px wide and tall enough for its parts, so that a phone on its side still swaps; (6) as it is; (7) rule 2: nothing puts it away there; (8) the whole range goes, but never the chain's last place; (9) the row is left out wherever the keys and the steps both show |
 
 ## Answers
 
+- O213 (2), (3), (4), (5): as recommended. Relayed by the design session: after its reply listing the
+  choices it had made, Kenny wrote, 2026-12-30, "I'm happy with the choices you made for me. We really now
+  need to test them again before I'll have more feedback". The choices named were the chain line under the
+  weave at 80 by 24, for one row; the terminal's words at the top, with a red edge on the steps' side; and a
+  tablet's layout from about 768 px wide, if tall enough. The reply also gave the five rules in shorter
+  words, so Kenny has now seen them, but they were not among the choices named: (1) stays open, as do (6)
+  to (9), which were not put to Kenny.
 - O60 (7): the backquote stays the swap.
 - O206 (2): superseded by O213 (7).
 - O212 (1), (2), (4), (5): looking at a pattern that is not playing goes; `edit` goes, and the words are

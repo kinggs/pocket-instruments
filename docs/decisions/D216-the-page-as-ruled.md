@@ -52,7 +52,7 @@ the chain line's text at 14 px; it is 16 here, Loom's least, because it fits.
 
 1. **The words** are the display's, and say what is in sight: held `pattern` lights `keys`. All of the
    display but `menu` is still the one target. In a wide window and on a tablet there are no words and
-   nothing to swap; the menu's `Patterns` row shows only where there is.
+   nothing to swap; the menu's `Patterns` row shows only where there is (⚠ O213 (9)).
 2. **The backquote** is drawn beside the words where a keyboard is likely: the browser says the pointer is
    fine and can hover (a mouse or a trackpad), or a computer key has been pressed on this page. A phone or
    a tablet shows none until then. ⚠
@@ -80,9 +80,8 @@ the wide window's steps (D212 item 10).
 
 | ID | Question | Needs |
 |---|---|---|
-| O216 | (1) A tablet's layout from 768 by 682; (2) keys of 60 px on a phone 640 tall, to make room for the chain line; (3) the backquote drawn where the pointer is fine or a computer key was pressed; (4) a waiting chain in place of the playing one, its first place flickering; (5) `again` on a used key; (6) `play` leaves `+` and `copy` on; (7) the wide chain line's text 16 px, not 14 | Kenny, on the preview. Recommended: all as built |
+| O216 | (1) A tablet's layout from exactly 768 by 682 ("about 768 px wide, if tall enough" is Kenny's, O213 (5)); (2) keys of 60 px on a phone 640 tall, to make room for the chain line; (3) the backquote drawn where the pointer is fine or a computer key was pressed; (4) a waiting chain in place of the playing one, its first place flickering; (5) `again` on a used key; (6) `play` leaves `+` and `copy` on; (7) the wide chain line's text 16 px, not 14; (8) on a short phone, or one on its side with a notch, `function` closer set and 14 px, because its key no longer holds it at 16 | Kenny, on the preview. Recommended: all as built |
 
 ## Answers
 
-- O213 (5): built from 768 by 682, as O216 (1).
-- O213 (6): not changed, as recommended there.
+- O213 (6): built as recommended: D155 item 4 is not changed.

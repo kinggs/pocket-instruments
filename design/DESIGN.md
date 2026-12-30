@@ -1030,8 +1030,10 @@ weave, no lettering, no Teenage Engineering shape.
 ## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; nothing built on main)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
-["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders); the editor's are on a page of
-their own since 2026-12-29, ["The editor: every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor). The index board,
+["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The pattern on every host is
+built from a page of its own, ["The pattern"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern) (D213), whose
+board [`PatAnswers`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PatAnswers) lists each older question and what
+holds now; the editor's earlier boards are on "Archive: the pattern editor" and are not for building. The index board,
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is

@@ -5188,7 +5188,7 @@ every case within the rounds' spread).
 ## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
-(the editor's boards are now on [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor)):
+(the pattern's boards are now on [The pattern](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern), D213):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
 13; D178, BrRack to BrStack) and the effect sends, an idea (D86, O20; D179, SdRack to SdCabled).
 D176 asks how many kinds there are and which are expanders (Ar1 to Ar3). All four are proposed
