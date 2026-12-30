@@ -14,7 +14,8 @@ const root = join(import.meta.dirname, "..");
 const scratch = mkdtempSync(join(tmpdir(), "pi-notices-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-const NOTICE = "Planted Work\nCopyright 2026 A Planted Author\n\nThis product includes planted software.\n";
+const NOTICE =
+  "Planted Work\nCopyright 2026 A Planted Author\n\nThis product includes planted software.\n";
 const crate = (name, more = "") =>
   `[package]\nname = "${name}"\nversion = "0.3.${name.length}"\nedition = "2021"\n${more}`;
 // The program links `linked`, which links `deeper`; it builds with `builder`, tests with `tester`,
@@ -50,10 +51,21 @@ function check(planted, licences) {
   }
   const manifest = join(dir, "app/Cargo.toml");
   // A planted fault counts only if it built.
-  cargo("build", "-q", "--offline", "--manifest-path", manifest, "--target-dir", join(scratch, "target"));
+  cargo(
+    "build",
+    "-q",
+    "--offline",
+    "--manifest-path",
+    manifest,
+    "--target-dir",
+    join(scratch, "target"),
+  );
   const file = join(dir, "licences.txt");
   if (licences !== null) writeFileSync(file, licences);
-  const r = spawnSync("node", [join(root, "term/notices.mjs"), file, "--manifest-path", manifest], { cwd: root, encoding: "utf8" });
+  const r = spawnSync("node", [join(root, "term/notices.mjs"), file, "--manifest-path", manifest], {
+    cwd: root,
+    encoding: "utf8",
+  });
   return { status: r.status, said: r.stdout + r.stderr };
 }
 const LICENCES = "Licences\n\nMIT\n";

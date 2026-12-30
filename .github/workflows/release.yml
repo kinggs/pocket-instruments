@@ -52,6 +52,8 @@ on:
       - term/Cargo.*
       - term/deny.toml
       - term/about.*
+      - term/about/**
+      - term/notices.*
       - rack/ci-linux*
   workflow_dispatch:
 
@@ -245,6 +247,12 @@ jobs:
           name: pocket-instruments-terminal
           path: dist
 
+      # Exactly its files, none missing and none extra (issue 334).
+      - name: The tarball's files - exactly the list
+        run: |
+          set -euo pipefail
+          tar -tzf dist/*.tar.gz | sh .github/release.sh packed tarball | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: The shipped binary - glibc floor, ldd, --help, --version, a start
         run: |
           set -eu
@@ -256,9 +264,6 @@ jobs:
           # The third-party licence file (issue 214) names the two packages term/Cargo.toml asks for.
           for p in cpal crossterm; do
             grep -q "^- $p " "$dir/THIRD-PARTY-LICENSES.txt" || { echo "THIRD-PARTY-LICENSES.txt does not name $p"; exit 1; }
-          done
-          for f in pocket-instruments LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt; do
-            [ -f "$dir/$f" ] || { echo "The tarball has no $f"; exit 1; }
           done
           bin="$dir/pocket-instruments"
           # Built on glibc 2.23, it may ask for nothing newer, or it would not start where the
@@ -340,6 +345,15 @@ jobs:
           done
           for t in "v$v-alpha.2" "v$v-alpha.3" "v$v"; do echo "$t gives $(sh src/.github/release.sh debversion "$t")"; done
           echo "The .deb's Version: $have, from $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Exactly its files, none missing and none extra (issue 334): what it installs, and its control
+      # part, where a script would be run by apt as root.
+      - name: The .deb's files - exactly the list
+        run: |
+          set -euo pipefail
+          deb=$(ls dist/pocket-instruments_*_amd64.deb)
+          dpkg-deb --fsys-tarfile "$deb" | tar -t | sh src/.github/release.sh packed deb | tee -a "$GITHUB_STEP_SUMMARY"
+          dpkg-deb --ctrl-tarfile "$deb" | tar -t | sh src/.github/release.sh packed deb-control | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Installed with apt - on this runner, then in Debian stable and Ubuntu
         run: |
