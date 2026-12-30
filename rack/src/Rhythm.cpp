@@ -56,7 +56,7 @@
 // by itself only while bpm is held or after a load, and a thin second mark on each slider
 // shows what the chosen sound was last hit with (the view's bytes 60 to 63).
 //
-// The self-test (PLAN.md, Session 13): a patch whose module data names a format 2, 3 or 4 fixture
+// The self-test (docs/history/PLAN-HISTORY.md, Session 13): a patch whose module data names a format 2, 3 or 4 fixture
 // makes the module press its own parameters and send the fixture's edits, and hold its events,
 // its views and (Session 18) its FX GATES to the fixture, pass after pass, as the Probe does
 // with format 1. A patch whose data names a loop ("return", "fx", "sliders") plays a short
@@ -2202,7 +2202,7 @@ struct Rhythm : Module, Beside {
 
     void process(const ProcessArgs& args) override {
         if (!e) return;
-        // Efficiency (PLAN.md's ground rules; measured with perf in Session 13): nothing below
+        // Efficiency (AGENTS.md's rules; measured with perf in Session 13): nothing below
         // calls libm, takes a lock or makes a full memory barrier on a frame where nothing moved.
         uint32_t r = rate;
         if (args.sampleRate != rateSeen) {
@@ -3305,7 +3305,7 @@ struct RhythmSlider : app::SliderKnob {
                  GROUND);  // the slot across the middle
         // §20: the second mark, what the chosen sound was last hit with: a thin line across the
         // track at that value, where the cap's middle would be. ⚠ design/DESIGN.md does not
-        // draw it yet; a thin line is PLAN.md's stand-in (Session 21), madder since 2026-11-24
+        // draw it yet; a thin line is the plan's stand-in (Session 21), madder since 2026-11-24
         // (it was thread, which Kenny could not see).
         if (face && face->have) {
             float h = u16(face->v, PI_VIEW_HIT_A + 2 * which) / 65535.f, th = mm2px(0.35f);

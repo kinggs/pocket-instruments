@@ -6,6 +6,11 @@ that was not confirmed at its primary source.
 
 **Since D124 (2026-11-26):** "the owner" in an entry written before D124 means Kenny, the maintainer. Those entries are not rewritten.
 
+**How to read an old name (added 2026-12-30, issue 76):** entries from before 2026-11-26 were written in
+another repository, with every file in one folder. `PLAN.md` means [`history/PLAN.md`](history/PLAN.md) or
+[`history/PLAN-HISTORY.md`](history/PLAN-HISTORY.md), both frozen; the rest are in [`README.md`](README.md),
+"Older entries". No entry is reworded.
+
 All entries below were checked on **2026-11-18**.
 
 ## Rules and rights
@@ -517,6 +522,12 @@ engine ABI 19).
 | R181 | **Kenny's own PO-12 on two sounds and the knobs, 2026-12-29,** by hand and ear, two checks, no recording; Kenny's words, dictated. **Each sound keeps its own recorded movement:** "the modulation automation recording is saved per channel. So I can, for example, make my kicks go long, short, long, short, long, short, and then go to my hats and sort of make them slowly rise from short to long. And they will have completely different patterns of automation saved for the two." **A new step takes the knob as it stands, whichever sound it was last turned for:** "I make my B maximized, so I've got long kicks, and I do long kicks. Then I go to my hats and I make my B very short and write one short hat. If I then go back [to] my kicks, and I just do write, and I write a brand new kick. It's now a short kick because I turned the knob when I went to go change [it] for the hats." ⚠ Not seen: whether a knob turned with nothing held changes, as it turns, how another sound's written steps play. Used by D194 | Kenny, quoted in issue 337; the words in brackets are the reading there |
 | R182 | **Rack 2.6.6's MIDI-Map writes a mapped parameter over and over, not only when the controller moves.** In `MIDIMap::process`, on every 32nd frame, for each mapped control that has sent a value since the map was made, it calls `APP->engine->setParamValue` with the controller's last value (smoothed). So a parameter its own module has moved is put back. ⚠ Read, not tried. Answers part of D54's ⚠ | <https://github.com/VCVRack/Rack/blob/v2.6.6/src/core/MIDIMap.cpp>, read 2026-12-29 |
 | R183 | **Rack 2 reports a double-click on the press, before that press's drag ends.** In `EventState::handleButton`, a left press sets the dragged widget, which sends `onDragStart`; then, if the last click on the same widget was recent, `onDoubleClick` is sent, in the same call. `onDragEnd` comes from the release. So what a slider does at a drag's end also covers a double-click. ⚠ Read, not tried. Answers D193's ⚠ | <https://github.com/VCVRack/Rack/blob/v2/src/widget/event.cpp>, read 2026-12-29 |
+
+## Teenage Engineering's plans for synthesizers, read 2026-12-30 (D208)
+
+| # | Fact | Source |
+|---|---|---|
+| R184 | **An interview with Teenage Engineering's founder reports a plan to stop making synthesizers.** Highsnobiety, "Teenage Engineering Is Going to Stop Making Synths", says of Jesper Kouthoofd that, in a reorganization last autumn, "he announced to his team he is planning to stop making synthesizers altogether". That sentence is the writer's, not a quotation; quoted from Kouthoofd is "for us, the products aren't the business". No date for the end is given, and the pocket operators are not named. Their own product page lists nine pocket operators, each with "add to cart". ⚠ The date, 7 October 2026, and that the company shared the interview on its Instagram, are Gearnews' report. ⚠ No statement on the company's own site was found | <https://www.highsnobiety.com/p/teenage-engineering-interview/> · <https://www.gearnews.com/teenage-engineering-wants-to-stop-making-synths/> · <https://teenage.engineering/products/po>, read 2026-12-30 |
 
 ## Not yet checked
 

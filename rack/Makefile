@@ -53,7 +53,9 @@ PACK += res/stmlib-plaits-MIT.txt
 # The bank (docs/BANK.md; D141 item 5, proposed; issue 164): beats/ copied in as the files are,
 # as the starter pack is, and read with pib_read when a beat is wanted (Rhythm.cpp, "The bank").
 PACK += $(patsubst ../beats/%,res/beats/%,$(wildcard ../beats/*.beat)) res/beats/bank.txt
-DISTRIBUTABLES += res
+# D208: the Rust standard library's notices, the toolchain's own file, and our own licence.
+PACK += res/rust-std-COPYRIGHT.html LICENSE
+DISTRIBUTABLES += res LICENSE
 
 include $(RACK_DIR)/plugin.mk
 
@@ -74,6 +76,12 @@ res/fonts/%: ../design/fonts/%
 res/stmlib-plaits-MIT.txt: ../core/stmlib-plaits-MIT.txt
 	@mkdir -p res
 	cp $< $@
+LICENSE: ../LICENSE
+	cp $< $@
+# tr: on Windows rustc answers with backslashes.
+res/rust-std-COPYRIGHT.html: ../rust-toolchain.toml
+	@mkdir -p res
+	cp "$$(rustc --print sysroot | tr '\\' /)/share/doc/rust/COPYRIGHT-library.html" $@
 res/beats/%: ../beats/%
 	@mkdir -p res/beats
 	cp $< $@
@@ -176,7 +184,7 @@ build/P3.vcv: patch/patch.json
 
 # The patch for hearing the drums: one probe on its own clock playing straight-sixteenths
 # (bass drum on the beat, snare on two and four, closed hats on every sixteenth), its AUDIO
-# into both sides of the audio module. Choose the PulseAudio driver there (PLAN.md).
+# into both sides of the audio module. Choose the PulseAudio driver there (docs/history/PLAN.md).
 .PHONY: sound
 sound: build/Sound.vcv
 build/Sound.vcv: patch/sound.json

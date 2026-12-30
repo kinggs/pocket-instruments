@@ -2,7 +2,7 @@
 
 Test vectors for the engine, in JSON, with the trace each must produce. They are
 language-neutral on purpose: if the core is ever rewritten (D13), these carry over unchanged.
-The behaviour they pin down is specified in `../ENGINE.md`.
+The behaviour they pin down is specified in `../docs/ENGINE.md`.
 
 ## Format 1
 
@@ -571,7 +571,7 @@ and from the `.wasm`, the same cells.
 
 It holds no expected cells, on purpose. The weave is a first attempt Kenny has not
 accepted (D84), so there is no picture to hold to yet; when there is, three views and their
-cells are committed beside this file (`PLAN.md`, Session 14's fourth box). The rules
+cells are committed beside this file (O19; the box is in issue 130). The rules
 themselves are tested in `core/src/tests/weave.rs`.
 
 **Since ABI 17 (2026-12-01; issue 175, D156): sixteen lines of 96 bytes join the sixty,** the

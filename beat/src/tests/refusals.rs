@@ -238,6 +238,36 @@ fn a_c1_control_character_in_a_name_or_a_credit() {
     }
 }
 
+/// D209: the characters that embed, override or isolate a line's direction (U+202A to U+202E, U+2066
+/// to U+2069) refused in `name` and `credit` as the control characters are. Worked by hand as above.
+#[test]
+fn a_direction_changing_character_in_a_name_or_a_credit() {
+    let name = "name takes printable text: no tabs or control characters";
+    let credit = "credit takes printable text: no tabs or control characters";
+    for (line, at, takes) in [
+        // The first and the last of each run, as the text's first character and further on.
+        ("name \u{202a}x", 6, name),
+        ("name Amen\u{202e}kaerB", 10, name),
+        ("name \u{2066}", 6, name),
+        ("name a\u{2069}", 7, name),
+        ("credit \u{202a}x", 8, credit),
+        ("credit by A\u{202e}", 12, credit),
+        ("credit \u{2066}x", 8, credit),
+        ("credit éé\u{2069}", 10, credit),
+        // The first refused character is the one named, of whichever kind.
+        ("name a\u{202e}b\u{9b}", 7, name),
+        ("name a\u{9b}b\u{202e}", 7, name),
+        // Past the 32 bytes a name keeps: refused, as a control character there is.
+        ("name 0123456789012345678901234567890123\u{202e}", 40, name),
+    ] {
+        says(
+            &format!("{H}{line}\n"),
+            ERR_TEXT,
+            &format!("line 2, column {at}: {takes}"),
+        );
+    }
+}
+
 /// The worked example's snapshot with `text` in the field at `at`, and its CRC made good.
 fn holding(at: usize, room: usize, text: &str) -> Vec<u8> {
     let mut s = bytes_of(EXAMPLE);
@@ -249,12 +279,11 @@ fn holding(at: usize, room: usize, text: &str) -> Vec<u8> {
     s
 }
 
-/// The writer with the reader (D203): a snapshot whose name or credit holds a control character,
-/// C1 as C0, is not written, as a file or as a link.
-#[test]
-fn a_snapshot_with_a_control_character_in_its_name_or_credit_is_not_written() {
+/// The writer with the reader: a snapshot whose name or credit holds one of `refused` is not
+/// written, as a file or as a link.
+fn not_written(refused: &[&str]) {
     for (at, room) in [(AT_NAME, NAME_LEN), (AT_CREDIT, CREDIT_LEN)] {
-        for held in ["\u{1}", "\u{7f}", "\u{80}", "\u{9b}", "\u{9f}"] {
+        for held in refused {
             for text in [format!("{held}x"), format!("Amén{held}"), held.to_string()] {
                 let s = holding(at, room, &text);
                 let mut out = vec![0xEEu8; TEXT_MAX];
@@ -270,12 +299,34 @@ fn a_snapshot_with_a_control_character_in_its_name_or_credit_is_not_written() {
     }
 }
 
-/// What D203 does not touch: U+00A0, the character after C1; characters whose later bytes are in
-/// C1's range (À is C3 80, Û is C3 9B, € is E2 82 AC); and U+202E, which changes a line's direction
-/// and is not ruled. Read, and written back the same.
+/// D203: a control character, C1 as C0.
+#[test]
+fn a_snapshot_with_a_control_character_in_its_name_or_credit_is_not_written() {
+    not_written(&["\u{1}", "\u{7f}", "\u{80}", "\u{9b}", "\u{9f}"]);
+}
+
+/// D209: each of the nine that change a line's direction.
+#[test]
+fn a_snapshot_with_a_direction_changing_character_in_its_name_or_credit_is_not_written() {
+    not_written(&[
+        "\u{202a}", "\u{202b}", "\u{202c}", "\u{202d}", "\u{202e}", "\u{2066}", "\u{2067}",
+        "\u{2068}", "\u{2069}",
+    ]);
+}
+
+/// What D203 and D209 do not touch: U+00A0, the character after C1; characters whose later bytes are in
+/// C1's range (À is C3 80, Û is C3 9B, € is E2 82 AC); the direction marks U+200E, U+200F and
+/// U+061C; and the neighbours of what D209 refuses (U+2029, U+202F, U+2065, U+206A). Read, and
+/// written back the same.
 #[test]
 fn a_name_s_other_characters_are_taken_as_before() {
-    for text in ["a\u{a0}b", "ÀÛ€𝄞", "a\u{202e}b"] {
+    for text in [
+        "a\u{a0}b",
+        "ÀÛ€𝄞",
+        "a\u{200e}b\u{200f}c\u{61c}d",
+        "a\u{2029}b\u{202f}c",
+        "a\u{2065}b\u{206a}c",
+    ] {
         for word in ["name", "credit"] {
             let file = format!("{H}{word} {text}\nseed 1\n");
             assert_eq!(text_of(&bytes_of(&file), 0), file, "{word} {text:?}");

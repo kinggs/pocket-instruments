@@ -482,6 +482,10 @@ fn the_intro_page_shows_the_menu_the_settings_and_where_each_came_from() {
         row(&g, 3),
         "  An homage to Teenage Engineering's pocket operators; not affiliated."
     );
+    assert_eq!(
+        row(&g, 4),
+        "  The real thing: https://teenage.engineering/products/po"
+    );
     assert_eq!(row(&g, 7), "   1  rhythm  a sixteen-step drum machine");
     assert_eq!(
         row(&g, 12),

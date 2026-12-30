@@ -5,6 +5,10 @@
 # Allowing a licence is a ruling: each one below was read by somebody, and one that is not plainly
 # permissive is Kenny's to rule, not a build's. Add one only with the package that needs it and why.
 #
+# Only cargo's packages are checked. What else is linked was read by hand and accepted in D208: the
+# Rust standard library (its notices ship as rust-std-COPYRIGHT.html), and in the Rack plugin the Rack
+# SDK's licence and GCC's runtime's, each GPL-3.0 with an exception.
+#
 # SPDX-License-Identifier: MIT
 
 [graph]

@@ -252,6 +252,7 @@ lint-deps: check-deps-tools
 	@cargo fetch --locked --manifest-path term/Cargo.toml -q
 	cargo deny --manifest-path term/Cargo.toml --config term/deny.toml --frozen check licenses || { echo "$@: a package above is under a licence term/deny.toml does not allow. Allowing one is a ruling (term/deny.toml says whose): never add one to pass"; exit 1; }
 	@$(WRITE_THIRD_PARTY)
+	node --test term/notices.test.mjs
 	$(STEP) done $@
 
 # THIRD-PARTY-LICENSES.txt for the release tarball (term/ci-linux-release.sh packs it): written by
@@ -259,11 +260,13 @@ lint-deps: check-deps-tools
 # and dasp_sample_mit.hbs, which it includes). Never edited by hand, and not kept in the repository.
 # lint-deps runs the same lines, not `$(MAKE) third-party`: a second make would run `tools` again,
 # which relinks the formatters while fmt-check runs beside it (pull request 275's first CI run).
+# Then no linked package may ship a NOTICE file that the licence file does not carry (issue 334).
 WRITE_THIRD_PARTY = mkdir -p $(dir $(THIRD_PARTY)) && \
   cargo fetch --locked --manifest-path term/Cargo.toml -q && \
   cargo about generate --frozen --fail -m term/Cargo.toml -c term/about.toml --name about term/about -o $(THIRD_PARTY) && \
   { [ -s $(THIRD_PARTY) ] || { echo "third-party: cargo-about wrote nothing"; exit 1; }; } && \
-  echo "third-party: $(THIRD_PARTY:$(CURDIR)/%=%), $$(grep -c '^- ' $(THIRD_PARTY)) lines naming a licence or a package"
+  echo "third-party: $(THIRD_PARTY:$(CURDIR)/%=%), $$(grep -c '^- ' $(THIRD_PARTY)) lines naming a licence or a package" && \
+  node term/notices.mjs $(THIRD_PARTY)
 third-party: check-deps-tools
 	@$(WRITE_THIRD_PARTY)
 
@@ -372,7 +375,7 @@ race: build test-node
 
 # What a frame of pi_process costs, in nanoseconds, on the release library: idle, the minimum
 # beat, all sixteen sounds (harness/bench.cpp says how). Not part of `make test`: a number, not
-# a pass or fail. A change on the audio path records it before and after (PLAN.md).
+# a pass or fail. A change on the audio path records it before and after (AGENTS.md).
 # Pinned to one CPU (BENCH_CPU): on a CPU of two dies, as this laptop's 7950X3D is, a run
 # lands on either and reads ~2 ns apart (Session 29). `make pairs OLD=<another bench>` reads
 # this build beside another, ten rounds interleaved, medians (harness/pairs.sh).

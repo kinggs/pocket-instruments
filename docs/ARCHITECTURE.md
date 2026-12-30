@@ -12,6 +12,29 @@ shape and not read in a decision.
 D is a decision and O an open question in `DECISIONS.md`; R is an entry in `REFERENCES.md`;
 § is a section of `ENGINE.md`. `README.md` beside this file explains the other words.
 
+## The picture
+
+One engine, written once, in Rust: `no_std`, no allocator, no dependencies, and only `+ − × ÷`
+on the sound path, so it gives the same bits on every host. It holds the whole instrument: the
+clock, the sequencer, the keys and what they mean, the sixteen voices (synthesised, or played
+from a sample), the effects, and a view, one small block that says what each host should draw. A host
+only passes in what a finger did and draws what it is told.
+
+```mermaid
+flowchart LR
+  subgraph core["core/ (Rust, no_std)"]
+    seq["clock, sequencer, keys"]
+    voices["16 voices: synth or sample"]
+    fx["effects and the bus"]
+    view["the view: what to light"]
+  end
+  core -- "static library, C ABI (pi_engine.h)" --> rack["VCV Rack module<br/>rack/ (C++)"]
+  core -- "WebAssembly (pi_core.wasm)" --> web["phone and browser<br/>web/ (AudioWorklet)"]
+  core -- "static library, C ABI" --> tui["Linux terminal<br/>term/ (Rust, pocket-instruments)"]
+  rack <-- "jacks: triggers, voices,<br/>sliders, FX send and return" --> patch["the rest of your rack"]
+  harness["harness/ and fixtures/:<br/>Rust, C++ and Node must agree byte for byte"] --- core
+```
+
 ## How the pieces join today
 
 ```
@@ -24,9 +47,9 @@ FIRE: the core's order to start a sound. Returns: sound coming back in from Rack
 the two sliders.
 
 - **A host sends what a finger did and draws what it is told.** The core holds the workflow
-  and says what to light in one 64-byte view. The page and the Rack module read the same
+  and says what to light in one block of 360 bytes, the view (`PI_VIEW_SIZE`). The page and the Rack module read the same
   block, so they cannot differ. The weave is a pure function of that view.
-- **The snapshot** (version 4) holds the beat: steps, the effects lane, what each step keeps
+- **The snapshot** (version 5) holds the beat: sixteen patterns and a chain, steps, the effects lane, what each step keeps
   of the sliders, the settings. Every older version still loads.
 - **In Rack** sound also comes in: a returned sound takes its own voice's place before the
   effects (`ENGINE.md` §19).
@@ -52,8 +75,8 @@ These already serve more than one user, or hold nothing of Rhythm's.
 | The page's worklet | `web/worklet.js`, `web/pi_core.wasm` | The raw `.wasm` in an AudioWorklet, no glue. `web/rhythm.html`, `web/listen.html` (the listening page) and `web/p4.html` (the P4 proof page; `web/index.html` sends on to `rhythm.html`, D158 item 4) all load it |
 | The rules | `RACK-RULES.md`, `../AGENTS.md` | Written for any module of ours |
 
-⚠ Shared in use is not the same as free of Rhythm. The contract's commands, the view's 64
-bytes and the fixture formats 2 to 4 are written in Rhythm's terms (sixteen keys, two
+⚠ Shared in use is not the same as free of Rhythm. The contract's commands, the view's
+bytes and the fixture formats from 2 on are written in Rhythm's terms (sixteen keys, two
 sliders, an fx key). `rack/src/jacks.hpp` is pure and tested, but it is Rhythm's fourteen
 jacks; its volt scaling and trigger pulses are the part a second module would want.
 `web/worklet.js` knows the starter pack and effect 4's line. Nobody has tried to pull
@@ -68,7 +91,7 @@ these apart.
 | Its sequencer: sixteen tracks, sixteen steps, the lane, the repeats ⚠ | `core/src/seq.rs` |
 | Its effects and the bus | `core/src/bus.rs`, `ENGINE.md` §17 and §18 |
 | Its weave | `core/src/weave.rs`, `ENGINE.md` §16 |
-| Its snapshot payload, versions 1 to 4 | `core/src/snapshot.rs` |
+| Its snapshot payload, versions 1 to 5 | `core/src/snapshot.rs` |
 | Its Rack module and jacks | `rack/src/Rhythm.cpp`, `rack/src/jacks.hpp`, `rack/test/jacks.cpp` |
 | Its panel and look (Loom) | `design/DESIGN.md`, `design/panel.svg`, `design/make_panel.py`, `design/loom/` |
 | Its page | `web/rhythm.html`, its script `web/rhythm.mjs` and its style `web/rhythm.css` (issue 221) |
