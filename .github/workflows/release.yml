@@ -257,7 +257,7 @@ jobs:
           for p in cpal crossterm; do
             grep -q "^- $p " "$dir/THIRD-PARTY-LICENSES.txt" || { echo "THIRD-PARTY-LICENSES.txt does not name $p"; exit 1; }
           done
-          for f in pocket-instruments LICENSE CREDITS.md cpal-LICENSE-Apache-2.0.txt THIRD-PARTY-LICENSES.txt; do
+          for f in pocket-instruments LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt; do
             [ -f "$dir/$f" ] || { echo "The tarball has no $f"; exit 1; }
           done
           bin="$dir/pocket-instruments"
@@ -355,7 +355,7 @@ jobs:
           # The same binary as the tarball's: the .deb is made from it, never a second build.
           tar -xzf dist/*.tar.gz -C dist
           cmp /usr/bin/pocket-instruments dist/pocket-instruments-*-lin-x64/pocket-instruments
-          for f in LICENSE CREDITS.md cpal-LICENSE-Apache-2.0.txt THIRD-PARTY-LICENSES.txt copyright; do
+          for f in LICENSE CREDITS.md THIRD-PARTY-LICENSES.txt copyright; do
             [ -s "/usr/share/doc/pocket-instruments/$f" ] || { echo "The .deb has no /usr/share/doc/pocket-instruments/$f"; exit 1; }
           done
           runner="$(. /etc/os-release && echo "$PRETTY_NAME") (libasound2t64 $alsa): $version"
