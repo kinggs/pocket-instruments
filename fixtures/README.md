@@ -1390,3 +1390,22 @@ with write mode on and write up. What the table does not say:
   and `0080` for sound 8. `held` is 0 throughout.
 - **The hits:** one a step, and one more for each choice: `384 trig 7 4`, `960 trig 0 2` and `1248 trig 7 5`.
 - **Every step keeps a pair** from the start, so the run from a kept snapshot is the same beat.
+
+## Format 9, and `cells-choose-and-write` (2026-12-29: a cell of the pattern, `ENGINE.md` §13, D198; issue 322)
+
+Format 5, and two commands that land where a key does, a frame after their step's boundary: format 8's
+`param_end` (D193), and `cell` (`track`, `step`, and `pattern`, the pattern on show). The view's line is
+format 5's.
+
+**Written by hand before any core had the command,** from the table in §13 and the lights of §14 (write
+off: `field` is the chosen sound's steps, `stitch` the other sounds'). 11 run steps, 13 trace lines (5
+steps, 8 hits), 11 views.
+
+- Hits of the cells: 0, 96, 192, 288 and 960. One each: choosing the row makes none.
+- The beat's own: 480 (sound 1, step 1), 576 (sound 3, step 2, written at 5 while playing) and 768
+  (sound 1, step 4, written at 7).
+- `960 trig 2 4`: the third number is where the playhead stopped, as for any `FIRE`.
+- `used` goes to `0000` at 1, when the pattern's only step goes off.
+
+It waited in `designed/` for D194's build (pull request 336): a slider moved for sound 3 must leave
+sound 1 where it was. Then it moved up, unchanged, and every harness runs it, Rack's self-test too.

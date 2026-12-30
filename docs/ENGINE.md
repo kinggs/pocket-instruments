@@ -1234,7 +1234,7 @@ row and bullet above, the old rule's test
 while playing; every other trace the same lines and every render file the same bytes; and the
 page's play and hit tests, which write steps while stopped.
 
-### §13, designed 2026-12-29 (later the same day): one command for a cell of the pattern (D198; issue 322; not built)
+### §13, designed 2026-12-29 (later the same day): one command for a cell of the pattern (D198; issue 322; not built: built 2026-12-30, below)
 
 It replaces "A cell, on every host" above: a host sends one command and the core decides the rest.
 Provisional: Kenny judges it on the preview (D198).
@@ -1321,6 +1321,13 @@ the old row left alone after the cell and an armed slider that stays armed for a
 same snapshot from a cell as from sound + key, write and the step's key; no existing trace, view or render
 file moving; the race harness with `CELL` among its edits; `make bench` before and after. The
 cells themselves, and each host's press, are built and tested on `expanders`.
+
+**Built (2026-12-30, issue 322, pull request 344; ABI 21): the command alone.** `cell` in
+`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. No host sends it yet. The
+fixture passed as worked, in Rust, C++, Node, the terminal's runner and Rack's self-test, and the rule
+tests are `core/src/tests/cells.rs`. D199 came between: with write mode on, as with write held, a cell on
+another row ends the recording until a slider moves again, and leaves write mode on. The race harness has
+`CELL` among its edits. No existing trace, view or render file moved.
 
 ## 14. The view (ABI 4; designed in Session 9: D51; built in Session 10; the write-off row changed in Session 20, D82)
 
