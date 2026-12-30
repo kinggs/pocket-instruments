@@ -266,6 +266,8 @@ out.panel = {
   lines: 0, // drawings of the chain line; of those, with a chain waiting, its first place lit and dark,
   waitsLit: 0,
   waitsDark: 0,
+  loops: 0, // with a loop, and with one that waits for the end of the bar
+  loopWaits: 0,
   ferns: 0, // steps drawn through an effect
   bad: [],
 };
@@ -292,6 +294,9 @@ const drawnRows = () => {
 };
 // The chain line (D213, D216), in every drawing: the chain, or the one that waits, a pattern a place, the
 // place now framed; `+` after it while there is room, lit while the keys make or add to a chain.
+// What `copy` copies (D213, D215): the picked place's pattern, the first of a range, or the one playing.
+const sourceOf = (v) =>
+  v[91] ? parseInt(nibbles(v, v[67] ? 80 : 72, v[67] || v[66])[v[90]], 16) : v[64];
 function lineDrawn(v) {
   const P = out.panel,
     { copying, adding } = r.patterns(),
@@ -310,11 +315,19 @@ function lineDrawn(v) {
     places.map((el) => el.textContent).join(),
     [...words, ...Array(16 - words.length).fill("")].join(),
   );
-  bad("the place now", has(places, "now"), v[67] ? 0 : v[24] & 1 ? 1 << v[65] : 1);
-  const inIt = has(places, "in"),
-    all = (1 << n) - 1;
-  if (v[67]) P[inIt & 1 ? "waitsLit" : "waitsDark"]++;
-  bad("what is in it", v[67] ? inIt | 1 : inIt, all);
+  // The place now: byte 65 while a step plays, else byte 92, where play will begin; none while a chain waits.
+  bad("the place now", has(places, "now"), v[67] ? 0 : 1 << (v[24] & 8 ? v[65] : v[92]));
+  // Dark: outside the loop asked for (bytes 90 and 91). Lit and dark in turn: the place that plays next
+  // (92), while a chain or a loop waits.
+  const all = (1 << n) - 1,
+    picked = v[91] ? ((1 << v[91]) - 1) << v[90] : all,
+    waits = v[67] || v[88] !== v[90] || v[89] !== v[91] ? 1 << v[92] : 0,
+    lit = has(places, "in");
+  bad("what is dark", has(places, "dark"), all & ~picked);
+  if (waits) P[lit & waits ? "waitsLit" : "waitsDark"]++;
+  if (v[91]) P[waits && !v[67] ? "loopWaits" : "loops"]++;
+  bad("what is lit", lit | waits, (all & picked) | waits);
+  bad("remove", byId("chainRemove").disabled, n === 1);
   const making = adding || (patternDown(v) && !copying);
   bad("+ lit", has(places, "lit"), making && n < 16 ? 1 << n : 0);
 }
@@ -435,7 +448,10 @@ r.afterDraw = (v) => {
     want.bar = 1 << active;
     const { copying } = r.patterns(),
       once = copying?.again ?? null,
-      free = [...Array(16).keys()].find((n) => n !== active && !((u16(v, 68) >> n) & 1));
+      from = copying?.from ?? sourceOf(v),
+      free = [...Array(16).keys()].find(
+        (n) => n !== active && n !== from && !((u16(v, 68) >> n) & 1),
+      );
     want.again = once === null ? 0 : 1 << once;
     got.again = has(r.keys, "again");
     want.free = copying && free !== undefined ? 1 << free : 0;
@@ -3234,14 +3250,41 @@ async function phasePanel() {
     await act(() => tap(plus(), pid++));
     N.gone.push([await act(how), state()]);
   }
+  // The places, playing: the third tapped, the bar waited out, and copied; let go; held, a key pressed.
+  r.send([27, 0, 0, 0], [28, 0, 0, 1], [28, 0, 0, 4], [5, 0, 0, 1]);
+  await settle(
+    (v) => v[24] & 8 && v[25] >= 2 && !v[67] && nibbles(v, 72, v[66]) === "014",
+    "a chain of three plays",
+  );
+  const at = (n) => [...document.querySelectorAll("#chain .place")][n];
+  N.loop = [await act(() => tap(at(2), pid++))];
+  await sleep(300);
+  await settle((v) => v[88] === 2 && v[89] === 1 && v[64] === 4, "the third place loops");
+  N.loop.push(await act(() => tap(copy, pid++)), await act(() => tap(r.keys[11], pid++)));
+  N.loop.push(await act(() => tap(at(2), pid++)));
+  const grip = pid++;
+  hold(at(1), grip);
+  N.gripped = [
+    await act(() => tap(r.keys[12], pid++)),
+    await act(() => lift(at(1), grip)),
+    state(),
+  ];
+  N.removed = [await act(() => tap(byId("chainRemove"), pid++))];
+  r.send([5, 0, 0, 0]);
+  await settle((v) => !(v[24] & 1) && (v[67] || v[66]) === 2, "stopped, two places on show");
+  N.removed.push(
+    await act(() => byId("chainRemove").click()),
+    await act(() => byId("chainRemove").click()),
+  );
+  N.removed.push(r.latest.view[67] || r.latest.view[66]);
   // esc again, and the backquote: nothing shuts them.
   esc();
   key("keydown", "Backquote");
   key("keyup", "Backquote");
   await frames2();
   N.stays = [state(), !byId("patterns").hidden];
-  r.send([27, 0, 0, 0]);
-  await saved();
+  r.send([27, 0, 0, 0], [5, 0, 0, 1]);
+  await settle((v) => v[24] & 1, "playing again");
   // The instrument plays on: the computer keys are its own, and space with a name focused is play, not
   // the name.
   tab(3).focus();

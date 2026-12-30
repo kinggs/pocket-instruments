@@ -183,7 +183,9 @@
 //   - in every drawing of every phase the chain line holds the view's chain, or the one that waits, its
 //     first place lit and dark in turn; the place now framed; `+` after the last while there is room,
 //     lit while pattern is held or `+` is on;
-//   - `copy` then a key is one COPY and no finger: the lowest unused key framed and saying free, the
+//   - (step 2; D214, D215, ABI 22) a place tapped is one LOOP; the others dark; one that waits flickers;
+//     `remove` one REMOVE, none with one place left; a place held and a key is one COPY_FROM, no LOOP;
+//   - `copy` then a key is one COPY_FROM, of the picked place's pattern or the one playing, and no finger: the lowest unused key framed and saying free, the
 //     playing one not taken, a used one on its second press; off after the copy;
 //   - `+` then keys is one CHAIN a key and no finger, on until pressed again or sixteen are in; play
 //     leaves either on; esc, the menu and any other function key let it go, and the key is itself; so
@@ -928,14 +930,14 @@ function judge(phases) {
         [[], [true, null, true, false]],
         [2, "free"],
         [[], [true, null, true, false]],
-        [["29 0 0 4"], [true, null, false, false]],
+        [["39 0 0 4"], [true, null, false, false]],
       ],
     ),
     "copy onto a used one wants its second press": eq(
       [PT.copyOnce, PT.copyTwice],
       [
         [[], [true, 4, true, false], "again"],
-        [["29 0 0 4"], [true, null, false, false]],
+        [["39 0 0 4"], [true, null, false, false]],
       ],
     ),
     "+ stays on, and a key is one CHAIN and no finger": eq(
@@ -955,6 +957,23 @@ function judge(phases) {
         [[], [true, null, true, false]],
       ],
     ),
+    "a place tapped loops, copy copies it, and tapped again it is let go": eq(PT.loop, [
+      ["37 2 2 1"],
+      [],
+      ["39 4 0 11"],
+      ["37 2 2 1"],
+    ]),
+    "a place held and a key is one COPY_FROM and no LOOP": eq(PT.gripped, [
+      ["39 1 0 12"],
+      [],
+      [true, null, false, false],
+    ]),
+    "remove is one REMOVE, by a keyboard too, and does nothing to the last place": eq(PT.removed, [
+      ["38 0 0 0"],
+      ["38 0 0 0"],
+      [],
+      1,
+    ]),
     "esc lets it go, the menu too, a function key, which is itself, and + again": eq(
       PT.gone,
       [[], [], ["32 19 0 0", "33 19 0 0"], []].map((sent) => [sent, [true, null, false, false]]),
@@ -1031,7 +1050,7 @@ function judge(phases) {
       [],
       true,
     ]),
-    "and copy brings them for one key": eq(PT.squareCopy, [[], false, ["29 0 0 9"], true]),
+    "and copy brings them for one key": eq(PT.squareCopy, [[], false, ["39 0 0 9"], true]),
     "the display swaps what is in sight, and lets + go": eq(PT.squareSwap, [
       [true, null, false, false],
       true,
@@ -1050,7 +1069,12 @@ function judge(phases) {
       PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
     "with all sixteen used, no key is framed as free": eq(PT.noneFree, 0),
     "the chain line was held to the view, one that waits lit and dark, and a step through an effect":
-      PD.lines > 100 && PD.waitsLit > 0 && PD.waitsDark > 0 && PD.ferns > 0,
+      PD.lines > 100 &&
+      PD.waitsLit > 0 &&
+      PD.waitsDark > 0 &&
+      PD.ferns > 0 &&
+      PD.loops > 0 &&
+      PD.loopWaits > 0,
     "its drawings were held to the view, the playhead and a core among them":
       PD.checked > 50 && PD.heads > 20 && PD.cores > 5,
   };

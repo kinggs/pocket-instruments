@@ -30,12 +30,14 @@ const CMD = {
   fxsound: 24,
   pattern: 27,
   chain: 28,
-  copy: 29,
   keyDown: 32,
   keyUp: 33,
   param: 34,
   paramEnd: 35,
   cell: 36,
+  loop: 37,
+  remove: 38,
+  copyFrom: 39,
 };
 const KEY = { sound: 16, pattern: 17, bpm: 18, function: 19, fx: 20, play: 21, write: 22 };
 // Function keys: their band and, latched, their face (design/DESIGN.md, "Function key").
@@ -151,7 +153,9 @@ const sliders = [$("slA"), $("slB")];
 // The pattern's state (issues 5 and 322; its code is under "The pattern"). `place`: where the steps go,
 // "beside" the keys, in the keys' "square", or null where they cannot show, undefined until first placed;
 // `open`: in the square, whether they are up; and what the keys pick while `copy` or `+` is on (D216):
-// `copying`, with the used key pressed once (`again`), or null; `adding`. One of the two at a time.
+// `copying`, with the used key pressed once (`again`) and, of a place held, its pattern (`from`), or null;
+// `adding`. One of the two at a time.
+let grip = null; // a finger on a place of the chain line: its id, `from` and `to`, whether for a copy
 const pat = { open: false, place: undefined, copying: null, adding: false };
 // While either is on the grid keys are patterns, and no finger of theirs reaches the engine (D200, D216).
 const asking = () => !!pat.copying || pat.adding;
@@ -291,6 +295,7 @@ const gridDown = () => holders.slice(0, 16).some((s) => s.size > 0);
 const shifted = new Set();
 function press(k, who, shift = false) {
   if (holders[k].has(who)) return;
+  if (k < 16 && grip) copyHeld(); // a place held: the key is its copy
   // `copy` or `+` waits on the keys: a grid key is its pattern and sends no finger, and a latched key
   // lets go as after any other. A function key lets either go and is itself; play leaves it (⚠ O216 (6)).
   if (asking()) {
@@ -1081,7 +1086,7 @@ const sheetUntil = new Array(16).fill(0); // the sheet's names go white on any f
 // down (R90: "2 flickers"; ⚠ the rate is ours, not measured).
 const FLICKER_MS = 250;
 let flickerFrom = null; // when pattern went down, as this page drew it
-let waitFrom = null; // when a chain began to wait, for its first place's flicker (D216)
+let waitFrom = null; // when a chain or a loop began to wait, for its flicker (D216)
 // §21, "The display": which pattern plays (byte 64); while a chain of more than one runs, its
 // place (65 + 1 of 66); while a next chain waits (67), the pattern it begins with (80's low
 // four bits). In WORKFLOW.md's words: `pattern 3`, `2/4`, `→ 5`. ⚠ A stand-in.
@@ -1149,7 +1154,11 @@ function draw() {
     pat.adding = false; // full
     settleSquare();
   }
-  const slots = asking() ? g : null;
+  const slots = asking() ? g : null,
+    from = pat.copying?.from ?? g.source, // what `copy` copies, and the next free key for it
+    free = pat.copying
+      ? [...Array(16).keys()].find((n) => n !== v[64] && n !== from && !((g.used >> n) & 1))
+      : -1;
   const patternDown = !!((held >> KEY.pattern) & 1) || latched.has(KEY.pattern) || !!slots;
   if (patternDown && flickerFrom === null) flickerFrom = now;
   if (!patternDown) flickerFrom = null;
@@ -1172,14 +1181,14 @@ function draw() {
     c.toggle("bar", slots ? n === active : !!((bar >> n) & 1));
     c.toggle("ochre", !!((held >> KEY.pattern) & 1) || !!slots);
     c.toggle("again", pat.copying?.again === n);
-    c.toggle("free", !!pat.copying && n === g.free);
+    c.toggle("free", n === free);
     const word = !pat.copying
       ? ""
-      : n === active
+      : n === from
         ? "copy"
         : pat.copying.again === n
           ? "again"
-          : n === g.free
+          : n === free
             ? "free"
             : "";
     if (keyWords[n].textContent !== word) keyWords[n].textContent = word;
@@ -1211,8 +1220,8 @@ function draw() {
   // the effect's place, so the effect's word takes it while one is heard.
   $("soundno").hidden = $("square").hidden || !!heard;
   $("soundno").textContent = `sound ${v[26] + 1}`;
-  // A chain waiting: its first place lit and dark in turn, from when it began to wait.
-  if (!g.next.length) waitFrom = null;
+  // A chain or a loop waiting: the place next lit and dark in turn, from when it began to wait.
+  if (g.waits === null) waitFrom = null;
   else if (waitFrom === null) waitFrom = now;
   drawPatterns(g, now, patternDown);
   weave(v);
@@ -1276,7 +1285,7 @@ addEventListener("resize", schedule);
 // --- The pattern (issues 5 and 322; D190, D198, D212, D213, D216; ENGINE.md §22; design/DESIGN.md, "The
 // phone" and "The row and chain editor"). All sixteen sounds' steps, beside the keys or in their place,
 // and the chain line, always there. A press sends what a finger already sends: a cell, CELL (D198); a
-// name, sound and key n; `copy` and a key, COPY; `+` and a key, CHAIN. What is shown is
+// name, sound and key n; `copy` and a key, COPY_FROM; `+` and a key, CHAIN; a place, LOOP; `remove`, REMOVE. What is shown is
 // web/patterns.mjs's; this draws it. ---
 const readPattern = patternReader();
 let rest = null; // the beat to load, shown until the engine's first view: sound waits for a press
@@ -1481,16 +1490,17 @@ function chooseRow(t) {
   release(t, "t");
   release(KEY.sound, "t");
 }
-// COPY into a slot (§22, E3): an unused one at once, a used one on its second press; never onto
-// itself.
+// COPY_FROM into a pattern (§22, E3; D215): an unused one at once, a used one on its second press; never
+// onto itself.
 function copyTo(n) {
   const v = latest.view;
   if (!v) return;
-  const used = (u16(v, 68) >> n) & 1;
-  if (n === v[64]) pat.copying.again = null;
+  const from = pat.copying.from ?? patternsNow(v).source,
+    used = (u16(v, 68) >> n) & 1;
+  if (n === from) pat.copying.again = null;
   else if (used && pat.copying.again !== n) pat.copying.again = n;
   else {
-    send([CMD.copy, 0, 0, n]);
+    send([CMD.copyFrom, from, 0, n]);
     pat.copying = null;
   }
   settleSquare();
@@ -1505,14 +1515,76 @@ function pick(copying, adding) {
   settleSquare();
   schedule();
 }
-// The chain line's sixteen places. ⚠ Only `+` takes a press: a tap on a place, a drag and `remove` wait
-// for the engine's commands (D214, D216 item 9).
-const places = Array.from({ length: 16 }, () => {
+onPress($("chainRemove"), () => !$("chainRemove").disabled && send([CMD.remove, 0, 0, 0]));
+// The chain line's sixteen places (D213 to D216). `+` acts as it goes down. A place in the chain is a
+// finger's `grip` until it lifts: a tap is one LOOP, a drag one LOOP of its range, and a hold is for a copy.
+const places = Array.from({ length: 16 }, (_, i) => {
   const el = make("button", "place", $("chain"));
-  el.disabled = true;
-  onPress(el, () => el.classList.contains("plus") && pick(false, !pat.adding));
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    wake();
+    if (el.classList.contains("plus")) return pick(false, !pat.adding);
+    if (grip) return;
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+    grip = { id: e.pointerId, from: i, to: i, copied: false, wait: setTimeout(copyHeld, HELD_MS) };
+  });
+  el.addEventListener("click", (e) => {
+    wake();
+    if (e.detail !== 0) return; // a pointer's, which has acted
+    if (el.classList.contains("plus")) pick(false, !pat.adding);
+    else loop(i, i);
+  });
   return el;
 });
+const HELD_MS = 400; // ⚠ O216 (9)
+const loop = (a, b) => send([CMD.loop, a, b, 1]);
+// The place gripped is what is copied: from when it has been held, or a key is pressed with it down.
+function copyHeld() {
+  if (grip.from !== grip.to) return; // a drag
+  clearTimeout(grip.wait);
+  grip.copied = true;
+  const from = +places[grip.from].textContent - 1;
+  if (pat.copying?.from === from) return;
+  letPickGo();
+  pat.copying = { again: null, from };
+  settleSquare();
+  schedule();
+}
+// The place under a finger, or the nearest in the chain.
+function placeAt(e) {
+  const off = places
+    .filter((el) => el.textContent && !el.classList.contains("plus"))
+    .map((el) => {
+      const b = el.getBoundingClientRect();
+      return Math.hypot(
+        Math.max(b.left - e.clientX, e.clientX - b.right, 0),
+        Math.max(b.top - e.clientY, e.clientY - b.bottom, 0),
+      );
+    });
+  return off.indexOf(Math.min(...off));
+}
+$("chain").addEventListener("pointermove", (e) => {
+  if (grip?.id !== e.pointerId || grip.copied) return;
+  const to = placeAt(e);
+  if (to === grip.to) return;
+  grip.to = to;
+  clearTimeout(grip.wait);
+  schedule();
+});
+for (const type of ["pointerup", "pointercancel"])
+  $("chain").addEventListener(type, (e) => {
+    if (grip?.id !== e.pointerId) return;
+    const { from, to, copied, wait } = grip;
+    grip = null;
+    clearTimeout(wait);
+    if (type === "pointerup" && !copied) loop(from, to);
+    // Held for a copy: let go, unless a used key waits for its second press.
+    if (copied && pat.copying?.again === null) letPickGo();
+    settleSquare();
+    schedule();
+  });
 const keyWords = keys.map((el) => make("span", "kw", el));
 let askedRows = false;
 function drawPatterns(g, now, patternDown) {
@@ -1523,6 +1595,7 @@ function drawPatterns(g, now, patternDown) {
   }
   chainLine(g, {
     adding: pat.adding || (patternDown && !pat.copying),
+    drag: grip && grip.from !== grip.to ? [grip.from, grip.to].sort((a, b) => a - b) : null,
     flicker: waitFrom === null || Math.floor((now - waitFrom) / FLICKER_MS) % 2 === 0,
   }).forEach(({ word, look }, i) => {
     const el = places[i],
@@ -1530,7 +1603,7 @@ function drawPatterns(g, now, patternDown) {
     if (el.className === c && el.textContent === word) return;
     el.className = c;
     el.textContent = word;
-    el.disabled = !look.startsWith("plus");
+    el.disabled = !word;
     el.setAttribute(
       "aria-label",
       word === "+" ? "add to the chain" : word ? `place ${i + 1}: pattern ${word}` : "empty",
@@ -1538,6 +1611,7 @@ function drawPatterns(g, now, patternDown) {
     if (word === "+") el.setAttribute("aria-pressed", pat.adding);
     else el.removeAttribute("aria-pressed");
   });
+  $("chainRemove").disabled = (g.next.length || g.chain.length) < 2; // the chain is never empty
   if (pat.place === "beside") {
     patTabs.forEach((tab, t) => {
       tab.classList.toggle("chosen", t === g.chosen);
@@ -1556,6 +1630,8 @@ drawPatterns(
     chain: [0],
     next: [],
     place: 0,
+    ask: null,
+    waits: null,
     chosen: 0,
     rows: Array(16).fill(0),
     length: 16,

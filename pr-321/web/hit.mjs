@@ -126,7 +126,12 @@
 //     turns. `pattern` held by one finger with the steps up: the sixteen keys are back and answer, the
 //     words say `keys`, and nothing moves; let go, the steps are back. `+` tapped: the keys are back; two
 //     keys tapped are two CHAINs and nothing else; `+` again, and the steps are back. `copy` tapped, then
-//     an unused key (16, 15 or 14 here): one COPY, and the steps are back.
+//     an unused key (15 or 14 here): one COPY_FROM of the pattern playing, and the steps are back.
+//     On a chain of four, stopped: the second place tapped is LOOP 1, 1 and the other three go dark;
+//     tapped again, the same command and all four are lit; dragged from the second to the fourth, one
+//     LOOP 1, 3 as the finger lifts, the first dark from the moment the drag reaches it; `remove`, one
+//     REMOVE, and one place is left. The second place held half a second: the keys are back; an unused key
+//     is one COPY_FROM of that place's pattern, no LOOP, and the steps are back. Held and let go: nothing.
 //   - (issue 326) in the Beat sheet, at each of these sizes that shows the instrument: scrolled to
 //     the bank's last beat and that beat pressed, the line that says what happened and Save the
 //     beat are inside the sheet's visible part, Save answers at its centre and 2 px inside its
@@ -864,7 +869,7 @@ const click = async (b) => {
 const CHAIN_SAID = `
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const P = [...document.querySelectorAll("#chain .place")], has = (c) => P.flatMap((el, i) => (el.classList.contains(c) ? [i] : []));
-  const out = { places: P.map((el) => el.textContent), now: has("now"), cut: P.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent) };
+  const out = { places: P.map((el) => el.textContent), now: has("now"), dark: has("dark"), cut: P.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent) };
   const ways = new Set();
   if (window.rhythm.latest.view[67]) for (let i = 0; i < 14; i++) { ways.add(P[0].classList.contains("in")); await new Promise((r) => setTimeout(r, 50)); }
   return { ...out, flickers: ways.size };`;
@@ -1065,10 +1070,54 @@ const squareCase = async (
   hold(
     `${name}: copy, key ${slot}: ${JSON.stringify([copying.keys, sentCopy, used, copied.cells.length])}`,
     copying.keys === 16 &&
-      JSON.stringify(sentCopy) === `["29 0 0 ${slot - 1}"]` &&
+      JSON.stringify(sentCopy) === `["39 0 0 ${slot - 1}"]` &&
       used === 1 &&
       copied.cells.length === 256,
   );
+  // The places (D214 to D216), stopped: patterns 1, 2, 1 and 4.
+  await run(`window.rhythm.send([27, 0, 0, 0], [28, 0, 0, 1], [28, 0, 0, 0], [28, 0, 0, 3]);
+    for (let i = 0; i < 200 && window.rhythm.latest.view[66] !== 4; i++) await new Promise((r) => setTimeout(r, 10)); window.sentHere = [];`);
+  const line4 = async () => {
+    const { places: words, dark } = await run(CHAIN_SAID);
+    return [words.filter((w) => w && w !== "+").join(""), dark.join(""), (await run(SENT)).join()];
+  };
+  const is = (what, got, want) =>
+    hold(
+      `${name}, ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`,
+      JSON.stringify(got) === JSON.stringify(want),
+    );
+  await tapped(places[1]);
+  is("the second place tapped", await line4(), ["1214", "023", "37 1 1 1"]);
+  await tapped(places[1]);
+  is("tapped again", await line4(), ["1214", "", "37 1 1 1"]);
+  await touches("touchStart", [4, places[1]]);
+  await touches("touchMove", [4, places[2]]);
+  await touches("touchMove", [4, places[3]]);
+  is("dragged to the fourth, not lifted", await line4(), ["1214", "0", ""]);
+  await touches("touchEnd");
+  is("and lifted", await line4(), ["1214", "0", "37 1 3 1"]);
+  await tapped(up.chain[1]);
+  is("remove", await line4(), ["1", "", "38 0 0 0"]);
+  await run(
+    `window.rhythm.send([28, 0, 0, 1]); await new Promise((r) => setTimeout(r, 200)); window.sentHere = [];`,
+  );
+  await touches("touchStart", [4, places[1]]);
+  await new Promise((r) => setTimeout(r, 300));
+  const heldPlace = await run(LOOK);
+  const freeKey = gridKeys[slot - 4];
+  await touches("touchStart", [4, places[1]], [5, freeKey]);
+  await touches("touchEnd", [4, places[1]]); // the key's finger lifts
+  await touches("touchEnd");
+  const after = await run(LOOK);
+  is(
+    "the second place held, a key pressed",
+    [heldPlace.keys, ...(await line4()), after.cells.length],
+    [16, "12", "", `39 1 0 ${slot - 4}`, 256],
+  );
+  await touches("touchStart", [4, places[1]]);
+  await new Promise((r) => setTimeout(r, 300));
+  await touches("touchEnd");
+  is("held and let go", [...(await line4()), (await run(LOOK)).cells.length], ["12", "", "", 256]);
   await run(`window.rhythm.onPost = null; window.rhythm.send([27, 0, 0, 0]);`);
   // The line's looks: what is in it, the place now, and a chain that waits.
   const span = (n, from = 0) => Array.from({ length: n }, (_, i) => from + i);
