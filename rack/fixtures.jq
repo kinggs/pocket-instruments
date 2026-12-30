@@ -1,6 +1,6 @@
 # One fixture (format 1) as a C++ initialiser for Probe.cpp's Fixture. A format 2 fixture
 # (keys and views, Session 10) is left out: the Probe has no keys. The Rhythm module's own
-# self-test takes those (PLAN.md, Session 13). A format 3 fixture (the effects, Session 16) is
+# self-test takes those (docs/history/PLAN-HISTORY.md, Session 13). A format 3 fixture (the effects, Session 16) is
 # left out too, and so is a format 4 one (§20, Session 21): it has keys. And a format 5 one (§21,
 # ABI 16): the patterns, with keys, the Rhythm module's.
 def kind: {"play":5,"reset":2,"step":16,"prob":17,"swing":18,"length":19}[.cmd]

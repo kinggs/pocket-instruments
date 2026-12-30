@@ -173,6 +173,36 @@ build a framework for the next one yet.
 
 **No secrets** in commits, issues or pull requests.
 
+## Set up and build
+
+| For | You need |
+|---|---|
+| `make build`, `make test` | [mise](https://mise.jdx.dev/) (it installs the pinned Rust), make, a C++ compiler, binutils and a recent Node (⚠ the lowest version that works is not tested; v26 works). clang++ adds the ThreadSanitizer run |
+| `make term` | ALSA's headers (`alsa-lib` on Arch, `libasound2-dev` on Debian and Ubuntu) and `pkg-config` |
+| `make play`, `make p4`, `make listen` | `chromium` and `firefox` on the PATH |
+| The Rack plugin | The Rack SDK 2.6.6 from <https://vcvrack.com/downloads>, kept outside the repository, and `jq` |
+
+```sh
+mise install     # once: the Rust this repository pins
+make build       # the core, as a static library and as a .wasm
+make test        # the fixtures through all three harnesses, compared byte for byte
+make web         # after the core changes: copy the new .wasm into web/
+make term        # the terminal host: term/target/release/pocket-instruments
+```
+
+The Rack plugin:
+
+```sh
+make -C rack install RACK_DIR=/path/to/Rack-SDK   # builds the core and the plugin, installs it in Rack
+make -C rack showcase RACK_DIR=/path/to/Rack-SDK  # rack/build/Showcase.vcv: the reference patch
+```
+
+To play the page from a clone, run `make hear` and open
+`http://127.0.0.1:8417/web/rhythm.html`. Any static file server on the repository root works
+too.
+
+The root `index.html` is a small landing page. GitHub Pages serves the `main` branch as it is.
+
 ## Checking your work
 
 | Command | What it does | When |
@@ -191,9 +221,7 @@ build a framework for the next one yet.
 | `make -C rack install RACK_DIR=<Rack SDK>` | Builds the plugin and installs it in Rack. Needs the Rack SDK 2.6.6 and `jq` | When `rack/` or the core changed |
 | `make -C rack selftest RACK_APP=<Rack>` | Runs Rack headless at three sample rates | Before a Rack pull request |
 
-`make test` needs the pinned Rust toolchain (`rust-toolchain.toml`; `mise install` sets it
-up), a C++ compiler, binutils and Node. With `clang++` present it also runs the
-ThreadSanitizer check. It passed if it exited 0.
+`make test` passed if it exited 0.
 
 For a change to the Rack plugin, also say in the pull request what you loaded in VCV Rack and
 what you heard. No test here can hear it for you.

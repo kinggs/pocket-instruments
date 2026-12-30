@@ -13,7 +13,7 @@
 //! RETURN, read on every loop frame and added last, before the volume; `ROUTE` 1 names the
 //! effects that are the host's (the core does not sound them); `ROUTE` 4 names those, of them,
 //! that take the dry's place. Session 18's crossing over is gone, and with it two tests, each
-//! replaced by the rule that took its place (Session 24's Handover, in `PLAN.md` and later `PLAN-HISTORY.md`):
+//! replaced by the rule that took its place ("After Session 24", in `docs/history/PLAN-HISTORY.md`):
 //! "an outside effect's wet is the input, ramped" became `in_place_of_the_dry_...`, and "an
 //! effect the core sounds is heard from outside when ROUTE marks it" became
 //! `an_effect_route_1_names_is_the_host_s_...`. The model and its tour were written again

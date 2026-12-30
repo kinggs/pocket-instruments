@@ -1,5 +1,5 @@
 // `make bench`: what a frame of pi_process costs, in nanoseconds, on the release static
-// library (PLAN.md's ground rule: a change on the audio path says what it costs, measured).
+// library (AGENTS.md's rule: a change on the audio path says what it costs, measured).
 //
 // Each case is ten seconds of sound at 48 kHz, the mix (PI_AUDIO_MIX), in blocks of 128, on
 // the table clock at 120 bpm. Each runs five times; the best is reported, because anything
