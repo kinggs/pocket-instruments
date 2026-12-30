@@ -34,6 +34,9 @@ build has `-alpha.<n>` on its tag. How a release is made: [docs/RELEASING.md](do
   as often as you like: the steps after each drag are left alone. While `write` is held, a slider
   moved by the computer keys is recorded until `write` is let go, as before. In Rack and on the page
   (D193; #336).
+- The terminal program's download and `.deb` no longer carry a separate
+  `cpal-LICENSE-Apache-2.0.txt`: cpal's Apache-2.0 licence, with its full text, is in
+  `THIRD-PARTY-LICENSES.txt`, as before (D162; #331, thanks @mbogdanov).
 
 ### Fixed
 
