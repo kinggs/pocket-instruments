@@ -83,7 +83,7 @@ jobs:
 
       # The page plays through the Web Audio API, and Firefox runs no audio graph on a machine
       # with no sound device (its engine never started in the first run here, 2026-12-02): a
-      # sound server with its null sink stands in for one. Nothing is heard and nothing is muted.
+      # sound server with its null sink stands in for one. The browsers are muted (D205), and need it still.
       - name: A sound device that goes nowhere, for the browsers
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio
