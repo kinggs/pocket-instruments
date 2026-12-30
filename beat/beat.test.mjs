@@ -485,16 +485,21 @@ test("a link in place of a file: render gives the file's WAV, named for the beat
 const unprintable = (s) => [...s].filter((c) => c !== "\n" && /\p{Cc}/u.test(c));
 const ROW = "seed 1\n\npattern 1\n1  kick x...............\n";
 const C1_NAME = `pocket-instruments beat 1\nname A\u009b31mB\u009dC\n${ROW}`;
+// D209: the same refusal for a character that changes a line's direction, at the same column.
+const DIRECTION_NAME = `pocket-instruments beat 1\nname A\u202e31mB\u2066C\n${ROW}`;
+const DIRECTION_CREDIT = `pocket-instruments beat 1\nname ABC\ncredit D\u20692JE\n${ROW}`;
 const C1_CREDIT = `pocket-instruments beat 1\nname ABC\ncredit D\u009b2JE\n${ROW}`;
 // "name A" is six characters, so U+009B is column 7; "credit D" is eight, so column 9.
 const NAME_REFUSED = "line 2, column 7: name takes printable text: no tabs or control characters";
 const CREDIT_REFUSED =
   "line 3, column 9: credit takes printable text: no tabs or control characters";
 
-test("control characters in a beat's name or credit: refused by check, render and pack, of a file and a link, and none printed", () => {
+test("control and direction characters in a beat's name or credit: refused by check, render and pack, of a file and a link, and none printed", () => {
   for (const [name, text, why] of [
     ["c1-name", C1_NAME, NAME_REFUSED],
     ["c1-credit", C1_CREDIT, CREDIT_REFUSED],
+    ["direction-name", DIRECTION_NAME, NAME_REFUSED],
+    ["direction-credit", DIRECTION_CREDIT, CREDIT_REFUSED],
   ]) {
     const file = join(scratch, `${name}.beat`);
     writeFileSync(file, text);
