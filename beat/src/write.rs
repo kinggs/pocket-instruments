@@ -31,8 +31,8 @@ fn text_of(field: &[u8]) -> &[u8] {
     &field[..n]
 }
 
-/// A name or credit the text carries back to the same bytes: UTF-8, no control character,
-/// zero-padded, no space at either end (the reader drops those).
+/// A name or credit the text carries back to the same bytes: UTF-8, no control or
+/// direction-changing character, zero-padded, no space at either end (the reader drops those).
 fn text_ok(field: &[u8]) -> bool {
     let t = text_of(field);
     field[t.len()..].iter().all(|c| *c == 0)

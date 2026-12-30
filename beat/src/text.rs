@@ -79,13 +79,19 @@ pub fn cut(bytes: &[u8], most: usize) -> usize {
     n
 }
 
-/// Where `text`, valid UTF-8, holds its first control character: C0 (U+0000 to U+001F), DEL
-/// (U+007F) or C1 (U+0080 to U+009F, in UTF-8 C2 80 to C2 9F). A name and a credit hold none
-/// (D203); the reader and the writer both ask here, so they cannot come to differ.
+/// Where `text`, valid UTF-8, holds the first character a name or a credit may not: a control
+/// character, C0 (U+0000 to U+001F), DEL (U+007F) or C1 (U+0080 to U+009F, in UTF-8 C2 80 to
+/// C2 9F) (D203); or one that embeds, overrides or isolates a line's direction, U+202A to U+202E
+/// (E2 80 AA to E2 80 AE) or U+2066 to U+2069 (E2 81 A6 to E2 81 A9) (D209). The reader and the
+/// writer both ask here, so they cannot come to differ.
 pub fn control(text: &[u8]) -> Option<usize> {
     (0..text.len()).find(|&i| match text[i] {
         0..=0x1F | 0x7F => true,
         0xC2 => matches!(text.get(i + 1), Some(0x80..=0x9F)),
+        0xE2 => matches!(
+            text.get(i + 1..i + 3),
+            Some([0x80, 0xAA..=0xAE] | [0x81, 0xA6..=0xA9])
+        ),
         _ => false,
     })
 }
