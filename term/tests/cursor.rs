@@ -112,12 +112,6 @@ fn with_the_pattern_up_already_or_beside_the_first_arrow_starts_there_too() {
         r.send(LEFT);
         assert_eq!(r.host.cursor(), Some((0, 0)));
     }
-    // Put away beside the instrument, an arrow brings it back.
-    let mut r = Rig::new(Mode::Hold);
-    r.host.room = Room::Wide;
-    r.send(b"`");
-    r.send(DOWN);
-    assert_eq!((r.host.pattern_up(), r.host.cursor()), (true, Some((0, 0))));
 }
 
 #[test]
@@ -152,7 +146,7 @@ fn the_arrows_move_a_step_and_a_sound_and_stop_at_the_edges() {
         assert_eq!(r.host.cursor(), Some((1, 1)));
         r.times(20, RIGHT);
         assert_eq!(r.host.cursor(), Some((1, 15)));
-        r.times(20, DOWN);
+        r.times(14, DOWN); // one more is the chain line (D217; chain.rs)
         assert_eq!(r.host.cursor(), Some((15, 15)), "bottom right");
         r.send(LEFT);
         r.send(UP);
@@ -412,7 +406,6 @@ fn bar() -> Picture {
         length: 16,
         chosen: 2,
         step: Some(12),
-        used: 1,
     }
 }
 
@@ -546,48 +539,31 @@ fn the_hint_line_names_the_keys_and_what_they_do() {
     let p = bar();
     let mut h = Host::new(Mode::Hold);
     h.view = view();
-    let away = "1…v play  7+key sound  p write  i+key fx  space stop  ` pattern  ? keys";
+    let away = "1…v play  7+key sound  p write  i+key fx  space stop  ` pattern  ? help";
     let g = draw(&h, &p, false);
     assert_eq!(mono(&g, 23, 1), away, "the weave up: ` is the pattern");
-    assert_eq!(
-        mono(&g, 10, 4),
-        "pattern, two sounds a line   arrows: a cursor, to write   ` the weave"
-    );
     let h = at(Room::Main, 13, 6);
     let g = draw(&h, &p, false);
-    assert_eq!(
-        mono(&g, 10, 4),
-        "blip, step 7     arrows move   space on, off   esc leaves"
-    );
-    let on = "arrows move  space on, off  o stop  esc leave  ` weave  ? keys";
+    let on = "arrows move  space on, off  o stop  esc leave  ` weave  ? help";
     assert_eq!(mono(&g, 23, 1), on);
     let h = at(Room::Wide, 13, 6);
     let g = draw(&h, &p, true);
-    assert_eq!(
-        mono(&g, 21, 83),
-        "blip, step 7     arrows move   space on, off   esc leaves"
-    );
-    let on = "arrows move  space on, off  o stop  esc leave  ` pattern  ? keys";
+    assert_eq!(mono(&g, 21, 100), "blip, step 7   space on, off");
+    let on = "arrows move  space on, off  o stop  esc leave  ` keys  ? help";
     assert_eq!(mono(&g, 23, 1), on);
     let mut h = Host::new(Mode::Tap);
     h.room = Room::Wide;
     h.view = view();
     let g = draw(&h, &p, true);
-    assert_eq!(
-        mono(&g, 21, 83),
-        "arrows: a cursor, to write     ` puts the pattern away"
-    );
-    assert!(mono(&g, 23, 1).contains("? keys"), "in tap mode too");
+    assert_eq!(mono(&g, 21, 100), "arrows: a cursor, to write");
+    assert!(mono(&g, 23, 1).contains("? help"), "in tap mode too");
 }
 
 #[test]
 fn with_the_cursor_on_the_longest_name_the_line_still_fits() {
     let p = bar();
-    let h = at(Room::Main, 4, 15);
-    let g = draw(&h, &p, false);
-    assert_eq!(
-        mono(&g, 10, 4),
-        "synth snare, step 16     arrows move   space on, off   esc leaves"
-    );
-    assert_eq!(g.at(79, 10).ch(), ' ');
+    let h = at(Room::Wide, 4, 15);
+    let g = draw(&h, &p, true);
+    let words = "synth snare, step 16   space on, off";
+    assert_eq!(mono(&g, 21, 100), words);
 }

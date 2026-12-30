@@ -79,7 +79,7 @@ fn the_kitty_protocol_reads_press_repeat_release_shift_and_the_key_s_place() {
     assert_eq!(keys[0], (Key::Char('q'), false, Kind::Press, Some('q')));
     assert_eq!(keys[1], (Key::Char('q'), false, Kind::Release, Some('q')));
     assert_eq!(keys[2], (Key::Char('7'), true, Kind::Press, Some('&')));
-    assert_eq!(keys[3].0, Key::Other); // left Shift on its own
+    assert_eq!(keys[3].0, Key::Shift); // left Shift on its own
     assert_eq!(keys[4].2, Kind::Repeat);
     // The base layout key wins: Cyrillic й on the key where q is on a US layout.
     let got = r.feed(b"\x1b[1081::113;1:1u");

@@ -162,7 +162,7 @@ fn the_helpers_shortcut_lines() {
             ("- =  m", "volume; the sounds sheet"),
             (
                 "`  arrows  space",
-                "the pattern or the weave; move in it; step on, off"
+                "the pattern, and back; move in it; step on, off"
             ),
             ("esc  ^q", "leave the pattern; let every latch go; quit"),
             (":", "a command line: w e link bank new q"),

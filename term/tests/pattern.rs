@@ -38,7 +38,6 @@ fn bar() -> Picture {
         length: 16,
         chosen: 2,
         step: Some(12),
-        used: 0b1001,
     }
 }
 
@@ -90,7 +89,8 @@ fn mono_rows(g: &Grid, x0: usize, rows: std::ops::Range<usize>) -> Vec<String> {
     .collect()
 }
 
-const HINT: &str = "pattern, two sounds a line   arrows: a cursor, to write   ` the weave";
+/// The chain line of a view whose chain is pattern 1 alone (D217): `copy`, `remove`, the place, `+`.
+const CHAIN: &str = " copy remove  1   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·";
 
 #[test]
 fn at_80_by_24_the_pattern_has_the_displays_rows_two_sounds_a_line() {
@@ -109,7 +109,7 @@ fn at_80_by_24_the_pattern_has_the_displays_rows_two_sounds_a_line() {
             (10, "▀▀▀"),
             (27, "▀▀▀"),
             (44, "▀▀▀"),
-            (61, "███"),
+            (62, "█"), // they sound: the centre alone (D217)
         ]),
         row(&[
             (4, " 3  4"),
@@ -121,11 +121,11 @@ fn at_80_by_24_the_pattern_has_the_displays_rows_two_sounds_a_line() {
         ]),
         row(&[(4, " 5  6")]),
         row(&[(4, " 7  8")]),
-        row(&[(4, " 9 10"), (61, "▀▀▀")]),
+        row(&[(4, " 9 10"), (62, "▀")]),
         row(&[(4, "11 12")]),
         row(&[(4, "13 14"), (14, "▄▄▄"), (22, "▄▄▄"), (73, "▄▄▄")]),
         row(&[(4, "15 16"), (39, "▀▀▀")]),
-        row(&[(4, HINT)]),
+        CHAIN.to_string(),
     ];
     assert_eq!(mono_rows(&g, 0, 1..11), want);
 }
@@ -135,7 +135,8 @@ fn at_80_by_24_nothing_but_the_display_gives_way() {
     let (v, h, p) = (view(), Host::new(Mode::Hold), bar());
     let cloth = main_screen(&scene(&v, &h, None));
     let g = main_screen(&scene(&v, &h, Some(&p)));
-    for y in (0..24).filter(|y| !(1..11).contains(y)) {
+    // The chain line is under both (D217).
+    for y in (0..24).filter(|y| !(1..10).contains(y)) {
         for x in 0..80 {
             assert_eq!(g.at(x, y), cloth.at(x, y), "column {x} of row {y}");
         }
@@ -179,7 +180,16 @@ fn with_no_colour_the_playhead_and_the_chosen_number_are_reversed_and_nothing_el
             }
         }
     }
-    assert_eq!(reversed, [(61, 1), (62, 1), (63, 1), (4, 3), (5, 3)]);
+    // And since D217 the numbers of what sounds: the kick, the snare and the clap, in bold.
+    reversed.retain(|&(_, y)| y < 10); // the chain line's are chain.rs's
+    let want = [
+        [(61, 1), (62, 1), (63, 1)].as_slice(),
+        &[(4, 2), (5, 2), (7, 2), (8, 2)],
+        &[(4, 3), (5, 3)],
+        &[(4, 6), (5, 6)],
+    ];
+    assert_eq!(reversed, want.concat());
+    assert!(g.at(5, 2).mono().1.bold && !g.at(5, 3).mono().1.bold);
     assert!(g.at(62, 2).mono().1.bold, "a sounding step is bold");
     assert!(!g.at(11, 2).mono().1.bold, "a step only set is not");
 }
@@ -257,7 +267,7 @@ fn a_held_function_keys_list_covers_the_pattern_as_it_covers_the_cloth() {
     for k in [PI_KEY_PLAY, PI_KEY_WRITE] {
         v[PI_VIEW_HELD..PI_VIEW_HELD + 4].copy_from_slice(&(1u32 << k).to_le_bytes());
         let g = main_screen(&scene(&v, &h, Some(&p)));
-        assert!(g.plain().contains(HINT), "key {k} leaves it up");
+        assert!(g.plain().contains(" 1  2"), "key {k} leaves it up");
     }
 }
 
@@ -268,7 +278,8 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
     let g = wide_screen(&scene(&v, &h, Some(&p)));
     assert_eq!((g.w, g.h), (150, 24));
     for y in 0..24 {
-        for x in 0..80 {
+        // Alone, the main screen has the chain line in the display's last rows (D217).
+        for x in (0..80).filter(|_| y != 9 && y != 10) {
             assert_eq!(g.at(x, y), main.at(x, y), "column {x} of row {y}");
         }
         for x in 80..82 {
@@ -286,11 +297,11 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
         )]),
         line(
             " 1",
-            "███  ·   ·   ·  ███  ·   ·   ·  ███  ·   ·   ·  ███  ·   ·   ·",
+            "███  ·   ·   ·  ███  ·   ·   ·  ███  ·   ·   ·  ▌█▐  ·   ·   ·",
         ),
         line(
             " 2",
-            " ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·  ███  ·   ·   ·",
+            " ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·  ▌█▐  ·   ·   ·",
         ),
         line(
             " 3",
@@ -306,7 +317,7 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
         line(" 8", empty),
         line(
             " 9",
-            " ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·  ███  ·   ·   ·",
+            " ▪   ·   ·   ·   ▪   ·   ·   ·   ▪   ·   ·   ·  ▌█▐  ·   ·   ·",
         ),
         line("10", empty),
         line("11", empty),
@@ -323,10 +334,10 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
         line("16", empty),
         String::new(),
         row(&[(
-            83,
-            "slots   1  2  3  4   5  6  7  8   9 10 11 12  13 14 15 16",
+            87,
+            "1   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·",
         )]),
-        row(&[(83, "arrows: a cursor, to write     ` puts the pattern away")]),
+        row(&[(86, "copy remove   arrows: a cursor, to write")]),
         String::new(),
         String::new(),
     ];
@@ -334,7 +345,7 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
 }
 
 #[test]
-fn beside_the_chosen_sound_the_playhead_and_the_slots_are_marked() {
+fn beside_the_chosen_sound_and_the_playhead_are_marked() {
     let (v, h, p) = (view(), Host::new(Mode::Hold), bar());
     let g = wide_screen(&scene(&v, &h, Some(&p)));
     let on = |ch, fg| Cell::text(ch, fg, Tok::Display);
@@ -346,10 +357,6 @@ fn beside_the_chosen_sound_the_playhead_and_the_slots_are_marked() {
     assert_eq!(g.at(135, 5), on('▪', Tok::Ochre));
     assert_eq!(g.at(87, 3), on('█', Tok::Ecru));
     assert_eq!(g.at(87, 4), on('▪', Tok::Thread));
-    // Slot 1 plays, slot 4 is used, slot 2 is not.
-    assert_eq!(g.at(91, 20), Cell::text('1', Tok::Ground, Tok::Ochre));
-    assert_eq!(g.at(94, 20), Cell::text('2', Tok::Lilac, Tok::Tile));
-    assert_eq!(g.at(100, 20), Cell::text('4', Tok::Ground, Tok::Ecru));
 }
 
 #[test]
@@ -430,18 +437,17 @@ fn a_swap_lets_no_key_and_no_latch_go() {
 }
 
 #[test]
-fn beside_it_is_there_from_the_start_and_each_size_remembers_its_own() {
+fn beside_it_is_always_there_and_the_main_screen_remembers_its_own() {
+    // D217 item 5, in place of O206 (2): the key no longer puts it away there.
     let mut h = Host::new(Mode::Hold);
     h.room = Room::Wide;
+    send(&mut h, b"``");
     assert!(h.pattern_up());
-    send(&mut h, b"`");
-    assert!(!h.pattern_up(), "the key puts it away");
     h.room = Room::Main;
-    assert!(!h.pattern_up());
-    send(&mut h, b"`");
-    assert!(h.pattern_up());
-    h.room = Room::Wide;
-    assert!(!h.pattern_up(), "still away when the window is wide again");
+    assert!(
+        !h.pattern_up(),
+        "the wide window's presses are not this one's"
+    );
     send(&mut h, b"`");
     assert!(h.pattern_up());
 }
@@ -558,7 +564,6 @@ fn a_step_shows_at_once_and_stays_when_another_sound_is_chosen() {
     assert_eq!(p.rows[1], 0);
     let p = r.type_("z");
     assert_eq!(p.rows[1], steps("............x..."));
-    assert_eq!(p.used, 1);
     // And from the snapshot alone, once it has come.
     for _ in 0..30 {
         r.block();

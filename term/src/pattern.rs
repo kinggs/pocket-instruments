@@ -22,8 +22,6 @@ pub struct Picture {
     pub chosen: u8,
     /// The playhead's step; none while stopped.
     pub step: Option<u8>,
-    /// Bit p: pattern p is used.
-    pub used: u16,
 }
 
 // Snapshot version 5 (`core/src/snapshot_layout.rs`): which patterns are written, and a written
@@ -110,7 +108,6 @@ impl Watch {
             length: view[PI_VIEW_LENGTH],
             chosen,
             step: (view[PI_VIEW_FLAGS] & on == on).then_some(view[PI_VIEW_STEP]),
-            used: u16_at(view, PI_VIEW_USED),
         })
     }
 

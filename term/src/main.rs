@@ -482,8 +482,8 @@ fn rhythm(
             pattern: seen.as_ref(),
         };
         let grid = match host.room {
-            Room::Wide if up => screen::wide_screen(&scene),
-            Room::Wide | Room::Main => screen::main_screen(&scene),
+            Room::Wide => screen::wide_screen(&scene),
+            Room::Main => screen::main_screen(&scene),
             Room::Pocket => screen::pocket_screen(&scene),
             Room::Tiny => screen::tiny_screen(w, h),
         };
