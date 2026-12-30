@@ -62,7 +62,7 @@ Not used: a screen library (ratatui and the like): the screens are fixed grids o
 drawn from a cell buffer by this crate, with only what changed sent.
 
 Apache-2.0 allows linking into an MIT program; a binary someone distributes carries cpal's
-notice. `CREDITS.md` lists both.
+licence, which the release has in `THIRD-PARTY-LICENSES.txt` (D207). `CREDITS.md` lists both.
 
 ## The command, the menu and the config (D125)
 
