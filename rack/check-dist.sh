@@ -55,7 +55,10 @@ grep -q 'Copyright 2014 Emilie Gillet' "$dir/res/stmlib-plaits-MIT.txt" 2>/dev/n
 # D208: what the core links of the Rust standard library, and our own licence.
 grep -q 'Copyright notices for The Rust Standard Library' "$dir/res/rust-std-COPYRIGHT.html" 2>/dev/null ||
     fail "no res/rust-std-COPYRIGHT.html: the plugin ships the Rust standard library without its notices"
-cmp -s "$(dirname "$0")/../LICENSE" "$dir/LICENSE" || fail "no LICENSE, or not the repository's"
+# cat, not cmp: MSYS2's own shell has no cmp, and the one it found on GitHub's Windows runner refused
+# two equal files (2026-12-30; ⚠ read as Git for Windows', whose /tmp is another folder).
+[ -s "$dir/LICENSE" ] && [ "$(cat "$dir/LICENSE")" = "$(cat "$(dirname "$0")/../LICENSE")" ] ||
+    fail "no LICENSE, or not the repository's"
 
 case $platform in
 lin-x64)
