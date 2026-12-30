@@ -1,4 +1,4 @@
-/* Pocket Instruments: the engine's C ABI, version 19 (1 plus sound: D44; 3 adds samples: D50;
+/* Pocket Instruments: the engine's C ABI, version 22 (1 plus sound: D44; 3 adds samples: D50;
  * 4 adds keys and the view: D51; 5 adds snapshot version 2 and PI_AUDIO_BOTH: D55, D57;
  * 6 adds the lane, the fx key, the four repeats and snapshot version 3: D66, D67;
  * 7 adds the bus and seven sound effects on the mix, with no new call or command: D67;
@@ -31,7 +31,11 @@
  * 19 gives effects 15 and 16 their sound, with no new call, command, view byte or snapshot
  * byte: 15 moves the sliders each hit in the effects uses by a wave read at the playhead's step,
  * 16 slows the sounds in the effects as effect 1 does, with the speed wobbling: D172,
- * ENGINE.md sections 17 and 18).
+ * ENGINE.md sections 17 and 18;
+ * 20 adds PI_CMD_PARAM_END: D193; 21 adds PI_CMD_CELL: D198;
+ * 22 adds a loop inside the chain, places taken out of it and a copy that names its source:
+ * PI_CMD_LOOP, PI_CMD_REMOVE, PI_CMD_COPY_FROM and the view's bytes 88 to 92, with nothing new
+ * in a snapshot: D214, D215, ENGINE.md section 21).
  *
  * The contract both hosts link. ENGINE.md beside the crate is the specification; this file is
  * the same thing in C. Where they disagree, ENGINE.md is right.
@@ -55,7 +59,7 @@
 extern "C" {
 #endif
 
-#define PI_ABI_VERSION 21u
+#define PI_ABI_VERSION 22u
 
 #define PI_TICKS_PER_STEP 96u /* a step is a sixteenth note */
 #define PI_TRACKS 16u         /* one per grid key: key n plays track n (D30) */
@@ -195,6 +199,23 @@ extern "C" {
                                keeps the sound's own A and B; off, it forgets. Stopped, the sound then
                                plays once, on or off. Whatever keys are held, and not a key itself. A
                                pattern that is not the active one, or an index past 15: ignored */
+/* The chain's places (ABI 22; ENGINE.md section 21, designed 2026-12-30; D214). A place is counted
+ * from 0 in the chain on show: the next chain while one waits, else the chain. A loop is the
+ * moment's: in no snapshot, and PI_CMD_LOOP moves no generation. pi_load ends it. */
+#define PI_CMD_LOOP 37u /* a: a first place, b: a last (either order), value: not 0. Those places
+                               alone repeat; the range already asked for again, and the whole chain
+                               plays. value 0: the whole chain, a and b not read. The chain is kept
+                               whole. Playing, it lands where the playing pattern wraps, going on from
+                               the next place if that is in the range; stopped, at once. A first place
+                               past the chain's end: ignored; a last one is held to it. PI_CMD_PATTERN
+                               ends a loop, PI_CMD_CHAIN does not */
+#define PI_CMD_REMOVE 38u /* The places of the loop asked for leave the chain, or its last place if
+                               there is none. The patterns are kept, and one place always stays. Playing,
+                               the shorter chain is the next chain and goes on with what followed, with
+                               no restart; stopped, at once. An edit: the chain is in the snapshot */
+#define PI_CMD_COPY_FROM 39u /* a: 0..15, the pattern copied; value: 0..15, the slot. As PI_CMD_COPY
+                               with a source of its own (D215), at once, onto the active pattern too.
+                               Past 15, either: ignored */
 
 /* Keys. 0..15 are the grid, left to right, top to bottom. */
 #define PI_KEY_SOUND 16u
@@ -243,7 +264,16 @@ extern "C" {
 #define PI_VIEW_CHAIN 72u     /* 8 bytes: entry 2i in the low four bits of byte 72 + i, 2i + 1 in the
                                  high four; zero past the chain's length */
 #define PI_VIEW_NEXT 80u      /* 8 bytes: the next chain, the same way; all zero while none waits */
-/* 88 to 95 retired in ABI 18, zero. 96 to 359: the weave's cloth (ABI 18, section 16; D167). */
+/* 88 to 92: the loop (ABI 22, section 21; D214). Something waits to land while PI_VIEW_NEXT_LEN
+ * is not 0 or the two ranges differ. */
+#define PI_VIEW_LOOP 88u      /* u8: the first place of the loop playing, in PI_VIEW_CHAIN */
+#define PI_VIEW_LOOP_LEN 89u  /* u8: how many places it has; 0 for none, and 88 is then 0 */
+#define PI_VIEW_ASK 90u       /* u8: the first place of the loop asked for, in the chain on show:
+                                 PI_VIEW_NEXT while one waits, else PI_VIEW_CHAIN */
+#define PI_VIEW_ASK_LEN 91u   /* u8: how many; 0 for none, and 90 is then 0 */
+#define PI_VIEW_THEN 92u      /* u8: the place of the chain on show that plays next, or, while
+                                 PI_VIEW_FLAG_STEP is clear, where play begins */
+/* 93 to 95 zero, retired in ABI 18. 96 to 359: the weave's cloth (ABI 18, section 16; D167). */
 #define PI_VIEW_SHED 96u        /* u16: bit t, track t is set on the step the playhead plays next;
                                    0 unless PI_VIEW_FLAG_STEP */
 #define PI_VIEW_CLOTH 100u      /* PI_VIEW_CLOTH_STEPS entries of 4 bytes, entry a the step woven a

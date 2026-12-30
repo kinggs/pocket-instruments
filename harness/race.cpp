@@ -115,9 +115,11 @@ struct Layout {
         return s.b + at;
     }
     static uint32_t active(const Snap& s) {
-        // The chain's one entry: no pattern key is pressed here, and no fixture entered leaves a
-        // longer chain. Were one to, the audio thread's pace would choose the pattern edited.
-        if (s.b[CHAIN_LEN] != 1) die("race.cpp expects a chain of one pattern");
+        // Every entry of the chain is one pattern: no pattern key is pressed here, and only the
+        // active pattern is added (ABI 22). Were they to differ, the audio thread's pace would
+        // choose the pattern edited.
+        for (uint32_t i = 1; i < s.b[CHAIN_LEN]; i++)
+            if (s.b[CHAIN + i] != s.b[CHAIN]) die("race.cpp expects a chain of one pattern");
         return s.b[CHAIN];
     }
 };
@@ -177,14 +179,19 @@ struct Allowed {
         if (was.b[Layout::CHOSEN] != now.b[Layout::CHOSEN]) rec = 0;
 
         // What the message itself does to what a step keeps: as today, whatever was recorded.
-        if (c.type == PI_CMD_COPY && c.value != p) {
+        // A copy, from the active pattern or (ABI 22, D215) from the one named.
+        bool copy = c.type == PI_CMD_COPY || c.type == PI_CMD_COPY_FROM;
+        uint32_t source = c.type == PI_CMD_COPY_FROM ? c.a : p;
+        if (copy && c.value != source) {
             for (uint32_t i = 0; i < 256; i++) {
-                auto from = steps.find(p << 8 | i);
+                auto from = steps.find(source << 8 | i);
                 if (from == steps.end())
                     steps.erase(c.value << 8 | i);
                 else
                     steps[c.value << 8 | i] = from->second;
             }
+        } else if (copy) {
+            // Onto itself: nothing.
         } else if (c.type == PI_CMD_KEEP || (c.type == PI_CMD_STEP && c.value == 0)) {
             steps.erase(at(p, c.a, c.b));  // a pair set, or forgotten
         } else {
@@ -201,9 +208,10 @@ struct Allowed {
 
     // Any step may arrive now, or none: the pseudo-code of section 20, for each it could be.
     void arrive(const Snap& now) {
+        if (rec == 0) return;
         uint32_t p = Layout::active(now), t = now.b[Layout::CHOSEN];
         const uint8_t* b = Layout::block(now, p);
-        if (rec == 0 || !b) return;
+        if (!b) return;
         uint16_t own[2] = {u16_at(now.b + Layout::SLIDERS + 4 * t),
                            u16_at(now.b + Layout::SLIDERS + 4 * t + 2)};
         for (uint32_t st = 0; st < b[Layout::LENGTH]; st++) {
@@ -549,6 +557,12 @@ struct Other {
         if (!(b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_STEP))
             ok = ok && b[PI_VIEW_SHED] == 0 && b[PI_VIEW_SHED + 1] == 0;
         ok = ok && b[PI_VIEW_HEARD] <= PI_FX_MAX;
+        // Section 21, ABI 22: both loops are places of their chains, and so is the next place.
+        unsigned chain = b[PI_VIEW_CHAIN_LEN],
+                 shown = b[PI_VIEW_NEXT_LEN] ? b[PI_VIEW_NEXT_LEN] : chain;
+        ok = ok && b[PI_VIEW_LOOP] + b[PI_VIEW_LOOP_LEN] <= chain && b[PI_VIEW_POS] < chain &&
+             b[PI_VIEW_ASK] + b[PI_VIEW_ASK_LEN] <= shown && b[PI_VIEW_THEN] < shown &&
+             b[93] == 0 && b[94] == 0 && b[95] == 0;
         // Since D121 (2026-11-26) the bar is the chosen sound with bpm held (it was 0).
         if (held >> PI_KEY_BPM & 1)
             ok = ok && field == (1u << volume) - 1 && bar == 1u << b[PI_VIEW_SEL];
@@ -656,6 +670,7 @@ struct Other {
             std::memcmp(view.b + PI_VIEW_A, last.b + PI_VIEW_A, 4) != 0 ||
             ((view.b[PI_VIEW_FLAGS] ^ last.b[PI_VIEW_FLAGS]) & flags) != 0 ||
             view.b[PI_VIEW_SEL] != last.b[PI_VIEW_SEL] ||
+            std::memcmp(view.b + PI_VIEW_ASK, last.b + PI_VIEW_ASK, 2) != 0 ||  // no step moves it
             bool(last.b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE) != allowed.write)
             modes++;
         Snap again;
@@ -729,11 +744,24 @@ struct Other {
                     edit(pi_cmd{0, PI_CMD_FX, a, 0, 0, rnd() % 17});
                 else if (rnd() % 2)
                     edit(pi_cmd{0, PI_CMD_FXSOUND, a, 0, 0, rnd() % 2});
-                else
+                else if (rnd() % 2)
                     edit(pi_cmd{0, PI_CMD_COPY, 0, 0, 0, b});
+                else  // ABI 22 (D215): from any pattern, onto any, the active one too
+                    edit(pi_cmd{0, PI_CMD_COPY_FROM, a, 0, 0, b});
                 break;
             default:
-                edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
+                // The pattern's length, or (ABI 22, D214) the chain's places: added, looped, taken
+                // out. Only the active pattern is added, so whichever place the audio thread has
+                // reached the same pattern plays; what is on show, asked for and saved does not
+                // depend on it.
+                if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
+                else if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_CHAIN, 0, 0, 0, Layout::active(plain)});
+                else if (rnd() % 3)
+                    edit(pi_cmd{0, PI_CMD_LOOP, uint8_t(a % 6), uint8_t(b % 6), 0, rnd() % 4});
+                else
+                    edit(pi_cmd{0, PI_CMD_REMOVE, 0, 0, 0, 0});
                 break;
         }
     }
@@ -850,7 +878,13 @@ struct Other {
         for (uint8_t i : {0, 1}) edit(pi_cmd{0, PI_CMD_PARAM_END, i, 0, 0, 0});
         if (patterns) {
             load(built(true));
-            return settle().snap;
+            Snap whole = settle().snap;
+            // A chain of several patterns (patterns-loop) is not one the churn after can edit.
+            bool one = true;
+            for (uint32_t i = 1; i < whole.b[Layout::CHAIN_LEN]; i++)
+                one = one && whole.b[Layout::CHAIN + i] == whole.b[Layout::CHAIN];
+            if (!one) load(built(false));
+            return whole;
         }
         for (uint8_t k : {PI_KEY_BPM, 11u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
         for (uint8_t k : {11u, PI_KEY_BPM}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
