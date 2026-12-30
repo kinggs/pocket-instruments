@@ -229,8 +229,8 @@ The fragment is input from anyone. Besides `pib_read`'s refusals:
   text (`textContent`), never as HTML. `pib_read` already refuses control characters in both,
   C0, DEL and C1 (`BEAT.md`, "Built", reading 5; D203), so a name cannot carry a
   terminal's escape codes either.
-  Characters that change a line's direction (U+202E) are not refused, so a name could read
-  backwards: accepted as built (D161 item 4). Not taken: refusing them in `pib_read`.
+  ⚠ Characters that change a line's direction (U+202E) are not refused; a name could read
+  backwards. For Kenny: refuse them in `pib_read` or show them as they are.
 - **Nothing plays by itself.** Opening a link loads a beat at most. Sound starts on the player's
   touch, as it does today.
 - **Where a link is seen:** the browser's history, and every app that carries it, holds the beat.
