@@ -1157,7 +1157,8 @@ one while `copy to` is armed. The chain strip: up to 16 tile places, the one pla
 the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
 
 **Rack: a 20 HP expander touching Rhythm's left edge** (101.6 × 128.5 mm; D176, ruled
-2026-12-07). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
+2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
+`rack-pattern-200.png`). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
 numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 
 | What | mm |

@@ -49,7 +49,7 @@ Rack only: the page and the terminal have no expanders and no jacks to break out
 also comes to the page (a panel opened by a ninth menu row, "Patterns") and the terminal (the
 `: r` overlay, replaced by D206), by D177.
 
-**Amended 2026-12-29 (D190; not built):** the editor is not only Rack's. Its name is **pattern**, and
+**Amended 2026-12-29 (D190; built on `expanders` for the page, the terminal and Rack):** the editor is not only Rack's. Its name is **pattern**, and
 one rule of room holds on every host. Where there is room it sits beside the whole instrument: in
 Rack, in a desktop page's window, in a terminal large enough. Where there is not, it is the pattern
 or the keys, never both: on a phone it takes the sixteen keys' square. Its cells are pressed on the
@@ -61,6 +61,15 @@ What is left to design is O60.
 
 **The terminal, ruled 2026-12-30 (D206):** at 150 columns by 24 the pattern sits beside the instrument;
 under that it takes the display's rows, and the keys stay. One key swaps it with the cloth. No colon row.
+
+## The editor in Rack, as built (issue 5; on `expanders`)
+
+`rack/src/Pattern.cpp`, slug `RhythmPattern`, with its rules in `rack/src/pattern.hpp` (what is shown,
+where it answers, what a press sends) and Rhythm's side in `rack/src/beside.hpp`. Its `process` is
+Rack's empty one. Held by `rack/test/pattern.cpp` (`make test-jacks`), by `rack/selftest.sh`'s fourth
+patch and, for the locked read (`pi::Shared`), by `harness/race.cpp`. Its picture is taken by
+`rack/pattern-shot.sh`. ⚠ The build's readings, the slug and the name among them, are Kenny's to rule;
+they are listed in pull request 321.
 
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 

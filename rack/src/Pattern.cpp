@@ -184,24 +184,25 @@ struct Pattern : Module {
         hold(until([&] { return !g.playing; }), "stopped");
         turn([] {});
         const uint16_t* now = want[g.active & 3];
-        // Two cells of two rows, the second before a snapshot can have the first.
-        click(pi::PATTERN_CELL, 8, 1);
-        hold(until([&] { return g.chosen == 8 && g.rows[8] == 0x0002; }),
-             "a cell of row 9, step 2");
+        // Rows 9, 6 and 9: the first is saved at once, so the next save is a quarter second off, and
+        // row 6 is edited and left before any snapshot can have it. It must not flicker off.
         uint32_t count = snapSeen;
+        click(pi::PATTERN_CELL, 8, 1);
+        hold(until([&] { return g.chosen == 8 && g.rows[8] == 0x0002 && snapSeen != count; }),
+             "a cell of row 9, step 2");
         click(pi::PATTERN_CELL, 5, 4);
+        hold(until([&] { return g.chosen == 5 && g.rows[5] == 0x0010; }),
+             "a cell of row 6, step 5");
+        count = snapSeen;
+        click(pi::PATTERN_CELL, 8, 2);
         bool stayed = true;
         hold(until([&] {
-                 stayed = stayed && g.rows[8] == 0x0002;
-                 return g.chosen == 5 && g.rows[5] == 0x0010;
-             }),
-             "a cell of row 6, step 5");
-        hold(until([&] {
-                 stayed = stayed && g.rows[8] == 0x0002 && g.rows[5] == 0x0010;
-                 return snapSeen != count;
+                 stayed = stayed && g.rows[5] == 0x0010;
+                 return g.rows[8] == 0x0006 && snapSeen != count;
              }) &&
                  stayed,
-             "both rows stay lit until the snapshot has them, and after");
+             "a row just left stays lit until the snapshot has it, and after");
+        click(pi::PATTERN_CELL, 8, 2);
         click(pi::PATTERN_CELL, 8, 1);
         click(pi::PATTERN_CELL, 5, 4);
         hold(until([&] { return g.chosen == 5 && rowsAre(now); }), "both off: the beat as it was");

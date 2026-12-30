@@ -540,8 +540,9 @@ the link and the page opens with that beat.
 
 ## In VCV Rack
 
-Rhythm is a 27 HP module in the Pocket Instruments plugin. A second module, Probe, is in the
-plugin for testing. It is not an instrument, and the module browser does not show it.
+Rhythm is a 27 HP module in the Pocket Instruments plugin. Rhythm Pattern, 20 HP, goes beside it and
+shows [every sound's steps at once](#the-pattern-module). A third module, Probe, is in the plugin
+for testing. It is not an instrument, and the module browser does not show it.
 
 ### Playing it with a mouse
 
@@ -832,6 +833,35 @@ Rack's undo history, so Edit, Undo brings the old beat back.
 
 The beat is saved in the patch. A module added from the browser opens on the Amen Break. A
 module in a saved patch opens on its own beat.
+
+### The pattern module
+
+**Rhythm Pattern** shows all sixteen sounds' steps, sixteen rows of sixteen, with the chain, the chain
+that waits and the sixteen pattern slots under them. Add it from the module browser and push it against
+Rhythm's **left** edge, so the two touch. It has no jacks and makes no sound of its own. It has no beat
+of its own either: it shows and changes Rhythm's.
+
+![Rhythm Pattern](../design/rack-pattern-200.png)
+
+- **Click a cell** to turn that step on or off, with `write` on or off. Its sound becomes the chosen
+  sound. Stopped, you hear it once; playing, it is silent.
+- **Click a row's number** and that sound plays and becomes the chosen one, as `sound` and its key do.
+- **Click a slot** to look at that pattern while another plays. What plays does not change, and the
+  cells do nothing until you go back. Click it again, or click the slot playing, to go back. When
+  stopped, clicking a slot chooses that pattern, as `pattern` and its key do. A steady bar marks the
+  pattern playing.
+- **`duplicate`** copies the pattern playing to the first unused slot and shows it there.
+- **`copy to`** copies the pattern playing to the slot you click next. A slot already in use asks for a
+  second click. Click `copy to` again to let it go.
+- **`esc`**, with the pointer over the module, goes one step back: it lets `copy to` go, then goes back
+  to the pattern playing.
+
+The rows you are not working on can be a quarter of a second behind. The chain and the next chain are
+for seeing: you build a chain [on Rhythm](#chain-patterns). Anywhere nothing answers, drag to move the
+module. Rack's Edit, Undo does not take back a click here; click the cell again.
+
+If it says `no Rhythm beside me`, it is not touching Rhythm's left edge. It then does nothing. The
+computer keys play Rhythm only while the pointer is over Rhythm.
 
 ## On the page
 
