@@ -1077,7 +1077,8 @@ built on main (the page's panel is on the `expanders` branch, D180).
   interview's "none built" meant only that nothing should start by itself.)
 - **The editor on Rhythm's left edge (G), consistently;** the right edge kept for the sends.
   EdRack, drawn on the right, is being redrawn to the left (2026-12-07). Direction A and the
-  designer's recommendations in O54, as written below.
+  designer's recommendations in O54, as written below. *(Since 2026-12-30 the editor works on either
+  side of Rhythm and the right edge is no longer kept: D220.)*
 - **The breakout, C as recommended:** a cabled splitter, 11 HP, outs only; a plain mirror with
   REST cabled back as the opt-in; numbers at 3.2 mm on every extension face; POLY; no triggers
   kind for now. Two kinds (the editor, one breakout) and cabled first, confirmed in the third
@@ -1124,7 +1125,8 @@ A sound's sixteen steps are a **row** here, because "the lane" is the effect lan
   does the sends idea (SdRack). The editor's UI path passes no message on, so behind it the sends
   get nothing. The arrangement puts the editor on the left (Ar2 D, G), and both stand. The editor
   and breakout sets lean right (ARCHITECTURE.md:102); the arrangement leans left. **Ruled
-  2026-12-07: the editor on the left (G), consistently** (D176).
+  2026-12-07: the editor on the left (G), consistently** (D176). *(Since 2026-12-30, either side: D220,
+  whose item 7 says what the sends would need to stand beyond the editor. That is not built.)*
 - **Expander or cabled module; one kind or fixed faces; D33 on a cable; the numerals.** Ruled
   2026-12-07 by the breakout's ruling (D178): the breakout cabled, 11 HP, outs only, a plain
   mirror with REST as the opt-in, numbers at 3.2 mm; two kinds ⚠ (inferred). The four bullets
@@ -1165,7 +1167,8 @@ SOUNDS IN's menu at "As the cable carries" each routed channel replaces its soun
 Patching FX SEND alone routes nothing: Initialize sets every effect to Ours (D87). The other two
 sets' faces make three kinds (F, G). Kenny rules the count, the side and cabled or not. **Ruled
 2026-12-07:** the editor on the left; two kinds and cabled first ⚠ (inferred from the breakout's
-ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP.
+ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP. *(Since
+2026-12-30 the editor works on either side: D220.)*
 
 ### The row and chain editor (D177, O54; issue 5)
 
@@ -1192,9 +1195,10 @@ pattern shown that is not active), and **copy target**, a hollow corner on every
 one while `copy to` is armed. The chain strip: up to 16 tile places, the one playing framed in ochre;
 the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
 
-**Rack: a 20 HP expander touching Rhythm's left edge** (101.6 × 128.5 mm; D176, ruled
-2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
-`rack-pattern-200.png`). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
+**Rack: a 20 HP expander touching Rhythm, on either side** (D220; until 2026-12-30 its left edge only;
+101.6 × 128.5 mm; D176, ruled 2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
+`rack-pattern-200.png`). At its foot on the right are three trigger inputs, `NEXT BAR`, `NEXT NOW` and
+`RESET`, also a stand-in (D221, whose item 13 has their places). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
 numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 
 | What | mm |
