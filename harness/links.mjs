@@ -97,4 +97,3 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     process.stdout.write(JSON.stringify(rackData(wasm).linkTest) + "\n");
   else process.stdout.write(pageLinks(wasm).join("\n") + "\n");
 }
-// A scratch line, reverted.

@@ -2252,7 +2252,3 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
   one `make race`. The delay belongs in the fault. Run a new permanent fault as often as the check.
 - **An exit code can be right for the wrong reason.** `split-load` exits 1 when caught and also
   when the harness gives up waiting, and half its runs on main gave up: 20 s of the step, no check.
-
-A scratch line, reverted.
-
-Another.
