@@ -36,9 +36,21 @@ export const CMD = {
   param: 34,
   param_end: 35, // format 8 (§20, D193)
   cell: 36, // format 9 (§13, D198)
+  loop: 37, // format 10 (§21, D214, D215)
+  remove: 38,
+  copy_from: 39,
 };
 // Format 2: what a finger did. These land a frame after their step's boundary.
-const KEYS = new Set(["key_down", "key_up", "param", "param_end", "cell"]);
+const KEYS = new Set([
+  "key_down",
+  "key_up",
+  "param",
+  "param_end",
+  "cell",
+  "loop",
+  "remove",
+  "copy_from",
+]);
 // Format 5's pattern, chain and copy are edits too: at step 0 they come from the snapshot.
 export const EDITS = new Set([
   "step",
@@ -136,6 +148,8 @@ export function toCmd(c) {
   // Format 4's keep: A in the high sixteen bits of the value, B in the low (ENGINE.md §20).
   if (c.cmd === "keep") return { type, a: c.track, b: c.step, value: ((c.a << 16) | c.b) >>> 0 };
   if (c.cmd === "cell") return { type, a: c.track, b: c.step, value: c.pattern };
+  if (c.cmd === "loop") return { type, a: c.first, b: c.last, value: c.value };
+  if (c.cmd === "copy_from") return { type, a: c.from, b: 0, value: c.value };
   return {
     type,
     a: c.track ?? c.key ?? c.slider ?? 0,
@@ -204,8 +218,20 @@ function viewText(v, p, format = 2) {
           .toString(16)
           .padStart(4, "0")}`
       : "") +
-    (format >= 7 ? clothText(v, p) : "")
+    (format === 7 ? clothText(v, p) : "") +
+    (format === 10 ? loopText(v, p) : "")
   );
+}
+
+// §21, ABI 22 (D214): the loop playing and the loop asked for, each its first and last place, a hex
+// digit each, or "-"; then the place that plays next.
+function loopText(v, p) {
+  const range = (at) => {
+    const first = v.getUint8(p + at),
+      len = v.getUint8(p + at + 1);
+    return len ? first.toString(16) + (first + len - 1).toString(16) : "-";
+  };
+  return ` loop=${range(88)} ask=${range(90)} then=${v.getUint8(p + 92).toString(16)}`;
 }
 
 // §16, ABI 18 (D167): the shed, then the cloth newest first, each entry
