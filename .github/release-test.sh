@@ -67,10 +67,12 @@ drafted() {
 # in the order it lists them, folders among them. `inside <part>` is that listing through the check.
 packed() {
     t=pocket-instruments-$v-lin-x64
-    printf '%s\n' "$t/" "$t/CREDITS.md" "$t/LICENSE" "$t/THIRD-PARTY-LICENSES.txt" "$t/pocket-instruments" > "$scratch/tarball"
+    printf '%s\n' "$t/" "$t/CREDITS.md" "$t/LICENSE" "$t/THIRD-PARTY-LICENSES.txt" "$t/pocket-instruments" \
+        "$t/rust-std-COPYRIGHT.html" "$t/stmlib-plaits-MIT.txt" > "$scratch/tarball"
     printf '%s\n' ./ ./usr/ ./usr/bin/ ./usr/bin/pocket-instruments ./usr/share/ ./usr/share/doc/ ./usr/share/doc/pocket-instruments/ \
         ./usr/share/doc/pocket-instruments/CREDITS.md ./usr/share/doc/pocket-instruments/LICENSE \
-        ./usr/share/doc/pocket-instruments/THIRD-PARTY-LICENSES.txt ./usr/share/doc/pocket-instruments/copyright > "$scratch/deb"
+        ./usr/share/doc/pocket-instruments/THIRD-PARTY-LICENSES.txt ./usr/share/doc/pocket-instruments/copyright \
+        ./usr/share/doc/pocket-instruments/rust-std-COPYRIGHT.html ./usr/share/doc/pocket-instruments/stmlib-plaits-MIT.txt > "$scratch/deb"
     printf '%s\n' ./ ./control ./md5sums > "$scratch/deb-control"
 }
 inside() { run packed "$1" < "$scratch/$1"; }
@@ -239,6 +241,12 @@ refused "a file too many in the tarball" "the tarball holds a file it should not
 packed
 sed -i '/THIRD-PARTY/d' "$scratch/tarball"
 refused "a file missing from the tarball" "the tarball lacks a file: $t/THIRD-PARTY-LICENSES.txt" inside tarball
+packed
+sed -i '/stmlib/d' "$scratch/tarball"
+refused "stmlib's notice missing from the tarball" "the tarball lacks a file: $t/stmlib-plaits-MIT.txt" inside tarball
+packed
+sed -i '/rust-std/d' "$scratch/deb"
+refused "the Rust standard library's notices missing from the .deb" "the .deb lacks a file: ./usr/share/doc/pocket-instruments/rust-std-COPYRIGHT.html" inside deb
 packed
 echo "stray.txt" >> "$scratch/tarball"
 refused "a file outside the tarball's folder" "the tarball holds a file it should not: stray.txt" inside tarball
