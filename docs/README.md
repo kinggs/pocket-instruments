@@ -22,6 +22,7 @@ Builds decide nothing. The live backlog is the repository's issues, not a file h
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host against Scarlett TUI: six questions answered with measurements (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/OUTPUT-CAP.md` | Whether the core should cap its own output: four options measured and rendered for the ear (issue 235; D169, ruled: no cap, and the terminal bends as the page does) | A proposal, kept as written; its status line follows the ruling |
 | `docs/RELEASING.md` | How a release is cut: the checklist, the changelog's form, the install words (D150, accepted in D152; built) | With a decision |
+| `docs/THIRD-PARTY-AUDIT.md` | What each host ships of other people's work, its licence and where the notice is carried; what was missing and is now filled (issue 335, D208) | An audit of one day, kept as written; a later one is a new section, dated |
 | `docs/WORKFLOW.md` | What each press does, in our words; Kenny ticks each row on the hardware | Until P8 |
 | `docs/VOICES.md` | The sixteen sounds: role, recipe, what the sliders do, and what each was built as | Until each voice passes by ear |
 | `docs/RACK-RULES.md` | What any module of ours for VCV Rack is held to: the panel, the voltages, the code | Re-read VCV's manual (R33 to R35) before leaning on an old line |

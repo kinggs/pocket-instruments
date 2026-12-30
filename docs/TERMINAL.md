@@ -62,7 +62,7 @@ Not used: a screen library (ratatui and the like): the screens are fixed grids o
 drawn from a cell buffer by this crate, with only what changed sent.
 
 Apache-2.0 allows linking into an MIT program; a binary someone distributes carries cpal's
-notice. `CREDITS.md` lists both.
+licence, which the release has in `THIRD-PARTY-LICENSES.txt` (D207). `CREDITS.md` lists both.
 
 ## The command, the menu and the config (D125)
 
@@ -85,7 +85,7 @@ menu, they hold for what it starts.
   | Row | What |
   |---|---|
   | top | `pocket instruments` and the version, as the status line is drawn |
-  | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." |
+  | a few lines | "Small calculator-format instruments, free and open source." The homage line: "An homage to Teenage Engineering's pocket operators; not affiliated." Under it, "The real thing: https://teenage.engineering/products/po" (D208) |
   | the menu | `1  rhythm  a sixteen-step drum machine`, the chosen line a lit field |
   | settings | `keys hold (this terminal reports key-up)`, `sound default (config)`, `colour on`, `motion full`: each value and where it came from (option, config, `NO_COLOR`, default; for colour also `TERM=dumb`, `no TERM`, `COLORTERM` and `no COLORTERM; --color forces it`, D166) |
   | bottom | `1 or enter play   ? options   q quit`, and the config file's path |

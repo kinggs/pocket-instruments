@@ -15,6 +15,7 @@ VCV Rack modules and in a Linux terminal, from one shared engine.
 <p align="center">
   <img src="design/rack-showcase.png" alt="The reference patch in VCV Rack, playing: two Rhythm modules, drums above and a melody module below, on one LFO clock, with a lead and a bass built from Fundamental's modules in the two rows under them, and cables coloured by what they carry" width="720">
 </p>
+<p align="center"><em>The modules around Rhythm are VCV's Core and Fundamental. Their panels are © VCV, under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>.</em></p>
 
 <p align="center"><b>In a terminal</b></p>
 <p align="center">
@@ -53,6 +54,10 @@ At the same time, I love the freedom of modular synths. So I wanted both. Then s
 Right now. Multiples of them! They are really amazing and so much fun:
 **<https://teenage.engineering/products/po>**. Plain links, no affiliate links, nothing sold
 here.
+
+If you want one, sooner may be better. An interview with their founder, Jesper Kouthoofd, published in
+October 2026, reports a plan to stop making synthesizers. It gives no date and does not name the
+pocket operators, which were still on sale there on 2026-12-30.
 
 ## Status
 
