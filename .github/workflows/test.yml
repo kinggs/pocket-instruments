@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # nothing here pushes: the token is not left in .git/config (issue 291)
-          fetch-depth: 2 # the merge commit and its two parents, for the step below
+          fetch-depth: 3 # the merge commit and its two parents, for the step below
 
       # Does the pull request change documents alone (D210)? The commit checked out is GitHub's own
       # merge of the pull request, so its difference from its first parent, main, is what merging
@@ -37,8 +37,8 @@ jobs:
         run: |
           documents=false
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null &&
-            git show HEAD^1:harness/changed.sh > "$RUNNER_TEMP/changed.sh"; then
-            areas=$(sh "$RUNNER_TEMP/changed.sh" HEAD^1) || areas=all
+            git show HEAD^2:harness/changed.sh > "$RUNNER_TEMP/changed.sh"; then
+            areas=$(sh "$RUNNER_TEMP/changed.sh" HEAD^2^) || areas=all
             echo "The change touches: $areas"
             if [ "$areas" = documents ]; then documents=true; fi
           fi
