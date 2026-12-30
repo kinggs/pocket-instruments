@@ -1282,6 +1282,7 @@ async function phaseRecord() {
   // drag. Twice: a mouse with write latched, then two fingers with write held. The first drag is
   // held while steps 4, 5 and 6 arrive, the second while 11, 12 and 13 do.
   const at = (s) => settle((x) => x[25] === s, `step ${s + 1}`, 4000);
+  const bpm = u32(await settle(), 4);
   const twoDrags = async (type, up1, up2) => {
     const before = await keptNow();
     const values = [];
@@ -1298,10 +1299,12 @@ async function phaseRecord() {
       values.push(u16(x, 20));
       d("pointerup", dy);
     }
-    // More than a bar with write still down and nothing dragged.
+    // More than a bar with write still down and nothing dragged; quickly, as in 6 below.
+    r.send([4, 0, 0, 240000]);
     await at(15);
     await at(1);
     const x = await at(15);
+    r.send([4, 0, 0, bpm]);
     return {
       before,
       values,
@@ -1340,7 +1343,9 @@ async function phaseRecord() {
   m("pointerup", 4 + (moves / 100) * travel);
   v = await settle();
   const seen = s.views.length;
+  r.send([4, 0, 0, 240000]);
   await s.at(seen + 33);
+  r.send([4, 0, 0, bpm]);
   s.stop();
   const marks = (list) => list.map((x) => [x[25], u16(x, 60)]);
   R.moving = {
@@ -1354,7 +1359,8 @@ async function phaseRecord() {
   await settle((x) => u32(x, 8) === 0, "write let go after a moving drag");
   // 6. D199, Kenny's sequence (2026-12-29): record one sound, choose another, record that, by a mouse.
   // Once with a plain click on write, which holds nothing, and once latched; in both orders, each
-  // from a cleared pattern with both sounds on all sixteen steps. Then one press of t.
+  // from a cleared pattern with both sounds on all sixteen steps. Then, the first time, one press of t.
+  // At 240 bpm, but for the press: the whole play test has two minutes (2026-12-30).
   const click = (el, shiftKey = false) => {
     for (const type of ["pointerdown", "pointerup"])
       el.dispatchEvent(
@@ -1408,6 +1414,7 @@ async function phaseRecord() {
           click(r.fkeys[6], shift);
           x = await settle((y) => y[24] & 2, "write on");
         }
+        r.send([4, 0, 0, 240000]);
         const s = runSteps();
         await s.at(1);
         const d = drag(1, 1, "mouse");
@@ -1427,8 +1434,9 @@ async function phaseRecord() {
         s.stop();
       }
       one.kept = [await keptOf(0), await keptOf(7)];
+      r.send([4, 0, 0, bpm]);
       // One press of t: the next step takes it, and no other.
-      if (!shift) {
+      if (R.sounds.length === 0) {
         const s = runSteps();
         await s.at(1);
         press("KeyT", "t");
@@ -1436,8 +1444,9 @@ async function phaseRecord() {
         one.key = { step: s.views[2][25], to: u16(s.views[4], 20) };
         s.stop();
         one.keyed = await keptOf(order[1]);
-        click(r.fkeys[6]);
-      } else press("Escape", "Escape");
+      }
+      if (shift) press("Escape", "Escape");
+      else click(r.fkeys[6]);
       await settle((x) => u32(x, 8) === 0 && !(x[24] & 2), "write off again");
       R.sounds.push(one);
     }
