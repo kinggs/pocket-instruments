@@ -63,6 +63,17 @@ drafted() {
     rm -rf -- "${scratch:?}/got"
     cp -R "$scratch/dist" "$scratch/got"
 }
+# What tar lists in the terminal's tarball, and in the .deb's two parts (dpkg-deb names each from ./),
+# in the order it lists them, folders among them. `inside <part>` is that listing through the check.
+packed() {
+    t=pocket-instruments-$v-lin-x64
+    printf '%s\n' "$t/" "$t/CREDITS.md" "$t/LICENSE" "$t/THIRD-PARTY-LICENSES.txt" "$t/pocket-instruments" > "$scratch/tarball"
+    printf '%s\n' ./ ./usr/ ./usr/bin/ ./usr/bin/pocket-instruments ./usr/share/ ./usr/share/doc/ ./usr/share/doc/pocket-instruments/ \
+        ./usr/share/doc/pocket-instruments/CREDITS.md ./usr/share/doc/pocket-instruments/LICENSE \
+        ./usr/share/doc/pocket-instruments/THIRD-PARTY-LICENSES.txt ./usr/share/doc/pocket-instruments/copyright > "$scratch/deb"
+    printf '%s\n' ./ ./control ./md5sums > "$scratch/deb-control"
+}
+inside() { run packed "$1" < "$scratch/$1"; }
 # $tags stands for the repository's tags, so no check here reads the real ones.
 run() { RELEASE_ROOT="$scratch/root" RELEASE_TAGS="$tags" sh "$here/release.sh" "$@"; }
 pass() { # <what> <command...>
@@ -114,6 +125,11 @@ pass "the release's files" run files "$scratch/dist"
 pass "the install words" run words
 drafted
 pass "the files downloaded from the draft" run drafted "$scratch/dist" "$scratch/got"
+# What is inside the terminal's two downloads (issue 334), as tar lists it: folders are not files.
+packed
+pass "the tarball's files" inside tarball
+pass "the .deb's files" inside deb
+pass "the .deb's control files" inside deb-control
 
 echo "release-test: just after a release (Unreleased empty, the version below it)"
 fresh
@@ -215,6 +231,29 @@ refused "a .deb not in Debian's form of name" "the files are not the release's" 
 fresh
 echo x > "$scratch/dist/stray.txt"
 refused "a file too many" "the files are not the release's" run files "$scratch/dist"
+# What is inside the terminal's two downloads (issue 334): a file too many, a file missing.
+fresh
+packed
+echo "$t/cpal-LICENSE-Apache-2.0.txt" >> "$scratch/tarball"
+refused "a file too many in the tarball" "the tarball holds a file it should not: $t/cpal-LICENSE-Apache-2.0.txt" inside tarball
+packed
+sed -i '/THIRD-PARTY/d' "$scratch/tarball"
+refused "a file missing from the tarball" "the tarball lacks a file: $t/THIRD-PARTY-LICENSES.txt" inside tarball
+packed
+echo "stray.txt" >> "$scratch/tarball"
+refused "a file outside the tarball's folder" "the tarball holds a file it should not: stray.txt" inside tarball
+: > "$scratch/tarball"
+refused "a tarball that lists nothing" "the tarball lacks a file: $t/CREDITS.md" inside tarball
+packed
+echo "./usr/share/doc/pocket-instruments/a stray file" >> "$scratch/deb"
+refused "a file too many in the .deb" "the .deb holds a file it should not: ./usr/share/doc/pocket-instruments/a stray file" inside deb
+packed
+sed -i '/copyright/d' "$scratch/deb"
+refused "a file missing from the .deb" "the .deb lacks a file: ./usr/share/doc/pocket-instruments/copyright" inside deb
+packed
+echo ./postinst >> "$scratch/deb-control"
+refused "a script in the .deb that apt would run" "the .deb's control part holds a file it should not: ./postinst" inside deb-control
+refused "a part that is not one of the three" "usage" run packed plugin
 # The draft, checked before it is published (D183 item 1): what GitHub gives back must be what
 # the run uploaded, file for file and byte for byte.
 fresh
