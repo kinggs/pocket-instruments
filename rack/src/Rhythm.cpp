@@ -298,6 +298,7 @@ uint32_t u32(const uint8_t* v, unsigned i) {
 // 5 the patterns, format 7 the weave's cloth (ABI 18; format 6, ABI 17's colour, is retired).
 void viewText(const uint8_t* b, char* out, size_t cap, uint32_t format = 2) {
     if (format == 8) format = 4;  // format 8 is one more command, not one more field
+    if (format == 9) format = 5;  // and format 9 two
     unsigned flags = b[PI_VIEW_FLAGS];
     char step[4] = "-";
     if (flags & PI_VIEW_FLAG_STEP)
@@ -565,7 +566,8 @@ struct Rhythm : Module {
     struct Press {
         uint32_t param;
         float value;
-        bool end;  // not a value: the slider `param` let go (format 8)
+        bool end;            // not a value: the slider `param` let go (format 8)
+        const FixCmd* cell;  // nor a parameter: a cell (format 9)
     };
     Press presses[64];
     uint32_t npresses = 0, pressed = 0;
@@ -1301,14 +1303,17 @@ struct Rhythm : Module {
                 if (c.at != m) continue;
                 if (c.type == PI_CMD_KEY_DOWN || c.type == PI_CMD_KEY_UP) {
                     if (npresses < 64)
-                        presses[npresses++] = Press{uint32_t(KEY_PARAMS + c.a),
-                                                    c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f, false};
+                        presses[npresses++] =
+                            Press{uint32_t(KEY_PARAMS + c.a), c.type == PI_CMD_KEY_DOWN ? 1.f : 0.f,
+                                  false, nullptr};
+                } else if (c.type == PI_CMD_CELL) {
+                    if (npresses < 64) presses[npresses++] = Press{0, 0.f, false, &c};
                 } else if (c.type == PI_CMD_PARAM_END) {
-                    if (npresses < 64) presses[npresses++] = Press{c.a, 0.f, true};
+                    if (npresses < 64) presses[npresses++] = Press{c.a, 0.f, true, nullptr};
                 } else if (c.type == PI_CMD_PARAM) {
                     if (npresses < 64)
                         presses[npresses++] =
-                            Press{uint32_t(SLIDER_A + c.a), float(c.value), false};
+                            Press{uint32_t(SLIDER_A + c.a), float(c.value), false, nullptr};
                 } else if (n < 60) {
                     cmds[n++] = pi_cmd{0, c.type, c.a, c.b, 0, c.value};
                     if (c.type == PI_CMD_RESET) {
@@ -1324,12 +1329,14 @@ struct Rhythm : Module {
         // fixtures/README.md: a key lands a frame after its step's boundary. Then one a frame.
         if (pressed < npresses && frameInRun == stepStart + 1 + pressed) {
             const Press& p = presses[pressed];
-            if (p.end)
+            if (p.cell)  // the module has no cells: the command an expander will push (§13, D198)
+                cmds[n++] = pi_cmd{0, PI_CMD_CELL, p.cell->a, p.cell->b, 0, p.cell->value};
+            else if (p.end)
                 dragEnded(int(p.param));
             else
                 params[p.param].setValue(p.value);
             // A slider the fixture lets go later is a drag: a pointer is on it until then.
-            if (!p.end && p.param >= SLIDER_A)
+            if (!p.end && !p.cell && p.param >= SLIDER_A)
                 for (const FixCmd& c : FIXTURES[fixture].cmds)
                     if (c.type == PI_CMD_PARAM_END && c.a == p.param - SLIDER_A && c.at >= m)
                         sliderHeld[c.a] = true;

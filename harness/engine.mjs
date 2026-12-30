@@ -35,9 +35,10 @@ export const CMD = {
   key_up: 33,
   param: 34,
   param_end: 35, // format 8 (§20, D193)
+  cell: 36, // format 9 (§13, D198)
 };
 // Format 2: what a finger did. These land a frame after their step's boundary.
-const KEYS = new Set(["key_down", "key_up", "param", "param_end"]);
+const KEYS = new Set(["key_down", "key_up", "param", "param_end", "cell"]);
 // Format 5's pattern, chain and copy are edits too: at step 0 they come from the snapshot.
 export const EDITS = new Set([
   "step",
@@ -134,6 +135,7 @@ export function toCmd(c) {
   if (c.cmd === "route") return { type, a: c.what, b: 0, value: c.value ?? 0 }; // P7 only (§19)
   // Format 4's keep: A in the high sixteen bits of the value, B in the low (ENGINE.md §20).
   if (c.cmd === "keep") return { type, a: c.track, b: c.step, value: ((c.a << 16) | c.b) >>> 0 };
+  if (c.cmd === "cell") return { type, a: c.track, b: c.step, value: c.pattern };
   return {
     type,
     a: c.track ?? c.key ?? c.slider ?? 0,
@@ -188,6 +190,7 @@ export function schedule(fx, rate, source, fromSnapshot) {
 // 18; format 6, ABI 17's colour, is retired with its fields).
 function viewText(v, p, format = 2) {
   if (format === 8) format = 4; // format 8 is one more command, not one more field
+  if (format === 9) format = 5; // format 9 is two more commands, not one more field
   const nibbles = (at, len) =>
     Array.from({ length: len }, (_, i) =>
       ((v.getUint8(p + at + (i >> 1)) >> (4 * (i & 1))) & 15).toString(16),
