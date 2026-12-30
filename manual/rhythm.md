@@ -837,29 +837,41 @@ module in a saved patch opens on its own beat.
 
 ### The pattern module
 
-**Rhythm Pattern** shows all sixteen sounds' steps, sixteen rows of sixteen, with the chain, the chain
-that waits and the sixteen pattern slots under them. Add it from the module browser and push it against
-Rhythm's **left** edge, so the two touch. It has no jacks and makes no sound of its own. It has no beat
-of its own either: it shows and changes Rhythm's.
+**Rhythm Pattern** shows all sixteen sounds' steps, sixteen rows of sixteen, with the chain in one line
+under them. Add it from the module browser and push it against Rhythm's **left** edge, so the two touch.
+It has no jacks and makes no sound of its own. It has no beat of its own either: it shows and changes
+Rhythm's, always the pattern playing or, when stopped, the one that will play.
 
 ![Rhythm Pattern](../design/rack-pattern-200.png)
 
 - **Click a cell** to turn that step on or off, with `write` on or off. Its sound becomes the chosen
   sound. Stopped, you hear it once; playing, it is silent.
 - **Click a row's number** and that sound plays and becomes the chosen one, as `sound` and its key do.
-- **Click a slot** to look at that pattern while another plays. What plays does not change, and the
-  cells do nothing until you go back. Click it again, or click the slot playing, to go back. When
-  stopped, clicking a slot chooses that pattern, as `pattern` and its key do. A steady bar marks the
-  pattern playing.
-- **`duplicate`** copies the pattern playing to the first unused slot and shows it there.
-- **`copy to`** copies the pattern playing to the slot you click next. A slot already in use asks for a
-  second click. Click `copy to` again to let it go.
-- **`esc`**, with the pointer over the module, goes one step back: it lets `copy to` go, then goes back
-  to the pattern playing.
+- **A step lights as it plays,** as a key does: a white centre, green when the sound goes through an
+  effect, and its sound's number lit. While an effect is heard, the number of that effect has a green
+  hatch round it.
 
-The rows you are not working on can be a quarter of a second behind. The chain and the next chain are
-for seeing: you build a chain [on Rhythm](#chain-patterns). Anywhere nothing answers, drag to move the
-module. Rack's Edit, Undo does not take back a click here; click the cell again.
+**The chain line** is the chain, in order. The place playing has a frame.
+
+- **Choose a pattern or start a new chain on Rhythm:** hold `pattern`, or Shift+click it, and press its
+  keys ([Chain patterns](#chain-patterns)). While Rhythm plays, the new chain is on the line at once, its
+  first place flickering until the bar ends and it starts.
+- **`+`** adds to the chain. Click it, then press keys on Rhythm: each adds its pattern to the end, and what
+  plays carries on. Click `+` again to finish. A chain holds sixteen patterns; the sixteenth finishes it too.
+- **`copy`** copies the pattern playing. Click it, then press the key on Rhythm to copy to. The next
+  unused pattern's key is framed and says `free`. A pattern already in use says `copy` and asks for a
+  second press. Click `copy` again to let it go.
+- **`remove`** and a click on a place do nothing yet.
+- **`esc`**, with the pointer over either module, lets `+` or `copy` go.
+
+While `+` or `copy` waits, Rhythm's sixteen keys show the patterns, as
+[while `pattern` is held](#what-the-grid-shows-while-pattern-is-held), and a press on one makes no sound. If you hold `sound`,
+`pattern`, `bpm`, `function` or `fx` on Rhythm, the keys do what they always do with it.
+
+![Rhythm's keys while copy waits: 2 is in use and asks for a second press, 5 is the next free](../design/rack-pattern-copy-200.png)
+
+The rows you are not working on can be a quarter of a second behind. Anywhere nothing answers, drag to
+move the module. Rack's Edit, Undo does not take back a click here; click the cell again.
 
 If it says `no Rhythm beside me`, it is not touching Rhythm's left edge. It then does nothing. The
 computer keys play Rhythm only while the pointer is over Rhythm.

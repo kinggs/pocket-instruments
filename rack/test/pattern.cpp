@@ -372,6 +372,9 @@ static void lights() {
     g.through = 1 << 1;
     same(cell(1, 4, true), "frame field fern ", "through the effect heard: fern");
     same(cell(2, 4, true), "frame field white bar ", "a sound out of the effects stays white");
+    g.heard = 0;
+    same(cell(1, 4, true), "frame field white ", "through the effects, but none is heard: white");
+    g.heard = 7;
     g.playing = false;
     g.step = -1;
     same(cell(1, 4, true), "field ", "stopped, a tap lights no step");
