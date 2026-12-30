@@ -157,7 +157,7 @@ fn the_helpers_shortcut_lines() {
     assert_eq!(
         lines,
         [
-            ("t g / y h", "slider A / B up, down"),
+            ("t g / y h", "slider A / B; shift, finer"),
             ("space  , .  < >", "play; tempo; swing"),
             ("- =  m", "volume; the sounds sheet"),
             (

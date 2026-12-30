@@ -167,6 +167,9 @@ sound out and keep nothing, turn write mode off first.
 - With the computer keys there is nothing to let go of. In write mode, the next step takes what a key
   did, and no step after it unless you press again. While you hold `write`, a slider moved by a key
   is recorded until you let go of `write`.
+- In a terminal that reports keys coming up, hold the key and the whole sweep is recorded, a position a
+  step, and it goes on being recorded at the end of the travel. Let go: the next step takes where it
+  stopped, and the ones after are left alone.
 - The step already playing when you first move is not changed. The next one is.
 - `write` changes write mode as you press it. If you hold it, your first move puts it back to what it
   was.
@@ -283,8 +286,10 @@ not report key places reads the letters themselves.
 On the page, rest the mouse on a key, a slider or `menu` and a small hint names its computer
 key: `keyboard: q` on key 5, `keyboard: o or space` on `play`. A finger brings up no hint.
 
-One press of `t`, `g`, `y` or `h` moves a slider by a sixteenth of its travel on the page and
-in Rack, and by a sixty-fourth in the terminal. Hold the key and it repeats.
+One press of `t`, `g`, `y` or `h` moves a slider by a sixteenth of its travel. Hold the key and it
+repeats. In a terminal that reports keys coming up, a held key moves the slider smoothly instead, from one
+end to the other in a second, until you let go. In any terminal, Shift with the key moves it by a
+sixty-fourth, to set a sound finely.
 
 ## Every key combination
 

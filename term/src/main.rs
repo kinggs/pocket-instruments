@@ -8,10 +8,11 @@ use pi_term::host::{self, Action, Host, Mode, Overlay, Room};
 use pi_term::input::{Event, Input, KITTY_FLAGS, Reader};
 use pi_term::menu::{self, Choice, Intro, Menu};
 use pi_term::settings::{self, Settings};
+use pi_term::signals::{self, Signal};
 use pi_term::{beat, link, pattern, screen};
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -26,15 +27,37 @@ struct Term {
     mode: Mode,
     why: &'static str,
     painter: screen::Painter,
+    /// A signal said to leave: the exit status.
+    leave: Option<i32>,
 }
 
 impl Term {
     fn take_input(&mut self) {
+        match signals::take() {
+            Some(Signal::Leave(status)) => self.leave = Some(status),
+            Some(Signal::Stop) => {
+                let keys = KEYS_PUSHED.load(Ordering::SeqCst);
+                restore();
+                signals::stop();
+                let _ = crossterm::terminal::enable_raw_mode();
+                set_up(&mut self.out);
+                if keys {
+                    push_keys(&mut self.out);
+                }
+                self.painter.invalidate();
+                // What was held came up somewhere else.
+                self.pending.push(Event::Input(Input::FocusOut));
+            }
+            None => {}
+        }
         while let Ok(bytes) = self.rx.try_recv() {
             self.pending.extend(self.reader.feed_events(&bytes));
         }
     }
     fn draw(&mut self, grid: screen::Grid) {
+        if !SET_UP.load(Ordering::SeqCst) {
+            return; // a panic elsewhere put the terminal back: it is not ours to draw on
+        }
         let s = self.painter.paint(grid);
         if s.len() > "\x1b[0m".len() {
             let _ = self.out.write_all(s.as_bytes());
@@ -49,10 +72,38 @@ enum Left {
     Quit,
 }
 
-/// Puts the terminal back however we leave.
+/// Whether the terminal is set up, and whether its key reports were asked for: what there is to undo.
+static SET_UP: AtomicBool = AtomicBool::new(false);
+static KEYS_PUSHED: AtomicBool = AtomicBool::new(false);
+
+/// The other screen, the cursor hidden, and focus in and out and pastes bracketed asked for (a link
+/// pasted on the `:` line arrives whole, its line ends not read as enter: docs/LINK.md, `:open`).
+fn set_up(out: &mut std::io::Stdout) {
+    SET_UP.store(true, Ordering::SeqCst);
+    let _ = crossterm::execute!(out, crossterm::terminal::EnterAlternateScreen);
+    let _ = out.write_all(b"\x1b[?25l\x1b[?1004h\x1b[?2004h");
+    let _ = out.flush();
+}
+
+/// The kitty keyboard protocol, on the other screen's own stack.
+fn push_keys(out: &mut std::io::Stdout) {
+    KEYS_PUSHED.store(true, Ordering::SeqCst);
+    let _ = out.write_all(format!("\x1b[>{KITTY_FLAGS}u").as_bytes());
+    let _ = out.flush();
+}
+
+/// Puts the terminal back however we leave: once, and only what was set. The key reports are a stack,
+/// and one pop too many would take the shell's or another program's.
 fn restore() {
+    if !SET_UP.swap(false, Ordering::SeqCst) {
+        let _ = crossterm::terminal::disable_raw_mode();
+        return;
+    }
     let mut out = std::io::stdout();
-    let _ = out.write_all(b"\x1b[<u\x1b[?1004l\x1b[?2004l\x1b[0m\x1b[?25h");
+    if KEYS_PUSHED.swap(false, Ordering::SeqCst) {
+        let _ = out.write_all(b"\x1b[<u");
+    }
+    let _ = out.write_all(b"\x1b[?1004l\x1b[?2004l\x1b[0m\x1b[?25h");
     let _ = crossterm::execute!(out, crossterm::terminal::LeaveAlternateScreen);
     let _ = crossterm::terminal::disable_raw_mode();
 }
@@ -94,20 +145,23 @@ fn main() {
     };
     let s = settings::resolve(&args, &config, &settings::Env::read());
 
+    signals::watch();
     if let Err(e) = crossterm::terminal::enable_raw_mode() {
         fail(format!("not a terminal ({e})"), 1);
     }
     let prev = std::panic::take_hook();
+    let main_thread = std::thread::current().id();
     std::panic::set_hook(Box::new(move |info| {
         restore();
         prev(info);
+        if std::thread::current().id() != main_thread {
+            signals::panicked();
+        }
     }));
     let mut out = std::io::stdout();
-    let _ = crossterm::execute!(out, crossterm::terminal::EnterAlternateScreen);
-    // Ask whether the kitty keyboard protocol is on (its query, then the device attributes),
-    // hide the cursor, and ask for focus in and out, and for pastes bracketed (a link pasted on
-    // the `:` line arrives whole, its line ends not read as enter: docs/LINK.md, `:open`).
-    let _ = out.write_all(b"\x1b[?u\x1b[c\x1b[?25l\x1b[?1004h\x1b[?2004h");
+    set_up(&mut out);
+    // Ask whether the kitty keyboard protocol is on (its query, then the device attributes).
+    let _ = out.write_all(b"\x1b[?u\x1b[c");
     let _ = out.flush();
 
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
@@ -145,7 +199,7 @@ fn main() {
         Mode::Tap
     });
     if protocol {
-        let _ = out.write_all(format!("\x1b[>{KITTY_FLAGS}u").as_bytes());
+        push_keys(&mut out);
     }
     let why = match (s.keys.0, protocol, herdr) {
         (Some(_), ..) => "as asked",
@@ -161,6 +215,7 @@ fn main() {
         mode,
         why,
         painter: screen::Painter::new(s.mono.0),
+        leave: None,
     };
     let mut report = Vec::new();
 
@@ -178,6 +233,9 @@ fn main() {
             let mut note: Option<String> = None;
             'menu: loop {
                 t.take_input();
+                if t.leave.is_some() {
+                    break;
+                }
                 for i in std::mem::take(&mut t.pending) {
                     let Event::Input(Input::Key(e)) = i else {
                         continue;
@@ -224,7 +282,15 @@ fn main() {
     // Said on the terminal itself, outside the grid, and a beat's name or a path may be among
     // them: printable only, as the grid draws them.
     for line in report {
-        eprintln!("pocket-instruments: {}", screen::printable(&line));
+        // Not eprintln, which panics when the terminal is gone (SIGHUP).
+        let _ = writeln!(
+            std::io::stderr(),
+            "pocket-instruments: {}",
+            screen::printable(&line)
+        );
+    }
+    if let Some(status) = t.leave {
+        std::process::exit(status);
     }
 }
 
@@ -322,8 +388,12 @@ fn rhythm(
             .unwrap_or((80, 24));
         host.room = Room::of(w, h, s.pocket);
         t.take_input();
+        if t.leave.is_some() {
+            break; // a signal: as Ctrl+Q, below
+        }
         let (view, all) = shared.view_held();
         host.see(view, all);
+        host.tick(t0.elapsed().as_millis() as u64);
         for c in host.take_cmds() {
             shared.push(c);
         }

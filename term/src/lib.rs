@@ -15,6 +15,7 @@ pub mod pattern;
 pub mod samples;
 pub mod screen;
 pub mod settings;
+pub mod signals;
 
 /// `--help`, and `?` on the menu: at most 22 lines of at most 78 characters, so it fits the
 /// menu's frame (a test holds it to that). The keys' lines are `host::help_keys`, drawn from
