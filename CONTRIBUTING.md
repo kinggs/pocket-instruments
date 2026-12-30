@@ -203,7 +203,8 @@ what you heard. No test here can hear it for you.
 - One intent a commit. Say what changed in plain English: "Make the swing knob read in sixteenths".
 - Link the issue in the pull request: `Closes #12`.
 - Paste the closing banner of `make verify` (its last lines, from `✅ make verify`) in the pull
-  request. CI runs `make verify` too, browsers included (since 2026-12-02).
+  request. CI runs `make verify` too, browsers included (since 2026-12-02), unless the
+  pull request changes documents alone, which gets `make verify-documents` (D210).
 - A change a player would notice (what they hear, see or do) adds a file to `changes/`, never a line
   to `CHANGELOG.md`, so that open pull requests do not conflict (D197; `changes/README.md` has the
   form): one sentence in a player's words, in Added, Changed, Removed or Fixed,

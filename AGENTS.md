@@ -29,11 +29,13 @@ Where formatting and linting run:
 | `make verify-and-fix` | Yes (`fmt`) | No: `fmt` has just run | The areas the change touches | No |
 | `make verify` | No | Yes (`fmt-check`) | Every package and every `.js`, `.mjs` and `.css` file | Yes |
 | CI (`make verify`, `.github/workflows/test.yml`) | No | Yes | Every package and every `.js`, `.mjs` and `.css` file | Yes |
+| CI on a pull request that changes documents alone (`make verify-documents`, D210) | No | No | No | No |
 
 Why: five build sessions on 2026-12-01 ran the full gate, browsers included, after nearly
 every edit, and that was most of their command time ([issue 211](https://github.com/kinggs/pocket-instruments/issues/211)).
 Until 2026-12-02 CI ran no browser (issue 211) and `make verify` passed on one laptop only;
-Kenny then asked that it run everywhere, so CI runs the whole of it and `harness/tools.sh`
+Kenny then asked that it run everywhere, so CI runs the whole of it, on every push to main and
+every pull request but one that changes documents alone (D210, below), and `harness/tools.sh`
 finds the browsers and formatters where a machine keeps them. Your own banner is still what a
 pull request pastes. rustfmt and Clippy are in both gates so that nobody argues about
 layout and Rust's own linter reads every change ([issue 219](https://github.com/kinggs/pocket-instruments/issues/219)); Biome and
@@ -196,7 +198,13 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
   Its banner says "fast path".
 - `make verify` runs everything `make test` and `make play` run, nothing fixed, about two
   and a half minutes on 32 cores. A banner that names a skipped step says what did not run.
-- Both print each step's time and the wall time. Wait for either to finish before going on.
+- `make verify-documents` is CI's short path (D210): `check-records` and `check-release`, seconds. CI
+  takes it on a pull request whose every file is a document as `harness/changed.sh` lists them: the
+  Markdown in `docs/` (not `docs/TERMINAL.md`, which a test reads), `changes/` and `manual/`, and
+  `README.md`, `CHANGELOG.md`, `CHARTER.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md`. A check that
+  starts to read one of these takes it off that list in the same pull request. You still run
+  `make verify` once and paste its banner.
+- Each prints each step's time and the wall time. Wait for it to finish before going on.
 
 | Command | What it does |
 |---|---|
@@ -246,7 +254,7 @@ The rest of the first machine's notes are in `docs/history/PLAN.md`, "Machine st
    put its preview link under "Try it": `https://kinggs.github.io/pocket-instruments/pr-<n>/web/rhythm.html`,
    where `<n>` is the pull request's number. `.github/workflows/pages.yml` publishes it a
    minute or two after each push (not for a pull request from a fork).
-4. CI must pass. No second approval is required.
+4. CI must pass (the check `test`, whichever path it took: D210). No second approval is required.
 5. Squash merge.
 
 ## The maintainer's alone
