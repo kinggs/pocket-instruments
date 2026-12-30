@@ -759,7 +759,7 @@ const ROW = `
     small: wordy.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => el.textContent),
     cut: wordy.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.textContent),
     page: d.scrollHeight > innerHeight || d.scrollWidth > innerWidth };`;
-const close = (got, want) => got.every((v, i) => Math.abs(v - want[i]) < 0.35); // a scaled px, as the browser rounds it
+const close = (got, want) => got.every((v, i) => Math.abs(v - want[i]) < 0.5); // half a px: a browser rounds each scaled track
 const flat = (b) => [b.x, b.y, b.w, b.h].map((v) => Math.round(v * 100) / 100);
 const rowCase = async (want) => {
   const name = `in the row at ${want.w} by ${want.h}`,
@@ -1358,10 +1358,15 @@ for (const [t, s] of [
   await mouse("mousePressed", a.x, a.y);
   await mouse("mouseMoved", a.x, a.y - 40);
   const b = await run(CAP);
+  const fixed = await run(ROW);
   await mouse("mouseReleased", a.x, a.y - 40);
   hold(
     `in the row: slider A dragged 40 px up went from ${a.at} to ${b.at}, its cap by ${a.y - b.y}`,
-    b.at > a.at && Math.abs(a.y - b.y - 40) < 1.5,
+    b.at > a.at && Math.abs(a.y - b.y - 40) < 1.5 && Math.abs(a.x - b.x) < 0.5,
+  );
+  hold(
+    `in the row, a slider held covers ${fixed.instrument} and ${256 - fixed.cellsAnswer} cells`,
+    fixed.instrument.length === 0 && fixed.cellsAnswer === 256,
   );
   // Pattern held by the mouse: the display has the chain and the copies (D200), and the pattern stays.
   const key = await run(
@@ -1424,7 +1429,7 @@ for (const [how, act, open, again] of [
   const bits = (on) => on.slice(0, 16).reduce((m, x, s) => m | (x << s), 0);
   const g = await run(ROW),
     was = await run(
-      `await rhythm.ready; const b = new Uint8Array(rhythm.defaultSnap); return { view: !!rhythm.latest.view, state: rhythm.ctx.state, kick: b[272] | (b[273] << 8) };`,
+      `for (let i = 0; i < 200 && !rhythm.defaultSnap; i++) await new Promise((r) => setTimeout(r, 20)); const b = new Uint8Array(rhythm.defaultSnap); return { view: !!rhythm.latest.view, state: rhythm.ctx.state, kick: b[272] | (b[273] << 8) };`,
     );
   hold(
     `before the first press: ${JSON.stringify({ ...was, open: g.open, drawn: bits(g.on) })}`,

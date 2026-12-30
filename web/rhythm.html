@@ -61,13 +61,13 @@
         <div class="tempo"><b id="tempo">120</b><span>bpm</span></div>
         <span class="stepno" id="stepno">step --</span>
       </div>
-      <!-- The pattern in the keys' place (issue 322; D190): the chosen row's number while it is up,
-           and the swap, a target over all of the display but `menu`. -->
+      <!-- The pattern (issue 322; D190, D212): the chosen row's number while it is in the keys' place,
+           and the swap, a target over all of the display but `menu`, its word where it is seen. -->
       <span class="soundno" id="soundno">sound 1</span>
-      <button class="swap" id="swap" aria-label="the pattern in the keys' place" aria-pressed="false"></button>
-      <!-- While pattern is held in a window under 1280 px (D200): the chain, or the next one, and the
+      <button class="swap" id="swap" aria-label="edit the pattern: every sound's steps" aria-pressed="false"><span>edit</span></button>
+      <!-- While pattern is held (D200, D212): the chain, or the next one, and the
            two copies, over the display but for `menu`. -->
-      <div class="held" id="held" hidden>
+      <div id="held" hidden>
         <div class="heldline" id="heldChains"><div class="heldchain" id="heldChain"><i>chain</i></div><div class="heldchain next" id="heldNext"><i>next</i></div></div>
         <div class="heldline" id="heldWords"><b></b><i></i></div>
         <div class="heldcopy"><button id="heldDuplicate">duplicate</button><button id="heldCopy" aria-pressed="false">copy to</button></div>
@@ -85,6 +85,14 @@
         <div class="row four" id="fkeys2"></div>
       </div>
     </div>
+    <!-- The pattern in the instrument's row (issue 322; D212), where the window has room: a line
+         with the chain, then sixteen named sounds of sixteen steps. In a smaller window it takes the
+         keys' place instead (#square, above). rhythm.mjs fills both; web/patterns.mjs reads what
+         they show. -->
+    <section class="patterns" id="patterns" role="region" aria-labelledby="patHead" hidden>
+      <div class="phead"><b id="patHead">pattern 1</b><i id="patSub"></i><div class="pchain" id="patChain"></div><i id="patThen">→</i><div class="pchain next" id="patNext"></div></div>
+      <div class="pmap" id="patMap"></div>
+    </section>
   </div>
   <!-- The ask (D155 item 4, D158 items 5 and 6; issue 205): shown in place of the instrument when
        the window is wider than tall and the keys have no room. Its words by where the page is:
@@ -97,21 +105,6 @@
     <p id="askTurn">On its side this screen is too short for the keys. Upright, they are full size.</p>
     <p id="askWindow">In a window on a computer: make it taller, or narrower than it is tall.</p>
     <p>A beat that was playing plays on.</p>
-  </section>
-  <!-- The patterns panel (issue 5; D177, D190; ENGINE.md §22; design/DESIGN.md, "The row and chain
-       editor"; the boards EdPage and EdStates): the whole pattern, sixteen rows of sixteen steps,
-       beside the instrument in a window 1280 px wide or more. A row's tab chooses its sound, and the
-       instrument's keys edit it. In a smaller window the pattern takes the keys' place instead
-       (#square, above). rhythm.mjs fills both; web/patterns.mjs reads what they show. -->
-  <section class="patterns" id="patterns" role="region" aria-labelledby="patHead" hidden>
-    <div class="phead"><div><b id="patHead">pattern 1</b><i id="patSub"></i></div><button id="patClose" aria-label="Close the patterns">esc</button></div>
-    <div class="pbody" id="patBody">
-      <div class="pmap" id="patMap"></div>
-      <div class="pchain" id="patChain"><i>chain</i></div>
-      <div class="pchain next" id="patNext"><i>next, waits</i></div>
-      <div class="pslots" id="patSlots"></div>
-      <div class="pcopy"><button id="patDuplicate">duplicate</button><button id="patCopy" aria-pressed="false">copy to</button></div>
-    </div>
   </section>
   <!-- The menu (D155 item 3, D157 items 1 to 6; issue 178): a dialog over the keys, opened by
        the menu target. Nine rows, Playing it first (eight until D177 put Patterns after Beat); a

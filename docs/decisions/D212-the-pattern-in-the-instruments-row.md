@@ -60,6 +60,9 @@ no fault in the press. The cells were 14 by 21 px and unnamed, beside two column
 the numbers looked like the way in. A finger there pressed nothing (D200 item 5), and nor did a cell while
 another pattern was shown.
 
+**Found on the way, and mended:** since D200 a slider held by a finger or a mouse jumped to the page's left
+edge, over the keys, at every size. The held display's style had the name a held slider's has.
+
 **Left open, in Kenny's words of the same day:** the phone. "I'm worried about the clumsy fingers here
 between number one and two for the phone portrait, so I'm not sure which one is going to be better yet. It
 might have to be number two." (All 256 cells in the keys' place, as built, or a quarter at a time at full
@@ -69,4 +72,4 @@ size.) Nothing of the phone's pattern changes here but item 12.
 
 | ID | Question | Needs |
 |---|---|---|
-| O212 | What the build chose, items 7 to 13 ⚠, and: (1) a pattern that is not playing can no longer be looked at while another plays, since the slots did that. Plainest: leave it out; (2) the word `edit` (`steps` and `grid` were the others; the grid is the manual's word for the sixteen keys); (3) a row's name is still a target, to hear and choose a sound without writing. It is under the 48 px floor, as a cell is; (4) `esc` with nothing else to let go closes the pattern, and that is remembered; (5) Rack's module still has its row of sixteen slots, which looks at a pattern that is not playing | Kenny, on the preview. Recommended: as built |
+| O212 | What the build chose, items 7 to 13 ⚠, and: (1) a pattern that is not playing can no longer be looked at while another plays, since the slots did that. Plainest: leave it out; (2) the word `edit` (`steps` and `grid` were the others; the grid is the manual's word for the sixteen keys); (3) a row's name is still a target, to hear and choose a sound without writing. It is under the 48 px floor, as a cell is; (4) `esc` with nothing else to let go closes the pattern, and that is remembered; (5) Rack's module still has its row of sixteen slots, which looks at a pattern that is not playing; (6) in a window about 1280 px wide `edit` covers the number of a pattern that waits, in the display; the line over the grid has it | Kenny, on the preview. Recommended: as built |

@@ -454,8 +454,8 @@ one playing. Write mode goes back to what it was before you pressed `write`.
 off and every recorded effect gone. The other fifteen patterns, the chain, the tempo, the
 swing, the volume and the sliders stay.
 
-The page also has [`duplicate` and `copy to`](#the-pattern-every-sound-at-once): under a held `pattern`
-on a phone, beside the pattern in a wide window.
+The page also has [`duplicate` and `copy to`](#the-pattern-every-sound-at-once), in the display while
+`pattern` is held.
 
 ### Effects and patterns
 
@@ -899,9 +899,9 @@ Press `menu` at the corner of the display.
 ### The pattern, every sound at once
 
 The sixteen keys show one sound's steps. The pattern shows all sixteen sounds: a row for each, sound
-1 at the top, and a cell for each step. To open it, press `Patterns` in the menu or the `` ` `` key,
-left of `1`. Either one closes it again. While the page asks you to turn the phone, there is
-no pattern to open.
+1 at the top, and a cell for each step. In a wide window it is open when you arrive. To open or close it
+at any size, press `edit` in the display, or the `` ` `` key, left of `1`, or `Patterns` in the menu.
+While the page asks you to turn the phone, there is no pattern to open.
 
 | You see | Means |
 |---|---|
@@ -913,20 +913,18 @@ no pattern to open.
 
 **Press a cell** to turn that step on, and again to turn it off. Write mode can be on or off. The cell's
 sound becomes the chosen sound, and the step keeps that sound's own slider positions. Stopped, you hear
-the sound once, on or off; playing, you hear the step when its turn comes. On a phone or in a smaller
-window, tap a cell or click it. Beside the instrument, click it with a mouse or a pen: a finger there
-presses nothing, so use the sixteen keys.
+the sound once, on or off; playing, you hear the step when its turn comes. A finger, a mouse and a pen
+all do the same, at every size.
 
 - A latched key stays latched. So with `write` latched you can move a slider, press cells and move the
   slider again.
 - While a slider's movement is being recorded, a cell of another sound ends the recording. Move the
   slider again to record into the new sound.
-- With another pattern shown (dashed, beside the instrument) a cell does nothing.
 
-#### On a phone, or in a window under 1280 pixels wide
+#### On a phone, or in a smaller window
 
-**Tap the display** and the pattern takes the sixteen keys' place. Tap it again and the keys are
-back. All of the display is the target but `menu`. Nothing else moves: the sliders and the seven
+**Tap `edit`** and the pattern takes the sixteen keys' place. Tap it again and the keys are
+back. All of the display does it but `menu`, so you need not aim. Nothing else moves: the sliders and the seven
 function keys work as they always do.
 
 ![The pattern in the keys' place on a phone](../design/page-patterns-phone.png)
@@ -940,7 +938,7 @@ While the pattern is up:
   key latched with Shift keeps the keys until the latch lets go.
 - `write`, `function` and `play` leave the pattern up.
 
-**Hold `pattern`**, with the pattern up or not, and the display shows the chain, its place now lit, and
+**Hold `pattern`**, at any size, with the pattern up or not, and the display shows the chain, its place now lit, and
 any chain that waits for the end of the bar, marked `next`. When the two are too long to stand side by
 side, you see the one that waits. Under them are two keys:
 
@@ -952,24 +950,22 @@ side, you see the one that waits. Under them are two keys:
 
 ![Pattern held on a phone: the chain, duplicate and copy to](../design/page-patterns-held.png)
 
-#### In a window 1280 pixels wide or more
+#### In a wide window
 
-The pattern stands beside the instrument, and you play and write on the keys while you watch it. The
-chain, the chain that waits, and the sixteen slots are under it.
+From 1280 pixels wide and 418 high, the pattern stands in line with the keys and the sliders, as tall as
+the keys. In a larger window all of it grows together, up to twice the size. You press cells, move the
+sliders and play the keys side by side.
 
-![The pattern beside the instrument in a wide window](../design/page-patterns-beside.png)
+![The pattern in line with the instrument in a wide window](../design/page-patterns-beside.png)
 
-- **Press a row's number** and that sound plays and becomes the chosen one, as `sound` and its key do.
-- **Press a slot** to look at that pattern while another plays. What plays does not change. Press it
-  again, or press the slot playing, to go back. When stopped, pressing a slot chooses that pattern, as
-  `pattern` and its key do. The slots are lit as the keys are while `pattern` is held, and a steady bar
-  marks the pattern playing.
-- **`duplicate`** and **`copy to`** copy the pattern playing, as above, to a slot in the panel.
+- **Press a row's name** and that sound plays and becomes the chosen one, as `sound` and its key do.
+- **The line over the rows** says which pattern this is, how many steps it has, and the chain, its place
+  now framed. A chain that waits for the end of the bar comes after an arrow. A long chain is counted in
+  words.
+- To choose another pattern, chain it or copy it, hold `pattern` and use the sixteen keys, as ever.
+- **Close it** and the page remembers, in this browser, until you open it again.
 
-A copy takes the pattern whole, as [copying by the keys](#copy-and-clear) does.
-
-`esc` goes one step back at a time: it lets a latched key go, then `copy to`, then goes back to the
-pattern playing, then closes the pattern.
+`esc` goes one step back at a time: it lets a latched key go, then `copy to`, then closes the pattern.
 
 ### Your beat is kept in the browser
 

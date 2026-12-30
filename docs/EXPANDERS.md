@@ -62,6 +62,10 @@ What is left to design is O60.
 **The terminal, ruled 2026-12-30 (D206):** at 150 columns by 24 the pattern sits beside the instrument;
 under that it takes the display's rows, and the keys stay. One key swaps it with the cloth. No colon row.
 
+**The page, 2026-12-30 (D212):** in a window of 1280 by 418 px or more the pattern is a block of the
+instrument's own row, open from the start, and a finger presses its cells too. No slots: a pattern is
+chosen with `pattern` and the sixteen keys. The page's look is a stand-in until the canvas is ruled.
+
 ## The editor in Rack, as built (issue 5; on `expanders`)
 
 `rack/src/Pattern.cpp`, slug `RhythmPattern`, with its rules in `rack/src/pattern.hpp` (what is shown,

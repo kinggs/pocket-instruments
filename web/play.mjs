@@ -99,7 +99,7 @@
 //   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
 //   - D192: with a mouse over it, each key's hint names the computer key that sends it (pressed,
 //     that key goes down first), each slider's the two that move it up and down, the menu target's
-//     the two sheets, the Keys row's `?` and the close buttons' esc, the patterns panel's too, and the display's the backquote; no button or slider of the
+//     the two sheets, the Keys row's `?` and the close buttons' esc, and the display's the backquote; no button or slider of the
 //     face is without one; none is there before a mouse comes, nor under a finger.
 // Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
 //   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
@@ -168,6 +168,13 @@
 //     more firing of it a press; write mode is as it was, and a latched key stays latched;
 //   - beside, a mouse presses; a touch sends nothing (D200 item 5). In the keys' place a touch does;
 //   - with another pattern shown it carries that one's number, and the chosen sound does not change.
+// Changed for D212 (the pattern in the instrument's row; written before the page's code). The panel's
+//   head, slots, copies and esc went, and with them the bars above on a slot, on another pattern shown
+//   and on a touch that sends nothing. Beside: a finger's press of a cell is one CELL, as a mouse's;
+//   `duplicate` and `copy to` are D200's, in the display while pattern is held; the line over the grid
+//   says the pattern, its steps and the chain, in words over twelve places; esc lets `copy to` go, then
+//   shuts it; a window that loses the room lets `copy to` go and shows the keys. Under ?auto it starts
+//   shut. That it starts open, and stays as it was left, is web/hit.mjs's.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -759,14 +766,11 @@ function judge(phases) {
         HN.keep === "esc",
       [HN.row, HN.close, HN.notice, HN.keep],
     ],
-    "hints: esc on the patterns panel's close, and it shuts it; no other control there has one": [
-      HN.panel?.at === "beside" &&
+    "hints: the pattern in the instrument's row has its sixteen names and no hint": [
+      HN.panel?.place === "beside" &&
         HN.panel.open &&
-        HN.panel.latched === 0 &&
-        HN.panel.spoken === spoken(HN.panel.hint) &&
-        HN.panel.touch === null &&
-        HN.panel.others === 0 &&
-        HN.panel.shut,
+        HN.panel.buttons === 16 &&
+        HN.panel.hinted === 0,
       HN.panel,
     ],
     "hints: the display's key, and the Patterns row's, swaps the keys and the pattern": [
@@ -871,73 +875,53 @@ function judge(phases) {
   };
   for (const [name, ok] of Object.entries(menuChecks))
     if (!ok) bad.push(`${name}: ${JSON.stringify({ MN, MO, MK }).slice(0, 1500)}`);
-  // Issue 5: the patterns panel (D177; ENGINE.md §22).
+  // Issues 5 and 322: the pattern (D190, D200, D212; ENGINE.md §22).
   const PT = p.panel?.pat || {},
     PD = p.panel?.panel || {};
   for (const r of phases)
     for (const d of r.panel?.bad || []) bad.push(`phase ${r.phase}: the panel: ${d}`);
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const viewed = (x, re) => re.test(x?.view || "");
   const panelChecks = {
-    "opens from its row, the menu shut, beside and no dialog, focus on its esc":
+    "opens from its row, the menu shut, beside and no dialog, focus where the menu leaves it":
       PT.opened?.open === true &&
       PT.opened.place === "beside" &&
       PT.opened.menu === false &&
       PT.opened.role === "region" &&
-      PT.opened.focus === "patClose",
-    "a tab sends sound and key n, and chooses that sound":
+      PT.opened.focus === "menumark",
+    "a name sends sound and key n, and chooses that sound":
       PT.tabs?.length === 3 &&
       PT.tabs.every(
         ([t, sel, s]) =>
           sel === t && eq(s, ["32 16 0 0", `32 ${t} 0 0`, `33 ${t} 0 0`, "33 16 0 0"]),
       ),
-    "beside, a cell under a mouse is one CELL, and a touch there nothing":
-      eq(PT.cells, ["36 4 6 0", "36 4 6 0", "36 4 9 0"]) && eq(PT.cellsTouched, []),
+    "beside, a cell under a mouse is one CELL, and under a finger":
+      eq(PT.cells, ["36 4 6 0", "36 4 6 0", "36 4 9 0"]) &&
+      eq(PT.cellsTouched, ["36 4 6 0", "36 4 6 0"]),
     "its row is chosen, its step flipped, each press heard once, write mode as it was": eq(
       PT.cellView,
       { chosen: 4, field: 1 << 9, fired: 3, write: 2, row: 1 << 9 },
     ),
-    "with another pattern shown a cell carries its number and changes nothing": eq(PT.otherCell, [
-      ["36 0 3 1"],
-      true,
-    ]),
     "its rows are the steps entered, a set cell ecru and an unset one tile":
       PT.rows?.length === 16 &&
       eq(PT.rows, PT.wantRows) &&
       eq(PT.colours, ["rgb(242, 232, 208)", "rgb(43, 41, 66)"]),
     "the steps entered beside it are the steps the engine plays": eq(PT.trace, sixteenths.expect),
-    "duplicate copies into the lowest unused slot and shows the copy":
-      eq(PT.duplicate?.sent, ["29 0 0 1"]) &&
-      PT.duplicate.slot === 1 &&
-      PT.duplicate.says[0] === "showing 2 · 1 plays" &&
-      viewed(PT.duplicate, / pat=0 .*used=0003$/) &&
-      eq(PT.copyRows, PT.wantRows),
-    "a slot pressed while playing shows that pattern and sends nothing":
-      eq([PT.back?.sent, PT.back?.slot], [[], null]) &&
-      eq([PT.show?.sent, PT.show?.slot], [[], 1]) &&
-      eq([PT.showEmpty?.sent, PT.showEmpty?.slot], [[], 8]) &&
-      eq(PT.emptyRows, new Array(16).fill(0)),
-    "copy to: nothing by itself, nothing onto the active slot, one COPY into an unused one":
-      eq(PT.armed?.sent, []) &&
-      PT.armed.says[0] === "copy 1 to: choose a slot" &&
-      eq([PT.own?.sent, PT.own?.copying], [[], { again: null }]) &&
-      eq([PT.unused?.sent, PT.unused?.copying, PT.unused?.slot], [["29 0 0 4"], null, 4]),
-    "copy to: a used slot needs a second press":
-      eq([PT.used1?.sent, PT.used1?.copying], [[], { again: 1 }]) &&
-      PT.used1.says[0] === "2 is used" &&
-      eq([PT.used2?.sent, PT.used2?.copying], [["29 0 0 1"], null]),
-    "esc lets copy to go, then shows the active pattern, then shuts it, focus on the menu target":
-      eq(PT.escs, [
-        [true, 1, false],
-        [true, null, false],
-        [false, null, false],
-      ]) && PT.focus === "menumark",
-    "beside, space with a tab focused is play": eq(PT.space, ["32 21 0 0", "33 21 0 0"]),
-    "a slot pressed while stopped chooses it, at once":
-      eq(PT.stoppedSays, ["pattern 1 · stopped", "16 steps · play starts at 1"]) &&
-      eq([PT.stopped?.sent, PT.stopped?.slot], [["27 0 0 4"], null]) &&
-      viewed(PT.stopped, / pat=4 pos=0 chain=4 next=- /) &&
-      eq(PT.stoppedOwn?.sent, []),
+    "beside, under a held pattern, duplicate is one COPY into the lowest unused slot": eq(
+      PT.duplicate,
+      ["29 0 0 1"],
+    ),
+    "beside, after copy to a grid key is the slot: one COPY and no finger": eq(
+      [PT.armed, PT.unused],
+      [
+        [[], true],
+        [["29 0 0 4"], false],
+      ],
+    ),
+    "beside, esc lets copy to go, then shuts the pattern": eq(PT.escs, [
+      [true, false],
+      [false, false],
+    ]),
+    "beside, space with a name focused is play": eq(PT.space, ["32 21 0 0", "33 21 0 0"]),
     "a long next chain is counted in the head": PT.long?.[1] === "chain 1 of 12, next 16 wait",
     "in the keys' place: from its row, no dialog, the keys gone and the panel shut": eq(PT.square, {
       open: true,
@@ -1017,25 +1001,24 @@ function judge(phases) {
       [true, 0],
       [false, 0],
     ]),
-    "a window made narrower lets copy to and the pattern shown go": eq(PT.narrowed, [
-      [true, "beside", 8, true],
-      [true, "square", null, false],
+    "a window that loses the room lets copy to go and shows the keys": eq(PT.narrowed, [
+      [true, "beside", true],
+      [false, "square", false],
     ]),
     "its drawings in the keys' place were held to the view, an effect heard among them":
       PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
     "and the display under a held pattern to the chain, one alone, both, and a long next one":
       PD.helds > 10 && PD.heldBoth > 0 && PD.heldNexts > 0,
-    "with all sixteen used duplicate sends nothing and the head says why":
-      eq(PT.full?.sent, []) && PT.full.says[1] === "all 16 slots used" && PT.shut === false,
-    "its drawings were held to the view, the playhead, a core and another pattern among them":
-      PD.checked > 50 && PD.heads > 20 && PD.cores > 5 && PD.others > 5,
+    "with all sixteen used duplicate sends nothing": eq(PT.full, []),
+    "its drawings were held to the view, the playhead and a core among them":
+      PD.checked > 50 && PD.heads > 20 && PD.cores > 5,
   };
   // Said without its trace and views, which would push the rest out of the message.
   const panelSaid = JSON.stringify({ PT, PD }, (k, x) =>
     k === "trace" || k === "view" ? undefined : x,
   );
   for (const [name, ok] of Object.entries(panelChecks))
-    if (!ok) bad.push(`the patterns panel: ${name}: ${panelSaid}`);
+    if (!ok) bad.push(`the pattern: ${name}: ${panelSaid}`);
   // Session 14: the weave. Every drawing's cells held to pi_weave; then what moves.
   const woven = phases.reduce((n, r) => n + (r.weave?.checked ?? 0), 0);
   if (woven <= 50) bad.push(`only ${woven} drawings of the weave checked`);

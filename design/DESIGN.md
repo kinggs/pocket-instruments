@@ -832,7 +832,7 @@ the function keys side by side.
     | 800 by 360, full screen | sideways | 84.5 | |
     | 844 by 340, a tab | the ask: install, or turn it upright | | |
     | 667 by 375 | the ask: turn it upright | | |
-    | 1280 by 800, a desktop window | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 137 |
+    | 1270 by 800, a desktop window too narrow for the pattern in its row | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 137 |
 
     The display is 124 px, as wide as the column (442 at 844). A function key's word is 20 px
     in the top row and 16 below, across the key where it fits and up it where it does not
@@ -1066,7 +1066,7 @@ instrument and both are used at once; where there is not, it is the pattern or t
 | Host | Where the pattern is | A cell |
 |---|---|---|
 | Rack | beside, the expander on Rhythm's left, as ruled 2026-12-07 | a click |
-| The page, 1280 px wide or more | beside, the panel, as ruled 2026-12-07 | a mouse click |
+| The page, 1280 by 418 px or more | in the instrument's row, open from the start (D212) | a mouse click or a tap |
 | A phone | in the sixteen keys' square ("The phone", above) | a tap |
 | A terminal of 150 by 24 or more | beside (D206) | no pointer: the keys set steps |
 | A terminal of 80 by 24 or more | in the display's place, the keys kept (D206) | the same |
@@ -1183,6 +1183,15 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
   voltages, not edits, so a cabled editor would not do.
 - An edit lands at the next block. The chosen row and the playhead are live each frame; the other
   fifteen rows lag up to 250 ms (the snapshot, D133 item 9) ⚠.
+
+**The page, since 2026-12-30 (D212): a block of the instrument's own row.** The instrument on its side,
+then the pattern, inside one hem: the keys' square, 12, the display over the sliders and the function keys
+(318 to 442), 12, the pattern, 536. The pattern is as tall as the keys: a line of 30 with its name, its
+steps and the chain, then sixteen rows, a 136 px name (number and word, 16 px) and sixteen cells of 22 in a
+pitch of 24, 4 px more after every fourth. In the smallest window, 1280 by 418, the keys are 98 and the
+cells 21. The whole is scaled with the window, to twice at most: at 1920 by 1080, 1.4; at 2560 by 1400, 1.9
+and cells of 42. `edit`, a tile lit ecru while the pattern is up, ends the display's pattern line at every
+size. ⚠ All a stand-in: Kenny rules the look on the canvas. The paragraph below is the panel it replaced.
 
 **The page: a panel beside the instrument,** in a window 1280 px wide or more: 8 + 884 + 6 + 374 + 8.
 The instrument, never grown, moves to the left edge while the panel is open, against D158 item 8's
