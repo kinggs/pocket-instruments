@@ -723,12 +723,11 @@ impl Host {
             }
             return;
         };
-        let last = self.view[PI_VIEW_LENGTH].clamp(1, 16) - 1;
         self.cursor = Some(match way {
             Way::Up => (t.saturating_sub(1), s),
             Way::Down => ((t + 1).min(15), s),
             Way::Left => (t, s.saturating_sub(1)),
-            Way::Right => (t, (s + 1).min(last)),
+            Way::Right => (t, s + 1), // cursor() keeps it in the pattern
         });
     }
 

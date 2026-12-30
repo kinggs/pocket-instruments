@@ -741,7 +741,7 @@ itself through a real sound card.
 
 ## Built (issue 322, 2026-12-30, on `expanders`): the pattern, all sixteen sounds at once
 
-D206 as ruled; its O206 has the build's readings ⚠. No cell is pressed: the keys set the steps.
+D206 as ruled; its O206 has the build's readings ⚠. No cell was pressed: the cursor came after (below).
 
 - **The read** (`term/src/pattern.rs`) is the page's (`web/patterns.mjs`; D187, D190): the chosen
   sound's row and the playhead from the view, the other rows from the engine's snapshot, and a row
@@ -770,4 +770,6 @@ place that says whether there is a cursor to use, for the keys and for the scree
 |---|---|
 | `term/tests/cursor.rs`, 21 tests, the keys and the screens worked by hand and committed before the build | On the real engine, in hold and tap: the first press, each edge, a pattern cut short under the cursor; space on and off, stopped and playing; a latched `write` kept; a slider's recording ended by another sound's cell; space outside the pattern; `esc`, the swap, a list over the pattern; the arrow's bytes in three forms; both screens, their marks and their words |
 | `cells-choose-and-write` through the arrows and space (`term/tests/fixtures.rs`) | The hand-worked trace and views at three rates and three block sizes, on both clocks |
+| Four planted faults | The row and the step swapped, space pressing the cell and stopping too, the cursor past the pattern's length, `esc` letting latches go at once: each built, and a named test failed. Restored |
+| The program in tmux, 80 by 24 (`--audio none`) | Arrows from the weave to sound 5's step 3, space: the saved beat has it; `esc`, then space: it plays |
 | The kept pictures | `design/term/term-cursor-display*.ans`, `term-cursor-beside*.ans` and their two SVGs |

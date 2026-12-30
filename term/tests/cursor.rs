@@ -42,7 +42,7 @@ impl Rig {
         let n = self.e.process(frames, cmds, &mut ev, None, PI_AUDIO_NONE);
         for v in &ev[..n] {
             if v.ty == PI_EV_TRIG {
-                self.trigs.push((v.track as u8, v.step as u8));
+                self.trigs.push((v.track, v.step));
             }
         }
         self.host.see(self.e.view(), true);

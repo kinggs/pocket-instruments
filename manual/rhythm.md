@@ -264,7 +264,7 @@ The computer keys are the same on every host:
 | `1` `2` `3` `4`, `q` `w` `e` `r`, `a` `s` `d` `f`, `z` `x` `c` `v` | The grid, keys 1 to 16, row by row |
 | `7` `8` `9` | `sound`, `pattern`, `bpm` |
 | `u` `i` `o` `p` | `function`, `fx`, `play`, `write` |
-| `space` | Play and stop |
+| `space` | Play and stop. In a terminal, with [the pattern's cursor](#the-pattern-in-the-terminal) up, the step under it |
 | `,` `.` | Tempo down and up, by 1 bpm, from 60 to 240 |
 | `<` `>` | Swing less and more, by 1, from 0 to 48 |
 | `-` `=` | Volume down and up, by 1, from 1 to 16 |
@@ -273,7 +273,8 @@ The computer keys are the same on every host:
 | `m` | The sounds list (in Rack, the module's menu) |
 | `` ` `` | The pattern, every sound at once: on the page, that or the keys; in a terminal, that or the weave. It is the key left of `1` |
 | `?` | The keys helper |
-| `esc` | Lets every latch go, and closes a sheet. With the page's pattern up, one step back at a time |
+| `esc` | Lets every latch go, and closes a sheet. With the page's pattern up, one step back at a time. In a terminal the pattern's cursor goes first |
+| Arrow keys | In a terminal, a cursor in the pattern |
 
 The keys are read by their place on the keyboard, not by the letter printed on them. So on
 another layout, the key where `q` sits on a US keyboard is still key 5. A terminal that does
