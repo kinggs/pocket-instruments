@@ -61,20 +61,17 @@
         <div class="tempo"><b id="tempo">120</b><span>bpm</span></div>
         <span class="stepno" id="stepno">step --</span>
       </div>
-      <!-- The pattern (issue 322; D190, D212): the chosen row's number while it is in the keys' place,
-           and the swap, a target over all of the display but `menu`, its word where it is seen. -->
+      <!-- The keys and the steps (D213, D216): the chosen row's number while the steps have the keys'
+           place, and the swap, a target over all of the display but `menu`: its two words, the one in
+           sight lit, and the key that swaps them where a keyboard is likely. -->
       <span class="soundno" id="soundno">sound 1</span>
-      <button class="swap" id="swap" aria-label="edit the pattern: every sound's steps" aria-pressed="false"><span>edit</span></button>
-      <!-- While pattern is held (D200, D212): the chain, or the next one, and the
-           two copies, over the display but for `menu`. -->
-      <div id="held" hidden>
-        <div class="heldline" id="heldChains"><div class="heldchain" id="heldChain"><i>chain</i></div><div class="heldchain next" id="heldNext"><i>next</i></div></div>
-        <div class="heldline" id="heldWords"><b></b><i></i></div>
-        <div class="heldcopy"><button id="heldDuplicate">duplicate</button><button id="heldCopy" aria-pressed="false">copy to</button></div>
-      </div>
+      <button class="swap" id="swap" aria-label="every sound's steps, in the keys' place" aria-pressed="false"><i id="swapKey" hidden>`</i><b id="wordKeys" class="lit">keys</b><b id="wordSteps">steps</b></button>
       <button class="menumark" id="menumark" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
     </div>
     <div class="grid" id="grid"><div class="square" id="square" role="img" hidden></div></div>
+    <!-- The chain line (D213, D216): always there. rhythm.mjs adds the sixteen places; what each says is
+         web/patterns.mjs's. -->
+    <div class="chain" id="chain" role="group" aria-label="the chain"><button id="chainCopy" aria-pressed="false">copy</button><button id="chainRemove" disabled>remove</button></div>
     <div class="bottom">
       <div class="sliders">
         <div class="sl" id="slA" role="slider" aria-label="Slider A" aria-valuemin="0" aria-valuemax="65535"><div class="tr"><span class="cap"></span><span class="hit"></span></div><span>A</span></div>
@@ -85,12 +82,10 @@
         <div class="row four" id="fkeys2"></div>
       </div>
     </div>
-    <!-- The pattern in the instrument's row (issue 322; D212), where the window has room: a line
-         with the chain, then sixteen named sounds of sixteen steps. In a smaller window it takes the
-         keys' place instead (#square, above). rhythm.mjs fills both; web/patterns.mjs reads what
-         they show. -->
-    <section class="patterns" id="patterns" role="region" aria-labelledby="patHead" hidden>
-      <div class="phead"><b id="patHead">pattern 1</b><i id="patSub"></i><div class="pchain" id="patChain"></div><i id="patThen">→</i><div class="pchain next" id="patNext"></div></div>
+    <!-- The steps beside the keys (issue 322; D212, D216), where the window has room: sixteen named
+         sounds of sixteen steps. In a smaller window they take the keys' place instead (#square,
+         above). rhythm.mjs fills both; web/patterns.mjs reads what they show. -->
+    <section class="patterns" id="patterns" role="region" aria-label="every sound's steps" hidden>
       <div class="pmap" id="patMap"></div>
     </section>
   </div>

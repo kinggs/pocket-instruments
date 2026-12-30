@@ -52,14 +52,14 @@ button {
 }
 
 /* The instrument fills the screen, and nothing is under it: what was is in the menu (D155
-     item 3, D157 items 1 and 5). The page scrolls only where a window is under 560 px tall.
+     item 3, D157 items 1 and 5). The page scrolls only where a window is under 600 px tall (560 until D216).
      D139 item 7: the edge is 8 px a side (table 2, hem 2, padding 4; 16 until then: 6, 2 and 8). */
 .table {
   position: relative;
   width: min(100vw, 430px);
   margin: 0 auto;
   height: 100svh;
-  min-height: 560px;
+  min-height: 600px;
   padding: 2px;
   padding-top: max(2px, env(safe-area-inset-top));
   padding-bottom: max(2px, env(safe-area-inset-bottom));
@@ -102,109 +102,34 @@ button {
 .soundno[hidden] {
   display: none;
 }
-/* Under a held pattern (D200; the board PropEdCopy): over the display's readouts, under `menu`. A
-     place 24 by 24 at a 28 px pitch from 72 px in, past the word; the two copies 172 by 48, or what
-     fits a display narrower than 358 px inside (⚠ 158 at 360 px). */
-#held {
-  /* by its id: a dragged slider has the class "held" */
+/* Its two words (D213, D216; the board PatPhone): the one in sight is lit. Before them, where a keyboard
+     is likely, the key that swaps them. The pattern's line stops short of them. */
+.swap b,
+.swap i {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--display);
-  font-size: 16px;
-}
-#held[hidden],
-#held [hidden] {
-  display: none;
-}
-.heldline {
-  position: absolute;
-  left: 10px;
-  top: 12px;
-  display: flex;
-  gap: 16px;
-}
-#heldWords {
-  top: 6px;
-  display: block;
-  line-height: 22px;
-}
-#heldWords[hidden] {
-  display: none;
-}
-#heldWords b,
-#heldWords i {
-  display: block;
-  font: inherit;
-  white-space: nowrap;
-}
-.heldline i {
-  font-style: normal;
-  color: var(--lilac);
-}
-.heldchain {
-  position: relative;
-  box-sizing: content-box;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 4px;
-  max-width: 220px; /* eight places */
-  padding-left: 62px;
-}
-.heldchain.next {
-  padding-left: 48px;
-}
-.heldchain i {
-  position: absolute;
-  left: 0;
-  line-height: 24px;
-}
-.heldchain .pplace {
-  flex: none;
-  width: 24px;
-  height: 24px;
-}
-.heldchain .pplace.now {
-  background: var(--ochre);
-  color: var(--ground);
-  box-shadow: none;
-}
-.heldcopy {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  top: 68px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 172px));
-  gap: 4px;
-}
-.heldcopy button {
-  height: 48px;
-  background: var(--tile);
-  font-size: 16px;
-  touch-action: none;
-}
-.heldcopy button.lit {
-  background: var(--ecru);
-  color: var(--ground);
-}
-.heldcopy button.none {
-  background: none;
-  border: 2px dashed var(--thread);
-}
-/* Its word (D212 item 12): a key's face at the end of the pattern's line, lit while the pattern is up.
-     The line stops short of it. ⚠ The word and the place are the build's. */
-.swap span {
-  position: absolute;
-  right: 126px;
-  top: 58px;
+  top: 56px;
+  right: 180px;
   width: 46px;
   background: var(--tile);
+  font: inherit;
   font-size: 16px;
   line-height: 22px;
   text-align: center;
 }
-.swap[aria-pressed="true"] span {
+.swap b + b {
+  right: 122px;
+  width: 56px;
+}
+.swap i {
+  right: 228px;
+  width: 20px;
+  background: none;
+  color: var(--lilac);
+}
+.swap i[hidden] {
+  display: none;
+}
+.swap b.lit {
   background: var(--ecru);
   color: var(--ground);
 }
@@ -284,10 +209,12 @@ button {
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
-  margin-right: 50px;
 }
-.patline.long {
-  letter-spacing: -1px;
+.display:has(.swap:not([hidden])) .patline {
+  margin-right: 106px;
+}
+.display:has(.swap:not([hidden]) i:not([hidden])) .patline {
+  margin-right: 126px;
 }
 .marks span {
   height: 6px;
@@ -360,8 +287,8 @@ button {
 
 /* Grid keys: square (a column's width) while the screen is tall enough, shorter when it is
      not, never under 60 px. Not aspect-ratio: with a max-height it narrows the key instead.
-     22 px is the edge and the three gaps across (38 until D139); 374 px what is not keys down
-     the screen (390). 92 px at 390 by 844 (88 until D139). */
+     22 px is the edge and the three gaps across (38 until D139); 416 px what is not keys down
+     the screen, the chain line and controls of 160 px in it (374 until D216). 92 px at 390 by 844 (88 until D139). */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -370,7 +297,7 @@ button {
   position: relative;
 }
 .k {
-  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 374px) / 4), 200px);
+  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 416px) / 4), 200px);
   position: relative;
   isolation: isolate;
   --face: var(--tile);
@@ -488,9 +415,32 @@ button {
 .k.dash .mk {
   display: block;
 }
-/* While `copy to` waits (D200): a used slot pressed once. */
+/* While `copy` waits (D200, D216; the board PatChain): the next free key, a used one pressed once, and
+     a word at a key's foot. */
+.k.free {
+  box-shadow: inset 0 0 0 4px var(--ecru);
+}
 .k.again {
   box-shadow: inset 0 0 0 4px var(--madder);
+}
+.k .kw {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  z-index: 4;
+  font-size: 16px;
+  line-height: 16px;
+}
+.k:has(.kw:not(:empty)) .n {
+  top: -7px; /* clear of it on a key of 60 px */
+}
+.k.on .kw,
+.k.press .kw {
+  color: var(--ground);
+}
+.k.bar:has(.kw:not(:empty))::before {
+  display: none;
 }
 /* Pressed: white, pulled in by the frame. A finger, and nothing else. */
 .k.press {
@@ -501,9 +451,65 @@ button {
 /* The bottom block: both sliders on the left, the function keys on the right. */
 .bottom {
   flex: 1;
-  min-height: 204px;
+  min-height: 0;
   display: flex;
   gap: 10px;
+}
+/* The chain line (D213, D216; the boards PatChain and PatPhone): `copy` over `remove`, then two rows of
+     eight places. Under the 48 px floor, as a step is. */
+.chain {
+  flex: none;
+  height: 82px;
+  margin: -4px 0;
+  display: grid;
+  grid-template-columns: 76px repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.chain button {
+  background: var(--tile);
+  font-size: 16px;
+  line-height: 1;
+  touch-action: none;
+}
+#chainCopy {
+  grid-area: 1 / 1;
+}
+#chainRemove {
+  grid-area: 2 / 1;
+}
+.chain button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--ground);
+}
+#chainRemove:disabled {
+  color: var(--thread);
+}
+/* A place: empty, in the chain, the one playing, and `+`. */
+.chain .place {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--tile);
+}
+.chain .place.in {
+  background: var(--ecru);
+  color: var(--ground);
+  box-shadow: none;
+}
+.chain .place.now {
+  box-shadow: inset 0 0 0 4px var(--ochre);
+}
+.chain .place.wait {
+  background: var(--tile);
+}
+.chain .place.plus {
+  font-size: 20px;
+  box-shadow: inset 0 0 0 2px var(--ecru);
+}
+.chain .place.plus.lit {
+  background: var(--white);
+  color: var(--ground);
 }
 /* D139 item 7: a slider's column 48 px and its cap 48 by 44 (44, and 44 by 26, until then);
      the slot across the cap keeps its share, as in Rack (⚠ the build's reading). */
@@ -557,8 +563,9 @@ button {
 }
 .fkeys .row {
   flex: 1;
-  min-height: 96px;
+  min-height: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr); /* a word never makes its key taller */
   gap: 4px;
 }
 .fkeys .row.three {
@@ -1027,6 +1034,7 @@ button {
      function keys on the right. The key is never larger than the phone's upright one, so a desktop
      window is not grown (item 8): the layout is centred at its own size. */
 html[data-layout="side"] body,
+html[data-layout="tablet"] body,
 html[data-layout="ask"] body {
   height: 100svh;
   overflow: hidden;
@@ -1046,45 +1054,72 @@ html[data-layout="side"] .body {
   display: grid;
   gap: 12px;
   grid-template-columns: calc(4 * var(--k) + 6px) var(--right);
-  grid-template-rows: 124px minmax(0, 1fr);
+  grid-template-rows: 124px 78px minmax(0, 1fr);
 }
 html[data-layout="side"] .grid {
   grid-column: 1;
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   grid-template-columns: repeat(4, var(--k));
   align-content: start;
 }
-html[data-layout="side"] .k {
+html[data-layout="side"] .k,
+html[data-layout="tablet"] .k {
   height: var(--k);
 }
 html[data-layout="side"] .display {
   grid-column: 2;
   grid-row: 1;
 }
-html[data-layout="side"] .bottom {
+html[data-layout="side"] .chain {
   grid-column: 2;
   grid-row: 2;
-  min-height: 0;
+  height: auto;
+  margin: 0;
 }
-html[data-layout="side"] .fkeys .row {
-  min-height: 0;
+html[data-layout="side"] .bottom {
+  grid-column: 2;
+  grid-row: 3;
+}
+html[data-layout="side"] .swap b,
+html[data-layout="side"] .swap i {
+  margin-right: 22px;
+}
+html[data-layout="side"] .display:has(.swap:not([hidden])) .patline {
+  margin-right: 128px;
+}
+html[data-layout="side"] .display:has(.swap:not([hidden]) i:not([hidden])) .patline {
+  margin-right: 148px;
 }
 /* The words: 20 px in the top row and 16 below, as the board; across the key where the word fits
      and up it where it does not (item 7), which layout() measures. */
-html[data-layout="side"] .fkeys .row.three .f {
+html[data-layout="side"] .fkeys .row.three .f,
+html[data-layout="tablet"] .fkeys .row.three .f {
   font-size: 20px;
 }
 html[data-layout="side"] .fkeys .row.four .f {
   font-size: 16px;
 }
-html[data-layout="side"] .f.across span {
+.f.across span {
   writing-mode: horizontal-tb;
   transform: none;
+}
+/* A word its key cannot hold (fitWords() in rhythm.mjs), after the sizes of every layout. */
+html .fkeys .row .f[data-tight][data-tight="1"],
+html .fkeys .row .f[data-tight][data-tight="2"] {
+  font-size: 16px;
+}
+html .fkeys .row .f[data-tight][data-tight="2"] {
+  letter-spacing: -0.6px;
+}
+html .fkeys .row .f[data-tight][data-tight="3"] {
+  font-size: 14px;
+  letter-spacing: -1.2px;
 }
 /* The menu on its side (item 9): over the whole instrument, the rows in two columns: five and four
      since D177's ninth (EdPage draws it), each 64 px or, where five do not fit, what does, never
      under 48. The ask shows no Patterns (the panel opens upright, EdPhone), so four and four. */
 html[data-layout="side"] .menu,
+html[data-layout="tablet"] .menu,
 html[data-layout="ask"] .menu {
   top: calc(var(--pt) + 6px);
   right: calc(var(--pr) + 6px);
@@ -1092,6 +1127,7 @@ html[data-layout="ask"] .menu {
   left: calc(var(--pl) + 6px);
 }
 html[data-layout="side"] .mlist:not([hidden]),
+html[data-layout="tablet"] .mlist:not([hidden]),
 html[data-layout="ask"] .mlist:not([hidden]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1103,16 +1139,21 @@ html[data-layout="ask"] .mlist:not([hidden]) {
 html[data-layout="ask"] .mlist:not([hidden]) {
   grid-template-rows: repeat(4, minmax(48px, 64px));
 }
-html[data-layout="ask"] #rowPatterns {
+html[data-layout="ask"] #rowPatterns,
+html[data-layout="tablet"] #rowPatterns,
+html[data-pair] #rowPatterns {
   display: none;
 }
 html[data-layout="side"] .mrow,
+html[data-layout="tablet"] .mrow,
 html[data-layout="ask"] .mrow {
   min-width: 0;
   height: auto;
 }
 html[data-layout="side"] .mrow span,
+html[data-layout="tablet"] .mrow span,
 html[data-layout="side"] .mrow i,
+html[data-layout="tablet"] .mrow i,
 html[data-layout="ask"] .mrow span,
 html[data-layout="ask"] .mrow i {
   white-space: nowrap;
@@ -1191,17 +1232,101 @@ html[data-pair] .body {
   outline: 2px dashed var(--thread);
   outline-offset: -2px;
 }
-html[data-patterns="beside"] .table {
+html[data-pair] .table {
   width: calc(var(--pl) + var(--pr) + 4 * var(--k) + 42px + var(--right) + 152px + 16 * var(--p));
 }
-html[data-patterns="beside"] .body {
+html[data-pair] .body {
   grid-template-columns: calc(4 * var(--k) + 6px) var(--right) calc(152px + 16 * var(--p));
+  grid-template-rows: 124px minmax(0, 1fr);
 }
-html[data-patterns="beside"] .menu {
+html[data-pair] .grid {
+  grid-row: 1 / 3;
+}
+html[data-pair] .bottom {
+  grid-row: 2;
+}
+html[data-pair] .menu {
   right: calc(var(--pr) + 6px + 164px + 16 * var(--p)); /* over the instrument; the pattern stays */
 }
-html[data-pair] .heldline {
-  gap: 6px;
+/* The chain line there (D216; the board PatWide): under the steps to the keys' foot, a place in each step's
+     column, `copy` and `remove` under the names. Over .patterns, whose box is as tall as the keys. */
+html[data-pair] .chain {
+  z-index: 1;
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: end;
+  height: 27px;
+  grid-template-columns: 70px 70px repeat(16, var(--p));
+  grid-template-rows: 27px;
+  gap: 0;
+}
+html[data-pair] .chain button {
+  margin-right: 2px;
+}
+html[data-pair] #chainRemove,
+html[data-layout="tablet"] #chainRemove {
+  grid-area: 1 / 2;
+}
+html[data-pair] .chain .now {
+  box-shadow: inset 0 0 0 3px var(--ochre);
+}
+html[data-pair] .chain .place {
+  position: relative;
+}
+html[data-pair] .chain .place:nth-child(n + 7) {
+  left: 4px; /* the steps' gap after every fourth */
+}
+html[data-pair] .chain .place:nth-child(n + 11) {
+  left: 8px;
+}
+html[data-pair] .chain .place:nth-child(n + 15) {
+  left: 12px;
+}
+
+/* A tablet's layout (D213, D216; the board PatSide): the display across the top, the keys and the steps
+     side by side, the chain line, the controls. layout() sets --k, --p and --ph (a step's pitch across and
+     down), --pn (the names' column) and --tall. */
+html[data-layout="tablet"] .table {
+  flex: none;
+  margin: 0;
+  min-height: 0;
+  width: 100vw;
+  height: var(--tall);
+  padding: var(--pt) var(--pr) var(--pb) var(--pl);
+}
+html[data-layout="tablet"] .body {
+  display: grid;
+  gap: 8px 10px;
+  grid-template-columns: calc(4 * var(--k) + 6px) minmax(0, 1fr);
+  grid-template-rows: 128px calc(4 * var(--k) + 6px) 46px minmax(0, 1fr);
+}
+html[data-layout="tablet"] .display,
+html[data-layout="tablet"] .chain,
+html[data-layout="tablet"] .bottom {
+  grid-column: 1 / 3;
+}
+html[data-layout="tablet"] .marks,
+html[data-layout="tablet"] .lane {
+  width: 234px; /* a phone's, and the board's */
+}
+html[data-layout="tablet"] .grid {
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: repeat(4, var(--k));
+}
+html[data-layout="tablet"] .patterns {
+  grid-column: 2;
+  grid-row: 2;
+}
+html[data-layout="tablet"] .chain {
+  grid-row: 3;
+  height: auto;
+  margin: 0;
+  grid-template-columns: 78px 78px repeat(16, minmax(0, 1fr));
+  grid-template-rows: 46px;
+}
+html[data-layout="tablet"] .bottom {
+  grid-row: 4;
 }
 .patterns {
   grid-column: 3;
@@ -1213,48 +1338,13 @@ html[data-pair] .heldline {
 .patterns [hidden] {
   display: none;
 }
-/* The line over it: which pattern, and the chain. */
-.phead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  font-size: 16px;
-  line-height: 22px;
-  white-space: nowrap;
-}
-.phead b {
-  margin-right: auto;
-}
-.phead i {
-  font-style: normal;
-  color: var(--lilac);
-}
-.pchain {
-  display: flex;
-  gap: 2px;
-}
-.pplace {
-  width: 22px;
-  background: var(--tile);
-  font-size: 16px;
-  line-height: 24px;
-  text-align: center;
-}
-.pplace.now {
-  box-shadow: inset 0 0 0 3px var(--ochre);
-}
-.next .pplace {
-  background: var(--table);
-  box-shadow: inset 0 0 0 2px var(--ecru);
-}
 /* The map: a name, then the steps in fours. A cell's track holds the 2 px to its right and under it. */
 .pmap {
   display: grid;
   grid-template-columns:
-    136px 4px repeat(4, var(--p)) 4px repeat(4, var(--p)) 4px repeat(4, var(--p))
+    var(--pn) 4px repeat(4, var(--p)) 4px repeat(4, var(--p)) 4px repeat(4, var(--p))
     4px repeat(4, var(--p));
-  grid-template-rows: repeat(16, var(--p));
+  grid-template-rows: repeat(16, var(--ph));
   touch-action: none;
 }
 .pmap .pc {
@@ -1262,10 +1352,6 @@ html[data-pair] .heldline {
 }
 .pmap .pnow {
   margin: -2px 0 0 -2px;
-}
-.pmap .pc.core::before {
-  left: calc(50% - 7px);
-  top: calc(50% - 7px);
 }
 /* A row's name: under the 48 px floor, as its cells are (D212). */
 .ptab {
@@ -1288,6 +1374,17 @@ html[data-pair] .heldline {
   background: var(--madder);
   color: var(--ground);
 }
+/* Its sound sounding (D213): lit as a key is, the chosen one keeping its bar. */
+.ptab.fire {
+  background: var(--ecru);
+  color: var(--ground);
+}
+.ptab.chosen.fire {
+  box-shadow: inset 0 -4px 0 var(--madder);
+}
+html[data-numbers] .ptab span {
+  display: none;
+}
 /* A cell's lights, outside in: the playhead's frame (.pnow), field, core, bar; past the length a
      hollow thread outline, with a mark where a step is kept (ENGINE.md §21: LENGTH clears none). */
 .pc {
@@ -1309,12 +1406,17 @@ html[data-pair] .heldline {
 .pc.core::before {
   content: "";
   position: absolute;
-  left: calc(50% - 5px);
-  top: calc(50% - 6px);
-  width: 10px;
-  height: 10px;
+  box-sizing: border-box;
+  left: 50%;
+  top: 50%;
+  width: min(14px, 100% - 2px);
+  height: min(14px, 100% - 2px);
+  transform: translate(-50%, -50%);
   background: var(--white);
   border: 2px solid var(--ground);
+}
+.pc.core.fern::before {
+  background: var(--fern); /* through the effect heard, as on a key */
 }
 .pc.past {
   background: var(--table);
@@ -1359,10 +1461,6 @@ html[data-pair] .heldline {
 }
 .square .pnow {
   margin: -2px 0 0 -2px;
-}
-.square .pc.core::before {
-  left: calc(50% - 7px);
-  top: calc(50% - 7px);
 }
 html[data-patterns="square"] .k {
   visibility: hidden;

@@ -66,6 +66,8 @@ export function patternReader() {
       rows, // sixteen u16, bit s: step s is on
       length: v[28],
       playing,
+      heard: v[55], // the effect heard, and the sounds that go through it (§17)
+      through: u16(v, 58),
       step: playing && v[24] & 8 ? v[25] : null, // the playhead's
       chain,
       // Stopped, play starts the chain again from its first place, or a waiting one's (§21).
@@ -81,12 +83,21 @@ export function patternReader() {
   };
 }
 
-// The chain in words, where its places do not fit the line: at most 32 characters.
-export function chainWords(g) {
-  const place = `chain ${(g.place ?? 0) + 1} of ${g.chain.length}`;
-  return g.next.length
-    ? `${place}, next ${g.next.length} wait${g.next.length === 1 ? "s" : ""}`
-    : place;
+// The chain line (D213, D216): what each of the sixteen places says and its lights. A chain that waits
+// takes the line, its first place lit and dark in turn (`flicker`) until the bar ends. `+` follows the
+// last place, lit while the keys add to the chain (`adding`), and goes when all sixteen are full.
+export function chainLine(g, { adding, flicker }) {
+  const waiting = g.next.length > 0,
+    list = waiting ? g.next : g.chain;
+  return Array.from({ length: 16 }, (_, i) => {
+    if (i > list.length) return { word: "", look: "" };
+    if (i === list.length) return { word: "+", look: adding ? "plus lit" : "plus" };
+    const now = !waiting && i === g.place;
+    return {
+      word: String(list[i] + 1),
+      look: now ? "in now" : waiting && i === 0 && !flicker ? "wait" : "in",
+    };
+  });
 }
 
 // The same picture of a snapshot the engine has not loaded yet, stopped at its chain's first place
