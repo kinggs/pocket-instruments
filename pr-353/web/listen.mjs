@@ -29,7 +29,7 @@
 // SPDX-License-Identifier: MIT
 import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
-import { profileDir, launch as startBrowser, RETRY } from "./browsers.mjs"; // closes them on every way out (issue 211)
+import { profileDir, launch as startBrowser, RETRY, FIREFOX_MUTE } from "./browsers.mjs"; // closes them on every way out (issue 211)
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,7 +101,8 @@ function launch(name, profile) {
     );
   writeFileSync(
     join(profile, "user.js"),
-    'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n',
+    'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n' +
+      FIREFOX_MUTE,
   );
   return startBrowser("firefox", ["--headless", "--no-remote", "--profile", profile, url], {
     stdio: "ignore",
