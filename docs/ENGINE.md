@@ -5009,7 +5009,7 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
-### §21, designed 2026-12-30: a loop inside the chain, a place taken out, a copy that names its source (ABI 22; D213, D214, D215)
+### §21, designed 2026-12-30: a loop inside the chain, a place taken out, a copy that names its source (ABI 22; D213, D214, D215; built in the core the same day, "Built" at the end)
 
 D213 rules the gestures. No snapshot, beat file or link changes: a loop is the moment's.
 
@@ -5171,6 +5171,19 @@ lands a frame after its boundary, but `play`, `chain` and `pattern` on it; the v
 **Proven when built by:** that table as a fixture committed before any code, in every runner; a rule test for each
 bullet and row above; every existing trace, view, snapshot and render file unmoved; planted faults
 caught by name; the race harness with the three commands among its edits; `make bench` before and after.
+
+**Built in the core (2026-12-30; ABI 22); no host sends the three commands yet.** `Bank` in
+`core/src/seq.rs`: `next_place` is the pseudo-code above, and `after` (the shed) and the view's byte 92 read
+it too. `patterns-loop` passed as worked at its first run in Rust, C++, Node and the terminal's runner; Rack's
+self-test leaves format 10 out until its module sends the commands. The rule tests are
+`core/src/tests/loops.rs`. Every older trace, view and snapshot in the report and all 468 render files are
+the same bytes, and 2 000 seeds of the fuzz against the ABI 21 library but for bytes 88 to 92. 26 faults
+planted, the unplanted copy passing first: 24 caught at once, the other two after a test was added for
+them. The race harness adds, loops and removes places of a chain of one pattern repeated, since with several
+the audio thread's pace would choose which one an edit reaches; it holds the loop asked for to
+the model's. `pi_size` 24 768 to 24 776; the `.wasm` 59 804 to 61 167 bytes (P1's bar is 64 KB). The cost a
+frame: none the bench can see (`make pairs`, ten rounds: `beat` 15.6 and 15.6 ns, `rack` 27.9 and 28.0,
+every case within the rounds' spread).
 
 ## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 

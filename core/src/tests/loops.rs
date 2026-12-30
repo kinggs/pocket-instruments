@@ -350,8 +350,12 @@ fn removals_in_one_bar_add_up_and_a_place_added_or_looped_after_joins_them() {
     assert_eq!(bars(&mut h, 2), [1, 1]);
     // A new chain in the bar of a removal begins at its first.
     let mut h = at_bar(&[0, 1, 2, 3], 2);
-    h.block(1, &[remove(), pattern(6), chain(7)]);
-    assert_eq!(bars(&mut h, 2), [6, 7]);
+    h.block(1, &[remove(), pattern(6), chain(7), chain(5)]);
+    assert_eq!(bars(&mut h, 3), [6, 7, 5]);
+    // A place before the one playing, then the last: still on with what followed.
+    let mut h = at_bar(&[0, 1, 2, 3, 4, 5], 4);
+    h.block(1, &[tap(0), remove(), remove()]);
+    assert_eq!(bars(&mut h, 2), [4, 1]);
 }
 
 #[test]
