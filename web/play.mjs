@@ -175,6 +175,22 @@
 //   says the pattern, its steps and the chain, in words over twelve places; esc lets `copy to` go, then
 //   shuts it; a window that loses the room lets `copy to` go and shows the keys. Under ?auto it starts
 //   shut. That it starts open, and stays as it was left, is web/hit.mjs's.
+// Changed for D213 and D216 (`edit`, `duplicate`, `copy to`, the line over the grid, the chain in the
+//   display and closing it went, and the bars above on each):
+//   - beside the keys the steps are there from the start, and esc, the backquote and a press on the
+//     display do nothing to them; in the keys' place the keys are up at first, the lit word is what is
+//     in sight, and the display, the menu's row and the backquote swap the two;
+//   - in every drawing of every phase the chain line holds the view's chain, or the one that waits, its
+//     first place lit and dark in turn; the place now framed; `+` after the last while there is room,
+//     lit while pattern is held or `+` is on;
+//   - `copy` then a key is one COPY and no finger: the lowest unused key framed and saying free, the
+//     playing one not taken, a used one on its second press; off after the copy;
+//   - `+` then keys is one CHAIN a key and no finger, on until pressed again or sixteen are in; play
+//     leaves either on; esc, the menu and any other function key let it go, and the key is itself; so
+//     does a window that gains the room;
+//   - in the keys' place either brings the keys, and the steps after; a press on the display then shows
+//     the steps and lets go;
+//   - a step's core is fern while its key's is, and beside the keys a name is lit while its key has a core.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -769,6 +785,7 @@ function judge(phases) {
     "hints: the pattern in the instrument's row has its sixteen names and no hint": [
       HN.panel?.place === "beside" &&
         HN.panel.open &&
+        HN.panel.swap === false &&
         HN.panel.buttons === 16 &&
         HN.panel.hinted === 0,
       HN.panel,
@@ -882,12 +899,11 @@ function judge(phases) {
     for (const d of r.panel?.bad || []) bad.push(`phase ${r.phase}: the panel: ${d}`);
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const panelChecks = {
-    "opens from its row, the menu shut, beside and no dialog, focus where the menu leaves it":
-      PT.opened?.open === true &&
-      PT.opened.place === "beside" &&
-      PT.opened.menu === false &&
-      PT.opened.role === "region" &&
-      PT.opened.focus === "menumark",
+    "it is beside the keys from the start, and there is nothing to swap": eq(PT.opened, {
+      open: true,
+      role: "region",
+      swap: false,
+    }),
     "a name sends sound and key n, and chooses that sound":
       PT.tabs?.length === 3 &&
       PT.tabs.every(
@@ -906,23 +922,58 @@ function judge(phases) {
       eq(PT.rows, PT.wantRows) &&
       eq(PT.colours, ["rgb(242, 232, 208)", "rgb(43, 41, 66)"]),
     "the steps entered beside it are the steps the engine plays": eq(PT.trace, sixteenths.expect),
-    "beside, under a held pattern, duplicate is one COPY into the lowest unused slot": eq(
-      PT.duplicate,
-      ["29 0 0 1"],
-    ),
-    "beside, after copy to a grid key is the slot: one COPY and no finger": eq(
-      [PT.armed, PT.unused],
+    "copy takes a key: the free one framed, the playing one not taken, an unused one one COPY": eq(
+      [PT.copy, PT.copyFree, PT.copyActive, PT.copyUnused],
       [
-        [[], true],
-        [["29 0 0 4"], false],
+        [[], [true, null, true, false]],
+        [2, "free"],
+        [[], [true, null, true, false]],
+        [["29 0 0 4"], [true, null, false, false]],
       ],
     ),
-    "beside, esc lets copy to go, then shuts the pattern": eq(PT.escs, [
-      [true, false],
-      [false, false],
+    "copy onto a used one wants its second press": eq(
+      [PT.copyOnce, PT.copyTwice],
+      [
+        [[], [true, 4, true, false], "again"],
+        [["29 0 0 4"], [true, null, false, false]],
+      ],
+    ),
+    "+ stays on, and a key is one CHAIN and no finger": eq(
+      [PT.add, PT.added],
+      [
+        [[], [true, null, false, true]],
+        [["28 0 0 4", "28 0 0 0"], "040", [true, null, false, true]],
+      ],
+    ),
+    "play leaves + on, and copy takes its place": eq(
+      [PT.addPlay, PT.addCopy],
+      [
+        [
+          ["32 21 0 0", "33 21 0 0", "32 21 0 0", "33 21 0 0"],
+          [true, null, false, true],
+        ],
+        [[], [true, null, true, false]],
+      ],
+    ),
+    "esc lets it go, the menu too, a function key, which is itself, and + again": eq(
+      PT.gone,
+      [[], [], ["32 19 0 0", "33 19 0 0"], []].map((sent) => [sent, [true, null, false, false]]),
+    ),
+    "neither esc nor the backquote shuts the steps beside the keys": eq(PT.stays, [
+      [true, null, false, false],
+      true,
     ]),
     "beside, space with a name focused is play": eq(PT.space, ["32 21 0 0", "33 21 0 0"]),
-    "a long next chain is counted in the head": PT.long?.[1] === "chain 1 of 12, next 16 wait",
+    "the sixteenth place lets + go, and there is no +": eq(PT.full, [
+      ["28 0 0 3"],
+      16,
+      [true, null, false, false],
+      false,
+    ]),
+    "in a window without the room the keys are up at first, and their word is lit": eq(
+      PT.squareFirst,
+      [false, true],
+    ),
     "in the keys' place: from its row, no dialog, the keys gone and the panel shut": eq(PT.square, {
       open: true,
       place: "square",
@@ -931,6 +982,7 @@ function judge(phases) {
       label: "pattern 1: every sound's steps",
       keys: 0,
       panel: true,
+      steps: true,
     }),
     "the display and the backquote swap them, either way, and send nothing": eq(PT.swaps, [
       ["swap", false, []],
@@ -966,50 +1018,39 @@ function judge(phases) {
         PT.holds,
         [16, 17, 18, 19, 20, 21, 22].map((k) => {
           const back = [16, 17, 18, 20].includes(k);
-          return [k, !back, back ? 16 : 0, k === 17, true];
+          return [k, !back, back ? 16 : 0, back, true];
         }),
       ),
     "a latched key keeps them back until it lets go": eq(PT.latchedBack, [false, false, true]),
-    "under a held pattern duplicate is one COPY into the lowest unused slot": eq(PT.heldDuplicate, [
-      "29 0 0 6",
+    "with the steps up, + brings the keys, and + again the steps": eq(PT.squareAdd, [
+      [],
+      false,
+      16,
+      ["28 0 0 2"],
+      false,
+      [],
+      true,
     ]),
-    "the held display is drawn in the frame it comes up in": eq(PT.heldAtOnce, 1),
-    "after copy to the keys stay slots, and an unused one is one COPY and no finger": eq(
-      PT.heldCopy,
-      [
-        ["32 17 0 0"],
-        [[], "copy pattern 1 to a slot", ""],
-        [["33 17 0 0"], 16, true],
-        [["29 0 0 9"], false, true, false],
-      ],
-    ),
-    "a used slot wants a second press, its key framed and the display asking": eq(PT.heldUsed, [
-      [[], 9, "10 is used: press it again", 1 << 9],
-      [["29 0 0 9"], false],
+    "and copy brings them for one key": eq(PT.squareCopy, [[], false, ["29 0 0 9"], true]),
+    "the display swaps what is in sight, and lets + go": eq(PT.squareSwap, [
+      [true, null, false, false],
+      true,
     ]),
-    "esc lets copy to go, the menu too, and a function key, which is itself": eq(PT.heldGone, [
-      [[], false],
-      [[], false],
-      [["32 19 0 0", "33 19 0 0"], false],
+    "a latched pattern lets go after the key, as after any": eq(PT.latched, [
+      [],
+      ["28 0 0 2", "33 17 0 0"],
+      0,
     ]),
-    "a latched pattern lets go after the slot, as after any key": eq(PT.heldLatched, [
-      [[], 9, 0, ["33 17 0 0"]],
-      [["29 0 0 9"], false],
-    ]),
-    "duplicate is live on an empty pattern, with the keys up": eq(PT.heldEmpty, [["29 0 0 1"], 0]),
+    "a window that gains the room lets + go": eq(PT.widened, [true, null, false, false]),
     "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
       [true, 0],
       [false, 0],
     ]),
-    "a window that loses the room lets copy to go and shows the keys": eq(PT.narrowed, [
-      [true, "beside", true],
-      [false, "square", false],
-    ]),
     "its drawings in the keys' place were held to the view, an effect heard among them":
       PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
-    "and the display under a held pattern to the chain, one alone, both, and a long next one":
-      PD.helds > 10 && PD.heldBoth > 0 && PD.heldNexts > 0,
-    "with all sixteen used duplicate sends nothing": eq(PT.full, []),
+    "with all sixteen used, no key is framed as free": eq(PT.noneFree, 0),
+    "the chain line was held to the view, one that waits lit and dark, and a step through an effect":
+      PD.lines > 100 && PD.waitsLit > 0 && PD.waitsDark > 0 && PD.ferns > 0,
     "its drawings were held to the view, the playhead and a core among them":
       PD.checked > 50 && PD.heads > 20 && PD.cores > 5,
   };

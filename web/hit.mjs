@@ -502,6 +502,11 @@ const sweep = (sheets) =>
       if (!el.getClientRects().length || b.width === 0 || el.closest("[hidden]") || el.closest("#chain, #patterns")) continue; // under the floor (D190, D212, D216)
       if (b.width < 48 || b.height < 48) small.push(state + ": " + (el.id || el.className || el.tagName) + " " + Math.round(b.width) + " by " + Math.round(b.height));
     }
+    // A function key's word inside its key, less the 12 px band over it (D216).
+    for (const f of document.querySelectorAll(".fkeys .f")) {
+      const k = f.getBoundingClientRect(), w = f.firstElementChild.getBoundingClientRect();
+      if (k.width && (w.left < k.left || w.right > k.right || w.top < k.top + 11.5 || w.bottom > k.bottom + 0.5)) small.push(state + ": the word " + f.textContent.trim() + " is cut, " + Math.round(w.width) + " by " + Math.round(w.height));
+    }
     const d = document.scrollingElement;
     d.scrollTop = 400;
     // A word wider than its box (a function key's word in Keys, a row's line).
@@ -771,7 +776,7 @@ const ROW = `
     cells: cells.map(box), cellsAnswer: cells.filter(answers).length, on: cells.map((el) => +el.classList.contains("on")),
     keys: all("#grid .k").map(box), instrument: [...all("#grid .k"), ...all(".fkeys .f"), ...all(".sl .cap"), $("menumark")].filter((el) => !answers(el)).map((el) => el.id || el.textContent || el.className),
     display: box(document.querySelector(".display")), swap: vis($("swap")), chain: all("#chain button").map(box), copyAnswers: answers($("chainCopy")), over: cells.filter((el) => box(el).y + box(el).h > box($("chainCopy")).y).length,
-    names: all("#patterns button").filter((el) => vis(el) && answers(el)).map((el) => el.textContent), buttons: all("#patterns button").length,
+    names: all("#patterns button").filter((el) => vis(el) && answers(el)).map((el) => [...el.children].filter(vis).map((c) => c.textContent).join("")), buttons: all("#patterns button").length,
     small: wordy.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => el.textContent),
     cut: wordy.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.textContent),
     page: d.scrollHeight > innerHeight || d.scrollWidth > innerWidth };`;
@@ -1030,7 +1035,12 @@ const squareCase = async (
   await run(
     `window.sentHere = []; window.rhythm.onPost = (m) => m.cmds && window.sentHere.push(...m.cmds.map((c) => c.join(" ")));`,
   );
-  await tapped(places[1]); // the chain is one place, so `+` is the second
+  // The beat kept from the size before has a chain of its own: one place, so `+` is the second.
+  const ONE = `window.rhythm.send([27, 0, 0, 0]); for (let i = 0; i < 200 && window.rhythm.latest.view[66] !== 1; i++) await new Promise((r) => setTimeout(r, 10));`;
+  await run(
+    `const was = window.rhythm.onPost; window.rhythm.onPost = null; ${ONE} window.rhythm.onPost = was;`,
+  );
+  await tapped(places[1]);
   const adding = await run(LOOK);
   await tapped(gridKeys[2]);
   await tapped(gridKeys[4]);
@@ -1550,6 +1560,9 @@ for (const [t, s] of [
     `in the row, a slider held covers ${fixed.instrument} and ${256 - fixed.cellsAnswer} cells`,
     fixed.instrument.length === 0 && fixed.cellsAnswer === 256,
   );
+  await run(
+    `window.rhythm.send([27, 0, 0, 0]); for (let i = 0; i < 200 && window.rhythm.latest.view[66] !== 1; i++) await new Promise((r) => setTimeout(r, 10));`,
+  ); // one place: the beat kept has a chain of sixteen, and no `+`
   // Pattern held by the mouse: the keys are patterns, the steps stay, and `+` waits for the next key.
   const key = await run(
     `const b = document.querySelectorAll(".fkeys .f")[1].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };`,
