@@ -897,7 +897,7 @@ the function keys side by side.
   - **What moved to make room.** Upright, the controls are 220 px tall at 844 (306 until then), so a function
     key is 108, and a key is 60 px on a phone 640 tall (66.5). On its side the controls are 148 (238). ⚠ Where
     a function key no longer holds its word at 16 px it is set closer, and at last 14 px.
-  - Pictures: `page-patterns-phone.png`, `-side`, `-1024`, `-beside`, `-held` and `-copy-keys`, by
+  - Pictures: `page-patterns-phone.png`, `-side`, `-768`, `-1024`, `-beside`, `-held` and `-copy-keys`, by
     `web/shot.mjs`. ⚠ Tried on no phone and no tablet.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))

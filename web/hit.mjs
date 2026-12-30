@@ -183,9 +183,9 @@ const server = createServer((req, res) => {
   const path = normalize(join(root, decodeURIComponent(req.url.split("?")[0])));
   if (!path.startsWith(root) || !existsSync(path) || !TYPES[extname(path)])
     return res.writeHead(404).end();
-  res
-    .writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" })
-    .end(readFileSync(path));
+  res.writeHead(200, { "content-type": TYPES[extname(path)], "cache-control": "no-store" });
+  // The typeface comes late, as to a slow machine: a word fitted before it must be fitted again (D216).
+  setTimeout(() => res.end(readFileSync(path)), extname(path) === ".woff2" ? 600 : 0);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const profile = profileDir("pi-hit-");
@@ -359,6 +359,15 @@ for (const [x, y] of old) {
   want.push(onKey(x, y));
 }
 const oldOnKey = old.filter(([x, y]) => onKey(x, y) !== "nothing").length;
+// A typeface that arrives fits the words again: `function` is 96 px in its 96 px key, and a fallback's
+// letters, a hair wider, had left it at 16 px for good on a slow machine (CI, 2026-12-30).
+const refitted =
+  await run(`for (const f of document.querySelectorAll(".fkeys .f")) f.dataset.tight = 3;
+  const face = new FontFace("late", 'url("fonts/JetBrainsMono-ExtraBold.woff2")');
+  document.fonts.add(face); await face.load(); await document.fonts.ready;
+  await new Promise((r) => setTimeout(r, 100)); document.fonts.delete(face);
+  return [...document.querySelectorAll(".fkeys .f")].map((f) => f.dataset.tight).join("");`);
+hold(`the words after a typeface arrives: ${refitted}`, refitted === "0000000");
 // The function keys: 84 and 62 px wide, the word 20 px; centre and corners.
 const fw = [84, 84, 84, 62, 62, 62, 62];
 m.fkeys.forEach((f, i) => {
