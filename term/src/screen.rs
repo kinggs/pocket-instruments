@@ -8,7 +8,7 @@
 use crate::ffi::*;
 use crate::host::{
     Host, KEYMAP, MENU_ROWS, Mode, Overlay, Pick, QUIT_ALONE, Room, Shown, Spot, chain_shown,
-    char_of, next_free,
+    char_of, loop_asked, next_free, pattern_at, waits,
 };
 use crate::pattern::Picture;
 use std::fmt::Write as _;
@@ -522,8 +522,10 @@ pub fn pick_lights(v: &[u8; PI_VIEW_SIZE], pick: Pick, flicker: bool, n: usize) 
         u16_at(v, PI_VIEW_USED) >> n & 1 != 0
     };
     let face = if lit { Tok::Ecru } else { Tok::Tile };
-    let asked = matches!(pick, Pick::Copy(Some((p, _))) if p as usize == n);
-    let free = matches!(pick, Pick::Copy(_)) && next_free(v) == Some(n as u8);
+    let (asked, free) = match pick {
+        Pick::Add => (false, false),
+        Pick::Copy { from, asked } => (asked == Some(n as u8), next_free(v, from) == Some(n as u8)),
+    };
     KeyLights {
         frame: match (asked, free) {
             (true, _) => Tok::Madder,
@@ -798,7 +800,7 @@ fn tempo_text(v: &[u8; PI_VIEW_SIZE]) -> String {
 
 /// The pattern's words for the status line (`docs/WORKFLOW.md`, "See which pattern plays"):
 /// `pattern 3`; `2/4` while a chain of more than one runs; `→ 5` while a next chain waits (the
-/// pattern it begins with, byte 80's low four bits). Longest first; the line takes the first
+/// pattern it goes on with, which after a removal need not be its first: byte 92, D214). Longest first; the line takes the first
 /// that fits.
 pub fn pattern_words(v: &[u8; PI_VIEW_SIZE]) -> [String; 3] {
     let p = format!("pattern {}", v[PI_VIEW_PATTERN] as u32 + 1);
@@ -808,7 +810,7 @@ pub fn pattern_words(v: &[u8; PI_VIEW_SIZE]) -> [String; 3] {
         String::new()
     };
     let next = if v[PI_VIEW_NEXT_LEN] > 0 {
-        format!(" → {}", (v[PI_VIEW_NEXT] & 15) as u32 + 1)
+        format!(" → {}", pattern_at(v, v[PI_VIEW_THEN] & 15) + 1)
     } else {
         String::new()
     };
@@ -1225,23 +1227,41 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
     } else if let Some(p) = s.host.picking() {
         let (key, space) = match p {
             Pick::Add => (("1…v", "add a pattern"), "finish"),
-            Pick::Copy(None) => (("1…v", "copy there"), "not now"),
-            Pick::Copy(Some((n, _))) => {
+            Pick::Copy { asked: None, .. } => (("1…v", "copy there"), "not now"),
+            Pick::Copy { asked: Some(n), .. } => {
                 let n = n as usize; // its key, on its own
                 ((&KEYMAP[n..n + 1], "again: replace it"), "not now")
             }
         };
-        vec![key, ("space", space), ("o", stop), ("?", "help")]
+        let mut h = vec![key, ("space", space), ("o", stop), ("?", "help")];
+        if let Some(Spot::Place(_)) = s.host.spot() {
+            h.remove(1); // space is down
+        }
+        h
+    } else if s.host.range().is_some() {
+        vec![
+            ("shift+arrows", "more"),
+            ("space", "loop them"),
+            ("esc", "not now"),
+            ("o", stop),
+            ("?", "help"),
+        ]
     } else if let Some(at) = s.host.spot() {
         let space = match at {
-            Spot::Cell(..) => Some("on, off"),
-            Spot::Plus => Some("add"),
-            Spot::Copy => Some("copy"),
-            Spot::Place(_) | Spot::Remove => None,
+            Spot::Cell(..) => "on, off",
+            Spot::Plus => "add",
+            Spot::Copy => "copy",
+            Spot::Remove => "remove",
+            Spot::Place(i) if loop_asked(v) == Some((i, i)) => "let go",
+            Spot::Place(_) => "loop",
         };
         let mut h = vec![("arrows", "move")];
-        h.extend(space.map(|w| ("space", w)));
-        h.extend([("o", stop), ("esc", "leave"), swap, ("?", "help")]);
+        // Not beside `let go`: the line would lose its last word in tap mode.
+        if matches!(at, Spot::Place(_)) && space == "loop" {
+            h.push(("shift", "range"));
+        }
+        h.extend([("space", space), ("o", stop)]);
+        h.extend([("esc", "leave"), swap, ("?", "help")]);
         h
     } else if write {
         vec![
@@ -1790,22 +1810,35 @@ fn cursor_marks(g: &mut Grid, x: usize, y: usize, left: char, right: char) {
 }
 
 /// The chain line on row `y`, a place in three cells every fourth from `x` (D213 c; the board
-/// PatTerm): the chain, `+`, and what is left of the sixteen as dots.
+/// PatTerm): the chain, `+`, and what is left of the sixteen as dots. Lit plays, ochre is now, and
+/// what is outside the loop asked for is dark; the place that plays next flickers while something
+/// waits (D214's view).
 fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
     let v = s.view;
     let (at, len, waiting) = chain_shown(v);
     let len = len as usize;
+    let (first, last) = loop_asked(v).unwrap_or((0, 15));
+    let next = waits(v).then_some(v[PI_VIEW_THEN] as usize);
     let on = s.host.spot();
+    // A range not sent yet is marked as the cursor is, bracketed at its two ends.
+    let marked = match (s.host.range(), on) {
+        (Some((a, b)), _) => a as usize..=b as usize,
+        (None, Some(Spot::Place(i))) => i as usize..=i as usize,
+        (None, Some(Spot::Plus)) => len..=len,
+        _ => 99..=99,
+    };
     let adds = s.host.picking() == Some(Pick::Add) || pattern_shown(v, s.host.latched_mask());
     for i in 0..16 {
         let x = x + 4 * i;
         let (text, face) = if i < len {
-            let face = if waiting && i == 0 && !s.flicker {
+            let face = if next == Some(i) && !s.flicker {
                 Tok::Tile
             } else if !waiting && i == v[PI_VIEW_POS] as usize {
                 Tok::Ochre
-            } else {
+            } else if (first as usize..=last as usize).contains(&i) {
                 Tok::Ecru
+            } else {
+                Tok::Tile
             };
             (format!("{:>2} ", entry(v, at, i) + 1), face)
         } else if i == len {
@@ -1814,28 +1847,28 @@ fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
             g.put(x + 1, y, Cell::text('·', Tok::Thread, Tok::Display));
             continue;
         };
-        g.text(x, y, &text, ink(face), face);
-        if on
-            == Some(if i < len {
-                Spot::Place(i as u8)
-            } else {
-                Spot::Plus
-            })
-        {
+        let dark = i < len && face == Tok::Tile;
+        g.text(x, y, &text, if dark { Tok::Lilac } else { ink(face) }, face);
+        if marked.contains(&i) {
             // The outer two of the three are red, as a cell's are, and brackets say it with no
             // colour. A second digit stays on the place's own colour.
             for x in [x, x + 2] {
                 let ch = g.at(x, y).ch();
                 g.put(x, y, Cell::text(ch, Tok::Ground, Tok::Madder));
             }
-            cursor_marks(g, x, y, '[', ']');
+            if i == *marked.start() {
+                g.put(x - 1, y, Cell::text('[', Tok::Madder, Tok::Display));
+            }
+            if i == *marked.end() {
+                g.put(x + 3, y, Cell::text(']', Tok::Madder, Tok::Display));
+            }
         }
     }
 }
 
 /// `copy` and `remove`, from `x`.
 fn chain_words(g: &mut Grid, s: &Scene, x: usize, y: usize) {
-    let copying = matches!(s.host.picking(), Some(Pick::Copy(_)));
+    let copying = s.host.spot() == Some(Spot::Copy) && s.host.picking().is_some();
     for (x, word, at, lit) in [
         (x, "copy", Spot::Copy, copying),
         (x + 5, "remove", Spot::Remove, false),
@@ -1866,28 +1899,45 @@ fn edge(g: &mut Grid, x: usize, rows: std::ops::Range<usize>) {
 
 /// Beside `copy` and `remove` on a wide terminal: where the cursor is, and what space does.
 fn spot_words(s: &Scene) -> String {
-    let now = s.view[PI_VIEW_PATTERN] as u32 + 1;
-    match (s.host.picking(), s.host.spot()) {
-        (Some(Pick::Add), _) => "a key adds its pattern   space finishes".into(),
-        (Some(Pick::Copy(None)), _) => format!("a key is where pattern {now} goes   esc: not now"),
-        (Some(Pick::Copy(Some((n, _)))), _) => {
-            format!("pattern {} is used: again replaces it", n + 1)
+    let v = s.view;
+    let asked = loop_asked(v);
+    let on = match (s.host.picking(), s.host.spot()) {
+        (Some(Pick::Add), _) => return "a key adds its pattern   space finishes".into(),
+        (Some(Pick::Copy { from, asked: None }), _) => {
+            return format!("a key is where pattern {} goes   esc: not now", from + 1);
         }
-        (_, None) => "arrows: a cursor, to write".into(),
-        (_, Some(Spot::Cell(t, st))) => {
-            format!("{}, step {}   space on, off", NAMES[t as usize], st + 1)
+        (Some(Pick::Copy { asked: Some(n), .. }), _) => {
+            let playing = n == v[PI_VIEW_PATTERN];
+            let is = if playing { "playing" } else { "used" };
+            return format!("pattern {} is {is}: again replaces it", n + 1);
         }
-        (_, Some(Spot::Place(i))) => {
-            let (at, ..) = chain_shown(s.view);
-            format!(
-                "place {}, pattern {}",
-                i + 1,
-                entry(s.view, at, i as usize) + 1
-            )
+        (_, None) => return "arrows: a cursor, to write".into(),
+        (_, Some(at)) => at,
+    };
+    if let Some((a, b)) = s.host.range()
+        && a != b
+    {
+        return format!("places {} to {}   space loops them", a + 1, b + 1);
+    }
+    match on {
+        Spot::Cell(t, st) => format!("{}, step {}   space on, off", NAMES[t as usize], st + 1),
+        Spot::Place(i) => {
+            let does = if asked == Some((i, i)) {
+                "lets it go"
+            } else {
+                "loops it"
+            };
+            let p = pattern_at(v, i) + 1;
+            format!("place {}, pattern {p}   space {does}", i + 1)
         }
-        (_, Some(Spot::Plus)) => "add to the chain   space, then the keys".into(),
-        (_, Some(Spot::Copy)) => format!("copy pattern {now}   space, then a key"),
-        (_, Some(Spot::Remove)) => "remove a place".into(),
+        Spot::Plus => "add to the chain   space, then the keys".into(),
+        Spot::Copy => format!("copy pattern {}   space, then a key", s.host.source() + 1),
+        Spot::Remove => match asked {
+            _ if chain_shown(v).1 == 1 => "the last place always stays".into(),
+            None => "remove the last place   space".into(),
+            Some((a, b)) if a == b => format!("remove place {}   space", a + 1),
+            Some((a, b)) => format!("remove places {} to {}   space", a + 1, b + 1),
+        },
     }
 }
 

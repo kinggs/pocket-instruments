@@ -60,6 +60,8 @@ D214 and D215.)*
 16. **The status line's `→`** names the pattern that plays next of the chain that waits, which after a
     removal need not be its first. A loop that waits is the chain line's to say.
 
+*(2026-12-30, later: items 11 to 16 are built. The proofs are in `docs/TERMINAL.md`, "The chain line".)*
+
 ⚠ The pocket screen has no chain line: it has no display, and its status line says the place.
 
 ## Open

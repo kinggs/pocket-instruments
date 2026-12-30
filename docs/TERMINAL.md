@@ -191,9 +191,9 @@ Kenny played it; the page and Rack keep D122's 4096.
 | `-` `=` | volume down, up: 1, 1 to 16 (bpm held and a key, as the page sends it) |
 | `m` | the sounds sheet |
 | `` ` `` | the pattern or the cloth (D206); on a wide terminal, where the pattern is always there, to the steps and back to the keys (D217). ⚠ The key is O60 (7) |
-| `↑` `↓` `←` `→` | a cursor in the pattern, bringing the pattern up if it is away; then a sound or a step that way, and past sound 16 the chain line (D217). A held key repeats (D211) |
+| `↑` `↓` `←` `→` | a cursor in the pattern, bringing the pattern up if it is away; then a sound or a step that way, and past sound 16 the chain line; with Shift there, a range of places (D217). A held key repeats (D211) |
 | `?` | the keys helper |
-| `esc` | ends `+` or `copy` (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet |
+| `esc` | ends `+` or `copy`, or drops a range not sent (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet |
 | `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
 
@@ -778,8 +778,8 @@ place that says whether there is a cursor to use, for the keys and for the scree
 
 ### The chain line (D213, D217, 2026-12-30, on `expanders`)
 
-D213 as ruled, the first of two builds: what needs no new engine command. D217 has the build's readings ⚠.
-Space on a place and on `remove` says that it is not built yet. `Host::spot` (`term/src/host.rs`) is
+D213 as ruled, in two builds: what needs no new engine command, then loops, ranges, `remove` and copy from
+a place on ABI 22 (D214, D215). D217 has the build's readings ⚠. `Host::spot` (`term/src/host.rs`) is
 where the cursor is, a cell or a stop on the line; `chain_line` (`term/src/screen.rs`) draws it.
 
 | Proof | What it showed |
@@ -789,3 +789,14 @@ where the cursor is, a cell or a stop on the line; `chain_line` (`term/src/scree
 | Twelve planted faults | Each built. Eleven failed a named test; the twelfth, the word `steps` dark while the cursor is on the chain line, failed none, so the check was added and it was planted again: `the_word_lit_is_the_side_the_cursor_is_in` failed. Restored |
 | The program in tmux 3.8 (`--audio none`, a scratch beat) | At 80 columns: arrows to the line, `+` then `1` `2` `1`, play, `copy` then `3`; at 150: the backquote to the steps and back. The saved file has `chain 1 1 2 1` |
 | The kept pictures | `design/term/term-chain-display*.ans`, `term-chain-beside*.ans` and their two SVGs |
+
+The second build, the same day:
+
+| Proof | What it showed |
+|---|---|
+| Three more screens in `term/tests/chain-screens.txt`, and the cursor's two redone, worked by hand and committed before the code | A place looped and a range being picked, at both sizes. One bottom line was reworked after a picture showed it too long in tap mode: `shift range` is not said beside `let go` |
+| `term/tests/chain.rs`, 12 more tests, 33 in all | What is dark, what flickers and until when, from each state of the view's bytes 88 to 92; on the real engine, a place looped and let go, a range each way and each thing that drops it, `remove`, `copy` from a picked place and from a held one |
+| `patterns-loop` through the terminal (`term/tests/fixtures.rs`) | Its loops, removals and copy are walked to with the arrows and pressed, no longer given to the engine directly: the hand-worked trace and views |
+| Twelve planted faults | Each built. Eleven failed a named test; the twelfth, Shift and right on the last place marking a range that had not moved, failed none, so the check was added and it was planted again: `a_range_is_dropped_unsent_by_esc_a_plain_arrow_another_key_or_another_window` failed. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat) | In tap mode: a place looped, a range by space, both landing at the end of the bar, `copy` of the looped place at 150 columns. With `--keys hold` and the bytes foot sends (R78): a range finished by Shift coming up, `remove` of it, a held place copied. The saved file has the chain and no loop. ⚠ Not tried by hand in a terminal that reports key-up |
+| The kept pictures | `design/term/term-chain-display-{range,loop}*.ans`, `term-chain-beside-{range,loop}*.ans` |

@@ -13,6 +13,9 @@ const UP: &[u8] = b"\x1b[A";
 const DOWN: &[u8] = b"\x1b[B";
 const RIGHT: &[u8] = b"\x1b[C";
 const LEFT: &[u8] = b"\x1b[D";
+const SHIFT_RIGHT: &[u8] = b"\x1b[1;2C";
+const SHIFT_LEFT: &[u8] = b"\x1b[1;2D";
+const SHIFT_UP: &[u8] = b"\x1b[57441;1:3u"; // the left one comes up
 const ESC: &[u8] = b"\x1b";
 const BOTH: [Mode; 2] = [Mode::Hold, Mode::Tap];
 
@@ -67,6 +70,14 @@ fn put_chain(v: &mut [u8; PI_VIEW_SIZE], at: usize, len_at: usize, chain: &[u8])
     for (i, p) in chain.iter().enumerate() {
         v[at + i / 2] |= p << (4 * (i & 1));
     }
+}
+
+/// The loop playing and the loop asked for, first and last place, and the place that plays next.
+fn put_loops(v: &mut [u8; PI_VIEW_SIZE], on: Option<(u8, u8)>, ask: Option<(u8, u8)>, then: u8) {
+    for (at, l) in [(PI_VIEW_LOOP, on), (PI_VIEW_ASK, ask)] {
+        (v[at], v[at + 1]) = l.map_or((0, 0), |(a, b)| (a, b - a + 1));
+    }
+    v[PI_VIEW_THEN] = then;
 }
 
 /// The playhead on 13, the chain 1 1 1 2 at its first place.
@@ -166,6 +177,16 @@ fn the_screens_are_the_hands() {
     same("150 by 24, the cursor away", &l.grid(), 80);
     let l = Look::new(Room::Wide, v, &to_place(2));
     same("150 by 24, the cursor on the third place", &l.grid(), 80);
+    let shifted = [to_place(1), vec![SHIFT_RIGHT]].concat();
+    let l = Look::new(Room::Main, v, &shifted);
+    same("80 by 24, Shift and an arrow", &l.grid(), 0);
+    let l = Look::new(Room::Wide, v, &shifted);
+    same("150 by 24, Shift and an arrow", &l.grid(), 80);
+    let mut v = v;
+    v[PI_VIEW_POS] = 2;
+    put_loops(&mut v, Some((2, 2)), Some((2, 2)), 2);
+    let l = Look::new(Room::Main, v, &to_place(2));
+    same("80 by 24, the third place looped", &l.grid(), 0);
 }
 
 fn face(g: &Grid, x: usize, y: usize) -> Tok {
@@ -214,6 +235,74 @@ fn a_chain_that_waits_is_the_line_and_its_first_place_flickers() {
         let g = l.grid();
         assert_eq!((face(&g, x, y), face(&g, x + 4, y)), (Tok::Tile, Tok::Ecru));
         assert_eq!(text(&g), " 5  16   + ", "dark, not gone");
+    }
+}
+
+#[test]
+fn outside_the_loop_asked_for_is_dark_and_what_plays_next_flickers_until_it_lands() {
+    let (o, e, t) = (Tok::Ochre, Tok::Ecru, Tok::Tile);
+    for (room, x, y) in LINES {
+        let look = |on, ask, then, flicker| {
+            let mut v = view();
+            put_loops(&mut v, on, ask, then);
+            let mut l = Look::new(room, v, &[]);
+            l.flicker = flicker;
+            let g = l.grid();
+            [0, 1, 2, 3].map(|i| face(&g, x + 4 * i + 1, y))
+        };
+        // Place 1 plays. Places 2 and 3 asked for: 2 is next, and flickers; 4 is dark at once.
+        assert_eq!(look(None, Some((1, 2)), 1, true), [o, e, e, t]);
+        assert_eq!(look(None, Some((1, 2)), 1, false), [o, t, e, t]);
+        // Place 1 loops: nothing waits, nothing flickers.
+        for f in [true, false] {
+            assert_eq!(look(Some((0, 0)), Some((0, 0)), 0, f), [o, t, t, t]);
+        }
+        // The loop asked for is on the place playing: that one flickers.
+        assert_eq!(look(None, Some((0, 0)), 0, true), [o, t, t, t]);
+        assert_eq!(look(None, Some((0, 0)), 0, false), [t, t, t, t]);
+        // Let go, not yet landed: all are lit, and the one after flickers.
+        assert_eq!(look(Some((0, 0)), None, 1, true), [o, e, e, e]);
+        assert_eq!(look(Some((0, 0)), None, 1, false), [o, t, e, e]);
+        // With no colour a dark place is a number on nothing.
+        let mut v = view();
+        put_loops(&mut v, Some((0, 0)), Some((0, 0)), 0);
+        let g = Look::new(room, v, &[]).grid();
+        let on = [0, 1, 2, 3].map(|i| g.at(x + 4 * i + 1, y).mono().1.reverse);
+        assert_eq!(on, [true, false, false, false]);
+        assert_eq!(g.at(x + 5, y).mono().0, '1');
+    }
+}
+
+#[test]
+fn a_chain_that_waits_after_a_removal_flickers_where_it_goes_on_and_marks_no_place_playing() {
+    for (room, x, y) in LINES {
+        let mut v = view();
+        v[PI_VIEW_POS] = 1;
+        put_chain(&mut v, PI_VIEW_NEXT, PI_VIEW_NEXT_LEN, &[0, 4, 6]);
+        put_loops(&mut v, Some((1, 2)), None, 1);
+        let mut l = Look::new(room, v, &[]);
+        let look = |g: &Grid| [0, 1, 2].map(|i| face(g, x + 4 * i + 1, y));
+        assert_eq!(look(&l.grid()), [Tok::Ecru; 3]);
+        l.flicker = false;
+        assert_eq!(look(&l.grid()), [Tok::Ecru, Tok::Tile, Tok::Ecru]);
+        let top = l.grid().plain();
+        assert!(top.starts_with(" rhythm  pattern 1 2/4 → 5 "), "{top}");
+    }
+}
+
+#[test]
+fn a_range_not_sent_is_red_and_bracketed_from_end_to_end() {
+    for (room, x, y) in LINES {
+        for keys in [
+            [to_place(1), vec![SHIFT_RIGHT, SHIFT_RIGHT]].concat(),
+            [to_place(3), vec![SHIFT_LEFT, SHIFT_LEFT]].concat(),
+        ] {
+            let g = Look::new(room, view(), &keys).grid();
+            let red = |i: usize| face(&g, x + 4 * i, y) == Tok::Madder;
+            assert_eq!([0, 1, 2, 3].map(red), [false, true, true, true]);
+            let line: String = (x..x + 18).map(|x| g.at(x, y).mono().0).collect();
+            assert_eq!(line, " 1 [ 1   1   2 ] +");
+        }
     }
 }
 
@@ -378,13 +467,20 @@ fn while_the_keys_are_the_patterns_they_are_lit_as_patterns_and_a_copy_frames_tw
         "nothing is framed"
     );
     // Copy: the next free one, 3, has a frame; a used one that asks a red one and a mark.
-    assert_eq!(k(Pick::Copy(None), 2).frame, Tok::Ecru);
-    assert_eq!(k(Pick::Copy(None), 3).frame, Tok::Tile);
-    let asks = k(Pick::Copy(Some((1, 0))), 1);
+    let copy = |from, asked| Pick::Copy { from, asked };
+    assert_eq!(k(copy(0, None), 2).frame, Tok::Ecru);
+    assert_eq!(k(copy(0, None), 3).frame, Tok::Tile);
+    let twice = [2, 3].map(|n| k(copy(2, None), n).frame);
+    assert_eq!(
+        twice,
+        [Tok::Tile, Tok::Ecru],
+        "nor the one copied, empty as it is"
+    );
+    let asks = k(copy(0, Some(1)), 1);
     assert_eq!((asks.frame, asks.mark), (Tok::Madder, Some('?')));
     // And the screen draws them: key 3's top edge.
     let l = Look::new(Room::Main, v, &[&to_copy().concat(), b" "]);
-    assert_eq!(l.host.picking(), Some(Pick::Copy(None)));
+    assert_eq!(l.host.picking(), Some(copy(0, None)));
     let half = |top, bottom| Cell::Half { top, bottom };
     assert_eq!(l.grid().at(16, 11), half(Tok::Ground, Tok::Ecru));
     assert_eq!(face(&l.grid(), 1, 10), Tok::White, "copy is lit");
@@ -403,7 +499,7 @@ fn beside_the_words_by_the_copy_say_where_the_cursor_is_and_what_space_does() {
         words(&[DOWN, DOWN, RIGHT]),
         "open hat, step 14   space on, off"
     );
-    assert_eq!(words(&to_place(3)), "place 4, pattern 2");
+    assert_eq!(words(&to_place(3)), "place 4, pattern 2   space loops it");
     assert_eq!(
         words(&to_place(4)),
         "add to the chain   space, then the keys"
@@ -419,7 +515,31 @@ fn beside_the_words_by_the_copy_say_where_the_cursor_is_and_what_space_does() {
     );
     let asked = join(copying, &[b"2"]);
     assert_eq!(words(&asked), "pattern 2 is used: again replaces it");
-    assert_eq!(words(&join(copy, &[RIGHT])), "remove a place");
+    assert_eq!(
+        words(&join(copy, &[RIGHT])),
+        "remove the last place   space"
+    );
+    // A loop picked is what each of them is about.
+    let words = |ask, keys: &[&[u8]]| {
+        let mut v = view();
+        put_loops(&mut v, ask, ask, 0);
+        let g = Look::new(Room::Wide, v, keys).grid();
+        let r: String = (100..150).map(|x| g.at(x, 21).ch()).collect();
+        r.trim_end().to_string()
+    };
+    let (one, two) = (Some((3, 3)), Some((2, 3)));
+    let (third, copy) = (to_place(3), [to_place(0), vec![DOWN]].concat());
+    let remove = [copy.clone(), vec![RIGHT]].concat();
+    assert_eq!(words(one, &third), "place 4, pattern 2   space lets it go");
+    assert_eq!(words(two, &third), "place 4, pattern 2   space loops it");
+    assert_eq!(words(one, &copy), "copy pattern 2   space, then a key");
+    assert_eq!(
+        words(two, &copy),
+        "copy pattern 1   space, then a key",
+        "the range's first"
+    );
+    assert_eq!(words(one, &remove), "remove place 4   space");
+    assert_eq!(words(two, &remove), "remove places 3 to 4   space");
 }
 
 // ---- the keys, on the real engine ----
@@ -489,6 +609,17 @@ impl Rig {
     fn used(&self) -> u16 {
         u16_at(&self.host.view, PI_VIEW_USED)
     }
+    /// The cursor on place `i`, from nowhere.
+    fn place(&mut self, i: usize) {
+        let keys = [vec![DOWN; 17], vec![RIGHT; i]].concat();
+        assert_eq!(self.walk(&keys), Some(Spot::Place(i as u8)));
+    }
+    /// The loop asked for, first and last place.
+    fn asked(&self) -> Option<(u8, u8)> {
+        let v = &self.host.view;
+        let n = v[PI_VIEW_ASK_LEN];
+        (n > 0).then(|| (v[PI_VIEW_ASK], v[PI_VIEW_ASK] + n - 1))
+    }
     fn said(&mut self) -> Vec<String> {
         let said = |a| match a {
             Action::Say(m) => m,
@@ -509,6 +640,18 @@ impl Rig {
 
 fn to_copy_from_away() -> Vec<&'static [u8]> {
     [vec![DOWN; 17], vec![LEFT; 20]].concat()
+}
+
+fn copy_from(from: u8, to: u32) -> Cmd {
+    Cmd::new(PI_CMD_COPY_FROM, from, 0, to)
+}
+
+fn picks(from: u8, asked: Option<u8>) -> Pick {
+    Pick::Copy { from, asked }
+}
+
+fn loop_cmd(first: u8, last: u8) -> Vec<Cmd> {
+    vec![Cmd::new(PI_CMD_LOOP, first, last, 1)]
 }
 
 fn chain_cmd(p: u32) -> Vec<Cmd> {
@@ -696,13 +839,13 @@ impl Rig {
 
 #[test]
 fn copy_then_a_free_key_copies_the_pattern_playing_there() {
-    let copy = |n| vec![Cmd::new(PI_CMD_COPY, 0, 0, n)];
+    let copy = |n| vec![copy_from(0, n)];
     for mode in BOTH {
         for room in [Room::Main, Room::Wide] {
             let mut r = Rig::new(mode, room, &[0]);
             r.onto(Spot::Copy);
             r.send(b" ");
-            assert_eq!(r.host.picking(), Some(Pick::Copy(None)));
+            assert_eq!(r.host.picking(), Some(picks(0, None)));
             assert_eq!(r.tap('3'), copy(2));
             assert_eq!(r.used(), 0b101);
             assert_eq!(r.said(), ["pattern 1 copied to 3"]);
@@ -715,9 +858,9 @@ fn copy_then_a_free_key_copies_the_pattern_playing_there() {
             r.send(b" ");
             assert_eq!(r.tap('3'), []);
             assert_eq!(r.said(), ["pattern 3 is used: press 3 again to replace it"]);
-            assert_eq!(r.host.picking(), Some(Pick::Copy(Some((2, 0)))));
+            assert_eq!(r.host.picking(), Some(picks(0, Some(2))));
             assert_eq!(r.tap('1'), [], "onto itself: nothing");
-            assert_eq!(r.said(), ["pattern 1 is the one playing"]);
+            assert_eq!(r.said(), ["pattern 1 is the one to copy"]);
             assert_eq!(r.tap('3'), copy(2));
             assert_eq!(r.said(), ["pattern 1 copied to 3"]);
         }
@@ -743,7 +886,7 @@ fn a_used_pattern_asks_again_when_another_pattern_has_come_to_play() {
         [],
         "what would be copied is not what was asked about"
     );
-    assert_eq!(r.tap('3'), [Cmd::new(PI_CMD_COPY, 0, 0, 2)]);
+    assert_eq!(r.tap('3'), [copy_from(1, 2)]);
 }
 
 #[test]
@@ -771,5 +914,234 @@ fn at_150_columns_nothing_puts_the_pattern_away_and_the_backquote_goes_to_the_st
         );
         r.send(b"`");
         assert_eq!((r.host.pattern_up(), r.host.spot()), (true, None));
+    }
+}
+
+#[test]
+fn space_on_a_place_loops_it_and_again_lets_it_go() {
+    for mode in BOTH {
+        for room in [Room::Main, Room::Wide] {
+            let mut r = Rig::new(mode, room, &[0, 1, 2]);
+            r.place(1);
+            assert_eq!(r.tap(' '), loop_cmd(1, 1));
+            assert_eq!(r.asked(), Some((1, 1)));
+            assert_eq!(
+                r.tap(' '),
+                loop_cmd(1, 1),
+                "the same: the engine lets it go"
+            );
+            assert_eq!(r.asked(), None);
+            assert_eq!(r.chain(), [0, 1, 2], "a loop is not the chain");
+            assert_eq!(r.said(), [""; 0]);
+        }
+    }
+}
+
+#[test]
+fn shift_and_the_arrows_pick_a_range_that_goes_once() {
+    // Where Shift comes up: that finishes it. Drawn leftwards as well.
+    let mut r = Rig::new(Mode::Hold, Room::Main, &[0, 1, 2, 3]);
+    r.place(1);
+    assert_eq!(
+        r.walk(&[SHIFT_RIGHT, SHIFT_RIGHT, SHIFT_RIGHT]),
+        Some(Spot::Place(3))
+    );
+    assert_eq!(
+        r.host.range(),
+        Some((1, 3)),
+        "it stops at the last place, not on +"
+    );
+    assert_eq!(r.send(SHIFT_UP), loop_cmd(1, 3));
+    assert_eq!((r.asked(), r.host.range()), (Some((1, 3)), None));
+    assert_eq!(r.send(SHIFT_UP), [], "once");
+    r.walk(&[LEFT, SHIFT_LEFT, SHIFT_LEFT, SHIFT_LEFT]);
+    assert_eq!(r.send(SHIFT_UP), loop_cmd(2, 0));
+    assert_eq!(r.asked(), Some((0, 2)));
+    // Space finishes it too, and Shift coming up then adds nothing.
+    r.walk(&[RIGHT, SHIFT_RIGHT, SHIFT_RIGHT]);
+    assert_eq!(r.send(b"\x1b[32;2u"), loop_cmd(1, 3));
+    assert_eq!(r.send(b"\x1b[32;2:3u"), [], "space was not on a place");
+    assert_eq!(r.send(SHIFT_UP), []);
+    // With no key-up, space alone; and a release that is not real (R80) is not Shift's.
+    let mut r = Rig::new(Mode::Tap, Room::Wide, &[0, 1, 2]);
+    r.place(0);
+    r.walk(&[SHIFT_RIGHT]);
+    assert_eq!(r.send(SHIFT_UP), []);
+    assert_eq!(r.send(b" "), loop_cmd(0, 1));
+    assert_eq!(r.asked(), Some((0, 1)));
+}
+
+#[test]
+fn a_range_is_dropped_unsent_by_esc_a_plain_arrow_another_key_or_another_window() {
+    let start = || {
+        let mut r = Rig::new(Mode::Hold, Room::Main, &[0, 1, 2]);
+        r.place(0);
+        r.walk(&[SHIFT_RIGHT]);
+        assert_eq!(r.host.range(), Some((0, 1)));
+        r
+    };
+    let mut r = start();
+    r.send(ESC);
+    assert_eq!(
+        (r.host.range(), r.host.spot()),
+        (None, Some(Spot::Place(1)))
+    );
+    assert_eq!(r.send(SHIFT_UP), []);
+    let mut r = start();
+    r.walk(&[RIGHT]);
+    assert_eq!((r.host.range(), r.send(SHIFT_UP)), (None, vec![]));
+    let mut r = start();
+    r.send(b"\x1b[47:63;2u"); // ?, the helper
+    assert_eq!((r.host.range(), r.send(SHIFT_UP)), (None, vec![]));
+    let mut r = start();
+    r.host.focus_lost();
+    assert_eq!((r.host.range(), r.send(SHIFT_UP)), (None, vec![]));
+    // Play does not drop it. A press that could not move is no range.
+    let mut r = start();
+    r.tap('o');
+    assert_eq!(r.host.range(), Some((0, 1)));
+    let mut r = Rig::new(Mode::Hold, Room::Main, &[0, 1]);
+    r.place(0);
+    r.walk(&[SHIFT_LEFT]);
+    assert_eq!((r.host.range(), r.send(SHIFT_UP)), (None, vec![]));
+    r.walk(&[RIGHT, SHIFT_RIGHT]);
+    assert_eq!((r.host.range(), r.send(SHIFT_UP)), (None, vec![]));
+}
+
+#[test]
+fn remove_takes_the_picked_places_else_the_last_and_never_the_only_one() {
+    let remove = vec![Cmd::new(PI_CMD_REMOVE, 0, 0, 0)];
+    for room in [Room::Main, Room::Wide] {
+        let mut r = Rig::new(Mode::Hold, room, &[0, 1, 2, 3]);
+        r.place(1);
+        r.tap(' ');
+        match room {
+            Room::Wide => r.walk(&[DOWN]),
+            _ => r.walk(&[LEFT, LEFT]),
+        };
+        assert_eq!(r.host.spot(), Some(Spot::Remove));
+        assert_eq!(r.tap(' '), remove);
+        assert_eq!(r.chain(), [0, 2, 3], "the looped place");
+        assert_eq!(r.tap(' '), remove);
+        assert_eq!(r.chain(), [0, 2], "none is picked: the last");
+        assert_eq!(
+            r.host.spot(),
+            Some(Spot::Remove),
+            "the cursor stays, to take another"
+        );
+        r.tap(' ');
+        r.tap(' ');
+        assert_eq!(r.chain(), [0]);
+    }
+}
+
+#[test]
+fn copy_with_a_place_picked_copies_its_pattern_and_a_ranges_first() {
+    for mode in BOTH {
+        let mut r = Rig::new(mode, Room::Wide, &[0, 1, 2]);
+        r.place(2);
+        r.tap(' '); // stopped: it lands at once, and pattern 3 is the active one
+        r.walk(&[LEFT]);
+        r.tap(' ');
+        assert_eq!(r.walk(&[LEFT, DOWN]), Some(Spot::Copy));
+        r.send(b" ");
+        assert_eq!(r.host.picking(), Some(picks(1, None)));
+        assert_eq!(r.tap('q'), [copy_from(1, 4)]);
+        assert_eq!(r.said(), ["pattern 2 copied to 5"]);
+        // A range: its first place, whichever way it was drawn.
+        r.walk(&[UP, RIGHT, RIGHT, SHIFT_LEFT]);
+        r.send(b" ");
+        assert_eq!(r.asked(), Some((1, 2)));
+        r.walk(&[LEFT, DOWN]);
+        r.send(b" ");
+        assert_eq!(r.host.picking(), Some(picks(1, None)));
+    }
+}
+
+const SPACE_DOWN: &[u8] = b"\x1b[32u";
+const SPACE_AGAIN: &[u8] = b"\x1b[32;1:2u";
+const SPACE_UP: &[u8] = b"\x1b[32;1:3u";
+
+#[test]
+fn a_held_place_then_a_key_copies_its_pattern_and_does_not_loop_it() {
+    for room in [Room::Main, Room::Wide] {
+        let mut r = Rig::new(Mode::Hold, room, &[0, 1, 2]);
+        r.place(1);
+        // Pattern 1 plays and nothing is picked: it is the held place's pattern that goes.
+        assert_eq!(r.send(SPACE_DOWN), []);
+        assert_eq!(r.host.picking(), None, "a tap does not flash the keys");
+        r.send(SPACE_AGAIN);
+        assert_eq!(r.host.picking(), Some(picks(1, None)));
+        assert_eq!(r.tap('q'), [copy_from(1, 4)]);
+        assert_eq!(r.send(SPACE_UP), [], "it was a copy, not a tap");
+        assert_eq!((r.host.picking(), r.asked()), (None, None));
+        // Before space repeats too, and a used one asks.
+        r.run(1, &[Cmd::new(PI_CMD_COPY, 0, 0, 4)]);
+        r.said();
+        r.send(SPACE_DOWN);
+        assert_eq!(r.tap('q'), []);
+        assert_eq!(r.said(), ["pattern 5 is used: press q again to replace it"]);
+        assert_eq!(r.tap('q'), [copy_from(1, 4)]);
+        assert_eq!(r.send(SPACE_UP), []);
+        // Held and let go with no key: a tap, however long.
+        r.send(SPACE_DOWN);
+        r.send(SPACE_AGAIN);
+        assert_eq!(r.send(SPACE_UP), loop_cmd(1, 1));
+    }
+}
+
+#[test]
+fn a_held_place_is_let_go_unlooped_by_esc_an_arrow_or_another_window() {
+    for how in 0..3 {
+        let mut r = Rig::new(Mode::Hold, Room::Main, &[0, 1, 2]);
+        r.place(1);
+        r.send(SPACE_DOWN);
+        match how {
+            0 => drop(r.send(ESC)),
+            1 => drop(r.walk(&[RIGHT])),
+            _ => r.host.focus_lost(),
+        }
+        assert!(r.host.spot().is_some());
+        assert_eq!(r.send(SPACE_UP), []);
+        assert_eq!(
+            r.tap('q')[0],
+            Cmd::new(PI_CMD_KEY_DOWN, 4, 0, 0),
+            "a sound's key"
+        );
+    }
+}
+
+#[test]
+fn onto_the_pattern_playing_a_copy_asks_even_if_it_is_empty() {
+    let mut r = Rig::new(Mode::Hold, Room::Wide, &[1, 0]);
+    assert_eq!(r.used(), 1, "pattern 2 plays and is empty");
+    r.place(1);
+    r.send(SPACE_DOWN);
+    assert_eq!(r.tap('2'), []);
+    assert_eq!(
+        r.said(),
+        ["pattern 2 is playing: press 2 again to replace it"]
+    );
+    assert_eq!(r.tap('2'), [copy_from(0, 1)]);
+}
+
+#[test]
+fn the_bottom_line_keeps_its_help_on_every_stop_of_the_line_in_tap_mode() {
+    let copy = [vec![DOWN; 15], vec![LEFT; 6]].concat();
+    let remove = [copy.clone(), vec![RIGHT]].concat();
+    let range = [to_place(1), vec![SHIFT_RIGHT]].concat();
+    for keys in [to_place(3), to_place(4), copy, remove, range] {
+        for ask in [None, Some((3, 3))] {
+            let mut v = view();
+            put_loops(&mut v, ask, ask, 3);
+            let mut l = Look::new(Room::Main, v, &keys);
+            l.host.mode = Mode::Tap;
+            let g = l.grid().plain();
+            let last = g.lines().nth(23).unwrap();
+            assert!(
+                last.contains("? help") && last.trim_end().ends_with("tap"),
+                "{last}"
+            );
+        }
     }
 }

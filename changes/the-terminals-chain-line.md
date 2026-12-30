@@ -3,6 +3,9 @@
 - In a terminal, the chain is always in sight, a place for each pattern in it, the one playing marked.
   Take the cursor down past sound 16 to reach it: space on `+`, then grid keys, adds patterns to the
   end, and space on `copy`, then a grid key, copies the pattern playing there (D213, D217; #321).
+- In a terminal, space on a place of the chain loops it, and again plays the whole chain; Shift and the
+  arrows loop several. `remove` takes the looped places out, or the last one, and `copy` copies the
+  looped place's pattern (D214, D215, D217; #321).
 
 ### Changed
 

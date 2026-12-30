@@ -60,9 +60,19 @@ pub enum Spot {
 pub enum Pick {
     /// `+`: a key adds its pattern to the end of the chain.
     Add,
-    /// `copy`: a key is where the pattern playing goes. A used one has been pressed once: that
-    /// pattern, and the one that was playing then.
-    Copy(Option<(u8, u8)>),
+    /// `copy`, or a held place: a key is where pattern `from` goes. `asked` has been pressed once,
+    /// and what it holds would be lost.
+    Copy { from: u8, asked: Option<u8> },
+}
+
+/// Space down on a place, where key-up is reported (D217 item 14): it loops as it comes up, unless a
+/// key was pressed meanwhile, which copies the place's pattern there.
+#[derive(Clone, Copy)]
+struct Held {
+    place: u8,
+    /// The keys show as patterns: space has repeated, or one was pressed.
+    shown: bool,
+    used: bool,
 }
 
 /// The chain the line shows (§21): the one that waits while one does, else the one playing. Its
@@ -74,10 +84,31 @@ pub fn chain_shown(v: &[u8; PI_VIEW_SIZE]) -> (usize, u8, bool) {
     }
 }
 
-/// The lowest pattern with nothing in it, the one playing left out: where a copy would go.
-pub fn next_free(v: &[u8; PI_VIEW_SIZE]) -> Option<u8> {
+/// The pattern at place `i` of the chain the line shows.
+pub fn pattern_at(v: &[u8; PI_VIEW_SIZE], i: u8) -> u8 {
+    let (at, ..) = chain_shown(v);
+    v[at + i as usize / 2] >> (4 * (i & 1)) & 15
+}
+
+/// The loop asked for (§21, D214), its first and last place on the line: what is picked.
+pub fn loop_asked(v: &[u8; PI_VIEW_SIZE]) -> Option<(u8, u8)> {
+    match v[PI_VIEW_ASK_LEN] {
+        0 => None,
+        n => Some((v[PI_VIEW_ASK], v[PI_VIEW_ASK] + n - 1)),
+    }
+}
+
+/// Whether something asked for has not landed yet: a next chain, a loop, or a loop let go.
+pub fn waits(v: &[u8; PI_VIEW_SIZE]) -> bool {
+    v[PI_VIEW_NEXT_LEN] != 0
+        || (v[PI_VIEW_LOOP], v[PI_VIEW_LOOP_LEN]) != (v[PI_VIEW_ASK], v[PI_VIEW_ASK_LEN])
+}
+
+/// The lowest pattern with nothing in it, but for the one playing and the one copied: where a copy
+/// would go.
+pub fn next_free(v: &[u8; PI_VIEW_SIZE], from: u8) -> Option<u8> {
     let used = u16_at(v, PI_VIEW_USED);
-    (0..16).find(|&n| used >> n & 1 == 0 && n != v[PI_VIEW_PATTERN])
+    (0..16).find(|&n| used >> n & 1 == 0 && n != v[PI_VIEW_PATTERN] && n != from)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -660,6 +691,9 @@ pub struct Host {
     /// The pattern's cursor (D211). `spot()` says where it is, if it can be used.
     cursor: Option<Spot>,
     pick: Option<Pick>,
+    held: Option<Held>,
+    /// Where Shift and the arrows began, until the range is sent (D217 item 12).
+    range: Option<u8>,
     /// What the colon's list needs from outside (D157); main.rs sets it.
     pub menu: MenuInfo,
     out: Vec<Cmd>,
@@ -682,6 +716,8 @@ impl Host {
             in_display: false,
             cursor: None,
             pick: None,
+            held: None,
+            range: None,
             menu: MenuInfo::default(),
             out: Vec::new(),
             actions: Vec::new(),
@@ -750,14 +786,55 @@ impl Host {
     }
 
     /// What the sixteen keys are for, if not the sounds: only while the cursor is on the word that
-    /// says so.
+    /// says so, or on the place that is held.
     pub fn picking(&self) -> Option<Pick> {
-        self.pick.filter(|p| {
-            matches!(
-                (p, self.spot()),
-                (Pick::Add, Some(Spot::Plus)) | (Pick::Copy(_), Some(Spot::Copy))
-            )
-        })
+        let from = match (self.spot()?, self.pick) {
+            (Spot::Plus, Some(Pick::Add)) => return Some(Pick::Add),
+            (Spot::Copy, Some(Pick::Copy { .. })) => self.source(),
+            (Spot::Place(i), _) if self.held.is_some_and(|h| h.shown && h.place == i) => {
+                pattern_at(&self.view, i)
+            }
+            _ => return None,
+        };
+        // What was asked about was this copy, not another's.
+        let asked = match self.pick {
+            Some(Pick::Copy { from: f, asked }) if f == from => asked,
+            _ => None,
+        };
+        Some(Pick::Copy { from, asked })
+    }
+
+    /// The pattern `copy` copies: the picked place's, a range's first, or the one playing (D215).
+    pub fn source(&self) -> u8 {
+        match loop_asked(&self.view) {
+            Some((first, _)) => pattern_at(&self.view, first),
+            None => self.view[PI_VIEW_PATTERN],
+        }
+    }
+
+    /// The places Shift and the arrows have marked and not yet sent, the first and the last.
+    pub fn range(&self) -> Option<(u8, u8)> {
+        let (from, to) = self.range_ends()?;
+        Some((from.min(to), from.max(to)))
+    }
+
+    /// Where the range began, and the cursor.
+    fn range_ends(&self) -> Option<(u8, u8)> {
+        let (_, len, _) = chain_shown(&self.view);
+        match (self.range, self.spot()) {
+            (Some(a), Some(Spot::Place(i))) => Some((a.min(len - 1), i)),
+            _ => None,
+        }
+    }
+
+    /// The range goes to the engine, once, as a drag does when the finger lifts. True if there was one.
+    fn send_range(&mut self) -> bool {
+        let ends = self.range_ends();
+        self.range = None;
+        if let Some((from, to)) = ends {
+            self.send(Cmd::new(PI_CMD_LOOP, from, to, 1));
+        }
+        ends.is_some()
     }
 
     fn pattern_covered(&self) -> bool {
@@ -775,11 +852,13 @@ impl Host {
     fn lose_cursor(&mut self) {
         self.cursor = None;
         self.pick = None;
+        self.held = None;
+        self.range = None;
     }
 
     /// An arrow: the pattern up if it is not, and the cursor there; then a cell that way, stopping
     /// at the edges. Past sound 16 is the chain line (D217 item 7).
-    fn move_cursor(&mut self, way: Way, repeat: bool) {
+    fn move_cursor(&mut self, way: Way, repeat: bool, shift: bool) {
         if self.pattern_up() && self.pattern_covered() {
             return;
         }
@@ -796,6 +875,28 @@ impl Host {
             return;
         };
         self.pick = None;
+        self.held = None;
+        if shift {
+            // Along the places only: a range is of places (D217 item 12).
+            match (at, way) {
+                (Spot::Place(i), Way::Left | Way::Right) => {
+                    let (_, len, _) = chain_shown(&self.view);
+                    let to = if way == Way::Left {
+                        i.saturating_sub(1)
+                    } else {
+                        (i + 1).min(len - 1)
+                    };
+                    if to != i && self.range.is_none() {
+                        self.range = Some(i);
+                    }
+                    self.cursor = Some(Spot::Place(to));
+                    return;
+                }
+                _ if self.range.is_some() => return,
+                _ => {}
+            }
+        }
+        self.range = None;
         self.cursor = Some(match at {
             Spot::Cell(t, s) => match way {
                 Way::Up => Spot::Cell(t.saturating_sub(1), s),
@@ -860,7 +961,6 @@ impl Host {
 
     /// Space under the cursor.
     fn press_spot(&mut self, at: Spot) {
-        let say = |s: &str| Action::Say(s.into());
         match at {
             Spot::Cell(t, s) => {
                 // The pattern the screen shows: the core ignores a cell of any other (D198).
@@ -868,10 +968,43 @@ impl Host {
                 self.send(Cmd::new(PI_CMD_CELL, t, s, shown));
             }
             Spot::Plus => self.toggle_pick(Pick::Add),
-            Spot::Copy => self.toggle_pick(Pick::Copy(None)),
-            Spot::Place(_) => self.actions.push(say("looping a place is not built yet")),
-            Spot::Remove => self.actions.push(say("remove is not built yet")),
+            Spot::Copy => self.toggle_pick(Pick::Copy {
+                from: self.source(),
+                asked: None,
+            }),
+            Spot::Place(_) if self.send_range() => {}
+            Spot::Place(place) if self.mode == Mode::Hold => {
+                self.pick = None;
+                self.held = Some(Held {
+                    place,
+                    shown: false,
+                    used: false,
+                });
+            }
+            Spot::Place(i) => self.send(Cmd::new(PI_CMD_LOOP, i, i, 1)),
+            Spot::Remove => self.send(Cmd::new(PI_CMD_REMOVE, 0, 0, 0)),
         }
+    }
+
+    /// Space repeating or coming up over a held place. True if one was held.
+    fn held_space(&mut self, kind: Kind) -> bool {
+        let Some(h) = self.held.as_mut() else {
+            return false;
+        };
+        match kind {
+            Kind::Press => return false,
+            Kind::Repeat => h.shown = true,
+            Kind::Release => {
+                let Held { place, used, .. } = *h;
+                self.held = None;
+                self.pick = None;
+                if !used && self.spot() == Some(Spot::Place(place)) {
+                    // The same every time: the engine says whether it loops or lets go (D214).
+                    self.send(Cmd::new(PI_CMD_LOOP, place, place, 1));
+                }
+            }
+        }
+        true
     }
 
     fn toggle_pick(&mut self, p: Pick) {
@@ -883,30 +1016,32 @@ impl Host {
 
     /// Grid key `n` while the keys are the patterns.
     fn pick_key(&mut self, p: Pick, n: u8) {
-        let (from, value) = (self.view[PI_VIEW_PATTERN], n as u32);
-        match p {
-            Pick::Add => self.send(Cmd::new(PI_CMD_CHAIN, 0, 0, value)),
-            Pick::Copy(_) if n == from => {
-                let m = format!("pattern {} is the one playing", n + 1);
-                self.actions.push(Action::Say(m));
+        let value = n as u32;
+        let say = match p {
+            Pick::Add => return self.send(Cmd::new(PI_CMD_CHAIN, 0, 0, value)),
+            Pick::Copy { from, .. } if n == from => {
+                format!("pattern {} is the one to copy", n + 1)
             }
-            Pick::Copy(asked) => {
+            Pick::Copy { from, asked } => {
+                // Onto the one playing is heard at once, so it asks as well (⚠ D217 item 15).
+                let playing = n == self.view[PI_VIEW_PATTERN];
                 let used = u16_at(&self.view, PI_VIEW_USED) >> n & 1 != 0;
-                if used && asked != Some((n, from)) {
-                    self.pick = Some(Pick::Copy(Some((n, from))));
-                    let m = format!(
-                        "pattern {} is used: press {} again to replace it",
-                        n + 1,
-                        char_of(n)
-                    );
-                    return self.actions.push(Action::Say(m));
+                if (used || playing) && asked != Some(n) {
+                    self.pick = Some(Pick::Copy {
+                        from,
+                        asked: Some(n),
+                    });
+                    let is = if playing { "playing" } else { "used" };
+                    let key = char_of(n);
+                    format!("pattern {} is {is}: press {key} again to replace it", n + 1)
+                } else {
+                    self.pick = None;
+                    self.send(Cmd::new(PI_CMD_COPY_FROM, from, 0, value));
+                    format!("pattern {} copied to {}", from + 1, n + 1)
                 }
-                self.pick = None;
-                self.send(Cmd::new(PI_CMD_COPY, 0, 0, value));
-                let m = format!("pattern {} copied to {}", from + 1, n + 1);
-                self.actions.push(Action::Say(m));
             }
-        }
+        };
+        self.actions.push(Action::Say(say));
     }
 
     /// The backquote: at 80 by 24 the pattern or the cloth; on a wide terminal, where both are
@@ -1043,6 +1178,9 @@ impl Host {
     }
 
     pub fn focus_lost(&mut self) {
+        // The key that would finish them comes up somewhere else.
+        self.held = None;
+        self.range = None;
         if self.mode == Mode::Hold {
             self.release_all(KBD);
         }
@@ -1187,6 +1325,16 @@ impl Host {
 
     /// One key event from the terminal.
     pub fn key(&mut self, e: KeyEvent) {
+        if e.key == Key::Char(' ') && self.held_space(e.kind) {
+            return;
+        }
+        if e.key == Key::Shift {
+            // Shift up finishes a range, where up is real (R80).
+            if e.kind == Kind::Release && self.mode == Mode::Hold {
+                self.send_range();
+            }
+            return;
+        }
         if e.ctrl {
             if e.kind != Kind::Release && shortcut_of(&e) == Some(Does::QuitAll) {
                 self.actions.push(Action::QuitAll);
@@ -1215,11 +1363,38 @@ impl Host {
             }
             Overlay::None => {}
         }
+        let k = match e.key {
+            Key::Char(c) => key_of(c),
+            _ => None,
+        };
+        if e.kind == Kind::Press {
+            // A key that is something else's drops what is half done: a range, or a held place but
+            // for the grid keys it copies to. Play and write do not.
+            let stays = matches!(e.key, Key::Arrow(_) | Key::Char(' '))
+                || matches!(k, Some(PI_KEY_PLAY | PI_KEY_WRITE));
+            let had = self.range.is_some() || self.held.is_some();
+            if !stays {
+                self.range = None;
+                if !k.is_some_and(|k| k < 16) {
+                    self.held = None;
+                }
+            }
+            if had && e.key == Key::Esc {
+                self.pick = None;
+                return; // one step back: the cursor stays
+            }
+        }
         if self.shortcut(e) {
             return;
         }
-        let Key::Char(c) = e.key else { return };
-        let Some(k) = key_of(c) else { return };
+        let Some(k) = k else { return };
+        if e.kind == Kind::Press
+            && k < 16
+            && let Some(h) = self.held.as_mut()
+        {
+            h.shown = true;
+            h.used = true;
+        }
         if e.kind == Kind::Press
             && let Some(p) = self.picking()
         {
@@ -1337,7 +1512,7 @@ impl Host {
                 self.overlay = Overlay::Command(String::new());
             }
             Does::Pattern => self.swap_pattern(),
-            Does::Cursor(way) => self.move_cursor(way, e.kind == Kind::Repeat),
+            Does::Cursor(way) => self.move_cursor(way, e.kind == Kind::Repeat, e.shift),
             Does::LetGo if self.picking().is_some() => self.pick = None,
             Does::LetGo if self.spot().is_some() => self.lose_cursor(),
             Does::LetGo => self.let_go(),

@@ -471,8 +471,9 @@ fn shots() -> Vec<Shot> {
     }
 
     // The chain line (D213, D217): the three patterns playing, the cursor on the second place; then on
-    // `+`, a pattern just added; then on `copy`, a used pattern asking.
-    for (wide, colour, mono, svg, add, copy) in [
+    // `+`, a pattern just added; then on `copy`, a used pattern asking; then a range
+    // being picked, and looping.
+    for (wide, colour, mono, svg, add, copy, [range, looped, looped_mono]) in [
         (
             false,
             "term/term-chain-display.ans",
@@ -480,6 +481,11 @@ fn shots() -> Vec<Shot> {
             "term-chain-display.svg",
             "term/term-chain-display-add.ans",
             "term/term-chain-display-copy.ans",
+            [
+                "term/term-chain-display-range.ans",
+                "term/term-chain-display-loop.ans",
+                "term/term-chain-display-loop-no-color.ans",
+            ],
         ),
         (
             true,
@@ -488,6 +494,11 @@ fn shots() -> Vec<Shot> {
             "term-chain-beside.svg",
             "term/term-chain-beside-add.ans",
             "term/term-chain-beside-copy.ans",
+            [
+                "term/term-chain-beside-range.ans",
+                "term/term-chain-beside-loop.ans",
+                "term/term-chain-beside-loop-no-color.ans",
+            ],
         ),
     ] {
         let mut r = Rig::new(Mode::Tap, CHAIN.as_bytes(), &tap);
@@ -511,6 +522,20 @@ fn shots() -> Vec<Shot> {
         }
         r.tap(" 3");
         v.push(shot(copy, r.pattern(wide), false));
+        // Shift and an arrow from the third place to the second; then the two loop, once it lands.
+        r.send(b"\x1b");
+        r.send(b"\x1b");
+        arrows(&mut r, 1, b"\x1b[B");
+        arrows(&mut r, 16, b"\x1b[D"); // from the playhead's step to the first
+        arrows(&mut r, 16, b"\x1b[B");
+        arrows(&mut r, 2, b"\x1b[C");
+        r.send(b"\x1b[1;2D");
+        v.push(shot(range, r.pattern(wide), false));
+        r.tap(" ");
+        r.until_step(1);
+        r.until_step(5);
+        v.push(shot(looped, r.pattern(wide), false));
+        v.push(shot(looped_mono, r.pattern(wide), true));
     }
 
     // The colon's list (D157) on the Amen Break, stopped: the list, then each row asked for.

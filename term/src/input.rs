@@ -42,7 +42,9 @@ pub enum Key {
     Backspace,
     Tab,
     Arrow(Way),
-    /// A modifier key on its own (Shift, Ctrl, ...), or anything this host does not read.
+    /// Shift on its own, either one: reported under the kitty protocol (R78).
+    Shift,
+    /// Another modifier on its own (Ctrl, Alt, ...), or anything this host does not read.
     Other,
 }
 
@@ -347,6 +349,7 @@ fn kitty(p: &str) -> Option<Input> {
         9 => Key::Tab,
         127 | 8 => Key::Backspace,
         0x20..=0x7e => Key::Char((place as u8 as char).to_ascii_lowercase()),
+        57441 | 57447 => Key::Shift,
         _ => Key::Other,
     };
     let text = match (shifted, shift) {

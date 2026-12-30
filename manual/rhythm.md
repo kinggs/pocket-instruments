@@ -271,10 +271,10 @@ The computer keys are the same on every host:
 | `t` `g` | Slider A up and down |
 | `y` `h` | Slider B up and down |
 | `m` | The sounds list (in Rack, the module's menu) |
-| `` ` `` | The pattern, every sound at once: on the page, that or the keys; in a terminal, that or the weave. It is the key left of `1` |
+| `` ` `` | The pattern, every sound at once: on the page, that or the keys; in a terminal, that or the weave, and at 150 columns or wider, where both show, it moves you between the keys and the steps. It is the key left of `1` |
 | `?` | The keys helper |
 | `esc` | Lets every latch go, and closes a sheet. With the page's pattern up, one step back at a time. In a terminal the pattern's cursor goes first |
-| Arrow keys | In a terminal, a cursor in the pattern |
+| Arrow keys | In a terminal, a cursor in the pattern and on the chain. With Shift, several places of the chain |
 
 The keys are read by their place on the keyboard, not by the letter printed on them. So on
 another layout, the key where `q` sits on a US keyboard is still key 5. A terminal that does
@@ -1099,8 +1099,9 @@ plays and stops.
 #### The chain line
 
 The line under the pattern, and under the weave, is the chain: a place for each pattern in it, in the
-order they play. The ochre place is playing now. A chain that waits for the bar to end stands there
-instead, its first place flickering, and the top line says what still plays.
+order they play. A lit place plays, and the ochre one is playing now. What you change while playing lands at
+the end of the bar: until then the place that plays next flickers. A new chain that waits stands there in
+place of the old one, and the top line says what still plays.
 
 ![The chain 1 2 3, the first playing and the cursor on the second](../design/term-chain-display.svg)
 
@@ -1108,12 +1109,23 @@ Move the cursor down past sound 16 to reach it, along it with `←` and `→`, a
 
 | Space on | Does |
 |---|---|
+| A place | Loops it, and the others go dark. Space on it again plays the whole chain |
 | `+` | Lights it. Each grid key you press now adds its pattern to the end of the chain, up to sixteen places. Space again finishes |
-| `copy` | The next free pattern's key gets a frame. The grid key you press is where the pattern playing is copied to. A used one asks first: press the same key again to replace it |
+| `copy` | The next free pattern's key gets a frame. The grid key you press is where the looped place's pattern is copied to, or the one playing if none is looped. A used one asks first: press the same key again to replace it. So does the one playing |
+| `remove` | Takes the looped places out of the chain, or the last place if none is looped. The patterns are kept, and one place always stays |
+
+**To loop several places,** hold Shift and press `←` or `→` from one to the other. Let go of Shift and they
+loop. In a terminal that does not report keys coming up (the bottom line says `tap`), press space. `esc`
+drops them. To hear the whole chain again, press space twice on one of the places: the first loops that place
+alone, the second lets it go.
+
+**To copy from any place,** hold space on it and press the grid key to copy to. This needs a terminal that
+reports keys coming up; elsewhere, loop the place and use `copy`.
+
+A loop is not saved with the beat. It goes on through stop and play, and a new chain ends it.
 
 `esc` or moving off also ends either one, as do `` ` `` and a function key that shows a list. To start a
-new chain, hold or latch `pattern` and press its patterns in order, as always. A place in the chain and
-`remove` do nothing yet.
+new chain, hold or latch `pattern` and press its patterns in order, as always.
 
 **In a terminal 150 columns wide or more,** and 24 rows or more, the pattern stands beside the
 instrument, a line for each sound, and the weave stays. It is always there; `` ` `` puts

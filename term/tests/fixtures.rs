@@ -9,7 +9,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 use pi_term::ffi::*;
-use pi_term::host::{Host, Mode, char_of};
+use pi_term::host::{Host, Mode, Spot, char_of};
 use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 
 // The beat file's reader (beat/include/pi_beat.h; issue 140), from the static library build.rs
@@ -264,21 +264,93 @@ fn to_cmd(c: &Json) -> Cmd {
     }
 }
 
+fn feed(host: &mut Host, reader: &mut Reader, bytes: &[u8]) {
+    for i in reader.feed(bytes) {
+        if let Input::Key(e) = i {
+            host.key(e);
+        }
+    }
+}
+
+/// The cursor walked to `to` on a chain line of sixteen places, all of them pattern `from`, which
+/// plays; what `press` does there; and the cursor away again.
+fn on_the_line(
+    host: &mut Host,
+    reader: &mut Reader,
+    to: Spot,
+    from: u8,
+    press: impl Fn(&mut Host, &mut Reader),
+) {
+    let before = host.view;
+    host.view = [0; PI_VIEW_SIZE];
+    host.view[PI_VIEW_LENGTH] = 16;
+    host.view[PI_VIEW_PATTERN] = from;
+    host.view[PI_VIEW_CHAIN_LEN] = 16;
+    host.view[PI_VIEW_CHAIN..PI_VIEW_CHAIN + 8].fill(from << 4 | from);
+    let place = |s: Spot| match s {
+        Spot::Copy => 0,
+        Spot::Remove => 1,
+        Spot::Place(i) => 2 + i,
+        s => panic!("{s:?}"),
+    };
+    for _ in 0..60 {
+        let arrow = match host.spot() {
+            None | Some(Spot::Cell(..)) => b"\x1b[B",
+            Some(s) if s == to => break,
+            Some(s) if place(s) < place(to) => b"\x1b[C",
+            Some(_) => b"\x1b[D",
+        };
+        feed(host, reader, arrow);
+    }
+    assert_eq!(host.spot(), Some(to), "the arrows reached it");
+    press(host, reader);
+    feed(host, reader, b"\x1b");
+    host.view = before;
+}
+
 /// A finger, through the terminal: the bytes foot sends, read and mapped by this host.
 fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
     match c.s("cmd") {
         // This host sends none (D193: only a drag ends, and here only keys move a slider), so the
         // engine is given it directly.
         "param_end" => return vec![Cmd::new(PI_CMD_PARAM_END, c.n("slider") as u8, 0, 0)],
-        // Format 10's three (D214, D215): given to the engine directly until this host sends them.
+        // Format 10's three (D214, D215), by the chain line (D217). This host is given no view here,
+        // so it is told of a chain of sixteen places, whose first is the pattern copied.
         "loop" => {
+            assert_eq!(c.n("value"), 1, "value 0 is no gesture of this host's");
             let (first, last) = (c.n("first") as u8, c.n("last") as u8);
-            return vec![Cmd::new(PI_CMD_LOOP, first, last, c.n("value") as u32)];
+            on_the_line(host, reader, Spot::Place(first), 0, |host, reader| {
+                let shifted: &[u8] = if last < first {
+                    b"\x1b[1;2D"
+                } else {
+                    b"\x1b[1;2C"
+                };
+                for _ in 0..first.abs_diff(last) {
+                    feed(host, reader, shifted);
+                }
+                if first == last {
+                    feed(host, reader, &kitty_bytes(' ', false, Kind::Press));
+                    feed(host, reader, &kitty_bytes(' ', false, Kind::Release));
+                }
+                feed(host, reader, b"\x1b[57441;1:3u"); // Shift comes up
+            });
         }
-        "remove" => return vec![Cmd::new(PI_CMD_REMOVE, 0, 0, 0)],
+        "remove" => on_the_line(host, reader, Spot::Remove, 0, |host, reader| {
+            feed(host, reader, b" ");
+        }),
         "copy_from" => {
-            let value = c.n("value") as u32;
-            return vec![Cmd::new(PI_CMD_COPY_FROM, c.n("from") as u8, 0, value)];
+            let to = char_of(c.n("value") as u8);
+            on_the_line(
+                host,
+                reader,
+                Spot::Copy,
+                c.n("from") as u8,
+                |host, reader| {
+                    feed(host, reader, b" ");
+                    feed(host, reader, &kitty_bytes(to, false, Kind::Press));
+                    feed(host, reader, &kitty_bytes(to, false, Kind::Release));
+                },
+            );
         }
         // The cursor walked there by the arrows, then space (D211). The screen shows the fixture's
         // pattern: this host is given no view here, so it is told that and a length of sixteen.

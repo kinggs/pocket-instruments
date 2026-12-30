@@ -839,18 +839,25 @@
 <text x="1060" y="435" fill="#c9c2dd" textLength="20" lengthAdjust="spacingAndGlyphs">2,</text>
 <text x="1090" y="435" fill="#c9c2dd" textLength="70" lengthAdjust="spacingAndGlyphs">pattern</text>
 <text x="1170" y="435" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="1210" y="435" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">space</text>
+<text x="1270" y="435" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">loops</text>
+<text x="1330" y="435" fill="#c9c2dd" textLength="20" lengthAdjust="spacingAndGlyphs">it</text>
 <text x="310" y="455" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">g</text>
 <text x="350" y="455" fill="#c9c2dd" textLength="10" lengthAdjust="spacingAndGlyphs">h</text>
 <text x="10" y="475" fill="#f2e8d0" textLength="60" lengthAdjust="spacingAndGlyphs">arrows</text>
 <text x="80" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">move</text>
-<text x="140" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">o</text>
-<text x="160" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">stop</text>
-<text x="220" y="475" fill="#f2e8d0" textLength="30" lengthAdjust="spacingAndGlyphs">esc</text>
-<text x="260" y="475" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">leave</text>
-<text x="330" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">`</text>
-<text x="350" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">keys</text>
-<text x="410" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">?</text>
-<text x="430" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">help</text>
+<text x="140" y="475" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">shift</text>
+<text x="200" y="475" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">range</text>
+<text x="270" y="475" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">space</text>
+<text x="330" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">loop</text>
+<text x="390" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">o</text>
+<text x="410" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">stop</text>
+<text x="470" y="475" fill="#f2e8d0" textLength="30" lengthAdjust="spacingAndGlyphs">esc</text>
+<text x="510" y="475" fill="#c9c2dd" textLength="50" lengthAdjust="spacingAndGlyphs">leave</text>
+<text x="580" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">`</text>
+<text x="600" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">keys</text>
+<text x="660" y="475" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">?</text>
+<text x="680" y="475" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">help</text>
 <text x="760" y="475" fill="#c9c2dd" textLength="30" lengthAdjust="spacingAndGlyphs">tap</text>
 </g>
 </svg>

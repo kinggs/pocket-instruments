@@ -61,7 +61,7 @@ the clap sound. The chain is 1 1 1 2, its first place playing; patterns 1 and 2 
 08|    13 14     ▄▄▄     ▄▄▄                                                ▄▄▄
 09|    15 16                              ▀▀▀
 10| copy remove  1   1 [ 1 ] 2   +   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
-23| arrows move  shift range  space let go  o stop  esc leave  ` weave  ? help
+23| arrows move  space let go  o stop  esc leave  ` weave  ? help
 
 == 80 by 24, Shift and an arrow from the second place to the third
 00| rhythm  pattern 1 1/4         `  keys  steps                   step 13 120 bpm
