@@ -1006,7 +1006,6 @@ for now.
 **Not built yet:**
 
 - Recording live: holding `write` and playing keys while the beat runs.
-- Changing one held step's sliders without rewriting it.
 - Repeating a step within itself.
 
 ## Where this is specified
