@@ -24,6 +24,7 @@ use pi_term::ffi::*;
 use pi_term::host::{self, Action, Host, Mode, Overlay};
 use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 use pi_term::menu::{self, Intro, Menu};
+use pi_term::pattern::{Picture, Watch};
 use pi_term::screen::{self, Cell, Grid, Painter, Tok};
 use pi_term::settings::{self, Config, Settings};
 use std::fmt::Write as _;
@@ -111,6 +112,8 @@ struct Rig {
     lit: u16,
     ms: u64,
     reduced: bool,
+    watch: Watch,
+    picture: Option<Picture>,
 }
 
 impl Rig {
@@ -151,6 +154,8 @@ impl Rig {
             lit: 0,
             ms: 0,
             reduced: s.reduced.0,
+            watch: Watch::default(),
+            picture: None,
         };
         r.run(1);
         r
@@ -166,7 +171,9 @@ impl Rig {
         for _ in 0..blocks {
             self.runner.block(None, 480, 1);
             self.ms += 10;
-            self.lit = self.cores.update(&self.shared.view(), self.ms);
+            let (view, taken) = self.shared.view_taken();
+            self.lit = self.cores.update(&view, self.ms);
+            self.picture = self.watch.look(&self.shared, &view, taken, self.ms);
         }
     }
 
@@ -218,6 +225,26 @@ impl Rig {
         self.send(&kitty_bytes(c, false, Kind::Release));
     }
 
+    /// The pattern as the program shows it, at 80 by 24 in the display's place or `wide` (D206).
+    fn pattern(&self, wide: bool) -> Grid {
+        let view = self.shared.view();
+        let woven = weave(&view, self.reduced);
+        let s = screen::Scene {
+            view: &view,
+            weave: &woven,
+            cores: self.lit,
+            flicker: true,
+            host: &self.host,
+            message: None,
+            pattern: self.picture.as_ref(),
+        };
+        if wide {
+            screen::wide_screen(&s)
+        } else {
+            screen::main_screen(&s)
+        }
+    }
+
     fn grid(&self, pocket: bool) -> Grid {
         let view = self.shared.view();
         let woven = weave(&view, self.reduced);
@@ -228,6 +255,7 @@ impl Rig {
             flicker: screen::flicker_lit(self.ms, self.reduced),
             host: &self.host,
             message: None,
+            pattern: None,
         };
         if pocket {
             screen::pocket_screen(&s)
@@ -267,8 +295,8 @@ fn shot(file: &'static str, grid: Grid, mono: bool) -> Shot {
     Shot { file, grid, mono }
 }
 
-/// Every scene: the 28 of `design/term/` (`docs/TERMINAL.md` and `design/DESIGN.md` say what
-/// each shows) and the README's three SVGs.
+/// Every scene: the 32 of `design/term/` (`docs/TERMINAL.md` and `design/DESIGN.md` say what
+/// each shows), the README's three SVGs and the manual's two.
 fn shots() -> Vec<Shot> {
     // The menu as a player first sees it: no option, no config file.
     let first = settings(&[], false);
@@ -381,6 +409,31 @@ fn shots() -> Vec<Shot> {
         true,
     ));
     v.push(shot("term/term-pattern-pocket.ans", r.grid(true), false));
+
+    // The pattern, all sixteen sounds (D206): the scene of the drawings Kenny ruled on, write on
+    // and the hat chosen, the bar's second time round, step 13.
+    let mut r = Rig::new(Mode::Tap, BAR.as_bytes(), &tap);
+    r.tap(" p73");
+    r.until_step(1);
+    r.until_step(13);
+    for (wide, colour, mono, svg) in [
+        (
+            false,
+            "term/term-pattern-display.ans",
+            "term/term-pattern-display-no-color.ans",
+            "term-pattern-display.svg",
+        ),
+        (
+            true,
+            "term/term-pattern-beside.ans",
+            "term/term-pattern-beside-no-color.ans",
+            "term-pattern-beside.svg",
+        ),
+    ] {
+        v.push(shot(colour, r.pattern(wide), false));
+        v.push(shot(mono, r.pattern(wide), true));
+        v.push(shot(svg, r.pattern(wide), false));
+    }
 
     // The colon's list (D157) on the Amen Break, stopped: the list, then each row asked for.
     let colon = |typed: &str, pocket: bool| {

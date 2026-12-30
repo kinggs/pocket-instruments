@@ -121,6 +121,7 @@ fn scene_with<'a>(
         flicker: false,
         host: h,
         message,
+        pattern: None,
     }
 }
 

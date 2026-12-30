@@ -7,6 +7,7 @@
 //! SPDX-License-Identifier: MIT
 use crate::ffi::*;
 use crate::host::{Host, MENU_ROWS, Mode, Overlay, QUIT_ALONE, Shown, char_of};
+use crate::pattern::Picture;
 use std::fmt::Write as _;
 
 /// Loom's tokens (`design/DESIGN.md`, "Tokens").
@@ -24,6 +25,9 @@ pub enum Tok {
     Fern,
     Lilac,
     Thread,
+    /// Thread as a ground: the playhead's column in the pattern where no step is set. With no
+    /// colour it is nothing, so that a set step is told by its shape (D206).
+    Column,
     /// A cell of the weave: its value from `pi_weave`, bits 0 to 6 (colour, over, under; the
     /// hatch is drawn as a character). Its colour is the core's, `pi_weave_rgb`: Loom's tokens
     /// mixed once in the core, so the terminal holds no mix (D167).
@@ -44,7 +48,7 @@ impl Tok {
             Tok::Sky => (0x8f, 0xaa, 0xf7),
             Tok::Fern => (0x6f, 0xd6, 0xa0),
             Tok::Lilac => (0xc9, 0xc2, 0xdd),
-            Tok::Thread => (0x6e, 0x6a, 0x92),
+            Tok::Thread | Tok::Column => (0x6e, 0x6a, 0x92),
             Tok::Weave(v) => {
                 let c = weave_rgb_cached(v);
                 ((c >> 16) as u8, (c >> 8) as u8, c as u8)
@@ -55,7 +59,7 @@ impl Tok {
     /// With no colour a token is a level (docs/TERMINAL.md): nothing, normal or bold.
     pub fn level(self) -> Level {
         match self {
-            Tok::Ground | Tok::Tile | Tok::Display | Tok::Table => Level::None,
+            Tok::Ground | Tok::Tile | Tok::Display | Tok::Table | Tok::Column => Level::None,
             Tok::White | Tok::Ochre => Level::Bold,
             Tok::Weave(v) => weave_level(v),
             _ => Level::Normal,
@@ -713,6 +717,9 @@ pub struct Scene<'a> {
     pub host: &'a Host,
     /// A line to show in the footer for a while (saved, a refusal).
     pub message: Option<&'a str>,
+    /// The pattern, where the screen is to show it (`Host::pattern_up`): in the display's place
+    /// on the main screen, beside it on the wide one.
+    pub pattern: Option<&'a Picture>,
 }
 
 /// ABI 18 (§16, D167): a cell's colour is the core's, its value's bits 0 to 6 (colour, over and
@@ -1587,6 +1594,142 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
     }
 }
 
+/// A cell of the pattern: what it stands for, whatever its shape on either screen.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Set,
+    /// Set, on the playhead's step, and its sound is sounding.
+    Sounding,
+    Clear,
+    /// Past the pattern's length: nothing, or a step kept there and not played.
+    Past,
+    Kept,
+}
+
+fn step_of(p: &Picture, cores: u16, t: usize, s: usize) -> Step {
+    let set = p.rows[t] >> s & 1 != 0;
+    match (s < p.length as usize, set) {
+        (false, true) => Step::Kept,
+        (false, false) => Step::Past,
+        (true, false) => Step::Clear,
+        (true, true) if p.step == Some(s as u8) && cores >> t & 1 != 0 => Step::Sounding,
+        (true, true) => Step::Set,
+    }
+}
+
+/// The keys over their steps, three cells each at `at(step)`; the playhead's is ochre.
+fn step_letters(g: &mut Grid, p: &Picture, y: usize, at: impl Fn(usize) -> usize) {
+    for s in 0..16 {
+        let (fg, bg) = if p.step == Some(s as u8) {
+            (Tok::Ground, Tok::Ochre)
+        } else {
+            (Tok::Lilac, Tok::Display)
+        };
+        g.text(at(s), y, &format!(" {} ", char_of(s as u8)), fg, bg);
+    }
+}
+
+/// A sound's number, two cells; the chosen one's is madder.
+fn sound_number(g: &mut Grid, p: &Picture, t: usize, x: usize, y: usize) {
+    let (fg, bg) = if p.chosen as usize == t {
+        (Tok::Ground, Tok::Madder)
+    } else {
+        (Tok::Lilac, Tok::Display)
+    };
+    g.text(x, y, &format!("{:>2}", t + 1), fg, bg);
+}
+
+/// The pattern in the display's place (D206 items 1 and 2): one column a step, sixteen sounds in
+/// eight lines of half blocks.
+fn pattern_in_display(g: &mut Grid, s: &Scene) {
+    let Some(p) = s.pattern else { return };
+    let at = |st: usize| 10 + st * 4 + st / 4;
+    step_letters(g, p, 1, at);
+    for line in 0..8 {
+        let y = 2 + line;
+        let (a, b) = (2 * line, 2 * line + 1);
+        sound_number(g, p, a, 4, y);
+        sound_number(g, p, b, 7, y);
+        for st in 0..16 {
+            // `i`: which of the step's three cells. A kept step is the middle one alone.
+            let face = |t: usize, i: usize| match step_of(p, s.cores, t, st) {
+                Step::Sounding => Tok::White,
+                Step::Set => Tok::Ecru,
+                Step::Clear if p.step == Some(st as u8) => Tok::Column,
+                Step::Clear => Tok::Tile,
+                Step::Kept if i == 1 => Tok::Thread,
+                Step::Kept | Step::Past => Tok::Display,
+            };
+            for i in 0..3 {
+                let (top, bottom) = (face(a, i), face(b, i));
+                g.put(at(st) + i, y, Cell::Half { top, bottom });
+            }
+        }
+    }
+    let hint = "pattern, sixteen sounds, two a line     ` the cloth";
+    g.text(4, 10, hint, Tok::Lilac, Tok::Display);
+}
+
+/// The width at which the pattern sits beside the instrument (D206 item 3, the ruled drawing's):
+/// the main screen's 80, a gap of 2, and the pattern's 68.
+pub const WIDE: usize = 150;
+const PANEL: usize = 82;
+
+/// The wide screen, 150 by 24: the main screen with nothing given up, and the pattern beside it,
+/// a sound a line. An open list or sheet stays over the instrument.
+pub fn wide_screen(s: &Scene) -> Grid {
+    let instrument = main_screen(&Scene {
+        pattern: None,
+        ..*s
+    });
+    let mut g = Grid::new(WIDE, instrument.h, Tok::Ground);
+    for y in 0..instrument.h {
+        for x in 0..instrument.w {
+            g.put(x, y, instrument.at(x, y));
+        }
+    }
+    let Some(p) = s.pattern else { return g };
+    let (x, bg) = (PANEL + 1, Tok::Display);
+    g.fill(PANEL, 1, WIDE - PANEL, 21, bg);
+    let head = format!(
+        "pattern {} · {} step{}",
+        p.pattern + 1,
+        p.length,
+        if p.length == 1 { "" } else { "s" }
+    );
+    g.text(x, 1, &head, Tok::Ecru, bg);
+    let at = |st: usize| x + 3 + st * 4;
+    step_letters(&mut g, p, 2, at);
+    for t in 0..16 {
+        let y = 3 + t;
+        sound_number(&mut g, p, t, x, y);
+        for st in 0..16 {
+            let dot = if st % 4 == 0 { " ▪ " } else { " · " };
+            let (three, fg) = match step_of(p, s.cores, t, st) {
+                Step::Sounding => ("███", Tok::White),
+                Step::Set => ("███", Tok::Ecru),
+                Step::Clear if p.step == Some(st as u8) => (dot, Tok::Ochre),
+                Step::Clear => (dot, Tok::Thread),
+                Step::Kept => ("▫▫▫", Tok::Thread),
+                Step::Past => continue,
+            };
+            g.text(at(st), y, three, fg, bg);
+        }
+    }
+    g.text(x, 20, "slots", Tok::Lilac, bg);
+    for q in 0..16 {
+        let (fg, bg) = if p.pattern as usize == q {
+            (Tok::Ground, Tok::Ochre)
+        } else if p.used >> q & 1 != 0 {
+            (Tok::Ground, Tok::Ecru)
+        } else {
+            (Tok::Lilac, Tok::Tile)
+        };
+        g.text(x + 7 + q * 3 + q / 4, 20, &format!("{:>2}", q + 1), fg, bg);
+    }
+    g
+}
+
 /// The main screen, 80 by 24 (D117 item 1; `Main`).
 pub fn main_screen(s: &Scene) -> Grid {
     let mut g = Grid::new(80, 24, Tok::Ground);
@@ -1605,6 +1748,7 @@ pub fn main_screen(s: &Scene) -> Grid {
             g.fill(1, 1, 78, 10, Tok::Display);
             match shown_fn(v, latched) {
                 Some(k) => meanings(&mut g, s, k, 1, 1, 78, 10),
+                None if s.pattern.is_some() => pattern_in_display(&mut g, s),
                 None => {
                     weave(&mut g, s);
                     marks(&mut g, s, Some(9), 10, 1, 3, 2);

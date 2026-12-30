@@ -190,6 +190,7 @@ Kenny played it; the page and Rack keep D122's 4096.
 | `<` `>` | swing less, more: 1, 0 to 48 |
 | `-` `=` | volume down, up: 1, 1 to 16 (bpm held and a key, as the page sends it) |
 | `m` | the sounds sheet |
+| `` ` `` | the pattern or the cloth; on a wide terminal, the pattern beside the instrument or not (D206). ⚠ The key is O60 (7) |
 | `?` | the keys helper |
 | `esc` | lets every latch go; closes a sheet |
 | `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
@@ -238,8 +239,9 @@ Drawn from the view only, by `ENGINE.md` §14's host table ("§14 and §17, desi
 positions. The weave is `pi_weave`'s cells, unchanged, in `pi_weave_rgb`'s colours (D167). Nothing is read from a second idea of
 the lights.
 
+- **150 by 24 or more:** the main screen at the top left, and the pattern beside it (D206).
 - **80 by 24 or more:** the main screen, `design/DESIGN.md`'s "Loom in a terminal", drawn
-  at the top left.
+  at the top left. The backquote puts the pattern in the display's place (D206).
 - **48 by 10 to 79 by 23:** the pocket size. `--pocket` forces it.
 - **Smaller:** one line asking for 48 by 10. The sound goes on.
 - **Colour:** truecolour, Loom's tokens. With `NO_COLOR` set to anything but the empty string (R141) or `--no-color`:
@@ -735,3 +737,25 @@ bend, now the terminal's, the same bits).
 **Heard 2026-12-02:** Kenny listened to the before-and-after pairs and preferred the bend: "the
 after tanh clips all sound better to me" (D169). ⚠ Still not heard played by the program
 itself through a real sound card.
+
+## Built (issue 322, 2026-12-30, on `expanders`): the pattern, all sixteen sounds at once
+
+D206 as ruled; its O206 has the build's readings ⚠. No cell is pressed: the keys set the steps.
+
+- **The read** (`term/src/pattern.rs`) is the page's (`web/patterns.mjs`; D187, D190): the chosen
+  sound's row and the playhead from the view, the other rows from the engine's snapshot, and a row
+  just left remembered until a snapshot has it. The snapshot is the save's own, `Shared::saved`, so
+  the audio thread has one way to give the beat out and waits for nobody. A save now checks that the
+  snapshot holds every command queued before it, since one the pattern asked for may be waiting.
+- **The screens** (`term/src/screen.rs`): `pattern_in_display` at 80 by 24, `wide_screen` at 150 by 24.
+  `Room::of` (`term/src/host.rs`) says which from the terminal's size.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/pattern.rs`, 24 tests, the screens worked by hand and committed before the build | Both screens' characters; every cell outside the display the same as with the cloth; the chosen number, the playhead and what sounds, in colour and with none; a length of 12 with steps kept past it; the swap at each size, in hold and tap, sending the engine nothing; the read through the real engine: a step written, another sound chosen at once, a function key held, a pattern chosen, a beat loaded, a bar played |
+| The ruled drawings | At 80 by 24 the program's bytes are the drawing's, in colour and with none. Beside, every character and colour that shows is the same; with no colour the playhead's dots are bold here and were not there |
+| Eight planted faults | Each built, and a named test failed. Restored |
+| The program in tmux 3.8 (`--audio none`, the Amen Break) | At 80, 149 and 150 columns and at 60 by 12: the pattern in the display, still there at 149, beside at 150, put away by the key, and the pocket screen's words |
+| The cost | A snapshot is 20 µs of the audio thread for the Amen Break and 74 µs with all sixteen patterns written (the best of 2,000, a release build). At most four a second, only while the pattern is shown, and only when the beat has changed. The save a second after a change already takes one |
+
+⚠ Not looked at in a real terminal by a person.

@@ -41,6 +41,7 @@ fn draw_at(v: &[u8; PI_VIEW_SIZE], cores: u16, host: &Host, flicker: bool) -> Dr
         flicker,
         host,
         message: None,
+        pattern: None,
     };
     Drawn {
         main: main_screen(&s),
@@ -1439,6 +1440,7 @@ fn draw_weave(cells: &[(usize, usize, u8)]) -> Grid {
         flicker: true,
         host: &h,
         message: None,
+        pattern: None,
     })
 }
 

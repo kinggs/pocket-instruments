@@ -11,6 +11,7 @@ pub mod host;
 pub mod input;
 pub mod link;
 pub mod menu;
+pub mod pattern;
 pub mod samples;
 pub mod screen;
 pub mod settings;

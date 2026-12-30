@@ -20,6 +20,29 @@ pub enum Mode {
     Tap,
 }
 
+/// What the terminal's size has room for (docs/TERMINAL.md, "The screens"; D206).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Room {
+    /// The instrument, and the pattern beside it: 150 by 24, the ruled drawing's size.
+    Wide,
+    /// The main screen: the pattern or the cloth.
+    Main,
+    /// The pocket size, which has no display to give the pattern.
+    Pocket,
+    Tiny,
+}
+
+impl Room {
+    pub fn of(w: usize, h: usize, pocket: bool) -> Room {
+        match () {
+            _ if w < 48 || h < 10 => Room::Tiny,
+            _ if w < 80 || h < 24 || pocket => Room::Pocket,
+            _ if w < crate::screen::WIDE => Room::Main,
+            _ => Room::Wide,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Overlay {
     None,
@@ -207,6 +230,8 @@ pub enum Does {
     Volume(i32),
     Sheet,
     Helper,
+    /// The pattern or the cloth; beside the instrument, the pattern or nothing (D206).
+    Pattern,
     /// The command line; its words are `COMMANDS`.
     Line,
     LetGo,
@@ -285,13 +310,20 @@ pub const SHORTCUTS: &[Shortcut] = &[
     Shortcut {
         hits: &[(Hit::Any('m'), Does::Sheet)],
         map: "`m`",
-        help: Some(("m", "the sounds")),
+        help: Some(("m", "sounds")),
         helper: Some((3, "m", "the sounds sheet")),
+    },
+    Shortcut {
+        // ⚠ The key left of `1`, as on the page: built to be tried (D206, O60 (7)).
+        hits: &[(Hit::Plain('`'), Does::Pattern)],
+        map: "`` ` ``",
+        help: Some(("`", "pattern")),
+        helper: Some((3, "`", "the pattern")),
     },
     Shortcut {
         hits: &[(Hit::Shifted('/'), Does::Helper)],
         map: "`?`",
-        help: Some(("?", "every key")),
+        help: Some(("?", "keys")),
         helper: None, // the helper is what it opens
     },
     Shortcut {
@@ -567,6 +599,12 @@ pub struct Host {
     loose: [u64; 2],
     pub view: [u8; PI_VIEW_SIZE],
     pub overlay: Overlay,
+    /// What the terminal has room for now; main.rs sets it.
+    pub room: Room,
+    /// The pattern is in the display's place on the main screen; and beside it on a wide one.
+    /// Each size remembers its own (⚠ D206, O206 (2)).
+    in_display: bool,
+    beside: bool,
     /// What the colon's list needs from outside (D157); main.rs sets it.
     pub menu: MenuInfo,
     out: Vec<Cmd>,
@@ -585,6 +623,9 @@ impl Host {
             loose: [0; 2],
             view: [0; PI_VIEW_SIZE],
             overlay: Overlay::None,
+            room: Room::Main,
+            in_display: false,
+            beside: true,
             menu: MenuInfo::default(),
             out: Vec::new(),
             actions: Vec::new(),
@@ -616,6 +657,25 @@ impl Host {
                 }
             }
             _ => None,
+        }
+    }
+
+    /// Whether the screen shows the pattern at this size.
+    pub fn pattern_up(&self) -> bool {
+        match self.room {
+            Room::Wide => self.beside,
+            Room::Main => self.in_display,
+            Room::Pocket | Room::Tiny => false,
+        }
+    }
+
+    fn swap_pattern(&mut self) {
+        match self.room {
+            Room::Wide => self.beside = !self.beside,
+            Room::Main => self.in_display = !self.in_display,
+            Room::Pocket | Room::Tiny => self.actions.push(Action::Say(
+                "no room for the pattern: it needs 80 by 24".into(),
+            )),
         }
     }
 
@@ -1014,6 +1074,7 @@ impl Host {
                 self.release_all(KBD);
                 self.overlay = Overlay::Command(String::new());
             }
+            Does::Pattern => self.swap_pattern(),
             Does::LetGo => self.let_go(),
             Does::QuitAll => self.actions.push(Action::QuitAll),
         }

@@ -56,11 +56,7 @@ fn view() -> [u8; PI_VIEW_SIZE] {
     v
 }
 
-fn scene<'a>(
-    v: &'a [u8; PI_VIEW_SIZE],
-    host: &'a Host,
-    pattern: Option<&'a Picture>,
-) -> Scene<'a> {
+fn scene<'a>(v: &'a [u8; PI_VIEW_SIZE], host: &'a Host, pattern: Option<&'a Picture>) -> Scene<'a> {
     Scene {
         view: v,
         weave: &[0; PI_WEAVE_CELLS],
@@ -108,7 +104,13 @@ fn at_80_by_24_the_pattern_has_the_displays_rows_two_sounds_a_line() {
             (45, "a   s   d   f"),
             (62, "z   x   c   v"),
         ]),
-        row(&[(4, " 1  2"), (10, "▀▀▀"), (27, "▀▀▀"), (44, "▀▀▀"), (61, "███")]),
+        row(&[
+            (4, " 1  2"),
+            (10, "▀▀▀"),
+            (27, "▀▀▀"),
+            (44, "▀▀▀"),
+            (61, "███"),
+        ]),
         row(&[
             (4, " 3  4"),
             (18, "▀▀▀"),
@@ -203,7 +205,13 @@ fn steps_past_the_length_are_blank_and_a_kept_one_is_a_small_mark() {
     p.step = Some(3);
     let g = main_screen(&scene(&v, &h, Some(&p)));
     let r = mono_rows(&g, 0, 2..4);
-    let one = [(4, " 1  2"), (10, "▀▀▀"), (27, "▀▀▀"), (44, "▀▀▀"), (62, "█")];
+    let one = [
+        (4, " 1  2"),
+        (10, "▀▀▀"),
+        (27, "▀▀▀"),
+        (44, "▀▀▀"),
+        (62, "█"),
+    ];
     assert_eq!(r[0], row(&one));
     let two = [
         (4, " 3  4"),
@@ -272,7 +280,10 @@ fn at_150_by_24_it_sits_beside_and_the_instrument_is_untouched() {
     let want = [
         String::new(),
         row(&[(83, "pattern 1 · 16 steps")]),
-        row(&[(87, "1   2   3   4   q   w   e   r   a   s   d   f   z   x   c   v")]),
+        row(&[(
+            87,
+            "1   2   3   4   q   w   e   r   a   s   d   f   z   x   c   v",
+        )]),
         line(
             " 1",
             "███  ·   ·   ·  ███  ·   ·   ·  ███  ·   ·   ·  ███  ·   ·   ·",
@@ -371,7 +382,11 @@ fn the_size_says_the_room() {
         (47, 10, false, Room::Tiny),
         (150, 9, false, Room::Tiny),
     ] {
-        assert_eq!(Room::of(w, h, pocket), room, "{w} by {h}, --pocket {pocket}");
+        assert_eq!(
+            Room::of(w, h, pocket),
+            room,
+            "{w} by {h}, --pocket {pocket}"
+        );
     }
 }
 
@@ -592,7 +607,11 @@ fn the_playhead_is_the_views_and_there_is_none_when_stopped() {
     }
     seen.sort();
     seen.dedup();
-    assert_eq!(seen, (0..16).collect::<Vec<u8>>(), "a bar and more at 120 bpm");
+    assert_eq!(
+        seen,
+        (0..16).collect::<Vec<u8>>(),
+        "a bar and more at 120 bpm"
+    );
     assert_eq!(r.type_("o").step, None);
 }
 
@@ -629,7 +648,10 @@ fn a_beat_loaded_is_shown_and_an_unchanged_beat_is_never_asked_for() {
     for _ in 0..100 {
         r.block();
         r.look();
-        assert!(!r.shared.want_save.load(Ordering::Acquire), "nothing changed");
+        assert!(
+            !r.shared.want_save.load(Ordering::Acquire),
+            "nothing changed"
+        );
     }
     let (_, read) = bank::Bank::compiled().read(1).unwrap();
     let mut e = Engine::new(48_000, 1);
@@ -677,5 +699,9 @@ fn a_save_is_never_the_older_snapshot_the_pattern_asked_for() {
     });
     let saved = bank::snapshot_now(&shared).unwrap();
     audio.join().unwrap();
-    assert_eq!(u16_at(&saved, 272), 1, "the step just written is in the save");
+    assert_eq!(
+        u16_at(&saved, 272),
+        1,
+        "the step just written is in the save"
+    );
 }

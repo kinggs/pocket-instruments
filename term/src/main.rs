@@ -4,11 +4,11 @@
 use pi_term::audio::{self, Shared};
 use pi_term::bank::{self, Bank};
 use pi_term::ffi::*;
-use pi_term::host::{self, Action, Host, Mode, Overlay};
+use pi_term::host::{self, Action, Host, Mode, Overlay, Room};
 use pi_term::input::{Event, Input, KITTY_FLAGS, Reader};
 use pi_term::menu::{self, Choice, Intro, Menu};
 use pi_term::settings::{self, Settings};
-use pi_term::{beat, link, screen};
+use pi_term::{beat, link, pattern, screen};
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -315,7 +315,12 @@ fn rhythm(
         beat::write(path, &bytes).map_err(|e| format!("could not write {}: {e}", path.display()))
     };
 
+    let mut watch = pattern::Watch::default();
     while left.is_none() {
+        let (w, h) = crossterm::terminal::size()
+            .map(|(w, h)| (w as usize, h as usize))
+            .unwrap_or((80, 24));
+        host.room = Room::of(w, h, s.pocket);
         t.take_input();
         let (view, all) = shared.view_held();
         host.see(view, all);
@@ -455,7 +460,7 @@ fn rhythm(
             }
         }
 
-        let view = shared.view();
+        let (view, taken) = shared.view_taken();
         let now_ms = t0.elapsed().as_millis() as u64;
         let lit = cores.update(&view, now_ms);
         let woven = weave(&view, s.reduced.0);
@@ -463,6 +468,10 @@ fn rhythm(
             message = None;
         }
         let flicker = screen::flicker_lit(now_ms, s.reduced.0);
+        // Only while it is shown: a snapshot is work for the audio thread.
+        let up = host.pattern_up();
+        let seen = up.then(|| watch.look(&shared, &view, taken, now_ms));
+        let seen = seen.flatten();
         let scene = screen::Scene {
             view: &view,
             weave: &woven,
@@ -470,16 +479,13 @@ fn rhythm(
             flicker,
             host: &host,
             message: message.as_ref().map(|(m, _)| m.as_str()),
+            pattern: seen.as_ref(),
         };
-        let (w, h) = crossterm::terminal::size()
-            .map(|(w, h)| (w as usize, h as usize))
-            .unwrap_or((80, 24));
-        let grid = if w >= 80 && h >= 24 && !s.pocket {
-            screen::main_screen(&scene)
-        } else if w >= 48 && h >= 10 {
-            screen::pocket_screen(&scene)
-        } else {
-            screen::tiny_screen(w, h)
+        let grid = match host.room {
+            Room::Wide if up => screen::wide_screen(&scene),
+            Room::Wide | Room::Main => screen::main_screen(&scene),
+            Room::Pocket => screen::pocket_screen(&scene),
+            Room::Tiny => screen::tiny_screen(w, h),
         };
         t.draw(grid);
         std::thread::sleep(Duration::from_millis(16));
