@@ -83,6 +83,11 @@ the chain line's text at 14 px; it is 16 here, Loom's least, because it fits.
 `duplicate`, `copy to` and the chain in the display under a held `pattern` go (D200), and so does the line over
 the wide window's steps (D212 item 10).
 
+*(2026-12-30, later: Kenny, on the page built at `50f9a45`, in a large desktop window: "the web one on my
+desktop with my massive screen looks amazing and works amazing. This is everything I wanted of the pattern one
+integrating in. So let's bank that one." That accepts the wide page as built. A phone, a tablet and smaller
+windows Kenny has not yet tried, and the numbered points of O216 stay open.)*
+
 ## Open
 
 | ID | Question | Needs |

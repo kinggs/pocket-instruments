@@ -64,6 +64,11 @@ D214 and D215.)*
 
 ⚠ The pocket screen has no chain line: it has no display, and its status line says the place.
 
+*(2026-12-30, later: Kenny, on the program built at `50f9a45`, dictated: "on the terminal it looks amazing. We
+did a great job. Um, I feel like I can drive it"; "I think it plays quite nicely. Um, I think everything is
+pretty good here." Tried in the side-by-side screen only: "I haven't done the smaller screen just yet." The
+slider keys are the exception (D219). The numbered points of O217 stay open.)*
+
 ## Open
 
 | ID | Question | Needs |
