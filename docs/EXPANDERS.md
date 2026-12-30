@@ -4,7 +4,7 @@ The one place for what we know and have ruled about modules beside Rhythm in VCV
 points to the decisions rather than repeating them: where this page and `docs/DECISIONS.md`
 differ, the decisions are right. Written 2026-12-07 at Kenny's request.
 
-Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
+Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md), [D206](decisions/D206-the-terminals-pattern-takes-the-display.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
 rows O53 to O57, O60 and O61. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
 canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
 and, for the editor, [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor).
@@ -47,7 +47,7 @@ parked again (D187).
 
 Rack only: the page and the terminal have no expanders and no jacks to break out. The editor
 also comes to the page (a panel opened by a ninth menu row, "Patterns") and the terminal (the
-`: r` overlay), by D177.
+`: r` overlay, replaced by D206), by D177.
 
 **Amended 2026-12-29 (D190; not built):** the editor is not only Rack's. Its name is **pattern**, and
 one rule of room holds on every host. Where there is room it sits beside the whole instrument: in
