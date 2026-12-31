@@ -25,7 +25,7 @@ RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8
 .PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release check-records check-showcase open-questions changelog clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
   verify verify-and-fix verify-documents fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-lint-tools third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
-  play-all play-chromium play-firefox play-hit play-install tools
+  play-all play-chromium play-firefox play-hit play-install play-measure tools
 
 # Every native library starts each function on a 64-byte line (Session 29, LEARNINGS.md).
 # Unpinned, where pi_process happened to land moved the bench by up to 3 ns a frame between
@@ -589,7 +589,7 @@ hear:
 # is not installed is skipped and says so; none at all is exit 2, as web/play.mjs's own rule.
 # harness/browsers.sh runs them so that no browser outlives an interrupted run (Ctrl+C, a timeout, a
 # script killed outright), and each script closes its own on any exit (web/browsers.mjs).
-PLAY_STEPS := play-chromium play-firefox play-hit play-install
+PLAY_STEPS := play-chromium play-firefox play-hit play-install play-measure
 play:
 	$(STEP) reset
 	@$(MAKE) --no-print-directory play-all
@@ -612,6 +612,13 @@ play-hit:
 play-install:
 	$(STEP) start $@
 	node web/install.mjs
+	$(STEP) done $@
+
+# The measuring page of issue 306 (web/measure.html): it loads, and its numbers are the instrument's.
+# About three seconds, started when the first of the four above ends, so the wall time does not move.
+play-measure:
+	$(STEP) start $@
+	node web/measure.mjs
 	$(STEP) done $@
 
 # The terminal host (docs/TERMINAL.md, D123): its own crate and workspace in term/, linked to the
