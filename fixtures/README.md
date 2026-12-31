@@ -1432,14 +1432,14 @@ It waited in `designed/` for the build and moved up unchanged. Rack's self-test 
 Rhythm takes it (`rack/rhythm.jq`); the Probe's (`rack/fixtures.jq`) leaves it out, as the Probe plays
 format 1 alone.
 
-## `snap.txt` (2026-12-31: a scale for slider A, `ENGINE.md` §23, D227)
-
-`pi_snap`'s answers, a row each, worked by hand from §23's rules before the core had the function; the
-file's head has the notes' positions and says why each group of rows is there. The native build is held to
-it by `core/src/tests/scale.rs`, the WebAssembly by `harness/snap.test.mjs`.
-
 **In `designed/`, for D222's build:** `patterns-loop` with the views at 28 to 30 worked again (a chain of one
 place cannot loop: `ask=00` is `ask=-`; no trace line moves), and `patterns-loop-ends`, 40 run steps, 42 trace
 lines (33 steps, 9 hits), 33 views, from the table in §21, "designed 2026-12-31 (D222)". Its setup is `patterns-loop`'s
 without the fourth place. `step` is the run step less 6, by 4, while it first plays, and less 38 after. A throwaway
 model of the designed rules, not the core, gave the same table.
+
+## `snap.txt` (2026-12-31: a scale for slider A, `ENGINE.md` §23, D227)
+
+`pi_snap`'s answers, a row each, worked by hand from §23's rules before the core had the function; the
+file's head has the notes' positions and says why each group of rows is there. The native build is held to
+it by `core/src/tests/scale.rs`, the WebAssembly by `harness/snap.test.mjs`.
