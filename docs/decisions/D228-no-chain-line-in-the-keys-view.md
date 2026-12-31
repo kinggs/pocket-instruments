@@ -54,6 +54,13 @@ the full chain's and the loop's sentences in point 6, and point 7.
    under the line; the keys view has no line. In the steps view of such a window (about 326 to 341 px tall, on a phone
    360 px wide) the function keys are under 48 px tall.
 
+**How it was checked, for the record.** For the chain line (D222, D224) and for this decision the page's code was drafted
+before the checks were committed, though the commits stand the other way round. Four of this decision's expectations, on when
+`chain 1 2 3` is shortened to `…`, were wrong when first run and were changed then; they were held to D222 only afterwards,
+the same day. D222 shortens the label only where it does not fit, and the page does so. Twelve patterns written out are 32
+characters, and 32 fit at 390 px (D222): whole. Fifteen and sixteen places are 35 and 37 on a tablet, which has room for 71
+(measured; D222 gives no figure for a tablet): whole.
+
 ## Open
 
 | ID | Question | Needs |
