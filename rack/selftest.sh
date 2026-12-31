@@ -271,7 +271,7 @@ mv "$user/all.txt" "$user/d.txt"
 cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
 pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
 echo "$pt" | sed 's/^.*report\] //; s/^.*~Pattern\] //'
-for m in "1: grid: 76" "9: grid: 76" "12: both: 36" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
+for m in "1: grid: 78" "9: grid: 78" "12: both: 36" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
     echo "$pt" | grep -qE "pattern \(removed\): module $m checks held, 0 not;" || { echo "selftest: FAILED (the pattern module $m checks at $rate Hz)"; exit 1; }
 done
 for m in 5 6 7; do

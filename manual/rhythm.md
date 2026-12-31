@@ -267,14 +267,12 @@ With a mouse or a computer keyboard, on the page and in Rack, **Shift latches a 
   each grid key plays its effect for as long as you hold that key.
 - Shift+click a latched key again to let it go.
 - `esc` lets every latch go.
-- **On the page and in a terminal `pattern` needs no Shift:** tap it, or press `8`, and it stays on until you
-  press it again. In Rack, Shift+click it.
+- **`pattern` needs no Shift:** tap it, or press `8`, and it stays on until you press it again. A terminal is
+  the same.
 
 Three gestures need more than one press:
 
-- **To chain with one finger:** on the page and in a terminal, press `pattern`, press each pattern's key in
-  order, then press `pattern` again. In Rack, Shift+click `pattern`, Shift+click each pattern's key but the
-  last (Shift on a grid key keeps `pattern` latched), then click the last key plainly.
+- **To chain with one finger:** press `pattern`, press each pattern's key in order, then press `pattern` again.
 - **To copy with one finger:** Shift+click `write`, then Shift+click `pattern`.
   Then click the key of the slot to copy to. The page has [a `copy` key](#the-chain-line) too, which needs no Shift.
 - **To record a slider with one finger:** while the beat plays, click `write` so that write mode is
@@ -443,8 +441,7 @@ effects switch belong to the whole beat. They do not change with the pattern.
 
 ### Choose a pattern
 
-Hold `pattern` and press a grid key. On the page and in a terminal you can tap `pattern` instead: it stays on
-until you press it again.
+Hold `pattern` and press a grid key. Or tap `pattern`: it stays on until you press it again.
 
 - Stopped, the pattern changes at once.
 - Playing, the change waits for the end of the bar. The display shows `→` and the number of

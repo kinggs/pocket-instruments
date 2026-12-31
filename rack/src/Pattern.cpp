@@ -564,6 +564,31 @@ struct Pattern : Module {
         hold(until([&] { return lineIs({0, 2, 7}) && loops(0, 0); }) && sent.load() == before + 1 &&
                  says() == "/took out 2. Pattern 2 is kept",
              "remove takes the picked place out");
+        // The last place taken out while it plays, and one added in its room: that one is next, not the
+        // first (D222, B8 (a)). Looped, it plays until we press; and in one turn, so that no bar ends between.
+        click(pi::PATTERN_PLACE, 2);
+        hold(until([&] { return g.place == 2 && !g.moving && loops(2, 1); }, 15000),
+             "the last place plays, looped");
+        turn([&] {
+            float x, y;
+            const std::pair<pi::PatternKind, int> presses[] = {
+                {pi::PATTERN_REMOVE, 0}, {pi::PATTERN_PLACE, 3}, {pi::PATTERN_PLACE, 4}};
+            for (const auto& p : presses) {
+                middle(p.first, p.second, 0, x, y);
+                pressAt(x, y);
+                release();
+            }
+        });
+        bool start = false;
+        hold(until(
+                 [&] {
+                     start = start || g.place == 0;
+                     return lineIs({0, 2, 4}) && loops(0, 0) && g.place == 2 && g.active == 4;
+                 },
+                 15000) &&
+                 !start,
+             "taken out and 5 added: 5 plays next, never the first");
+        click(pi::PATTERN_COPY);
         play(0);
         until([&] { return !g.playing; });
         click(pi::PATTERN_REMOVE);
