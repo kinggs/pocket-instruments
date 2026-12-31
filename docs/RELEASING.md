@@ -22,7 +22,7 @@ Only the maintainer pushes a release tag.
 
 | File | Made by | Checked by |
 |---|---|---|
-| `pocket-instruments-<version>-<platform>.vcvplugin`, for `lin-x64`, `win-x64`, `mac-x64`, `mac-arm64` | `rack.yml`, called as it is, each on its own platform (Linux in the Ubuntu 16.04 image) | `rack/check-dist.sh` on that platform (P5), our `LICENSE` and the three notices in `res/` among what it asks for (D77, D208) |
+| `pocket-instruments-<version>-<platform>.vcvplugin`, for `lin-x64`, `win-x64`, `mac-x64`, `mac-arm64` | `rack.yml`, called as it is, each on its own platform (Linux in the Ubuntu 16.04 image) | `rack/check-dist.sh` on that platform (P5), our `LICENSE` and the three notices in `res/` among what it asks for (D77, D208), and the unpublished modules hidden (D223) |
 | `Showcase.vcv` | `make -C rack showcase`, from `rack/patch/showcase.json` at the tag | its generator's `--check` against `ported.json` |
 | `pocket-instruments-<version>-lin-x64.tar.gz`: the binary, `LICENSE`, `CREDITS.md`, `THIRD-PARTY-LICENSES.txt` (since `alpha.3`; issue 214; cpal's separate file, `cpal-LICENSE-Apache-2.0.txt`, carried up to `alpha.4`; issue 282), and since D208 `stmlib-plaits-MIT.txt` (from `core/`) and `rust-std-COPYRIGHT.html` (the Rust standard library's notices: the toolchain's `COPYRIGHT-library.html`) | `term/ci-linux-release.sh`, in the same Ubuntu 16.04 image (glibc 2.23); `THIRD-PARTY-LICENSES.txt` before it, on the runner, by `make third-party` (below) | on `ubuntu-latest`, with a real Node (D154: not in the image, by Kenny's choice): `make term-test` (the `terminal-test` job, beside the builds; issue 304), which builds its own test binaries from the same commit; and, once the tarball is packed, the shipped binary from it (`terminal-check`): it asks glibc for nothing past 2.23 (`GLIBC_2.18` measured), `ldd` names only glibc's own libraries, libgcc's and `libasound.so.2`, `--help` runs, `--version` names the tag's version and the commit, and it starts in an 80 by 24 pseudo-terminal with `--audio none`, opens on the bank's Amen Break, quits on Ctrl+Q with exit 0 and has saved that beat byte for byte. Not covered by CI: sound, held keys, a real terminal's drawing |
 | `pocket-instruments_<version>_amd64.deb` (since `alpha.3`; D181 item 2, issue 276): `/usr/bin/pocket-instruments`, and in `/usr/share/doc/pocket-instruments/` the tarball's five other files and Debian's `copyright` (its machine-readable form: MIT, pointing at the others). `Depends: libasound2t64 \| libasound2`, ALSA's library under its names after and before the 64-bit time rename. Its `Version` is the tag's in Debian's form (`release.sh debversion`; Kenny's ruling on issue 285): `v2.0.0-alpha.3` gives `2.0.0~alpha.3` and `v2.0.0` gives `2.0.0`, so apt installs a newer test build over an older one and the release over both; another hyphen in the suffix becomes a dot (a dry run's `v2.0.0-dry-run` gives `2.0.0~dry.run`). The file name keeps the version without the suffix, as the other files do: apt reads the version inside | `term/deb.sh`, in the `terminal` job, from the tarball just packed: `dpkg-deb` on the runner, so it holds the same binary and compiles nothing | `deb-check`, on a runner of its own: the package's `Version` is the one `release.sh debversion` gives for the tag, and `dpkg --compare-versions` sorts `~alpha.2` before `~alpha.3` before the release; `sudo apt install ./<deb>`, then `pocket-instruments --version` names the tag's version and the commit, `/usr/bin/pocket-instruments` is byte for byte the tarball's binary, and the six documents are there; then the same install and `--version` in clean `debian:stable` and `ubuntu:latest` containers, where apt brings ALSA's library for the `.deb`. Tried by hand on 2026-12-07, not in CI: Debian 12 and Ubuntu 22.04, where `libasound2` answers. An upgrade from `~alpha.2` to `~alpha.3` tried by hand in `debian:stable` on 2026-12-07. Not covered: sound, keys |
@@ -381,6 +381,22 @@ the next tag: a tag that has not gone up is refused before anything is built. Th
 refuses to publish a tag ending `-dry-run`.
 
 The "Released without a suffix" row is still held by reading: the tags are what the check reads.
+
+## Publishing a Rack module
+
+A module is built on `main` and stays hidden from Rack's module browser until the maintainer publishes it,
+in a version the maintainer chooses (D223). `rack/unpublished/` names the modules that wait: today,
+`RhythmPattern`. A release needs nothing done for them: `rack/check-dist.sh` fails a package that shows one.
+
+To publish one, a pull request of its own, before the changelog commit of the release that carries it:
+
+- [ ] delete `"hidden": true` from its entry in `rack/plugin.json`;
+- [ ] `git mv rack/unpublished/<slug>.md changes/<name>.md`, the name in a-z, 0-9 and hyphens: its lines
+      then reach the changelog as any others do;
+- [ ] in `manual/rhythm.md`, delete the words that say it is not in a release yet.
+
+With only one of the first two done, CI's four Rack jobs fail and name the module. To see what a release
+will hold: `make -C rack install AS_RELEASED=1`, then restart Rack.
 
 ## The changelog
 

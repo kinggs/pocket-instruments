@@ -545,8 +545,8 @@ the link and the page opens with that beat.
 
 ## In VCV Rack
 
-Rhythm is a 27 HP module in the Pocket Instruments plugin. Rhythm Pattern, 20 HP, goes beside it and
-shows [every sound's steps at once](#the-pattern-module). A third module, Probe, is in the plugin
+Rhythm is a 27 HP module in the Pocket Instruments plugin. Rhythm Pattern, 20 HP, not in a release yet,
+goes beside it and shows [every sound's steps at once](#the-pattern-module). A third module, Probe, is in the plugin
 for testing. It is not an instrument, and the module browser does not show it.
 
 ### Playing it with a mouse
@@ -840,6 +840,8 @@ The beat is saved in the patch. A module added from the browser opens on the Ame
 module in a saved patch opens on its own beat.
 
 ### The pattern module
+
+Rhythm Pattern is not in a release yet: the module browser of a released plugin does not show it.
 
 **Rhythm Pattern** shows all sixteen sounds' steps, sixteen rows of sixteen, with the chain in one line
 under them. Add it from the module browser and push it against Rhythm, on **either side**, so the two touch.

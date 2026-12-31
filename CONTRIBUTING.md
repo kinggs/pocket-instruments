@@ -72,6 +72,15 @@ the maintainer has a preview to judge the design by (D196). What holds:
   a stacked branch conflicts with itself. The build carries no copy of the design's document
   changes, and merges `main` in once the design has merged.
 
+### Built is not published
+
+Everything is built on `main`, on a short branch, one squash each: there are no long-lived branches
+(D223). Putting a thing in front of players on a channel, a Rack module for one, is a step of its own,
+in a version the maintainer chooses. Until then it hides behind a flag. A new Rack module starts with
+`"hidden": true` in `rack/plugin.json` and a file named for its slug in `rack/unpublished/`, which holds
+its changelog lines; CI fails if a package shows it, or hides a published one. `docs/RELEASING.md`,
+"Publishing a Rack module", has the step.
+
 ### A look
 
 Kenny accepted this way of working on 2026-11-26 (the canvas's start page):

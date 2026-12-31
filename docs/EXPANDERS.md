@@ -17,7 +17,20 @@ Issues: [5](https://github.com/kinggs/pocket-instruments/issues/5) (the row and 
 [18](https://github.com/kinggs/pocket-instruments/issues/18) (audio cables to other makers' modules by right-click; not the editor's, parked),
 [14](https://github.com/kinggs/pocket-instruments/issues/14) (MixMaster, closed until the breakout exists).
 
-## The builds live on their own branch (D180)
+## Where the builds live: on `main`, hidden until published (D223)
+
+**Since 2026-12-31 ([D223](decisions/D223-one-main-and-a-flag-for-what-is-not-published.md), which
+supersedes D180):** a module is built on `main`, on a short branch squashed as any other. Until Kenny
+publishes it, its entry in `rack/plugin.json` has `"hidden": true` and `rack/unpublished/` has a file
+named for its slug, so a release's player does not see it in Rack's module browser. `make -C rack install`
+shows it, for trying it. The pattern module is the first; the breakout (issue 13) is built the same way.
+The branch `expanders` lands on `main` as one squash, pull request 321, once the chain line's rework is
+on it, with no wait for the VCV Library.
+
+### Until then: a branch of their own (D180, superseded by D223)
+
+Kept for its reasons. The branch was meant for one Rack module; it came to hold the pattern on all three
+hosts, and the page's and the terminal's work waited on a Rack store.
 
 Kenny, 2026-12-07: "I don't want this affecting our alpha releases. So all expander work will
 remain in separate branch for now until we are in the Rack store."
@@ -69,7 +82,7 @@ under that it takes the display's rows, and the keys stay. One key swaps it with
 instrument's own row, open from the start, and a finger presses its cells too. No slots: a pattern is
 chosen with `pattern` and the sixteen keys. The page's look is a stand-in until the canvas is ruled.
 
-## The editor in Rack, as built (issue 5; on `expanders`)
+## The editor in Rack, as built (issue 5; hidden in releases until published, D223)
 
 `rack/src/Pattern.cpp`, slug `RhythmPattern`, with its rules in `rack/src/pattern.hpp` (what is shown,
 where it answers, what a press sends) and Rhythm's side in `rack/src/beside.hpp`. Its `process` is
@@ -164,7 +177,7 @@ What it means for us:
   shelf; re-check the editor's widget path and the breakout's REST loop against it; add the
   facts to `docs/REFERENCES.md` and correct this page's table.
 - **Rhythm listed in the VCV Library:** `expanders` may merge into main (D180), unless Kenny
-  has ruled O57 to add a terminal-store listing.
+  has ruled O57 to add a terminal-store listing. *(2026-12-31: no longer a condition, D223.)*
 - **Issue 259 ruled** (a one-channel cable into Rhythm's own inputs): the breakout's mono rule,
   output 1 only (D178, third pass), was chosen to match Fundamental's Split; re-read it beside
   259's answer.

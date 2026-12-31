@@ -5365,7 +5365,7 @@ No command, view byte, snapshot byte, call, trace or fixture changes.
 - **Two kinds, confirmed** (O53 (2), (3)): the editor the only expander, the breakout cabled;
   the sends a later third kind, parked until Rack 3 (D176, D179).
 - **The builds live on the `expanders` branch** until Rhythm is in the VCV Library (D180); this
-  section stays on main.
+  section stays on main. *(Since 2026-12-31 they are built on `main`, hidden until published: D223.)*
 
 No command, view byte, snapshot byte, call, trace or fixture changes.
 

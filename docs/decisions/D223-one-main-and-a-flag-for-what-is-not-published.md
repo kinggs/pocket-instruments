@@ -60,7 +60,7 @@ Which channels carry the terminal program, and when, is a design of its own (D18
 
 - delete `"hidden": true` from its entry in `rack/plugin.json`;
 - `git mv rack/unpublished/RhythmPattern.md changes/rhythm-pattern.md`;
-- delete the sentence in `manual/rhythm.md` that says no release shows it yet, and "not in a release yet"
+- in `manual/rhythm.md`, delete the sentence that says no release shows it yet, and "not in a release yet"
   where the section on Rack names the module.
 
 With only one of the first two done, CI's four Rack jobs fail and name the module.

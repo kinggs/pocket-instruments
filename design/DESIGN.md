@@ -1066,7 +1066,8 @@ and what else was not chosen is on ["Archive: superseded and not chosen"](https:
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
-built on main (the page's panel is on the `expanders` branch, D180).
+built on main (the page's panel is on the `expanders` branch, D180). *(Since 2026-12-31 a build lands
+on `main`, a Rack module hidden until it is published: D223.)*
 
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
 2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
@@ -1087,7 +1088,7 @@ built on main (the page's panel is on the `expanders` branch, D180).
   outside Rack's documented API; a ninth menu row "Patterns" opens it on the page (O54 (11)); the
   smaller states the build proposes and Kenny rules on its preview.
 - **Built on one branch, `expanders`,** merged into main only after Rhythm is in the VCV Library
-  (D180; `docs/EXPANDERS.md`). The designs stay on main.
+  (D180; `docs/EXPANDERS.md`). The designs stay on main. *(Superseded 2026-12-31: D223.)*
 - **The sends** stay a parked idea until Rack 3's expander API is known (R60).
 
 **Ruled 2026-12-29** (D190; boards [`RuledEd`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd)
