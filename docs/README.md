@@ -16,7 +16,7 @@ Builds decide nothing. The live backlog is the repository's issues, not a file h
 | `docs/BANK.md` | The bank of beats in `beats/`, nine since D189, and the beat a new player opens on (D141, D142, accepted in D147; built) | Changed by a decision |
 | `docs/AMEN.md` | How the Amen Break was made to sound closer: a proposal, ruled in D151 | Kept as written |
 | `docs/TERMINAL.md` | The terminal host: its keys, its screens, its beat file, and what each build made (D123, D125) | With a decision |
-| `docs/EXPANDERS.md` | The modules beside Rhythm in Rack, what Rack 3 changes, and the `expanders` branch (D176 to D180, D187) | With the decisions it points to |
+| `docs/EXPANDERS.md` | The modules beside Rhythm in Rack, what Rack 3 changes, and how a module stays hidden until it is published (D176 to D180, D187, D223) | With the decisions it points to |
 | `docs/LINK.md` | The link that carries a beat; sharing on each host; issue 22's carriers (D143 to D146, accepted in D147; built) | Changed by a decision; a new link form adds and drops nothing |
 | `docs/VOICES-PASS.md` | One pass over the sixteen voices: research for issue 177, ruled in outline by D148 (the top five, recommended forms) | Its status line follows the rulings; the recipes move to `VOICES.md` with the build's design |
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host against Scarlett TUI: six questions answered with measurements (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |

@@ -59,6 +59,22 @@ DISTRIBUTABLES += res LICENSE
 
 include $(RACK_DIR)/plugin.mk
 
+# D223: the modules not published yet are hidden in plugin.json, so `make dist` and everything CI
+# builds hide them. `make install` is for trying things, so it shows them: the flag is set to false
+# in the package it installs, not in the repository. `make install AS_RELEASED=1` installs what a
+# release holds. The package it leaves in dist/ is not one to hand out: check-dist.sh refuses it.
+UNPUBLISHED := $(basename $(notdir $(wildcard unpublished/*.md)))
+ifeq ($(AS_RELEASED),)
+ifneq ($(UNPUBLISHED),)
+install: show-unpublished
+.PHONY: show-unpublished
+show-unpublished: dist
+	jq --arg show '$(UNPUBLISHED)' '($$show | split(" ")) as $$s | (.modules[] | select(.slug | IN($$s[])) | .hidden) = false' plugin.json > dist/$(SLUG)/plugin.json
+	cd dist && tar --no-xattrs -c $(SLUG) | zstd -f -$(ZSTD_COMPRESSION_LEVEL) -o "$(SLUG)"-"$(VERSION)"-$(ARCH_NAME).vcvplugin
+	@echo "D223: shown for testing, hidden in a release: $(UNPUBLISHED)"
+endif
+endif
+
 all: $(PACK)
 dist: $(PACK)
 res/samples/%: ../samples/raw/%

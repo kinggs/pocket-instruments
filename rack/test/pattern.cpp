@@ -12,12 +12,16 @@
 //   press    what each press and each key taken on Rhythm sends, in each state, and nothing more.
 //   places   a click and a drag on the chain line, remove, and copy from a picked or a held place.
 //   taking   which of Rhythm's keys go to the module, on the audio thread, and what Rhythm's keys show.
+//   sides    a module on each side of Rhythm: whose its keys are (D220 item 6).
+//   jacks    NEXT BAR, NEXT NOW and RESET: what is a trigger, what each asks of the engine, and when
+//            it lands, on the engine's own tempo and on clock edges (D221).
 //   lights   a step, a sound's number and a place of the line, each light by itself.
 //   words    the head's line, in each state, and that each fits the 91 mm it has.
 //   room     a gesture goes into Rhythm's queue whole or not at all.
 //   readers  the locked snapshot reader gives the newest, again and again.
 //
 // SPDX-License-Identifier: MIT
+#include "../src/drive.hpp"
 #include "../src/jacks.hpp"
 #include "../src/pattern.hpp"
 #include "../src/taking.hpp"
@@ -565,6 +569,174 @@ static void taking() {
     hold(b.view[PI_VIEW_NEXT_LEN] == 2, "the second time round a chain waited");
 }
 
+static void sides() {
+    pi::KeyTaker t;
+    pi::KeySides s;
+    const pi::Taking none{}, add = {pi::TAKING_ADD, -1, -1}, copy = {pi::TAKING_COPY, 4, -1};
+    const int L = 0, R = 1;
+    hold(s.ask(L, none, t) && s.ask(R, none, t) && t.armed().mode == pi::TAKING_NOTHING, "neither");
+    hold(s.ask(L, copy, t) && s.ask(R, none, t) && t.armed().mode == pi::TAKING_COPY,
+         "the left waits, and the right saying nothing does not end it");
+    hold(s.mine(L) && !s.mine(R), "a key is the left's");
+    t.takes(4, true, 0);  // key 5, pressed for the left and not yet read
+    hold(s.ask(R, add, t) && t.armed().mode == pi::TAKING_ADD, "+ on the right takes over");
+    hold(t.next() == -1, "and the left's key is not the right's");
+    hold(s.mine(R) && !s.mine(L), "a key is now the right's");
+    hold(!s.ask(L, copy, t) && t.armed().mode == pi::TAKING_ADD, "the left is told to let go");
+    hold(s.ask(L, none, t) && t.armed().mode == pi::TAKING_ADD, "and has; the right waits on");
+    hold(s.ask(L, copy, t) && t.armed().mode == pi::TAKING_COPY, "the left again");
+    hold(!s.ask(R, add, t) && s.ask(R, add, t), "let go once, the right may begin again at once");
+    hold(s.ask(R, none, t) && t.armed().mode == pi::TAKING_NOTHING, "finished");
+    hold(s.mine(L) && s.mine(R), "a key left over is anyone's to throw away");
+}
+
+static void jacks() {
+    // A trigger is a rise at 2 V, low again at 0.1 V. A millisecond is 48 frames.
+    pi::DriveIn in;
+    auto frame = [&](float bar, float now, float reset) {
+        pi::DriveMessage m = in.frame(bar, now, reset, 48);
+        return std::to_string(m.bar) + std::to_string(m.now) + std::to_string(m.reset);
+    };
+    same(frame(10.f, 10.f, 10.f), "000", "high as the patch opens: no trigger");
+    same(frame(0.f, 0.f, 0.f), "000", "low");
+    same(frame(1.9f, 0.f, 0.f), "000", "1.9 V is not high");
+    same(frame(2.f, 0.f, 0.f), "100", "2 V is: NEXT BAR");
+    same(frame(10.f, 2.f, 0.f), "010", "once a rise; NEXT NOW is its own");
+    frame(0.2f, 0.f, 0.f);
+    same(frame(10.f, 0.f, 0.f), "000", "0.2 V is not low");
+    frame(0.1f, 0.f, 0.f);
+    same(frame(10.f, 0.f, 0.f), "100", "0.1 V is");
+    frame(0.f, 0.f, 0.f);
+    same(frame(10.f, 10.f, 10.f), "001", "all at once: RESET alone");
+    for (int i = 1; i < 47; i++) frame(0.f, 0.f, 0.f);  // frames 1 to 46 after it
+    same(frame(10.f, 10.f, 0.f), "000", "47 frames after RESET, still not read");
+    frame(0.f, 0.f, 0.f);
+    same(frame(10.f, 10.f, 0.f), "110", "a millisecond after it, read again");
+}
+
+// What each trigger asks of the engine, from its own view: RESET is 2, LOOP 37.
+static void drive() {
+    Core c;
+    auto go = [&](Core& on, uint8_t bar, uint8_t now, uint8_t reset) {
+        pi::PatternSent s = {};
+        s.n = pi::driveChain(on.view, pi::DriveMessage{bar, now, reset}, s.c);
+        on.send(std::vector<pi_cmd>(s.c, s.c + s.n));
+        return said(s);
+    };
+    auto ask = [&](Core& on, int a, int b) { on.send({cmd(37, uint8_t(a), uint8_t(b), 1)}); };
+    // The place, and the step it is on, or "-" before the first step.
+    auto at = [](const Core& on) {
+        return std::to_string(on.view[PI_VIEW_POS]) + " " +
+               (on.view[PI_VIEW_FLAGS] & PI_VIEW_FLAG_STEP ? std::to_string(on.view[PI_VIEW_STEP])
+                                                           : std::string("-"));
+    };
+    same(go(c, 1, 0, 0), "", "a chain of one place: NEXT BAR does nothing");
+    same(go(c, 0, 1, 0), "2 0 0 0", "NEXT NOW starts it again");
+    same(go(c, 0, 0, 1), "2 0 0 0", "and so does RESET");
+    three(c);
+    c.send({cmd(28, 0, 0, 0)});  // the chain 1 2 3 1
+    same(go(c, 0, 0, 0), "", "no trigger");
+    same(go(c, 1, 0, 0), "37 1 1 1", "stopped, nothing looped: from the first place to the second");
+    same(at(c), "1 -", "at once");
+    same(go(c, 1, 0, 0), "37 2 2 1", "on");
+    same(go(c, 1, 0, 0), "37 3 3 1", "and on");
+    same(go(c, 1, 0, 0), "37 0 0 1", "after the last, the first");
+    same(go(c, 0, 0, 1), "2 0 0 0", "RESET, the first already looped: LOOP would let it go");
+    same(go(c, 4, 0, 0), "", "four on, round to where it is: nothing");
+    same(go(c, 2, 0, 0), "37 2 2 1", "two in one frame, one from each side");
+    same(go(c, 1, 0, 1), "2 0 0 0 | 37 1 1 1", "RESET and a next in one frame: the first, then on");
+    same(go(c, 0, 0, 1), "2 0 0 0 | 37 0 0 1", "RESET: the loop goes to the first place");
+    ask(c, 1, 2);
+    same(go(c, 1, 0, 0), "37 3 3 1", "after a range: the place after its last");
+    ask(c, 3, 3);  // let go
+    hold(c.view[PI_VIEW_ASK_LEN] == 0, "none");
+    same(go(c, 0, 0, 1), "2 0 0 0", "RESET with nothing looped loops nothing");
+
+    // Playing, on the engine's own tempo: a step is 6000 frames and each pattern four of them.
+    c.send({cmd(5, 0, 0, 0), cmd(2, 0, 0, 0), cmd(5, 0, 0, 1)}, 100);
+    same(at(c), "0 0", "it plays from the first place");
+    same(go(c, 1, 0, 0), "37 1 1 1", "NEXT BAR: the place after the one that plays");
+    same(go(c, 1, 0, 0), "37 2 2 1", "again in the same bar: one more");
+    same(at(c), "0 0", "and what plays has not changed");
+    c.send({}, 24000);
+    same(at(c), "2 0", "the last asked for lands at the end of the bar");
+    ask(c, 0, 0);
+    same(go(c, 1, 0, 0), "37 1 1 1", "from the player's own click");
+    c.send({cmd(27, 0, 0, 2), cmd(28, 0, 0, 1), cmd(28, 0, 0, 0)});  // a new chain, 3 2 1, waits
+    same(go(c, 1, 0, 0), "37 0 0 1", "a chain that waits: the place that plays next");
+    same(go(c, 1, 0, 0), "37 1 1 1", "and on from there");
+    same(go(c, 1, 0, 0), "37 2 2 1", "to its third and last");
+    same(go(c, 1, 0, 0), "37 0 0 1", "and round: its own length, not that of the four that play");
+    same(go(c, 1, 0, 0), "37 1 1 1", "and on");
+    c.send({}, 24000);
+    same(at(c), "1 0", "landed on its second place");
+
+    // Stopped on the second place with nothing looped, play would begin at the first: next is the second.
+    Core h;
+    three(h);
+    h.send({cmd(2, 0, 0, 0), cmd(5, 0, 0, 1)}, 24010);
+    same(at(h), "1 0", "the second place plays");
+    h.send({cmd(5, 0, 0, 0)});
+    same(go(h, 1, 0, 0), "37 1 1 1", "stopped there: next is after where play begins");
+
+    // At once, on its own tempo: LOOP and RESET in one frame play the new first step in that frame.
+    Core d;
+    three(d);
+    d.send({cmd(2, 0, 0, 0), cmd(5, 0, 0, 1)}, 13000);
+    same(at(d), "0 2", "the third step of the first place");
+    uint8_t fired = d.view[PI_VIEW_FIRES + 1];
+    same(go(d, 0, 1, 0), "2 0 0 0 | 37 1 1 1", "NEXT NOW");
+    same(at(d), "1 0", "the second place's first step, in that frame");
+    hold(d.view[PI_VIEW_FIRES + 1] == uint8_t(fired + 1), "and it sounds in that frame");
+    d.send({}, 5999);
+    same(at(d), "1 0", "its first step is a whole one");
+    d.send({}, 1);
+    same(at(d), "1 1", "and the second follows a step after the trigger");
+    d.send({}, 24000);
+    same(at(d), "1 1", "it loops");
+    same(go(d, 0, 0, 1), "2 0 0 0 | 37 0 0 1", "RESET");
+    same(at(d), "0 0", "the first place's first step, in that frame");
+    // Rhythm's own RESET jack keeps the loop: it starts the loop again.
+    ask(d, 0, 0);
+    ask(d, 1, 2);
+    d.send({}, 24000 + 6000);
+    d.send({cmd(2, 0, 0, 0)});
+    same(at(d) + " " + std::to_string(d.view[PI_VIEW_ASK]), "1 0 1",
+         "RESET alone: the loop's first");
+    same(go(d, 0, 0, 1), "2 0 0 0 | 37 0 0 1", "and the module's goes to the chain's first");
+    same(at(d), "0 0", "which plays");
+
+    // On clock edges (SOURCE is 3, CLOCK 1), sixteen steps a pattern, and NEXT NOW a frame after every
+    // seventh edge: seven steps of each place, in turn.
+    Core e;
+    e.send({cmd(28, 0, 0, 1), cmd(28, 0, 0, 2), cmd(3, 0, 0, 1), cmd(5, 0, 0, 1)}, 10);
+    std::string steps, want;
+    for (int i = 0; i < 28; i++) {
+        e.send({cmd(1, 0, 0, 0)}, 1);
+        e.send({}, 1000);
+        steps += at(e) + ",";
+        want += std::to_string(i / 7 % 3) + " " + std::to_string(i % 7) + ",";
+        if (i % 7 == 6) {
+            go(e, 0, 1, 0);
+            hold(at(e).back() == '-', "after the trigger it waits for the next edge");
+        }
+    }
+    same(steps, want, "a clock divided by seven: seven steps of each place");
+    go(e, 0, 0, 1);
+    same(go(e, 1, 0, 0), "37 1 1 1", "before that edge, next is counted from where play begins");
+    e.send({cmd(1, 0, 0, 0)}, 1);
+    same(at(e), "1 0", "and that is where the edge begins");
+
+    // How late: NEXT BAR given before the frame that ends the bar lands at its end.
+    Core f;
+    three(f);
+    f.send({cmd(2, 0, 0, 0), cmd(5, 0, 0, 1)}, 23999);
+    same(at(f), "0 3", "a frame before the bar's last");
+    go(f, 2, 0, 0);
+    f.send({}, 10);
+    same(at(f), "2 0", "lands at its end");
+}
+
 static void lights() {
     pi::PatternPicture g{};
     g.length = 12;
@@ -724,6 +896,9 @@ int main() {
     press();
     places();
     taking();
+    sides();
+    jacks();
+    drive();
     lights();
     words();
     room();

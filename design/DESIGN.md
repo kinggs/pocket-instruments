@@ -1066,7 +1066,8 @@ and what else was not chosen is on ["Archive: superseded and not chosen"](https:
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
-built on main (the page's panel is on the `expanders` branch, D180).
+built on main (the page's panel is on the `expanders` branch, D180). *(Since 2026-12-31 a build lands
+on `main`, a Rack module hidden until it is published: D223.)*
 
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
 2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
@@ -1077,7 +1078,8 @@ built on main (the page's panel is on the `expanders` branch, D180).
   interview's "none built" meant only that nothing should start by itself.)
 - **The editor on Rhythm's left edge (G), consistently;** the right edge kept for the sends.
   EdRack, drawn on the right, is being redrawn to the left (2026-12-07). Direction A and the
-  designer's recommendations in O54, as written below.
+  designer's recommendations in O54, as written below. *(Since 2026-12-30 the editor works on either
+  side of Rhythm and the right edge is no longer kept: D220.)*
 - **The breakout, C as recommended:** a cabled splitter, 11 HP, outs only; a plain mirror with
   REST cabled back as the opt-in; numbers at 3.2 mm on every extension face; POLY; no triggers
   kind for now. Two kinds (the editor, one breakout) and cabled first, confirmed in the third
@@ -1086,7 +1088,7 @@ built on main (the page's panel is on the `expanders` branch, D180).
   outside Rack's documented API; a ninth menu row "Patterns" opens it on the page (O54 (11)); the
   smaller states the build proposes and Kenny rules on its preview.
 - **Built on one branch, `expanders`,** merged into main only after Rhythm is in the VCV Library
-  (D180; `docs/EXPANDERS.md`). The designs stay on main.
+  (D180; `docs/EXPANDERS.md`). The designs stay on main. *(Superseded 2026-12-31: D223.)*
 - **The sends** stay a parked idea until Rack 3's expander API is known (R60).
 
 **Ruled 2026-12-29** (D190; boards [`RuledEd`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd)
@@ -1124,7 +1126,8 @@ A sound's sixteen steps are a **row** here, because "the lane" is the effect lan
   does the sends idea (SdRack). The editor's UI path passes no message on, so behind it the sends
   get nothing. The arrangement puts the editor on the left (Ar2 D, G), and both stand. The editor
   and breakout sets lean right (ARCHITECTURE.md:102); the arrangement leans left. **Ruled
-  2026-12-07: the editor on the left (G), consistently** (D176).
+  2026-12-07: the editor on the left (G), consistently** (D176). *(Since 2026-12-30, either side: D220,
+  whose item 7 says what the sends would need to stand beyond the editor. That is not built.)*
 - **Expander or cabled module; one kind or fixed faces; D33 on a cable; the numerals.** Ruled
   2026-12-07 by the breakout's ruling (D178): the breakout cabled, 11 HP, outs only, a plain
   mirror with REST as the opt-in, numbers at 3.2 mm; two kinds ⚠ (inferred). The four bullets
@@ -1165,7 +1168,8 @@ SOUNDS IN's menu at "As the cable carries" each routed channel replaces its soun
 Patching FX SEND alone routes nothing: Initialize sets every effect to Ours (D87). The other two
 sets' faces make three kinds (F, G). Kenny rules the count, the side and cabled or not. **Ruled
 2026-12-07:** the editor on the left; two kinds and cabled first ⚠ (inferred from the breakout's
-ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP.
+ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP. *(Since
+2026-12-30 the editor works on either side: D220.)*
 
 ### The row and chain editor (D177, O54; issue 5)
 
@@ -1192,9 +1196,10 @@ pattern shown that is not active), and **copy target**, a hollow corner on every
 one while `copy to` is armed. The chain strip: up to 16 tile places, the one playing framed in ochre;
 the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
 
-**Rack: a 20 HP expander touching Rhythm's left edge** (101.6 × 128.5 mm; D176, ruled
-2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
-`rack-pattern-200.png`). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
+**Rack: a 20 HP expander touching Rhythm, on either side** (D220; until 2026-12-30 its left edge only;
+101.6 × 128.5 mm; D176, ruled 2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
+`rack-pattern-200.png`). At its foot on the right are three trigger inputs, `NEXT BAR`, `NEXT NOW` and
+`RESET`, also a stand-in (D221, whose item 13 has their places). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
 numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 
 | What | mm |
@@ -1205,7 +1210,8 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 | Ruler | 1 5 9 13 at y 13.0 (2.6 mm numerals), ticks at 16.0 |
 | Rows; the chain line (D218) | y 17.85 to 98.63; sixteen places at y 100.0 to 104.58, on the cells' x and size |
 | `copy`; `remove` (D218) | y 106.7 to 112.46; x 15.57 and 35.89, each 19.82 wide |
-| Below 112.46 | nothing to click: cables from Rhythm's jack row (y 116.3) hang there ⚠ |
+| The three inputs (D221) | sockets as Rhythm's, on its jack row: y 116.3, x 68.95, 80.65 and 92.35; their words at y 106.8 and 109.8, 2.6 mm |
+| Below 112.46, left of the inputs | nothing to click: cables from Rhythm's jack row hang there ⚠ |
 
 - Clicks (D218): a row number sends the finger sound + key n; a cell sets or clears its step; a place loops, a
   drag a range; `remove` takes them out; `+` or `copy`, then a key on Rhythm, adds or copies.

@@ -10,6 +10,9 @@ lines a player would want to read, under the headings of [`CHANGELOG.md`](../CHA
   before each further line (D198; #345).
 ```
 
+A Rack module not published yet keeps its lines in `rack/unpublished/<slug>.md`, in the same form, until
+it is (D223).
+
 The headings: Added, Changed, Deprecated, Removed, Fixed, Security. A line ends with its decision,
 if it has one, and its pull request; outside work adds `, thanks @login` inside the brackets. The
 pull request's number can be added once it is open. `make changelog` gathers the files into

@@ -50,4 +50,24 @@ inline bool text(NVGcontext* vg, float x, float y, float sizeMm, NVGcolor c, int
     return true;
 }
 
+// design/DESIGN.md, "Socket": an ecru ring round a dark hole for an input, a dark ring round a
+// pale hole for an output.
+template <bool OUT>
+struct RhythmPort : app::PortWidget {
+    RhythmPort() { box.size = mm2px(Vec(8.f, 8.f)); }
+    void draw(const DrawArgs& args) override {
+        NVGcontext* vg = args.vg;
+        Vec c = box.size.div(2);
+        nvgBeginPath(vg);
+        nvgCircle(vg, c.x, c.y, mm2px(4.f));
+        nvgFillColor(vg, OUT ? GROUND : ECRU);
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgCircle(vg, c.x, c.y, mm2px(1.75f));
+        nvgFillColor(vg, OUT ? ECRU : TABLE);
+        nvgFill(vg);
+        PortWidget::draw(args);
+    }
+};
+
 }  // namespace face

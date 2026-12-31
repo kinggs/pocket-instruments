@@ -10,6 +10,7 @@
 #   - and the Rhythm module's panel, font and font licence (Session 13);
 #   - and the MIT notice of the stmlib and Plaits code the effects port (D77 item 5);
 #   - and the Rust standard library's notices, and our own LICENSE (D208);
+#   - it hides the modules not published yet, and no other (check-published.sh, D223);
 #   - lin-x64: needs no glibc newer than 2.23 and nothing from the system's libstdc++;
 #   - win-x64: needs no DLL that neither Windows nor Rack's own folder provides;
 #   - mac-*: one architecture, the right one; libRack found where Rack puts it
@@ -33,6 +34,7 @@ trap 'rm -rf "$tmp"' EXIT
 zstd -dcq "$file" | tar -xf - -C "$tmp"
 dir=$tmp/pocket-instruments
 [ -f "$dir/plugin.json" ] || fail "no plugin.json in the archive"
+sh "$(dirname "$0")/check-published.sh" "$dir/plugin.json" || fail "the package shows or hides the wrong module (above)"
 case $platform in
 lin-*) bin=$dir/plugin.so ;;
 win-*) bin=$dir/plugin.dll ;;

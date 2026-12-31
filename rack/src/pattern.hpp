@@ -117,6 +117,7 @@ const float PATTERN_NUMBER_X = 5.f, PATTERN_NUMBER_W = 9.8f;  // a row's number
 const float PATTERN_LINE_Y = 100.f;  // the chain line: places under the steps, on their own x
 const float PATTERN_KEYS_Y = 106.7f, PATTERN_KEYS_H = 5.76f, PATTERN_KEYS_W = 19.82f;
 const float PATTERN_COPY_X = 15.57f, PATTERN_REMOVE_X = 35.89f;
+const float PATTERN_JACK_X[3] = {68.95f, 80.65f, 92.35f}, PATTERN_JACK_Y = 116.3f;  // D221 item 13
 const float PATTERN_HEAD_Y = 7.f, PATTERN_HEAD_H = 5.f;
 
 enum PatternKind {

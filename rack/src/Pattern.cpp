@@ -1,11 +1,11 @@
-// The pattern, every sound at once, beside Rhythm (issue 5; D176, D177, D187, D190, D213, D218): a
-// 20 HP expander that touches Rhythm's left edge. It has no engine, no jacks and no sound: it draws
+// The pattern, every sound at once, beside Rhythm (issue 5; D176, D177, D187, D190, D213, D218, D220,
+// D221): a 20 HP expander that touches Rhythm's left edge or its right. It has no engine and no sound: it draws
 // Rhythm's own beat and sends Rhythm the edits and fingers it already takes (pattern.hpp says
-// which). It reads and writes through beside.hpp, on Rack's drawing thread, and uses none of Rack's
-// expander messages. Its process() is Rack's empty one.
+// which). It reads and writes through beside.hpp, on Rack's drawing thread. Its three jacks are the audio
+// thread's: a trigger goes to Rhythm by Rack's expander message, a frame later (drive.hpp; D221).
 //
-// It finds Rhythm by Rack's own pointer to the module touching its right edge, checked by its model.
-// Alone, on Rhythm's wrong side or beside anything else it says so and a press does nothing.
+// It finds Rhythm by Rack's own pointers to the modules touching its edges, checked by their model, the
+// right one first. Alone or beside anything else it says so, and a press does nothing.
 //
 // `+` and `copy` are begun here and completed by a key on Rhythm (D218 item 4): look() tells Rhythm
 // what waits, takes the keys it kept for us, and sends it what they come to.
@@ -13,7 +13,7 @@
 // The self-test (rack/selftest.sh): a headless Rack has no drawing thread, so a module whose data
 // has "patternTest" starts a thread that does what the drawing and a mouse would, through the same
 // look() and pressAt(), and Rhythm's keys by the function its mouse calls: "grid", beside a Rhythm on
-// the bank's first beat; "cells", the presses of a Rhythm playing cells-choose-and-write, held there to
+// the bank's first beat; "both", one on each side of a Rhythm, and the jacks; "cells", the presses of a Rhythm playing cells-choose-and-write, held there to
 // that fixture's trace and views; "alone".
 //
 // The look is the canvas's PatRack, as D218 has it.
@@ -26,6 +26,7 @@
 #include <thread>
 
 #include "beside.hpp"
+#include "drive.hpp"
 #include "face.hpp"
 #include "jacks.hpp"
 #include "pattern.hpp"
@@ -41,6 +42,8 @@ std::mutex& besideTurn() {
 }
 
 struct Pattern : Module {
+    enum { NEXT_BAR_INPUT, NEXT_NOW_INPUT, RESET_INPUT, INPUTS_LEN };
+
     // ---- The drawing thread's own (or the self-test's, in a headless Rack). ----
     pi::PatternReader reader;
     pi::PatternHand hand;
@@ -55,7 +58,12 @@ struct Pattern : Module {
     double downSince = 0;           // when the mouse button went down on a place
     std::atomic<uint32_t> sent{0};  // commands, for the self-test
 
-    Pattern() { config(0, 0, 0, 0); }
+    Pattern() {
+        config(0, INPUTS_LEN, 0, 0);
+        configInput(NEXT_BAR_INPUT, "Next place, at the end of the bar");
+        configInput(NEXT_NOW_INPUT, "Next place, at once");
+        configInput(RESET_INPUT, "First place, at once");
+    }
     ~Pattern() {
         stop = true;
         if (tester.joinable()) tester.join();
@@ -68,16 +76,48 @@ struct Pattern : Module {
                 firstNot.c_str(), sent.load());
     }
 
+    // The Rhythm that touches us, the right one if both edges do (D220 item 2), and which of its edges
+    // that is. On any thread: Rack moves modules only while the engine stands still.
+    Module* rhythm(int& side) {
+        for (side = Beside::LEFT; side <= Beside::RIGHT; side++) {
+            Module* m = getExpander(side == Beside::LEFT).module;
+            if (m && m->model == modelRhythm) return m;
+        }
+        return nullptr;
+    }
+    int side = Beside::LEFT;  // the drawing thread's: which of Rhythm's edges we touch
     Beside* beside() {
-        Module* m = rightExpander.module;
-        return m && m->model == modelRhythm ? dynamic_cast<Beside*>(m) : nullptr;
+        Module* m = rhythm(side);
+        return m ? dynamic_cast<Beside*>(m) : nullptr;
+    }
+
+    // ---- The audio thread: the jacks (D221). ----
+    pi::DriveIn driveIn;
+    uint32_t msFrames = 48;
+    float rateSeen = 0.f;
+    void process(const ProcessArgs& args) override {
+        if (args.sampleRate != rateSeen) {
+            rateSeen = args.sampleRate;
+            msFrames = uint32_t(std::max(1.f, rateSeen / 1000.f));
+        }
+        pi::DriveMessage d =
+            driveIn.frame(inputs[NEXT_BAR_INPUT].getVoltage(), inputs[NEXT_NOW_INPUT].getVoltage(),
+                          inputs[RESET_INPUT].getVoltage(), msFrames);
+        if (!d.any()) return;
+        int edge;
+        if (Module* m = rhythm(edge)) {
+            Expander& to = m->getExpander(edge == Beside::RIGHT);
+            *(pi::DriveMessage*)to.producerMessage = d;
+            to.requestMessageFlip();
+        }
     }
     // What Rhythm has now, into `g`. The snapshot is copied only when there is a newer one.
     bool look() {
         Beside* b = beside();
-        if (rightExpander.module != was ||
-            !b) {  // another neighbour, or none: nothing carried over
-            was = rightExpander.module;
+        int edge;
+        Module* now = rhythm(edge);
+        if (now != was || !b) {  // another Rhythm, or none: nothing carried over
+            was = now;
             reader = pi::PatternReader();
             hand = pi::PatternHand();
             snap.clear();
@@ -92,18 +132,22 @@ struct Pattern : Module {
         const BesideView& v = b->besideView();
         bool moved = g.moving;
         reader.read(v.v, v.seen, snap.empty() ? nullptr : snap.data(), snapSeen, g);
-        double now = system::getTime();
-        if (g.moving && !moved) waitSince = now;
+        double t = system::getTime();
+        if (g.moving && !moved) waitSince = t;
         std::copy(v.coreUntil, v.coreUntil + PI_TRACKS, coreUntil);
-        hand.follow(g, now - downSince >= 0.25);
-        for (int k; b->besideRoom(4) && (k = b->besideKey()) >= 0;) {
+        hand.follow(g, t - downSince >= 0.25);
+        for (int k; b->besideRoom(4) && (k = b->besideKey(side)) >= 0;) {
             if (k == Beside::BESIDE_ESC)
                 hand.back();
             else
                 send(b, hand.key(k, g));
         }
-        b->besideTaking(hand.taking(g));
+        wait(b);
         return true;
+    }
+    // Rhythm told what we wait for; and if the module on its other side has its keys since, we let go.
+    void wait(Beside* b) {
+        if (!b->besideTaking(side, hand.taking(g))) hand = pi::PatternHand();
     }
     void send(Beside* b, const pi::PatternSent& s) {
         if (s.n && b->besideSend(s.c, s.n)) sent += s.n;
@@ -118,7 +162,7 @@ struct Pattern : Module {
         if (!b->besideRoom(4)) return true;  // Rhythm is not running and its queue is full
         downSince = system::getTime();
         send(b, hand.press(t, g));
-        b->besideTaking(hand.taking(g));  // now, not at the next frame: a key may come first
+        wait(b);  // now, not at the next frame: a key may come first
         return true;
     }
 
@@ -131,7 +175,7 @@ struct Pattern : Module {
         Beside* b = beside();
         pi::PatternSent s = hand.release(g);
         if (b->besideRoom(4)) send(b, s);
-        b->besideTaking(hand.taking(g));
+        wait(b);
     }
 
     // ---- The self-test. ----
@@ -157,14 +201,29 @@ struct Pattern : Module {
         if (look()) act();
         return true;
     }
-    // Turns until `ok`, for `most` ms, five seconds: Rack's engine may run slower than the clock.
+    // Nothing here waits by the clock, but by what Rack's engine has done: its own count of frames. With no
+    // audio device it runs in blocks with a sleep between, on a CI runner slower than the clock and in
+    // bursts, so that a press of so many ms could begin and end with no frame run (docs/LEARNINGS.md,
+    // 2026-12-30).
+    engine::Engine* engine = nullptr;
+    int64_t frames(int ms) { return int64_t(engine->getSampleRate() * ms / 1000.f); }
+    // Turns until `ok`, for as many frames as `most` ms are.
     bool until(const std::function<bool()>& ok, int most = 5000) {
         bool done = false;
-        for (int ms = 0; ms < most && !done && !stop.load(); ms += 2) {
+        int64_t from = engine->getFrame();
+        while (!done && !stop.load() && engine->getFrame() - from < frames(most)) {
             turn([&] { done = ok(); });
             if (!done) std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
         return done;
+    }
+    // Until the engine has run `n` frames more, then one turn. By 64 Rhythm has read its keys and its
+    // commands and told its view, each every 16th.
+    void ran(int64_t n = 64) {
+        int64_t from = engine->getFrame();
+        while (!stop.load() && engine->getFrame() - from < n)
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        turn([] {});
     }
     void middle(pi::PatternKind k, int a, int b, float& x, float& y) {
         const float half = pi::PATTERN_CELL_MM / 2;
@@ -193,17 +252,16 @@ struct Pattern : Module {
     bool loops(int first, int len) const {
         return g.pickLen == len && (len == 0 || g.pick == first);
     }
-    void rest(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+    // A key on Rhythm held or let go, and the engine has read it.
     void finger(int key, bool on) {
         turn([&] { beside()->besideHold(key, on); });
+        ran();
     }
-    // Key n + 1 on Rhythm, down until `ok`, then up and seen up: Rhythm reads its keys every 16th
-    // frame and Rack's engine may run slower than the clock.
+    // Key n + 1 on Rhythm, down until `ok`, then up and read as up.
     bool rhythmKey(int n, const std::function<bool()>& ok) {
         finger(n, true);
         bool done = until(ok);
         finger(n, false);
-        rest(100);
         return done;
     }
     std::string says() {
@@ -224,6 +282,7 @@ struct Pattern : Module {
             });
         };
         hold(until([&] { return g.active == 0 && rowsAre(want[0]); }), "pattern 1's sixteen rows");
+        if (notHeld) return;  // no Rhythm found: nothing below has one to ask
         hold(until([&] {
                  return lineIs({0, 1, 2, 3}) && !g.waiting && g.place == -1 && g.used == 15 &&
                         !g.playing && g.length == 16 && pi::patternFree(g, g.active) == 4;
@@ -273,7 +332,7 @@ struct Pattern : Module {
         // Rows 9, 6 and 9: the first is saved at once, so the next save is a quarter second off, and
         // row 6 is edited and left before any snapshot can have it. It must not flicker off.
         uint32_t count = snapSeen;
-        rest(400);
+        ran(frames(400));
         click(pi::PATTERN_CELL, 8, 1);
         hold(until([&] { return g.chosen == 8 && g.rows[8] == 0x0002 && snapSeen != count; }),
              "a cell of row 9, step 2");
@@ -331,7 +390,7 @@ struct Pattern : Module {
         bool letGo = false;
         for (int i = 0; i < 20 && !letGo; i++)
             turn([&] {
-                Expander& left = rightExpander.module->leftExpander;
+                Expander& left = rhythm(side)->getExpander(side == Beside::RIGHT);
                 Module* us = left.module;
                 left.module = nullptr;
                 beside()->besideTake();
@@ -407,7 +466,7 @@ struct Pattern : Module {
         hold(rhythmKey(8, [&] { return g.used >> 8 & 1; }), "and key 9 copies it there");
         before = sent.load();
         buttonUp();
-        rest(100);
+        ran();
         hold(until([&] { return loops(0, 0); }) && sent.load() == before &&
                  beside()->takingShown().mode == pi::TAKING_NOTHING,
              "let go, it does not loop");
@@ -420,11 +479,150 @@ struct Pattern : Module {
         click(pi::PATTERN_PLACE, 1);
         hold(until([&] { return g.active == 8 && rowsAre(want[0]); }), "9 has pattern 1's rows");
     }
+    // Two modules, on Rhythm's two sides: this thread is the drawing thread of both, and another Rhythm's
+    // bass drum, by a cable from its TRIG, is the trigger into each jack (drivers: NEXT BAR's and NEXT
+    // NOW's into this module, RESET's into the one on the right).
+    int64_t driver[INPUTS_LEN] = {-1, -1, -1};
+    void testBoth() {
+        ran();  // the patch has loaded: only then does the engine run
+        Beside* tap[INPUTS_LEN] = {};
+        for (int i = 0; i < INPUTS_LEN; i++)
+            if (Module* m = engine->getModule(driver[i])) tap[i] = dynamic_cast<Beside*>(m);
+        Pattern* other = nullptr;
+        turn([&] {
+            Module* r = rhythm(side);
+            Module* m = r ? r->rightExpander.module : nullptr;
+            if (m && m->model == model) other = static_cast<Pattern*>(m);
+        });
+        hold(other && tap[0] && tap[1] && tap[2], "a module on each side, and three drivers");
+        if (notHeld) return;
+        // Both, drawn one after the other, as Rack does. Each look notes where the place that plays changed:
+        // the step last seen on the old one and first seen on the new. A look late by a coarse sleep (15.6
+        // ms on Windows) is then a step out at most, where a look after the trigger is many.
+        int place = -1, step = -1, left = -1, came = -1;
+        auto each = [&](const std::function<bool()>& ok, int most = 5000) {
+            return until(
+                [&] {
+                    if (!other->look()) return false;
+                    if (g.place != place) left = step, came = g.step;
+                    place = g.place, step = g.step;
+                    return ok();
+                },
+                most);
+        };
+        // A driver's bass drum, down until the engine is seen to have taken it, then up until that is seen
+        // too; and each for longer than its TRIG's millisecond, so that every press is a rise of its own.
+        auto trigger = [&](int jack) {
+            for (bool on : {true, false}) {
+                {
+                    std::lock_guard<std::mutex> mine(besideTurn());
+                    tap[jack]->besideHold(0, on);
+                }
+                int64_t from = engine->getFrame();
+                bool taken = each([&] {
+                    tap[jack]->besideTake();
+                    return bool(tap[jack]->besideView().v[PI_VIEW_HELD] & 1) == on &&
+                           engine->getFrame() - from >= frames(3);
+                });
+                if (!taken) hold(false, "a driver's key was never read");
+            }
+        };
+        auto there = [&](pi::PatternKind k, int a, int b = 0) {
+            float x, y;
+            middle(k, a, b, x, y);
+            turn([&] {
+                other->pressAt(x, y);
+                other->release();
+            });
+        };
+        hold(each([&] { return rowsAre(want[0]) && other->rowsAre(want[0]); }) &&
+                 side == Beside::LEFT && other->side == Beside::RIGHT,
+             "the same rows on both, one on each side");
+        hold(leftExpander.module && leftExpander.module->model == modelRhythm,
+             "and a Rhythm on our left too, which we do not take");
+        there(pi::PATTERN_CELL, 8, 1);
+        hold(each([&] { return g.rows[8] == 0x0002 && other->g.rows[8] == 0x0002; }),
+             "a cell on the right, on both");
+        click(pi::PATTERN_CELL, 8, 1);
+        hold(each([&] { return rowsAre(want[0]) && other->rowsAre(want[0]); }),
+             "off again on the left, on both");
+        // Rhythm's keys: one module's at a time.
+        click(pi::PATTERN_COPY);
+        hold(each([&] { return hand.copying && !other->hand.copying; }), "copy waits on the left");
+        there(pi::PATTERN_PLACE, 4);
+        hold(each([&] { return !hand.copying && other->hand.adding; }),
+             "+ on the right: the left lets go");
+        finger(4, true);
+        hold(each([&] { return lineIs({0, 1, 2, 3, 4}) && other->g.lineLen == 5; }),
+             "key 5: one place more, on both");
+        finger(4, false);
+        ran();
+        there(pi::PATTERN_PLACE, 5);
+        there(pi::PATTERN_REMOVE, 0);
+        hold(each([&] { return lineIs({0, 1, 2, 3}) && !other->hand.adding; }),
+             "finished, and removed again");
+
+        // The jacks (D221). Stopped, everything lands at once.
+        for (int i : {1, 2, 3, 0}) {
+            trigger(NEXT_BAR_INPUT);
+            hold(each([&] { return loops(i, 1) && g.active == i; }),
+                 "stopped: NEXT BAR to each place, and round to the first");
+        }
+        auto play = [&](uint32_t on) {
+            turn([&] {
+                pi_cmd c[2] = {{0, uint8_t(PI_CMD_RESET), 0, 0, 0, 0},
+                               {0, uint8_t(PI_CMD_PLAY), 0, 0, 0, on}};
+                beside()->besideSend(c, 2);
+            });
+        };
+        play(1);
+        hold(each([&] { return g.place == 0 && g.step == 1; }), "playing the first place");
+        trigger(NEXT_BAR_INPUT);
+        trigger(NEXT_BAR_INPUT);
+        hold(each([&] { return loops(2, 1) && g.moving && g.place == 0 && g.step < 15; }),
+             "two in one bar: the third place waits");
+        bool second = false;
+        hold(each(
+                 [&] {
+                     second = second || g.place == 1;
+                     return g.place == 2 && !g.moving;
+                 },
+                 15000) &&
+                 !second && left >= 14 && came <= 1,
+             "and lands at the end of the bar, the second never played");
+        hold(each([&] { return g.step == 6; }), "step 7");
+        trigger(NEXT_NOW_INPUT);
+        hold(each([&] { return g.place == 3; }) && left >= 6 && left < 12 && came <= 1 &&
+                 loops(3, 1) && !g.moving,
+             "NEXT NOW: the fourth place at once, from its first step");
+        hold(each([&] { return g.step == 6; }), "step 7 again");
+        trigger(RESET_INPUT);
+        hold(each([&] { return g.place == 0; }) && left >= 6 && left < 12 && came <= 1 &&
+                 loops(0, 1) && !g.moving,
+             "RESET, on the right: the first place at once, from its first step");
+        there(pi::PATTERN_PLACE, 2);
+        trigger(NEXT_BAR_INPUT);
+        hold(each([&] { return loops(3, 1); }), "the player's click, and a trigger on from it");
+        there(pi::PATTERN_PLACE, 3);
+        hold(each([&] { return loops(0, 0); }), "a click on that place lets it go");
+        trigger(RESET_INPUT);
+        hold(each([&] { return g.place == 0 && loops(0, 0) && !g.moving; }),
+             "RESET with nothing looped: the whole chain again");
+        play(0);
+        finger(int(PI_KEY_PATTERN), true);
+        finger(0, true);
+        hold(each([&] { return lineIs({0}) && !g.playing; }), "one place, stopped");
+        finger(0, false);
+        finger(int(PI_KEY_PATTERN), false);
+        each([&] { return !(g.held >> PI_KEY_PATTERN & 1); });
+        trigger(NEXT_BAR_INPUT);
+        hold(each([&] { return lineIs({0}) && loops(0, 0); }), "NEXT BAR with one place: nothing");
+    }
     // Rhythm plays the fixture and holds it, but asks here for each cell (Rhythm.cpp, selfTest).
     void testCells() {
         uint32_t answered = 0;
         const uint32_t CELLS = 9, PASSES = 3;
-        for (int ms = 0; ms < 60000 && !stop.load() && answered < CELLS * PASSES; ms++) {
+        while (!stop.load() && answered < CELLS * PASSES) {
             BesideCell c;
             bool asked = false;
             turn([&] {
@@ -445,7 +643,7 @@ struct Pattern : Module {
     }
     // Every target pressed, for two seconds of them: nothing is sent, and the head says why.
     void testAlone() {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));  // the patch has loaded
+        ran();  // the patch has loaded: only then does the engine run
         bool any = false;
         for (int round = 0; round < 3 && !stop.load(); round++) {
             for (int t = 0; t < 16; t++) {
@@ -480,7 +678,11 @@ struct Pattern : Module {
             json_array_foreach(p, j, r) if (i < 4 && j < PI_TRACKS) want[i][j] =
                 uint16_t(json_integer_value(r));
         }
+        engine = APP->engine;
         if (testKind == "grid") tester = std::thread([this] { testGrid(); });
+        json_array_foreach(json_object_get(t, "drivers"), i, p) if (i < INPUTS_LEN) driver[i] =
+            json_integer_value(p);
+        if (testKind == "both") tester = std::thread([this] { testBoth(); });
         if (testKind == "cells") tester = std::thread([this] { testCells(); });
         if (testKind == "alone") tester = std::thread([this] { testAlone(); });
     }
@@ -653,6 +855,15 @@ struct PatternFace : widget::Widget {
         };
         key(pi::PATTERN_COPY_X, hand.copying, "copy");
         key(pi::PATTERN_REMOVE_X, false, "remove");
+
+        // The jacks' words, over their sockets (D221 item 13): two lines, as FX over SEND.
+        for (int i = 0; i < Pattern::INPUTS_LEN; i++) {
+            const char* const words[Pattern::INPUTS_LEN][2] = {
+                {"NEXT", "BAR"}, {"NEXT", "NOW"}, {"", "RESET"}};
+            for (int l = 0; l < 2; l++)
+                text(vg, mm2px(pi::PATTERN_JACK_X[i]), mm2px(pi::PATTERN_JACK_Y - 9.5f + 3.f * l),
+                     2.6f, ECRU, MID, words[i][l]);
+        }
     }
 };
 
@@ -670,6 +881,9 @@ struct PatternWidget : ModuleWidget {
         face->box.size = box.size;
         face->m = module;
         addChild(face);
+        for (int i = 0; i < Pattern::INPUTS_LEN; i++)
+            addInput(createInputCentered<RhythmPort<false>>(
+                mm2px(Vec(pi::PATTERN_JACK_X[i], pi::PATTERN_JACK_Y)), module, i));
 #ifdef PI_FACE_SHOT
         if (!module) shoot();
 #endif
@@ -711,7 +925,7 @@ struct PatternWidget : ModuleWidget {
     void appendContextMenu(Menu* menu) override {
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuLabel(string::f("Build %s", pi_build)));
-        menu->addChild(createMenuLabel("Place it touching Rhythm's left edge"));
+        menu->addChild(createMenuLabel("Place it touching Rhythm, on either side"));
     }
 };
 

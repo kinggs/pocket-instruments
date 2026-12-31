@@ -69,4 +69,30 @@ class KeyTaker {
     }
 };
 
+// A pattern module on each side of Rhythm (D220 item 6): its keys go to one of them, where something
+// began to wait last. Drawing thread. Side 0 is Rhythm's left, 1 its right.
+class KeySides {
+    Taking asked[2];
+    int who;
+
+   public:
+    KeySides() : asked{}, who(-1) {}
+    // What side `side` waits for, said every frame. False: the other side has the keys now, let go.
+    bool ask(int side, const Taking& t, KeyTaker& keys) {
+        bool began = t.mode && !asked[side].mode;
+        asked[side] = t;
+        if (began) {
+            while (keys.next() >= 0) {
+            }  // a key pressed for the other side is not this one's
+            who = side;
+        } else if (!t.mode && who == side)
+            who = -1;
+        bool ok = !t.mode || who == side;
+        if (!ok) asked[side] = Taking{};
+        keys.arm(who >= 0 ? asked[who] : Taking{});
+        return ok;
+    }
+    bool mine(int side) const { return who < 0 || who == side; }
+};
+
 }  // namespace pi

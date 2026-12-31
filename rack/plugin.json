@@ -29,8 +29,9 @@
     {
       "slug": "RhythmPattern",
       "name": "Rhythm Pattern",
-      "description": "Rhythm's pattern, all sixteen sounds at once: press a cell to write it, see the chain, copy a pattern. An expander: place it touching Rhythm's left edge",
-      "tags": ["Expander", "Sequencer"]
+      "description": "Rhythm's pattern, all sixteen sounds at once: press a cell to write it, see the chain, copy a pattern. An expander: place it touching Rhythm, on either side. Three trigger inputs step through the chain",
+      "tags": ["Expander", "Sequencer"],
+      "hidden": true
     }
   ]
 }
