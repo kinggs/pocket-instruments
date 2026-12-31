@@ -4,17 +4,37 @@ The one place for what we know and have ruled about modules beside Rhythm in VCV
 points to the decisions rather than repeating them: where this page and `docs/DECISIONS.md`
 differ, the decisions are right. Written 2026-12-07 at Kenny's request.
 
-Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
+Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md), [D206](decisions/D206-the-terminals-pattern-takes-the-display.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
 rows O53 to O57, O60 and O61. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
 canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
-and, for the editor, [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor).
+and, for the pattern on every host, [The pattern on every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern)
+(D213). Two pages are not for building: ["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor), the older
+boards of the pattern, and ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive), the arrangements,
+breakouts and sends not chosen.
 Issues: [5](https://github.com/kinggs/pocket-instruments/issues/5) (the row and chain editor),
 [322](https://github.com/kinggs/pocket-instruments/issues/322) (the same editor on every host, D190),
 [13](https://github.com/kinggs/pocket-instruments/issues/13) (the voice breakout),
 [18](https://github.com/kinggs/pocket-instruments/issues/18) (audio cables to other makers' modules by right-click; not the editor's, parked),
 [14](https://github.com/kinggs/pocket-instruments/issues/14) (MixMaster, closed until the breakout exists).
 
-## The builds live on their own branch (D180)
+## Where the builds live: on `main`, hidden until published (D223)
+
+**Since 2026-12-31 ([D223](decisions/D223-one-main-and-a-flag-for-what-is-not-published.md), which
+supersedes D180):** a module is built on `main`, on a short branch squashed as any other. Until Kenny
+publishes it, its entry in `rack/plugin.json` has `"hidden": true` and `rack/unpublished/` has a file
+named for its slug, so a release's player does not see it in Rack's module browser. `make -C rack install`
+shows it, for trying it. The pattern module is the first; the breakout (issue 13) is built the same way.
+The branch `expanders` lands on `main` as one squash, pull request 321, once the chain line's rework is
+on it, with no wait for the VCV Library.
+
+The order of builds: issue 5, then issue 13, each only when Kenny says go (D176). Issue 18 (a
+right-click that cables Rhythm's audio to other makers' modules) is not part of either and is
+parked again (D187).
+
+### Until then: a branch of their own (D180, superseded by D223)
+
+Kept for its reasons. The branch was meant for one Rack module; it came to hold the pattern on all three
+hosts, and the page's and the terminal's work waited on a Rack store.
 
 Kenny, 2026-12-07: "I don't want this affecting our alpha releases. So all expander work will
 remain in separate branch for now until we are in the Rack store."
@@ -33,23 +53,19 @@ remain in separate branch for now until we are in the Rack store."
 - **Design stays on main:** the decisions, this page, ENGINE §22 and DESIGN's Expanders section.
   They change no release.
 
-The order of builds: issue 5, then issue 13, each only when Kenny says go (D176). Issue 18 (a
-right-click that cables Rhythm's audio to other makers' modules) is not part of either and is
-parked again (D187).
-
 ## What sits beside Rhythm (D176, ruled; O53 closed)
 
 | Module | Kind | Where | Decision |
 |---|---|---|---|
-| The row and chain editor | the only expander, 20 HP | touching Rhythm's **left** edge | D177 |
+| The row and chain editor | the only expander, 20 HP | touching Rhythm, on either side (D220; until 2026-12-30 its **left** edge) | D177, D220 |
 | The voice breakout | a cabled module, 11 HP: POLY IN, REST beside it, OUT 1 to 16 | anywhere, on a cable | D178 |
 | The effect sends | a later third kind, an idea | Rhythm's right edge, kept for it | D179, parked until Rack 3 |
 
 Rack only: the page and the terminal have no expanders and no jacks to break out. The editor
 also comes to the page (a panel opened by a ninth menu row, "Patterns") and the terminal (the
-`: r` overlay), by D177.
+`: r` overlay, replaced by D206), by D177.
 
-**Amended 2026-12-29 (D190; not built):** the editor is not only Rack's. Its name is **pattern**, and
+**Amended 2026-12-29 (D190; built on `expanders` for the page, the terminal and Rack):** the editor is not only Rack's. Its name is **pattern**, and
 one rule of room holds on every host. Where there is room it sits beside the whole instrument: in
 Rack, in a desktop page's window, in a terminal large enough. Where there is not, it is the pattern
 or the keys, never both: on a phone it takes the sixteen keys' square. Its cells are pressed on the
@@ -59,13 +75,54 @@ face nothing changes. What a cell sends is `docs/ENGINE.md` §13,
 main (built the same day, pull request 338). A cell sends one command, `CELL`, built on main too (D198).
 What is left to design is O60.
 
+**The terminal, ruled 2026-12-30 (D206):** at 150 columns by 24 the pattern sits beside the instrument;
+under that it takes the display's rows, and the keys stay. One key swaps it with the cloth. No colon row.
+
+**The page, 2026-12-30 (D212):** in a window of 1280 by 418 px or more the pattern is a block of the
+instrument's own row, open from the start, and a finger presses its cells too. No slots: a pattern is
+chosen with `pattern` and the sixteen keys. The page's look is a stand-in until the canvas is ruled.
+
+## The editor in Rack, as built (issue 5; hidden in releases until published, D223)
+
+`rack/src/Pattern.cpp`, slug `RhythmPattern`, with its rules in `rack/src/pattern.hpp` (what is shown,
+where it answers, what a press sends) and Rhythm's side in `rack/src/beside.hpp`. Its `process` is
+Rack's empty one. Held by `rack/test/pattern.cpp` (`make test-jacks`), by `rack/selftest.sh`'s fourth
+patch and, for the locked read (`pi::Shared`), by `harness/race.cpp`. Its picture is taken by
+`rack/pattern-shot.sh`. ⚠ The build's readings, the slug and the name among them, are Kenny's to rule;
+they are listed in pull request 321.
+
+**Since 2026-12-30 (D213, D218)** the module has one chain line under its rows, with `copy` and `remove`; the
+slots, `duplicate`, `copy to` and looking at a pattern that is not playing are gone. A cell addresses the
+pattern playing. `+` and `copy` are completed by a key on Rhythm: while one waits, Rhythm hands a grid key's
+number to the module and does not play it, and the module sends the command by the same queue
+(`rack/src/pattern.hpp` holds the rules, `rack/src/beside.hpp` what goes between). Rhythm lets go by itself
+when no pattern module touches it.
+
+**Since 2026-12-31 (D222, D226)** the line is patterns 1 to 16 while they are chosen, and what to do next stands on
+Rhythm's display. What `pattern` has begun is worked out by Rhythm, from the keys the engine is told of; what a hand
+does on the line, by the module; and the words by one function both feed (`rack/src/choosing.hpp`). `pattern` stays
+on after a click with or without a module there. The commands of one press go into the queue together, so that a copy
+and the `CHAIN` that joins it land on one frame.
+
+**Since 2026-12-30 (D220, issue 361)** it works on either side of Rhythm, and with one on each side both are live.
+Between two Rhythms it takes the right-hand one. Rhythm's keys go to one module at a time (`pi::KeySides`,
+`rack/src/taking.hpp`).
+
+**Since 2026-12-30 (D221, issue 362)** it has three trigger inputs, `NEXT BAR`, `NEXT NOW` and `RESET`, that move the
+loop along the chain (`rack/src/drive.hpp`). They are the audio thread's, so they go by Rack's expander message
+and not by the widget: the module's `process` reads its jacks and writes a message on a trigger, and Rhythm's
+reads it one frame later.
+
+**Not built, and not ruled:** a voltage that addresses a place of the chain directly, the second version in
+[issue 362](https://github.com/kinggs/pocket-instruments/issues/362).
+
 ## How the editor talks to Rhythm (D177; O54 (2), option (c))
 
 - **It writes** through Rhythm's widget: the editor's widget finds its neighbour, checks it is
   Rhythm, and pushes a `pi_cmd` into Rhythm's menu queue (`pi::Queue<pi_cmd, 64>`), which the
   audio thread takes at its next block. Every edit is one a finger can already send (D51).
-- **It finds Rhythm** by Rack's own pointer to the touching module, the editor's
-  `rightExpander.module`, checked to be Rhythm (D187). No library.
+- **It finds Rhythm** by Rack's own pointers to the touching modules, the editor's
+  `rightExpander.module` and then its `leftExpander.module` (D220), checked to be Rhythm (D187). No library.
 - **It reads** through Rhythm's widget too, on the drawing thread: the chosen row and the playhead
   from the view the widget keeps; the other fifteen rows from the last snapshot published, up to
   250 ms old.
@@ -85,14 +142,17 @@ What is left to design is O60.
 - **Expander messages** (R18, R164): each module has a left and a right expander; a module
   writes a double buffer its touching neighbour reads, with one engine frame of latency, one
   sample in Rack 2. A message reaches only a touching neighbour; a second hop needs the first
-  module to pass it on. **We do not use them:** the editor goes through the widgets, above.
+  module to pass it on. **The editor's drawing and presses do not use them:** they go through the widgets, above. Its
+  three jacks do (D221): a trigger is the audio thread's, Rack may run the two modules on two threads in one
+  frame, and the message is always exactly one frame late.
 - **Reaching into a neighbour directly** (its params and ports): the Plugin Guide warns of
   "inconsistent latency (0 or 1 engine frames)" (R164). We do not do it from the audio thread.
 - **A cable** is one sample in Rack 2 (R157). The breakout is cabled, so it needs no expander
   code and survives any rework. Out and back through it costs samples; summed with a dry copy it
   combs (D178 item 7, ENGINE §22's latency table).
-- **One module can touch Rhythm's right edge.** That is why the editor is on the left, leaving
-  the right for the sends (D176 item 4).
+- **One module can touch each of Rhythm's edges.** That is why the editor was on the left only, leaving
+  the right for the sends (D176 item 4), until D220 let it stand on either. A module beyond it does not touch
+  Rhythm: what that one would need is D220 item 7, not built.
 
 ## Rack 3: what we know, and how sure (read 2026-12-07)
 
@@ -112,7 +172,8 @@ What it means for us:
 - **The breakout** is cabled: no expander code, so nothing of it depends on the rework. Its
   REST loop back into SOUNDS IN is a feedback loop, so in Rack 3 it would take a block rather
   than samples (R162) ⚠, a reading.
-- **The editor** uses no expander messages, only the widgets. Whether Rack 3 keeps one widget
+- **The editor** uses expander messages for its three jacks (D221), which would be reworked with the API ⚠, and
+  the widgets for the rest. Whether Rack 3 keeps one widget
   able to find its neighbour is not said ⚠.
 - **The sends** need the expander API proper, so they wait for it (D179).
 
@@ -122,7 +183,7 @@ What it means for us:
   shelf; re-check the editor's widget path and the breakout's REST loop against it; add the
   facts to `docs/REFERENCES.md` and correct this page's table.
 - **Rhythm listed in the VCV Library:** `expanders` may merge into main (D180), unless Kenny
-  has ruled O57 to add a terminal-store listing.
+  has ruled O57 to add a terminal-store listing. *(2026-12-31: no longer a condition, D223.)*
 - **Issue 259 ruled** (a one-channel cable into Rhythm's own inputs): the breakout's mono rule,
   output 1 only (D178, third pass), was chosen to match Fundamental's Split; re-read it beside
   259's answer.

@@ -113,16 +113,21 @@ pub fn previous_path(beat: &Path) -> PathBuf {
 /// The engine's snapshot as it is now, from the audio thread's next block.
 pub fn snapshot_now(shared: &Shared) -> Result<Vec<u8>, String> {
     use std::sync::atomic::Ordering;
+    // A snapshot the pattern asked for (`pattern.rs`) may be waiting, or be on its way: only one
+    // that holds every command queued by now is an answer.
+    let queued = shared.queued();
+    shared.saved.lock().unwrap().len = 0;
     shared.want_save.store(true, Ordering::Release);
     let until = Instant::now() + Duration::from_millis(500);
     while Instant::now() < until {
-        let taken = {
-            let mut s = shared.saved.lock().unwrap();
-            let n = std::mem::take(&mut s.1);
-            (n > 0).then(|| s.0[..n].to_vec())
-        };
-        if let Some(b) = taken {
-            return Ok(b);
+        {
+            let s = shared.saved.lock().unwrap();
+            if s.len > 0 {
+                if s.taken.wrapping_sub(queued) as isize >= 0 {
+                    return Ok(s.bytes[..s.len].to_vec());
+                }
+                shared.want_save.store(true, Ordering::Release);
+            }
         }
         std::thread::sleep(Duration::from_millis(2));
     }

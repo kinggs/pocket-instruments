@@ -21,9 +21,10 @@
 use pi_term::audio::{Runner, Shared};
 use pi_term::bank::Bank;
 use pi_term::ffi::*;
-use pi_term::host::{self, Action, Host, Mode, Overlay};
+use pi_term::host::{self, Action, Host, Mode, Overlay, Room};
 use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 use pi_term::menu::{self, Intro, Menu};
+use pi_term::pattern::{Picture, Watch};
 use pi_term::screen::{self, Cell, Grid, Painter, Tok};
 use pi_term::settings::{self, Config, Settings};
 use std::fmt::Write as _;
@@ -111,6 +112,8 @@ struct Rig {
     lit: u16,
     ms: u64,
     reduced: bool,
+    watch: Watch,
+    picture: Option<Picture>,
 }
 
 impl Rig {
@@ -151,6 +154,8 @@ impl Rig {
             lit: 0,
             ms: 0,
             reduced: s.reduced.0,
+            watch: Watch::default(),
+            picture: None,
         };
         r.run(1);
         r
@@ -166,7 +171,9 @@ impl Rig {
         for _ in 0..blocks {
             self.runner.block(None, 480, 1);
             self.ms += 10;
-            self.lit = self.cores.update(&self.shared.view(), self.ms);
+            let (view, taken) = self.shared.view_taken();
+            self.lit = self.cores.update(&view, self.ms);
+            self.picture = self.watch.look(&self.shared, &view, taken, self.ms);
         }
     }
 
@@ -218,6 +225,26 @@ impl Rig {
         self.send(&kitty_bytes(c, false, Kind::Release));
     }
 
+    /// The pattern as the program shows it, at 80 by 24 in the display's place or `wide` (D206).
+    fn pattern(&self, wide: bool) -> Grid {
+        let view = self.shared.view();
+        let woven = weave(&view, self.reduced);
+        let s = screen::Scene {
+            view: &view,
+            weave: &woven,
+            cores: self.lit,
+            flicker: true,
+            host: &self.host,
+            message: None,
+            pattern: self.picture.as_ref(),
+        };
+        if wide {
+            screen::wide_screen(&s)
+        } else {
+            screen::main_screen(&s)
+        }
+    }
+
     fn grid(&self, pocket: bool) -> Grid {
         let view = self.shared.view();
         let woven = weave(&view, self.reduced);
@@ -228,6 +255,7 @@ impl Rig {
             flicker: screen::flicker_lit(self.ms, self.reduced),
             host: &self.host,
             message: None,
+            pattern: None,
         };
         if pocket {
             screen::pocket_screen(&s)
@@ -267,8 +295,8 @@ fn shot(file: &'static str, grid: Grid, mono: bool) -> Shot {
     Shot { file, grid, mono }
 }
 
-/// Every scene: the 28 of `design/term/` (`docs/TERMINAL.md` and `design/DESIGN.md` say what
-/// each shows) and the README's three SVGs.
+/// Every scene of `design/term/` (`docs/TERMINAL.md` and `design/DESIGN.md` say what
+/// each shows), the README's SVGs and the manual's.
 fn shots() -> Vec<Shot> {
     // The menu as a player first sees it: no option, no config file.
     let first = settings(&[], false);
@@ -382,6 +410,133 @@ fn shots() -> Vec<Shot> {
     ));
     v.push(shot("term/term-pattern-pocket.ans", r.grid(true), false));
 
+    // The pattern, all sixteen sounds (D206): the scene of the drawings Kenny ruled on, write on
+    // and the hat chosen, the bar's second time round, step 13.
+    let mut r = Rig::new(Mode::Tap, BAR.as_bytes(), &tap);
+    r.tap("` p73");
+    r.until_step(1);
+    r.until_step(13);
+    for (wide, colour, mono, svg) in [
+        (
+            false,
+            "term/term-pattern-display.ans",
+            "term/term-pattern-display-no-color.ans",
+            "term-pattern-display.svg",
+        ),
+        (
+            true,
+            "term/term-pattern-beside.ans",
+            "term/term-pattern-beside-no-color.ans",
+            "term-pattern-beside.svg",
+        ),
+    ] {
+        r.host.room = if wide { Room::Wide } else { Room::Main };
+        v.push(shot(colour, r.pattern(wide), false));
+        v.push(shot(mono, r.pattern(wide), true));
+        v.push(shot(svg, r.pattern(wide), false));
+    }
+    // The cursor (D211), stopped on the same bar: the snare's step 5 just written by space, and the
+    // cursor moved on to the open hat's step 7, which is off.
+    for (wide, colour, mono, svg) in [
+        (
+            false,
+            "term/term-cursor-display.ans",
+            "term/term-cursor-display-no-color.ans",
+            "term-cursor-display.svg",
+        ),
+        (
+            true,
+            "term/term-cursor-beside.ans",
+            "term/term-cursor-beside-no-color.ans",
+            "term-cursor-beside.svg",
+        ),
+    ] {
+        let mut r = Rig::new(Mode::Tap, BAR.as_bytes(), &tap);
+        if wide {
+            r.host.room = Room::Wide;
+        }
+        r.tap("72");
+        r.send(b"\x1b[B");
+        for _ in 0..4 {
+            r.send(b"\x1b[C");
+        }
+        r.send(b" ");
+        for arrow in [b"\x1b[B", b"\x1b[B", b"\x1b[C", b"\x1b[C"] {
+            r.send(arrow);
+        }
+        r.run(30);
+        v.push(shot(colour, r.pattern(wide), false));
+        v.push(shot(mono, r.pattern(wide), true));
+        v.push(shot(svg, r.pattern(wide), false));
+    }
+
+    // The chain line (D213, D217): the three patterns playing, the cursor on the second place; then on
+    // `+`, a pattern just added; then on `copy`, a used pattern asking; then a range
+    // being picked, and looping.
+    for (wide, colour, mono, svg, add, copy, [range, looped, looped_mono]) in [
+        (
+            false,
+            "term/term-chain-display.ans",
+            "term/term-chain-display-no-color.ans",
+            "term-chain-display.svg",
+            "term/term-chain-display-add.ans",
+            "term/term-chain-display-copy.ans",
+            [
+                "term/term-chain-display-range.ans",
+                "term/term-chain-display-loop.ans",
+                "term/term-chain-display-loop-no-color.ans",
+            ],
+        ),
+        (
+            true,
+            "term/term-chain-beside.ans",
+            "term/term-chain-beside-no-color.ans",
+            "term-chain-beside.svg",
+            "term/term-chain-beside-add.ans",
+            "term/term-chain-beside-copy.ans",
+            [
+                "term/term-chain-beside-range.ans",
+                "term/term-chain-beside-loop.ans",
+                "term/term-chain-beside-loop-no-color.ans",
+            ],
+        ),
+    ] {
+        let mut r = Rig::new(Mode::Tap, CHAIN.as_bytes(), &tap);
+        if wide {
+            r.host.room = Room::Wide;
+        }
+        let arrows = |r: &mut Rig, n: usize, a: &[u8]| (0..n).for_each(|_| r.send(a));
+        arrows(&mut r, 17, b"\x1b[B"); // the first place
+        arrows(&mut r, 1, b"\x1b[C");
+        r.tap("o");
+        r.until_step(5);
+        v.push(shot(colour, r.pattern(wide), false));
+        v.push(shot(mono, r.pattern(wide), true));
+        v.push(shot(svg, r.pattern(wide), false));
+        arrows(&mut r, 2, b"\x1b[C");
+        r.tap(" 2"); // the cursor is on done now
+        v.push(shot(add, r.pattern(wide), false));
+        if !wide {
+            v.push(shot("term-chain-adding.svg", r.pattern(wide), false));
+        }
+        r.tap("  3"); // done, copy, and a used one
+        v.push(shot(copy, r.pattern(wide), false));
+        // Shift and an arrow from the third place to the second; then the two loop, once it lands.
+        r.send(b"\x1b");
+        r.send(b"\x1b");
+        arrows(&mut r, 1, b"\x1b[B");
+        arrows(&mut r, 16, b"\x1b[D"); // from the playhead's step to the first
+        arrows(&mut r, 16, b"\x1b[B");
+        arrows(&mut r, 2, b"\x1b[C");
+        r.send(b"\x1b[1;2D");
+        v.push(shot(range, r.pattern(wide), false));
+        r.tap(" ");
+        r.until_step(1);
+        r.until_step(5);
+        v.push(shot(looped, r.pattern(wide), false));
+        v.push(shot(looped_mono, r.pattern(wide), true));
+    }
+
     // The colon's list (D157) on the Amen Break, stopped: the list, then each row asked for.
     let colon = |typed: &str, pocket: bool| {
         let mut r = Rig::amen(Mode::Tap, &auto);
@@ -450,6 +605,10 @@ fn parts(c: Cell) -> ([Tok; 4], Glyph) {
             '▄' => ([bg, bg, fg, fg], None),
             '▌' => ([fg, bg, fg, bg], None),
             '▐' => ([bg, fg, bg, fg], None),
+            '▘' => ([fg, bg, bg, bg], None),
+            '▝' => ([bg, fg, bg, bg], None),
+            '▖' => ([bg, bg, fg, bg], None),
+            '▗' => ([bg, bg, bg, fg], None),
             _ => ([bg; 4], Some((ch, fg, under))),
         },
     }

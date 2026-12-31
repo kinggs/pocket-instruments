@@ -1323,7 +1323,7 @@ file moving; the race harness with `CELL` among its edits; `make bench` before a
 cells themselves, and each host's press, are built and tested on `expanders`.
 
 **Built (2026-12-30, issue 322, pull request 344; ABI 21): the command alone.** `cell` in
-`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. No host sends it yet. The
+`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. The page sends it (on `expanders`). The
 fixture passed as worked, in Rust, C++, Node, the terminal's runner and Rack's self-test, and the rule
 tests are `core/src/tests/cells.rs`. D199 came between: with write mode on, as with write held, a cell on
 another row ends the recording until a slider moves again, and leaves write mode on. The race harness has
@@ -4680,6 +4680,8 @@ selected multiple times"). Choosing a pattern is a chain of one. State: `chain[1
   the chain moves on: `pos = (pos + 1) % chain_len`, `active = chain[pos]`, and the new step
   is step 0 of that pattern, its length read there. After the last pattern "the sequence
   will start over again" (R86). A chain advance moves no generation: `pos` is the moment's.
+- *(Since ABI 22 a range of the chain can loop, and the next place follows one rule for both: "§21, designed
+  2026-12-30", at this section's end.)*
 - **A next chain lands at the end of the bar** (R90: "Pattern changes at the end of bar").
   Read as the boundary where the playing pattern wraps: on a pattern of sixteen steps that
   is the end of its bar. There, before the chain would advance, the next chain becomes the
@@ -4769,6 +4771,7 @@ in R90).
 | 27 | `PATTERN` | `value` 0 to 15: a new chain of that one pattern. Stopped, at once; playing, it is the next chain and lands at the end of the bar. A value past 15 is ignored |
 | 28 | `CHAIN` | `value` 0 to 15: added to the end of the next chain if one waits, else of the chain. Ignored past 15, or when that chain already holds sixteen |
 | 29 | `COPY` | `value` 0 to 15: the active pattern copied to that slot, whole (below). Ignored past 15 |
+| 37 to 39 | `LOOP`, `REMOVE`, `COPY_FROM` | ABI 22: "§21, designed 2026-12-30", at this section's end |
 
 A key does exactly what its edit does (§13's rule since ABI 4), so the fixtures can drive
 patterns with edits alone (D26). Each moves `pi_generation` when it changes what a snapshot
@@ -5006,13 +5009,262 @@ and saved at most once a quarter second (§8): `make play` measured a drag of 15
 about 1.5 s saving 8 times, the last holding the drag's last value. The beat file's open and
 save wait on the `beat/` crate (issue 140). Since built on the page too, the same day (`docs/BEAT.md`, "Built on the page").
 
+### §21, designed 2026-12-30: a loop inside the chain, a place taken out, a copy that names its source (ABI 22; D213, D214, D215; built in the core the same day, "Built" at the end)
+
+*(Three rules changed on 2026-12-31, D222, in the part after this one: a place added ends a loop, every place is no loop, and
+a place added after the last was removed is next.)*
+
+D213 rules the gestures. No snapshot, beat file or link changes: a loop is the moment's.
+
+| Type | Name | Arguments |
+|---|---|---|
+| 37 | `LOOP` | `a`, `b`: a first and a last place, from 0, of the chain on show; in either order. `value` 0: the whole chain, `a` and `b` not read. Any other `value`: a tap or a drag, below |
+| 38 | `REMOVE` | none. The places picked leave the chain on show, or its last if none is |
+| 39 | `COPY_FROM` | `a`: the pattern copied, 0 to 15. `value`: the slot, 0 to 15. Past 15, either: ignored |
+
+**The chain on show** is the next chain while one waits, else the chain: what a snapshot saves and what the
+pattern-held grid shows. When a next chain lands, the list on show does not change, so a tap that
+crosses the landing means the same place.
+
+**State added,** none of it saved: `loop`, the range playing, and `ask`, the range asked for, each none or a
+first and a last place; and `from`, the place a next chain begins at (0 but after a `REMOVE`). `loop`
+is of the chain, `ask` of the chain on show. "Picked" is `ask`. At `pi_init` and after a load: none,
+none, 0.
+
+**`LOOP`.** `a` and `b` are put in order. A first place past the end of the chain on show: ignored. A last
+place past it is held to the last. Then `ask` becomes that range, or none if it already was that range:
+tapped twice, the whole chain. One place is a range of one.
+
+**Where the chain goes next, one rule:**
+
+```
+next_place(fresh):                       # in the chain on show
+  n = 0 if fresh; else from if next_len > 0; else pos + 1
+  if ask:  return n if ask.first <= n <= ask.last else ask.first
+  return n if n < the length on show else 0
+
+at a boundary where the playhead wraps (it replaces the three branches above):
+  pos = next_place(fresh)
+  if next_len > 0:  chain = next; chain_len = next_len; next_len = 0; from = 0
+  loop = ask
+  active = chain[pos], and the run ends if that is another pattern, as before
+```
+
+With no loop and no `REMOVE` this is the rule as it was. So, playing:
+
+- **A loop lands at the end of the bar,** where the playing pattern wraps. Before it the chain plays as it
+  did. If the place after this one is in the range the chain goes on there, else at the range's first.
+- **A loop let go lands there too,** and the chain goes on from the place after the one playing.
+- **`pos` is always a place of the whole chain** (byte 72's list), in a loop as out of it.
+- **A run carries on** round a loop of one place, as across any wrap of the same pattern.
+
+**Stopped, at once.** `LOOP` and `REMOVE` put everything in place on their frame: a next chain left waiting
+by a stop lands, `loop` is `ask`, `pos` is the range's first or 0, `active` is that place's pattern: the one that
+will play, whose steps are then the ones shown and edited.
+
+**`REMOVE`.** With `ask` a range, those places leave the chain on show; with none, its last place. The
+patterns are kept. One place always stays: when every place is picked, the first; when the chain has one,
+nothing happens at all. `ask` becomes none. Playing, the shorter chain is the next chain, so it is shown and
+saved at once and lands at the end of the bar, with `from` the place that would have followed: `from` (or
+`pos + 1` if no chain waited), less the places removed before it, or the first place after the gap if it was
+itself removed. Past the new end it is 0. So the place playing may be removed, or one before it, and
+the next bar is what would have come next. Several removals in one bar add up.
+
+**With the rest of §21 and §4:**
+
+| When | What happens |
+|---|---|
+| `PATTERN`, or the first key under a held `pattern` | A new chain: `ask` is none and `from` 0. Playing, the loop goes on until the new chain lands. Stopped, all at once |
+| `CHAIN`, or a further key | Added to the end of the chain on show, as today. The loop goes on; the new place is outside it |
+| `LOOP` while a next chain waits | A range of that next chain. It lands with it, and the chain starts at the range's first |
+| `COPY`, `COPY_FROM`, `STEP` and every other edit | As ever. The chain and the loop do not move |
+| Stop | `loop` and `ask` stay, and one that waits goes on waiting, as a next chain does |
+| Play, or a reset | At the first step: what waits lands, and the chain starts at the range's first, or at 0 |
+| An external clock, a step an edge or a beat | The same: all of it is at a step boundary |
+| A load | `loop` and `ask` none, `from` 0. ⚠ A host that loads while playing hears the new chain's first pattern at once, as today |
+
+**`COPY_FROM`** writes into slot `value` everything pattern `a` holds, as `COPY` does with the active one.
+Onto itself: nothing. Onto the active pattern: at once, playing or stopped, and if its new length is
+at or under the playhead's step the pattern wraps at the next boundary, as after `LENGTH`. The active
+pattern, the chain, a next chain, a loop and write mode stay.
+
+**The generation** moves for `REMOVE` when it takes something out and for `COPY_FROM` when the slot's bytes
+change. Never for `LOOP`, stopped or playing: a snapshot holds the same.
+
+**The view.** `PI_VIEW_SIZE` stays 360. Bytes 88 to 92, retired and zero since ABI 18:
+
+| Offset | Size | Field |
+|---|---|---|
+| 88 | 1 | `PI_VIEW_LOOP`: the first place of the loop playing, in the chain at 72 |
+| 89 | 1 | `PI_VIEW_LOOP_LEN`: how many places it has; 0 for none, and 88 is then 0 |
+| 90 | 1 | `PI_VIEW_ASK`: the first place of the loop asked for, in the chain on show |
+| 91 | 1 | `PI_VIEW_ASK_LEN`: how many; 0 for none, and 90 is then 0 |
+| 92 | 1 | `PI_VIEW_THEN`: the place of the chain on show that plays next: `next_place`, or, while flag 3 is clear, where play begins |
+
+93 to 95 stay zero. **Something waits** when byte 67 is not 0, or 88 and 89 differ from 90 and 91. The shed
+(96) follows `next_place`, so it and the weave show the step that will really come.
+
+**As text, fixture format 10:** format 9's line (which is format 5's) with ` loop=<88> ask=<90> then=<92>` on its
+end: a range as its first and last place, a hex digit each (`12`), or `-`; `then` one hex digit. The commands
+`loop` (`first`, `last`, `value`), `remove`, and `copy_from` (`from`, `value`) land where a key does, a frame after
+their step's boundary.
+
+#### For the hosts: the same commands from all three
+
+| The player | Send |
+|---|---|
+| holds `pattern`, presses keys | `KEY_DOWN` 17 and the grid keys, as today. A host that does not press keys: `PATTERN` for the first, `CHAIN` for each after |
+| `+`, then keys | `CHAIN` for each, and no `KEY_DOWN`: under a held 17 the first key would be a new chain. It never restarts |
+| taps a place | `LOOP` *n*, *n*, 1, whether or not it loops now |
+| drags across places | `LOOP` *first*, *last*, 1, once, when the finger lifts: sent twice it lets go |
+| wants the whole chain, whatever is picked | `LOOP` 0, 0, 0 |
+| `remove` | `REMOVE` |
+| `copy`, then a key | `COPY_FROM`: `a` the pattern at place 90 of the chain on show, or byte 64 while 91 is 0; `value` the key |
+| holds a place, then a key | `COPY_FROM` with that place's pattern. No `LOOP` |
+
+**Drawing the line.** The chain on show; while 91 is not 0 the places outside it dark. The frame of the place
+playing is `pos` (65), but only while byte 67 is 0: with a next chain waiting, `pos` is a place of the chain
+leaving. While something waits, the place at 92 is the one to flicker (0 for a new chain; the place
+that follows after a `REMOVE`).
+
+**A step that fires, lit like the keys: nothing is added.** The view has it for all sixteen sounds: sound
+*t* has just sounded when `PI_VIEW_FIRES` + *t* moved (a counter, so a late view loses none); the playhead's step
+is `PI_VIEW_STEP` while flag 3 is set; the effect heard is `PI_VIEW_HEARD`, and the sounds it reaches
+`PI_VIEW_FX_SOUNDS`; the keys' half step of white is §14's. Which cells are set is the snapshot's, as for the
+rest of the grid (E2). ⚠ Light the cell on the playhead's step, and only if it is set: a tap also moves
+the counter. While a repeat (effects 9 to 12) runs, a sound fires from the run's column, so a cell can stay dark
+where its key goes white.
+
+#### Worked by hand: `patterns-loop`
+
+120 bpm; patterns 1 to 4 are four steps long, pattern *p* with sound *p* on step 1; the chain 1 2 3 4. Patterns,
+places, sounds and steps below are from 0, as in the trace. Run step *n* is tick 96 *n*; a command
+lands a frame after its boundary, but `play`, `chain` and `pattern` on it; the view is read after it.
+
+| Run | Sent | pat | pos | chain | next | loop | ask | then | Trace at the wrap |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | the edits | 0 | 0 | 0123 | - | - | - | 0 | |
+| 1 | loop 2 2 | 2 | 2 | 0123 | - | 22 | 22 | 2 | |
+| 2, 3 | play | 2 | 2 | 0123 | - | 22 | 22 | 2 | `192 trig 2 0` |
+| 7 | loop 2 2 | 2 | 2 | 0123 | - | 22 | - | 3 | at 6, `576 trig 2 0` |
+| 10 | | 3 | 3 | 0123 | - | - | - | 0 | `960 trig 3 0` |
+| 11 | loop 2 1 | 3 | 3 | 0123 | - | - | 12 | 1 | |
+| 14 | | 1 | 1 | 0123 | - | 12 | 12 | 2 | `1344 trig 1 0` |
+| 19 | remove | 2 | 2 | 0123 | 03 | 12 | - | 1 | at 18, `1728 trig 2 0` |
+| 21 | chain 1 | 2 | 2 | 0123 | 031 | 12 | - | 1 | |
+| 22 | | 3 | 1 | 031 | - | - | - | 2 | `2112 trig 3 0` |
+| 23 | loop 2 2 | 3 | 1 | 031 | - | - | 22 | 2 | |
+| 24 | copy 0 to 5 | 3 | 1 | 031 | - | - | 22 | 2 | |
+| 25 | pattern 5 | 3 | 1 | 031 | 5 | - | - | 0 | |
+| 26 | | 5 | 0 | 5 | - | - | - | 0 | `2496 trig 0 0` |
+| 27 | remove | 5 | 0 | 5 | - | - | - | 0 | |
+| 28 | loop 0 0 | 5 | 0 | 5 | - | - | 00 | 0 | |
+| 29 | stop | 5 | 0 | 5 | - | - | 00 | 0 | |
+| 30 | chain 3 | 5 | 0 | 53 | - | - | 00 | 0 | |
+| 31 | loop 1 1 | 3 | 1 | 53 | - | 11 | 11 | 1 | |
+| 32 | remove | 5 | 0 | 5 | - | - | - | 0 | |
+
+- **7 and 10:** let go while it loops, and the chain goes on at place 3, not at 0. **11:** a drag to the left.
+  Place 4 is past the end and 0 is outside the range, so it starts at 1.
+- **19 to 22:** places 1 and 2 go while 2 plays. What followed was place 3, now 1; the place added at 21 joins the
+  waiting chain and restarts nothing.
+- **25:** the new chain drops the loop asked for at 23, which never lands. **27:** a chain of one: nothing.
+- **29 to 31:** a loop not landed waits through the stop; the next one, stopped, is at once.
+
+**Proven when built by:** that table as a fixture committed before any code, in every runner; a rule test for each
+bullet and row above; every existing trace, view, snapshot and render file unmoved; planted faults
+caught by name; the race harness with the three commands among its edits; `make bench` before and after.
+
+**Built in the core (2026-12-30; ABI 22); no host sends the three commands yet.** `Bank` in
+`core/src/seq.rs`: `next_place` is the pseudo-code above, and `after` (the shed) and the view's byte 92 read
+it too. `patterns-loop` passed as worked at its first run in Rust, C++, Node and the terminal's runner; Rack's
+self-test leaves format 10 out until its module sends the commands. The rule tests are
+`core/src/tests/loops.rs`. Every older trace, view and snapshot in the report and all 468 render files are
+the same bytes, and 2 000 seeds of the fuzz against the ABI 21 library but for bytes 88 to 92. 26 faults
+planted, the unplanted copy passing first: 24 caught at once, the other two after a test was added for
+them. The race harness adds, loops and removes places of a chain of one pattern repeated, since with several
+the audio thread's pace would choose which one an edit reaches; it holds the loop asked for to
+the model's. `pi_size` 24 768 to 24 776; the `.wasm` 59 804 to 61 167 bytes (P1's bar is 64 KB). The cost a
+frame: none the bench can see (`make pairs`, ten rounds: `beat` 15.6 and 15.6 ns, `rack` 27.9 and 28.0,
+every case within the rounds' spread).
+
+### §21, designed 2026-12-31 (D222): what ends a loop, what never begins one, and a place added after a removal (D222; built in the core the same day, "Built" at the end)
+
+Three rules of the part above change. Nothing else in it does: no command, view byte, snapshot or event is new.
+
+1. **A range of every place is no loop.** In `LOOP`, once the range is in order and held to the last place:
+   `ask` becomes that range, or none if it already was that range **or if it holds every place of the chain on
+   show**. So a chain of one place cannot loop. Stopped, it is still at once: `pos` is then 0.
+2. **`CHAIN` that adds a place ends a loop.** `ask` becomes none. Playing, the loop's bar plays out and the chain
+   goes on from the place after, as after any loop let go. Stopped, and only if `ask` was a range, everything is
+   put in place as `LOOP` does it: `pos` 0, a next chain left waiting landed. A seventeenth place is ignored, and ends
+   nothing. The further keys under a held `pattern` are `CHAIN`, so they do the same.
+3. **`from` is not held to the shorter chain.** After a `REMOVE`, a place that would have followed past the new end stays
+   one past the end, where the part above made it 0. `next_place` gives 0 for it, so nothing is heard or seen to differ, unless a
+   place is added before the bar ends: that place is then the next, as it is when nothing was removed.
+
+`REMOVE`'s "when every place is picked, the first" then cannot arise: `ask` is never every place. Stop does not change: what
+waits goes on waiting (D222, "Where the script and the engine differ").
+
+Worked by hand in `fixtures/designed/`: `patterns-loop` again, where only the views at 28, 29 and 30 change (`ask=00` is
+`ask=-`: a chain of one), and `patterns-loop-ends`, 120 bpm, the four patterns of `patterns-loop`:
+
+| Run | Sent | pat | pos | chain | next | loop | ask | then |
+|---|---|---|---|---|---|---|---|---|
+| 1 | loop 2 2, stopped | 2 | 2 | 012 | - | 22 | 22 | 2 |
+| 2 | loop 0 2: every place | 0 | 0 | 012 | - | - | - | 0 |
+| 3 | loop 1 1 | 1 | 1 | 012 | - | 11 | 11 | 1 |
+| 4 | chain 3 | 0 | 0 | 0123 | - | - | - | 0 |
+| 5, 6 | loop 1 2; play | 1 | 1 | 0123 | - | 12 | 12 | 1, then 2 |
+| 7 | chain 0 | 1 | 1 | 01230 | - | 12 | - | 2 |
+| 10 | | 2 | 2 | 01230 | - | - | - | 3 |
+| 11 | loop 4 4 | 2 | 2 | 01230 | - | - | 44 | 4 |
+| 12 | loop 0 4: every place | 2 | 2 | 01230 | - | - | - | 3 |
+| 14, 15 | loop 3 3 | 3 | 3 | 01230 | - | - | -, then 33 | 4, then 3 |
+| 19 | chain 0, eleven times | 3 | 3 | sixteen | - | 33 | - | 4 |
+| 20 | loop 3 3 | 3 | 3 | sixteen | - | 33 | 33 | 3 |
+| 21, 22 | chain 1: a seventeenth | 3 | 3 | sixteen | - | 33 | 33 | 3 |
+| 23, 24 | pattern 2; loop 0 0 | 3 | 3 | sixteen | 2 | 33 | - | 0 |
+| 26, 27 | loop 0 0 | 2 | 0 | 2 | - | - | - | 0 |
+| 28 | chain 0 | 2 | 0 | 20 | - | - | - | 1 |
+| 30, 31 | loop 0 1 | 0 | 1 | 20 | - | - | - | 0 |
+| 32 | remove: the last, which plays | 0 | 1 | 20 | 2 | - | - | 0 |
+| 33 | chain 1 | 0 | 1 | 20 | 21 | - | - | 1 |
+| 34 | | 1 | 1 | 21 | - | - | - | 0 |
+| 35 | chain 0, chain 3 | 1 | 1 | 2103 | - | - | - | 2 |
+| 36 | remove | 1 | 1 | 2103 | 210 | - | - | 2 |
+| 37 | stop | 1 | 1 | 2103 | 210 | - | - | 0 |
+| 38, 39 | play | 2 | 0 | 210 | - | - | - | 1 |
+
+Hits: `576 trig 1 0`, `960 trig 2 0`, `1344`, `1728` and `2112 trig 3 0`, `2496 trig 2 0`, `2880 trig 0 0`, `3264 trig 1 0`,
+`3648 trig 2 0`. The place added at 28 is heard at 30: before these rules the loop asked for at 27 would have kept it silent. The
+one added at 33 is heard at 34, where the first place would have been.
+
+**Proven when built by:** both files moved into place unchanged and run by every harness; a rule test for each
+sentence above, and the rule tests of the part above that say otherwise changed by this decision; the other traces, views
+and renders unmoved; planted faults caught by name.
+
+**Built in the core (2026-12-31; ABI 22 still).** `ask_loop`, `add` and `remove` in `core/src/seq.rs`. Both files moved into
+place first, and the core as it was failed `patterns-loop-ends` at its second view, the first new rule; with the rules it passed as
+worked at its first run. In the report nothing but `patterns-loop`'s `ask=00` lines moved. Against the library from before:
+- `make fuzz` built with `-DFUZZ_BEFORE_D222`, which sends no `LOOP` and no `REMOVE`: 2 000 seeds, the same bytes. With them, 219 of
+  the 2 000 differ, as they should.
+- **That they differ only here:** a throwaway harness sent one command a call, 20 000 seeds and 2.3 million calls, and gave the old
+  library rules 1 and 2 as the commands they equal (`LOOP` 0 for a `LOOP` of every place, 233 000 times; `LOOP` 0 before a `CHAIN` or a
+  key that adds, 76 000 times). Every byte of the sound, the events, the view, the snapshot and the generation was the same up to
+  each seed's first place added past a removed end (18 781 seeds), where a seed stopped: there the old core's next place
+  was 0 and the new one's was the place added, or, in one seed, the bar ended on that very frame and each played its own.
+
+Nine faults planted, the unplanted copy passing first, all caught by name. `pi_size` is 24 776 as before; the `.wasm` 61 167 to
+61 364 bytes (the bar is 64 KB).
+
 ## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
-(the editor's boards are now on [The editor: every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor)):
+(the pattern's boards are now on [The pattern on every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern), D213):
 the row and chain editor (issue 5; D177, boards EdRack to EdStates), the voice breakout (issue
 13; D178, BrRack to BrStack) and the effect sends, an idea (D86, O20; D179, SdRack to SdCabled).
-D176 asks how many kinds there are and which are expanders (Ar1 to Ar3). All four are proposed
+D176 asks how many kinds there are and which are expanders (Ar2; Ar1 and Ar3 are archived). All four are proposed
 and not ruled (O53 to O56). This section says what each asks of the core. **It decides no core
 rule:** where the editor needs one, it is a question for Kenny, with its options and the
 designer's recommendation. Until Kenny rules, the code does what §1 to §21 say. No command, view
@@ -5068,7 +5320,7 @@ snapshot (version 5), saved at most four times a second while the generation mov
 | E1 | Reach a pattern that is not active. `STEP`, `PROB`, `LENGTH`, `FX` and `KEEP` act on the active one; `PATTERN` while playing replaces the chain where the playing pattern wraps (§21) | a pattern argument on those edits; an edit target apart from `active`; or none, other patterns shown and not edited | none for the first build; a pattern argument later, if needed |
 | E2 | Read the whole grid | the snapshot, at most 4 a second, up to 250 ms late, no ABI change; or a new view field, the active pattern's sixteen rows (32 bytes by arithmetic ⚠), a new ABI | the snapshot, with the chosen row from the view; a view field when live record (issue 15) is built |
 | E3 | Duplicate | `COPY` into a slot the host picks, the lowest unused (byte 68), a host rule; or a new `DUPLICATE` edit (D133 item 7) | `COPY` into the lowest unused slot; a used slot needs a second press |
-| E4 | Copy from a slot that is not active: `COPY`'s source is always the active pattern | waits on E1 | none: it waits on E1 |
+| E4 | Copy from a slot that is not active: `COPY`'s source is always the active pattern | waits on E1 | none: it waits on E1. *(2026-12-30: `COPY_FROM` names its source, D215; §21)* |
 | E5 | Chain edits beyond append | append only (`CHAIN`, today); or insert, delete and reorder edits, landing where the pattern wraps (R90) | append only; the editor's chain strips are for seeing |
 | E6 | A cell's edit (Rack, the one host where a cell is pressed) | `STEP` alone, which keeps nothing (§20: a host's edit is not a hand); or `STEP` and `KEEP` with the chosen sound's A and B, as a grid key in write mode sends | `STEP` and `KEEP`, so a step set in the editor is the step a key would set |
 | E7 | A finger nobody pressed: may a host send sound and key *n* for a tap that is not a key (D51)? | yes; or no, and the editor needs its own choose edit | yes; and choosing a row always chooses that sound on the instrument, ruled together |
@@ -5141,8 +5393,8 @@ the eight questions above, as recommended (D177, "Ruled 2026-12-07"):
 | E1 | None in the first build: other patterns are shown, not edited |
 | E2 | The snapshot, with the chosen row and the playhead from the view; a view field when live record (issue 15) is built, as its own design then |
 | E3 | `COPY` into the lowest unused slot (byte 68), a host rule; a used slot needs a second press. No `DUPLICATE` edit |
-| E4 | Not put to Kenny: it waits on E1 |
-| E5 | Append only (`CHAIN`, today); the editor's chain strips are for seeing |
+| E4 | Not put to Kenny: it waits on E1. *(2026-12-30: answered, D215)* |
+| E5 | Append only (`CHAIN`, today); the editor's chain strips are for seeing *(2026-12-30: a place can be looped and removed, D213, D214)* |
 | E6 | A Rack cell sends `STEP` and `KEEP` with the chosen sound's A and B, as a grid key in write mode does |
 | E7 | Yes: a host may send sound and key *n* for a row tab, and choosing a row always chooses that sound on the instrument |
 | E8 | Not ruled: a reading to check against the code ⚠ |
@@ -5186,7 +5438,7 @@ No command, view byte, snapshot byte, call, trace or fixture changes.
 - **Two kinds, confirmed** (O53 (2), (3)): the editor the only expander, the breakout cabled;
   the sends a later third kind, parked until Rack 3 (D176, D179).
 - **The builds live on the `expanders` branch** until Rhythm is in the VCV Library (D180); this
-  section stays on main.
+  section stays on main. *(Since 2026-12-31 they are built on `main`, hidden until published: D223.)*
 
 No command, view byte, snapshot byte, call, trace or fixture changes.
 
@@ -5210,3 +5462,27 @@ one command, `CELL` (D198, §13).
 E1 (another pattern is shown, not edited), E5 (chains append only) and the Rack read (D187) do not
 change. The ruling alone moves no command, view byte, snapshot byte, call, trace or fixture; §13's
 rule moves three fixtures when it is built.
+
+## 23. The scale: slider A held to a scale's notes, by the hosts (`pi_snap`; designed 2026-12-31; D227 ⚠; in ABI 22)
+
+A host with a scale chosen asks the core which position of slider A to send in place of the hand's. The engine
+itself does not know a scale: no command, no view byte, no snapshot byte, and no sound changes.
+
+`pi_snap(sound, sampled, value, root, scale, way)`: pure, takes no engine, any thread. `sound` 0 to 15;
+`sampled` not 0 when that sound plays its sample (the view's bytes 18 and 19); `root` 0 to 11, C to B; `way` 0
+the nearest, 1 the next note up, 2 the next down.
+
+- **The positions.** Slider A of sounds 15 and 16 is a note n, 0 to 24, n = floor(value × 24 / 65535) (D49; a
+  sample's 25 semitones by the same rule, D50). Note n's position is the lowest value that plays it,
+  p(n) = ceil(65535 n / 24). p(12) is 32768, the slider's middle, and p(24) is 65535, the only value that plays 24.
+- **The names.** Note 0 is an A on both (A2 and A0), and on 15's sample. On 16's sample it is a C.
+- **The scales,** in semitones above the root: 1 major 0 2 4 5 7 9 11; 2 minor 0 2 3 5 7 8 10; 3 major
+  pentatonic 0 2 4 7 9; 4 minor pentatonic 0 3 5 7 10; 5 semitones, all twelve.
+- **The nearest** is the p(n) in the scale closest to `value`; between two as close, the lower.
+- **The next** is counted from the note `value` plays: the first in the scale above it, or below it. With none
+  left that way, the last one in the scale that way.
+- **`PI_SNAP_NONE`, 0xFFFFFFFF,** for any other sound, `scale` 0 or past 5, `root` past 11 or `way` past 2: the
+  host does what it does with no scale.
+
+Two octaves hold at least 10 notes of every scale here. `fixtures/snap.txt` has positions worked by hand from
+these rules, and the native and WebAssembly builds are both held to it.

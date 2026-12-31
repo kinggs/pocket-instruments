@@ -502,7 +502,7 @@ impl Engine {
         };
         b[60..62].copy_from_slice(&ea.to_le_bytes());
         b[62..64].copy_from_slice(&eb.to_le_bytes());
-        // §16: bytes 70, 71 and 88 to 95 are retired since ABI 18 (D167), zero.
+        // §16: bytes 70, 71 and 93 to 95 are retired since ABI 18 (D167), zero.
         // §21 (ABI 16): the active pattern, the chain's position and length, the next chain's
         // length, the used patterns, then the chain and the next chain as nibbles, entry 2i low
         // and 2i + 1 high, zero past their lengths.
@@ -520,6 +520,15 @@ impl Engine {
                 b[at + i / 2] |= (p & 15) << (4 * (i & 1));
             }
         }
+        // §21 (ABI 22; D214): the loop playing, the loop asked for, and the place of the chain on
+        // show that plays next, or where play begins.
+        b[88..93].copy_from_slice(&[
+            bank.looping.first,
+            bank.looping.len,
+            bank.ask.first,
+            bank.ask.len,
+            bank.next_place(!self.seq.started()),
+        ]);
     }
 
     /// §17: the effect sounding now. Nothing until a step has played since play; then the

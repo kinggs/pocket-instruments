@@ -236,8 +236,8 @@ a cable from us into their filter." In Rack, integration is a cable, not shared 
 The look is drawn in public, in Claude Design:
 
 - **[The design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK)**, "Pocket Instruments: design": every board for the
-  instruments, in pages (start here, Loom, Rhythm, the weave, Sampler and after, expanders).
-  Each board is named proposed, ruled or built.
+  instruments, in pages (start here, Loom, Rhythm, the pattern on every host, the weave, Sampler and after, expanders,
+  and two archives, not for building). Each board's name says where it stands: idea, proposed, ruled, built or archived.
 - **[Loom, the design system](https://claude.ai/artifact/EzTa2cGzc2duUV25f9Huo1)**: the colour tokens, the type and the rules. No
   components.
 

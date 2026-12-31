@@ -178,6 +178,25 @@ pub struct Bank {
     /// none), zero past them.
     pub next: [u8; PATTERNS],
     pub next_len: u8,
+    /// §21, designed 2026-12-30 (D214): the place the next chain begins at: 0, but after a
+    /// `REMOVE`, which goes on with what followed: one past the end where that was the start over,
+    /// so that a place added before the bar ends is next (D222). 0 while none waits.
+    pub from: u8,
+    /// The loop playing, places of `chain`; and the loop asked for, places of the chain on show
+    /// (`shown`), which becomes the first where the playing pattern wraps. Not saved.
+    pub looping: Range,
+    pub ask: Range,
+}
+
+/// §21 (D214): `len` places of a chain from `first`; a `len` of 0 is no loop, and `first` then 0.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Range {
+    pub first: u8,
+    pub len: u8,
+}
+
+impl Range {
+    pub const NONE: Range = Range { first: 0, len: 0 };
 }
 
 impl Bank {
@@ -201,6 +220,9 @@ impl Bank {
             pos: 0,
             next: [0; PATTERNS],
             next_len: 0,
+            from: 0,
+            looping: Range::NONE,
+            ask: Range::NONE,
         };
         for pat in &mut b.pats {
             pat.clear();
@@ -225,20 +247,120 @@ impl Bank {
     }
 
     /// §16, ABI 18: the pattern and step the playhead plays after `cur`, as `wrap` would take
-    /// it: on in this pattern, or where it wraps the next chain's first pattern if one waits,
-    /// else the chain's next.
+    /// it: on in this pattern, or where it wraps the pattern of the place that comes next.
     pub fn after(&self, cur: u8) -> (u8, u8) {
         if cur + 1 < self.pat().length {
             return (self.active, cur + 1);
         }
-        let p = if self.next_len > 0 {
-            self.next[0]
-        } else if self.pos + 1 >= self.chain_len {
-            self.chain[0]
-        } else {
-            self.chain[(self.pos as usize + 1) & 15]
+        (self.shown().0[self.next_place(false) as usize & 15] & 15, 0)
+    }
+
+    /// §21 (D214), the one rule for where the chain goes next: the place, in the chain on show,
+    /// that plays when the playing pattern wraps, or, `fresh`, where play or a reset begins. The
+    /// place after this one, or a next chain's own (`from`); from the loop's first where that is
+    /// outside the loop asked for, else from 0 where it is past the end.
+    pub fn next_place(&self, fresh: bool) -> u8 {
+        let waits = self.next_len > 0;
+        let n = match (fresh, waits) {
+            (true, _) => 0, // play restarts the chain (R90)
+            (_, true) => self.from,
+            _ => self.pos + 1,
         };
-        (p & 15, 0)
+        let len = if waits { self.next_len } else { self.chain_len };
+        let Range { first, len: many } = self.ask;
+        if many > 0 {
+            if n >= first && n < first + many {
+                n
+            } else {
+                first
+            }
+        } else if n < len {
+            n
+        } else {
+            0 // after the last, it starts over (R86)
+        }
+    }
+
+    /// §21: what waits lands: a next chain becomes the chain, the loop asked for the loop, and
+    /// `place` the one playing. Says whether the pattern playing changed to another.
+    fn land(&mut self, place: u8) -> bool {
+        if self.next_len > 0 {
+            (self.chain, self.chain_len) = (self.next, self.next_len);
+            (self.next, self.next_len, self.from) = ([0; PATTERNS], 0, 0);
+        }
+        self.looping = self.ask;
+        self.pos = place;
+        let p = self.chain[place as usize & 15] & 15;
+        let changed = p != self.active;
+        self.active = p;
+        changed
+    }
+
+    /// §21's `LOOP` (D214): places `a` to `b` of the chain on show, in either order, alone
+    /// repeat; that range again, every place, or `on` false, and the whole chain plays (D222: every
+    /// place is no loop). Nothing a snapshot holds changes.
+    #[inline(never)]
+    pub fn ask_loop(&mut self, a: u8, b: u8, on: bool, playing: bool) {
+        let len = self.shown().1;
+        let (first, last) = (a.min(b), a.max(b).min(len - 1));
+        let mut want = Range::NONE;
+        if on {
+            if first >= len {
+                return; // no such place
+            }
+            let range = Range {
+                first,
+                len: last - first + 1,
+            };
+            if range != self.ask && range.len != len {
+                want = range;
+            }
+        }
+        self.ask = want;
+        if !playing {
+            self.land(self.next_place(true));
+        }
+    }
+
+    /// §21's `REMOVE` (D214): the places asked for leave the chain on show, or its last; one
+    /// always stays. Playing, the shorter chain is the next chain and goes on with what would
+    /// have followed. Says whether the chain saved changed.
+    #[inline(never)]
+    pub fn remove(&mut self, playing: bool) -> bool {
+        let (mut list, len) = self.shown();
+        if len <= 1 {
+            return false;
+        }
+        let Range { first, len: many } = self.ask;
+        // Never every place: a loop asked for is not (`ask_loop`), and a place added ends it (`add`).
+        let (at, end) = if many > 0 {
+            (first, first + many)
+        } else {
+            (len - 1, len)
+        };
+        let gone = end - at;
+        debug_assert!(gone < len, "one place always stays");
+        // Where the chain would have gone, with no loop, in the shorter chain's places.
+        let mut n = if self.next_len > 0 {
+            self.from
+        } else {
+            self.pos + 1
+        };
+        if n >= end {
+            n -= gone;
+        } else if n > at {
+            n = at;
+        }
+        let left = len - gone;
+        list.copy_within(end as usize..PATTERNS, at as usize);
+        list[left as usize..].fill(0);
+        (self.next, self.next_len) = (list, left);
+        self.from = n;
+        self.ask = Range::NONE;
+        if !playing {
+            self.land(self.next_place(true));
+        }
+        true
     }
 
     #[inline]
@@ -274,17 +396,20 @@ impl Bank {
         let mut one = [0u8; PATTERNS];
         one[0] = n & 15;
         if playing {
-            (self.next, self.next_len) = (one, 1);
+            (self.next, self.next_len, self.from) = (one, 1, 0);
         } else {
             (self.chain, self.chain_len, self.pos, self.active) = (one, 1, 0, n & 15);
-            (self.next, self.next_len) = ([0; PATTERNS], 0);
+            (self.next, self.next_len, self.from) = ([0; PATTERNS], 0, 0);
+            self.looping = Range::NONE;
         }
+        self.ask = Range::NONE; // a new chain ends a loop, where it lands (D214)
         self.shown() != before
     }
 
     /// §21's `CHAIN`: `n` added to the end of the next chain if one waits, else of the chain;
-    /// nothing when that chain already holds sixteen. Says whether anything was added.
-    pub fn add(&mut self, n: u8) -> bool {
+    /// nothing when that chain already holds sixteen. A place added ends a loop (D222): playing, its
+    /// bar plays out; stopped, at once, as `LOOP` lets go. Says whether anything was added.
+    pub fn add(&mut self, n: u8, playing: bool) -> bool {
         let (list, len) = if self.next_len > 0 {
             (&mut self.next, &mut self.next_len)
         } else {
@@ -295,27 +420,21 @@ impl Bank {
         }
         list[*len as usize & 15] = n & 15;
         *len += 1;
+        if self.ask != Range::NONE {
+            self.ask = Range::NONE;
+            if !playing {
+                self.land(self.next_place(true));
+            }
+        }
         true
     }
 
-    /// §21, at a step boundary where the playhead wraps: a next chain lands, or play (and a
-    /// reset) restarts the chain, or the chain moves on. Says whether the pattern playing
+    /// §21, at a step boundary where the playhead wraps: a next chain and a loop asked for land,
+    /// and the chain moves on, or play (and a reset) restarts it (`next_place`). Says whether the pattern playing
     /// changed to another, which ends a run. Out of line: once a pattern, not once a tick.
     #[inline(never)]
     fn wrap(&mut self, fresh: bool) -> bool {
-        if self.next_len > 0 {
-            (self.chain, self.chain_len) = (self.next, self.next_len);
-            (self.next, self.next_len) = ([0; PATTERNS], 0);
-            self.pos = 0;
-        } else if fresh || self.pos + 1 >= self.chain_len {
-            self.pos = 0; // play restarts the chain (R90); after the last, it starts over (R86)
-        } else {
-            self.pos += 1;
-        }
-        let p = self.chain[self.pos as usize & 15] & 15;
-        let changed = p != self.active;
-        self.active = p;
-        changed
+        self.land(self.next_place(fresh))
     }
 }
 

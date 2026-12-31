@@ -10,6 +10,7 @@
 #   - and the Rhythm module's panel, font and font licence (Session 13);
 #   - and the MIT notice of the stmlib and Plaits code the effects port (D77 item 5);
 #   - and the Rust standard library's notices, and our own LICENSE (D208);
+#   - it hides the modules not published yet, and no other (check-published.sh, D223);
 #   - lin-x64: needs no glibc newer than 2.23 and nothing from the system's libstdc++;
 #   - win-x64: needs no DLL that neither Windows nor Rack's own folder provides;
 #   - mac-*: one architecture, the right one; libRack found where Rack puts it
@@ -33,6 +34,7 @@ trap 'rm -rf "$tmp"' EXIT
 zstd -dcq "$file" | tar -xf - -C "$tmp"
 dir=$tmp/pocket-instruments
 [ -f "$dir/plugin.json" ] || fail "no plugin.json in the archive"
+sh "$(dirname "$0")/check-published.sh" "$dir/plugin.json" || fail "the package shows or hides the wrong module (above)"
 case $platform in
 lin-*) bin=$dir/plugin.so ;;
 win-*) bin=$dir/plugin.dll ;;
@@ -45,8 +47,8 @@ list=$dir/res/samples/tracks.txt
 while read -r s; do
     [ -s "$dir/res/samples/$s.s16" ] || fail "no res/samples/$s.s16"
 done < "$list"
-# The Rhythm module's panel and its typeface, with the font's licence (OFL) beside it.
-for f in panel.svg fonts/JetBrainsMono-ExtraBold.ttf fonts/OFL.txt; do
+# The modules' two panels and the typeface, with the font's licence (OFL) beside it.
+for f in panel.svg panel-pattern.svg fonts/JetBrainsMono-ExtraBold.ttf fonts/OFL.txt; do
     [ -s "$dir/res/$f" ] || fail "no res/$f: the Rhythm module would draw no panel or no lettering"
 done
 # D77 item 5: the notice MIT asks for in every copy, and a .vcvplugin is a copy with no source.

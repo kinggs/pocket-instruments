@@ -27,6 +27,9 @@
 // (Pull request 319 built the recording and let write go before each slider move here, since the
 // model could not say which steps took a value. So from c67a9fc to issue 325 nothing was recorded
 // under a race. docs/PROOFS.md, P6, has the bar and the result.)
+// Since issue 5 (D187 item 3) a third thread reads the snapshots too, as the pattern module's drawing
+// does beside the thread that saves: through pi::Shared, whose readers take turns. Every one it reads
+// must be whole (check 2, by an engine of its own), and the sanitizer says if two ever overlap.
 // At the end each fixture's pattern is entered as edits while the core plays, and the
 // snapshot taken is written to <out file>. The Makefile then looks for those bytes in the
 // Node report: the wasm host loaded the same snapshot and gave that fixture's trace.
@@ -47,6 +50,7 @@
 //   loose-slider  the same in an atomic: no data race, but the audio thread may read a value
 //                 newer than the message, one moved after write came up. It starts on a queue
 //                 six blocks after it last found it empty, so that it is behind in every run
+//   bare-reader   a third thread reads the snapshots without the lock the two readers share
 //   lost-end      the audio thread drops the end of a slider's drag (D193): the recording outlives
 //                 the drag, and the steps after it take the resting value
 //
@@ -72,6 +76,7 @@ enum Mode {
     TORN_VIEW,
     BARE_SLIDER,
     LOOSE_SLIDER,
+    BARE_READER,
     LOST_END
 };
 
@@ -110,9 +115,11 @@ struct Layout {
         return s.b + at;
     }
     static uint32_t active(const Snap& s) {
-        // The chain's one entry: no pattern key is pressed here, and no fixture entered leaves a
-        // longer chain. Were one to, the audio thread's pace would choose the pattern edited.
-        if (s.b[CHAIN_LEN] != 1) die("race.cpp expects a chain of one pattern");
+        // Every entry of the chain is one pattern: no pattern key is pressed here, and only the
+        // active pattern is added (ABI 22). Were they to differ, the audio thread's pace would
+        // choose the pattern edited.
+        for (uint32_t i = 1; i < s.b[CHAIN_LEN]; i++)
+            if (s.b[CHAIN + i] != s.b[CHAIN]) die("race.cpp expects a chain of one pattern");
         return s.b[CHAIN];
     }
 };
@@ -172,14 +179,19 @@ struct Allowed {
         if (was.b[Layout::CHOSEN] != now.b[Layout::CHOSEN]) rec = 0;
 
         // What the message itself does to what a step keeps: as today, whatever was recorded.
-        if (c.type == PI_CMD_COPY && c.value != p) {
+        // A copy, from the active pattern or (ABI 22, D215) from the one named.
+        bool copy = c.type == PI_CMD_COPY || c.type == PI_CMD_COPY_FROM;
+        uint32_t source = c.type == PI_CMD_COPY_FROM ? c.a : p;
+        if (copy && c.value != source) {
             for (uint32_t i = 0; i < 256; i++) {
-                auto from = steps.find(p << 8 | i);
+                auto from = steps.find(source << 8 | i);
                 if (from == steps.end())
                     steps.erase(c.value << 8 | i);
                 else
                     steps[c.value << 8 | i] = from->second;
             }
+        } else if (copy) {
+            // Onto itself: nothing.
         } else if (c.type == PI_CMD_KEEP || (c.type == PI_CMD_STEP && c.value == 0)) {
             steps.erase(at(p, c.a, c.b));  // a pair set, or forgotten
         } else {
@@ -196,9 +208,10 @@ struct Allowed {
 
     // Any step may arrive now, or none: the pseudo-code of section 20, for each it could be.
     void arrive(const Snap& now) {
+        if (rec == 0) return;
         uint32_t p = Layout::active(now), t = now.b[Layout::CHOSEN];
         const uint8_t* b = Layout::block(now, p);
-        if (rec == 0 || !b) return;
+        if (!b) return;
         uint16_t own[2] = {u16_at(now.b + Layout::SLIDERS + 4 * t),
                            u16_at(now.b + Layout::SLIDERS + 4 * t + 2)};
         for (uint32_t st = 0; st < b[Layout::LENGTH]; st++) {
@@ -302,15 +315,20 @@ struct Core {
     }
 };
 
+// The snapshots, and the door the fault bare-reader goes in by.
+struct Saved : pi::Shared<Published> {
+    const Published* unlocked() { return newest.latest(); }
+};
+
 struct Shared {
     Mode mode;
     Core core{48000, 1};
     pi::Queue<Msg, 1024> msgs;
-    pi::Queue<Snap, 8> loads;     // the bytes a `load` message refers to, in the same order
-    pi::Latest<Published> saved;  // the audio thread's snapshots, for the other thread
-    pi::Latest<Seen> seen;        // and its views
-    pi::Latest<Snap> inbox;       // split-load only
-    Published two[2];             // two-buffers only
+    pi::Queue<Snap, 8> loads;  // the bytes a `load` message refers to, in the same order
+    Saved saved;               // the audio thread's snapshots, for the other threads
+    pi::Latest<Seen> seen;     // and its views
+    pi::Latest<Snap> inbox;    // split-load only
+    Published two[2];          // two-buffers only
     std::atomic<int> twoIndex{0};
     std::atomic<uint32_t> edits{0},
         loadsDone{0};                     // direct-save only: the counts, without a snapshot
@@ -319,6 +337,7 @@ struct Shared {
     std::atomic<bool> stop{false};
     int idle = 0;
     uint64_t blocks = 0, publishes = 0;  // the audio thread's; read after join
+    uint64_t drawn = 0, drawnTorn = 0;   // the third thread's reads; read after join
     uint64_t recorded = 0;               // its blocks in which a step that arrived took a slider
     explicit Shared(Mode m) : mode(m) {}
 };
@@ -424,6 +443,25 @@ static void audio(Shared& s) {
     if (core.dropped() != 0) die("events were dropped");
 }
 
+// The third thread: the pattern module's drawing, which wants the newest snapshot and no more.
+static void draw(Shared& s) {
+    Core own(48000, 1);
+    Published p{};
+    while (!s.stop.load(std::memory_order_acquire)) {
+        bool got = false;
+        if (s.mode == BARE_READER) {
+            const Published* q = s.saved.unlocked();
+            if ((got = q)) p = *q;
+        } else
+            got = s.saved.read([&](const Published& q) { p = q; });
+        if (got) {
+            s.drawn++;
+            if (own.load(p.snap) != PI_OK) s.drawnTorn++;
+        }
+        std::this_thread::sleep_for(std::chrono::microseconds(100));
+    }
+}
+
 // The second thread: what a UI and a saver do between them.
 struct Other {
     Shared& s;
@@ -471,9 +509,7 @@ struct Other {
             out.loads = s.loadsDone.load(std::memory_order_acquire);
             s.core.save(out.snap);
         } else {
-            const Published* p = s.saved.latest();
-            if (!p) return false;
-            out = *p;
+            if (!s.saved.read([&](const Published& p) { out = p; })) return false;
         }
         reads++;
         if (checker.load(out.snap) != PI_OK) torn++;
@@ -521,6 +557,12 @@ struct Other {
         if (!(b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_STEP))
             ok = ok && b[PI_VIEW_SHED] == 0 && b[PI_VIEW_SHED + 1] == 0;
         ok = ok && b[PI_VIEW_HEARD] <= PI_FX_MAX;
+        // Section 21, ABI 22: both loops are places of their chains, and so is the next place.
+        unsigned chain = b[PI_VIEW_CHAIN_LEN],
+                 shown = b[PI_VIEW_NEXT_LEN] ? b[PI_VIEW_NEXT_LEN] : chain;
+        ok = ok && b[PI_VIEW_LOOP] + b[PI_VIEW_LOOP_LEN] <= chain && b[PI_VIEW_POS] < chain &&
+             b[PI_VIEW_ASK] + b[PI_VIEW_ASK_LEN] <= shown && b[PI_VIEW_THEN] < shown &&
+             b[93] == 0 && b[94] == 0 && b[95] == 0;
         // Since D121 (2026-11-26) the bar is the chosen sound with bpm held (it was 0).
         if (held >> PI_KEY_BPM & 1)
             ok = ok && field == (1u << volume) - 1 && bar == 1u << b[PI_VIEW_SEL];
@@ -628,6 +670,7 @@ struct Other {
             std::memcmp(view.b + PI_VIEW_A, last.b + PI_VIEW_A, 4) != 0 ||
             ((view.b[PI_VIEW_FLAGS] ^ last.b[PI_VIEW_FLAGS]) & flags) != 0 ||
             view.b[PI_VIEW_SEL] != last.b[PI_VIEW_SEL] ||
+            std::memcmp(view.b + PI_VIEW_ASK, last.b + PI_VIEW_ASK, 2) != 0 ||  // no step moves it
             bool(last.b[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE) != allowed.write)
             modes++;
         Snap again;
@@ -701,11 +744,24 @@ struct Other {
                     edit(pi_cmd{0, PI_CMD_FX, a, 0, 0, rnd() % 17});
                 else if (rnd() % 2)
                     edit(pi_cmd{0, PI_CMD_FXSOUND, a, 0, 0, rnd() % 2});
-                else
+                else if (rnd() % 2)
                     edit(pi_cmd{0, PI_CMD_COPY, 0, 0, 0, b});
+                else  // ABI 22 (D215): from any pattern, onto any, the active one too
+                    edit(pi_cmd{0, PI_CMD_COPY_FROM, a, 0, 0, b});
                 break;
             default:
-                edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
+                // The pattern's length, or (ABI 22, D214) the chain's places: added, looped, taken
+                // out. Only the active pattern is added, so whichever place the audio thread has
+                // reached the same pattern plays; what is on show, asked for and saved does not
+                // depend on it.
+                if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_LENGTH, 0, 0, 0, 1 + rnd() % 16});
+                else if (rnd() % 2)
+                    edit(pi_cmd{0, PI_CMD_CHAIN, 0, 0, 0, Layout::active(plain)});
+                else if (rnd() % 3)
+                    edit(pi_cmd{0, PI_CMD_LOOP, uint8_t(a % 6), uint8_t(b % 6), 0, rnd() % 4});
+                else
+                    edit(pi_cmd{0, PI_CMD_REMOVE, 0, 0, 0, 0});
                 break;
         }
     }
@@ -822,7 +878,13 @@ struct Other {
         for (uint8_t i : {0, 1}) edit(pi_cmd{0, PI_CMD_PARAM_END, i, 0, 0, 0});
         if (patterns) {
             load(built(true));
-            return settle().snap;
+            Snap whole = settle().snap;
+            // A chain of several patterns (patterns-loop) is not one the churn after can edit.
+            bool one = true;
+            for (uint32_t i = 1; i < whole.b[Layout::CHAIN_LEN]; i++)
+                one = one && whole.b[Layout::CHAIN + i] == whole.b[Layout::CHAIN];
+            if (!one) load(built(false));
+            return whole;
         }
         for (uint8_t k : {PI_KEY_BPM, 11u}) edit(pi_cmd{0, PI_CMD_KEY_DOWN, k, 0, 0, 0});
         for (uint8_t k : {11u, PI_KEY_BPM}) edit(pi_cmd{0, PI_CMD_KEY_UP, k, 0, 0, 0});
@@ -883,7 +945,7 @@ int main(int argc, char** argv) {
     if (argc < 3)
         die("usage: race <fixtures dir> <out file> "
             "[safe|two-buffers|direct-save|split-load|drop-edit|torn|torn-view|bare-slider|"
-            "loose-slider|lost-end] [idle us]");
+            "loose-slider|bare-reader|lost-end] [idle us]");
     std::string m = argc > 3 ? argv[3] : "safe";
     Mode mode = m == "safe"           ? SAFE
                 : m == "two-buffers"  ? TWO_BUFFERS
@@ -894,6 +956,7 @@ int main(int argc, char** argv) {
                 : m == "torn-view"    ? TORN_VIEW
                 : m == "bare-slider"  ? BARE_SLIDER
                 : m == "loose-slider" ? LOOSE_SLIDER
+                : m == "bare-reader"  ? BARE_READER
                 : m == "lost-end"     ? LOST_END
                                       : (die("unknown mode " + m), SAFE);
 
@@ -907,6 +970,10 @@ int main(int argc, char** argv) {
     shared.idle = argc > 4 ? std::atoi(argv[4]) : 0;
     Other other(shared);
     std::thread audio_thread(audio, std::ref(shared));
+    // Not in the two modes whose fault is how the snapshots travel: they publish none here.
+    bool drawing = mode != TWO_BUFFERS && mode != DIRECT_SAVE;
+    std::thread drawing_thread;
+    if (drawing) drawing_thread = std::thread(draw, std::ref(shared));
 
     other.churn(3000);
     std::string out;
@@ -930,6 +997,7 @@ int main(int argc, char** argv) {
 
     shared.stop.store(true, std::memory_order_release);
     audio_thread.join();
+    if (drawing) drawing_thread.join();
     std::ofstream(argv[2], std::ios::binary) << out;
     std::printf(
         "race (%s, idle %d): %llu rounds, %u edits and %u loads sent, %llu blocks, %llu publishes, "
@@ -954,11 +1022,16 @@ int main(int argc, char** argv) {
     if (other.outlived)
         std::printf("race: a recording outlived its drag: %llu times a step took a slider let go\n",
                     (unsigned long long)other.outlived);
+    std::printf("race (%s, idle %d): %llu snapshots read by a third thread, %llu torn\n", m.c_str(),
+                shared.idle, (unsigned long long)shared.drawn,
+                (unsigned long long)shared.drawnTorn);
+    bool idleReader = drawing && shared.drawn < 100;
+    if (idleReader) std::printf("race: the third thread read too few snapshots to have raced\n");
     // A run that recorded next to nothing has not checked it (docs/PROOFS.md, P6: the bar).
     bool blind = shared.recorded < 100 || other.took < 100;
     if (blind) std::printf("race: too few sliders were recorded for the check to mean anything\n");
     return other.torn == 0 && other.wrong == 0 && other.strayed == 0 && other.modes == 0 &&
-                   other.reloads == 0 && !blind
+                   other.reloads == 0 && !blind && shared.drawnTorn == 0 && !idleReader
                ? 0
                : 1;
 }

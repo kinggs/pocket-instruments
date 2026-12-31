@@ -5,6 +5,7 @@
 rack::Plugin* pluginInstance;
 extern rack::Model* modelProbe;
 extern rack::Model* modelRhythm;
+extern rack::Model* modelPattern;
 extern const char* const pi_build = PI_BUILD;  // each module's menu shows it
 
 void init(rack::Plugin* p) {
@@ -12,4 +13,5 @@ void init(rack::Plugin* p) {
     INFO("Pocket Instruments build %s", pi_build);
     p->addModel(modelProbe);
     p->addModel(modelRhythm);
+    p->addModel(modelPattern);
 }

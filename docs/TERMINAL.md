@@ -133,7 +133,7 @@ On Unix the host reads the terminal's bytes itself:
 - **At start it asks:** it pushes the kitty keyboard protocol's flags 1, 2, 4 and 8
   (disambiguate, event types, alternate keys, every key as an escape) and sends the query
   `CSI ? u` followed by `CSI c`. A reply to the query before the device attributes means
-  the protocol is on. It pops the flags at exit, and on a panic.
+  the protocol is on. It pops the flags at exit, and on a panic ("Leaving", below).
 - **With the protocol** (`CSI code[:shifted[:base]] ; mods[:type] u`) a key is its base
   layout code when the terminal sends one, else its unshifted code. So the key's place
   decides, as the page's `e.code` does: on a French layout the key where `q` is on a US one
@@ -143,6 +143,25 @@ On Unix the host reads the terminal's bytes itself:
   its key, and `&` `*` `(` are Shift with `7` `8` `9` on a US layout ⚠ (another layout
   sends another character, which is then not the latch). A lone `ESC` is esc; `Ctrl+Q`
   (0x11) and `Ctrl+C` (0x03) quit.
+
+### Leaving
+
+The program turns on raw mode, the other screen, the key reports above, focus in and out (`?1004`) and
+bracketed paste (`?2004`), and hides the cursor. `restore` in `term/src/main.rs` puts all of it back, once, and
+pops the key reports only if they were pushed. It asks for no mouse. It writes to the clipboard only when a
+link is shown (`:link`; OSC 52, `docs/LINK.md`).
+
+- **`Ctrl+Q`, `Ctrl+C`, `:q`, `q` in the menu, an error at start-up, a panic on any thread:** put back.
+- **SIGTERM, SIGHUP, SIGINT, SIGQUIT** (`term/src/signals.rs`): noted, and the loop leaves as by `Ctrl+Q`, with the
+  beat saved; the exit status is 128 and the signal's number. A second one while the first waits kills it as
+  if neither were caught.
+- **SIGTSTP:** put back before it stops, and set up again when it is continued.
+- **SIGKILL** cannot be caught: the terminal is left as it was, and `reset` puts it right.
+
+Until 2026-12-30 those five signals killed it where it stood, with every one of these modes left on, and a
+terminal that had reported no key-up had a level of key reports popped that was never pushed.
+`term/tests/leaving.rs` runs the program in a terminal of its own and holds each way but the panics and the
+error, which were run by hand.
 
 ### Hold or tap
 
@@ -175,23 +194,25 @@ fx, which stays latched until Shift-pressed again and is down only while a grid 
 ### The map
 
 The shared map, as on the page and in Rack (D28, D116, D119 item 3), and the steps of D122,
-but for the sliders. A slider key's 1024 is deliberate: D126 tuned it for the terminal after
-Kenny played it; the page and Rack keep D122's 4096.
+the sliders' again too: D126 made a slider key 1024 here, and D219 gave that to Shift and put
+back 4096, with a pace of the host's own while the key is held.
 
 | Keys | Do |
 |---|---|
 | `1234` `qwer` `asdf` `zxcv` | the grid, keys 1 to 16 |
 | `7` `8` `9` | sound, pattern, bpm |
 | `u` `i` `o` `p` | function, fx, play, write |
-| Shift + a function key | latch it |
-| `t` `g`, `y` `h` | slider A, B up and down: 1024 (a 64th) from where the hand left it; with bpm held, one swing step (A) or one bpm (B), still as a slider move (D126). A held key repeats |
-| `space` | play, stop |
+| Shift + a function key | latch it. A tap on `8` stays on by itself until it is finished: `8`, `esc` or `done` (D222) |
+| `t` `g`, `y` `h` | slider A, B up and down: 4096 (a 16th) from where the hand left it. Held, where key-up is reported, it moves on until the key comes up, the whole travel in a second; elsewhere each repeat is another 16th. With Shift 1024 (a 64th), repeating (D219). With bpm held, one swing step (A) or one bpm (B), still as a slider move, repeating (D126) |
+| `space` | play, stop; while the cursor is up, the step under it on or off (D211), or what it stands on in the chain line: a place, `+` and `remove` act as it comes up, or by how long it is held (D217, D222) |
 | `,` `.` | tempo down, up: 1 bpm, 60 to 240 |
 | `<` `>` | swing less, more: 1, 0 to 48 |
 | `-` `=` | volume down, up: 1, 1 to 16 (bpm held and a key, as the page sends it) |
 | `m` | the sounds sheet |
+| `` ` `` | the pattern or the cloth (D206); on a wide terminal, where the pattern is always there, to the steps and back to the keys (D217). ⚠ The key is O60 (7) |
+| `↑` `↓` `←` `→` | a cursor in the pattern, bringing the pattern up if it is away; then a sound or a step that way, and past sound 16 the chain line; with Shift there, a range of places (D217). A held key repeats (D211) |
 | `?` | the keys helper |
-| `esc` | lets every latch go; closes a sheet |
+| `esc` | finishes `pattern` or `+`, or cancels `copy` (D222), or drops a range not sent (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet. With nothing to let go of, it opens the list `:` opens, and closes it again (D227) |
 | `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
 
@@ -214,7 +235,7 @@ Board: ["the terminal's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK
 | `k` | keys | the helper, as `?` | the same |
 | `b` | beat: the bank, open, save | the bank's list, and the words `:w`, `:e <file>`, `:new` | `bank`: the list stays; `bank <n>` loads beat *n* |
 | `s` | sounds | the sounds sheet | opens it to switch sounds, as `m` |
-| `t` | settings | what is in force and where each came from; the config file's path | the row stays |
+| `t` | settings | what is in force and where each came from; the config file's path; since D227 the scale first, which the arrows change here ⚠ | the row stays |
 | `l` | copy this beat's link | what `:link` will do | copies it, as `:link` |
 | `v` | two videos of a PO-12 | the two addresses, their makers, and the line that neither is ours (R53) | the row stays |
 | `q` | back to the instruments (or quit, when no menu started it) | the same words | leaves, as `:q` |
@@ -222,7 +243,8 @@ Board: ["the terminal's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK
 A letter shows its row only as the line's first and only character; typed on, the line is
 a command as before and the display goes back to the list. Every command above (`w`,
 `save`, `wq`, `x`, `e`, `open`, `bank`, `new`, `link`, `q`, `quit`) keeps its meaning.
-`esc` shuts the list, the row and the line. The keys stay lit under it and the beat keeps
+`esc` shuts the list, the row and the line, and with nothing to let go of it opens the list, as `:` does
+(D227; what counts as nothing is `Host::at_rest`, and ⚠ D225 item 10). The keys stay lit under it and the beat keeps
 playing; while the line is open the keys go to the line, as today. In the pocket size the
 list has the eight display rows and the line the last.
 
@@ -238,8 +260,11 @@ Drawn from the view only, by `ENGINE.md` §14's host table ("§14 and §17, desi
 positions. The weave is `pi_weave`'s cells, unchanged, in `pi_weave_rgb`'s colours (D167). Nothing is read from a second idea of
 the lights.
 
+- **150 by 24 or more:** the main screen at the top left, and the pattern beside it, always, the
+  chain line under it (D206, D217).
 - **80 by 24 or more:** the main screen, `design/DESIGN.md`'s "Loom in a terminal", drawn
-  at the top left.
+  at the top left. The backquote puts the pattern in the display's place (D206). The
+  chain line is the display's last row under either (D217).
 - **48 by 10 to 79 by 23:** the pocket size. `--pocket` forces it.
 - **Smaller:** one line asking for 48 by 10. The sound goes on.
 - **Colour:** truecolour, Loom's tokens. With `NO_COLOR` set to anything but the empty string (R141) or `--no-color`:
@@ -378,7 +403,8 @@ hatching and the core its dark neighbours, so no light is told by hue alone (D11
   (D112 item 1).
 - `Pocket` draws the fx key's band ecru: fern (D112 item 3).
 - `Pocket` has no core, twill or bar: all three, as above.
-- The screens are still *Proposed* on the canvas. They are built as stand-ins; Kenny
+- `Main`, `Sound`, `Pocket` and `States` are archived on the canvas (2026-12-30); `BuiltTerminal` and
+  `BuiltPatTerm` show the build. The screens are built as stand-ins; Kenny
   rules the look after seeing them (issue 8's last box).
 
 ## The beat
@@ -497,6 +523,9 @@ Patterns as `ENGINE.md` §21, D135 and `docs/WORKFLOW.md`'s two terminal columns
 the core's ABI 16. The host holds no rule of patterns of its own (D51): the core chooses,
 chains, copies and clears from the keys. Where this section and the design above differ (the
 display's line for pattern, "The beat"'s one pattern), this section is what was built.
+
+*(2026-12-31: D222 supersedes what follows on the latch of `pattern`, on Shift with a grid key, and on the list over the
+display: "The terminal while you choose", below.)*
 
 - **The keys** (`src/host.rs`): D135's three rules and nothing else. Shift on a grid key keeps
   a latched pattern latched when that press ends; Shift latches write (its press still flips
@@ -735,3 +764,106 @@ bend, now the terminal's, the same bits).
 **Heard 2026-12-02:** Kenny listened to the before-and-after pairs and preferred the bend: "the
 after tanh clips all sound better to me" (D169). ⚠ Still not heard played by the program
 itself through a real sound card.
+
+## Built (issue 322, 2026-12-30, on `expanders`): the pattern, all sixteen sounds at once
+
+D206 as ruled; its O206 has the build's readings ⚠. No cell was pressed: the cursor came after (below).
+
+- **The read** (`term/src/pattern.rs`) is the page's (`web/patterns.mjs`; D187, D190): the chosen
+  sound's row and the playhead from the view, the other rows from the engine's snapshot, and a row
+  just left remembered until a snapshot has it. The snapshot is the save's own, `Shared::saved`, so
+  the audio thread has one way to give the beat out and waits for nobody. A save now checks that the
+  snapshot holds every command queued before it, since one the pattern asked for may be waiting.
+- **The screens** (`term/src/screen.rs`): `pattern_in_display` at 80 by 24, `wide_screen` at 150 by 24.
+  `Room::of` (`term/src/host.rs`) says which from the terminal's size.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/pattern.rs`, 24 tests, the screens worked by hand and committed before the build | Both screens' characters; every cell outside the display the same as with the cloth; the chosen number, the playhead and what sounds, in colour and with none; a length of 12 with steps kept past it; the swap at each size, in hold and tap, sending the engine nothing; the read through the real engine: a step written, another sound chosen at once, a function key held, a pattern chosen, a beat loaded, a bar played |
+| The ruled drawings | At 80 by 24 the program's bytes are the drawing's, in colour and with none. Beside, every character and colour that shows is the same; with no colour the playhead's dots are bold here and were not there |
+| Eight planted faults | Each built, and a named test failed. Restored |
+| The program in tmux 3.8 (`--audio none`, the Amen Break) | At 80, 149 and 150 columns and at 60 by 12: the pattern in the display, still there at 149, beside at 150, put away by the key, and the pocket screen's words |
+| The cost | A snapshot is 20 µs of the audio thread for the Amen Break and 74 µs with all sixteen patterns written (the best of 2,000, a release build). At most four a second, only while the pattern is shown, and only when the beat has changed. The save a second after a change already takes one |
+
+~~⚠ Not looked at in a real terminal by a person.~~ Kenny tried it the same day, and asked for the cursor:
+
+### The cursor (D211, 2026-12-30, on `expanders`)
+
+D211 as asked for; its O211 has the build's readings ⚠. `Host::cursor` (`term/src/host.rs`) is the one
+place that says whether there is a cursor to use, for the keys and for the screens alike.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/cursor.rs`, 21 tests, the keys and the screens worked by hand and committed before the build | On the real engine, in hold and tap: the first press, each edge, a pattern cut short under the cursor; space on and off, stopped and playing; a latched `write` kept; a slider's recording ended by another sound's cell; space outside the pattern; `esc`, the swap, a list over the pattern; the arrow's bytes in three forms; both screens, their marks and their words |
+| `cells-choose-and-write` through the arrows and space (`term/tests/fixtures.rs`) | The hand-worked trace and views at three rates and three block sizes, on both clocks |
+| Four planted faults | The row and the step swapped, space pressing the cell and stopping too, the cursor past the pattern's length, `esc` letting latches go at once: each built, and a named test failed. Restored |
+| The program in tmux, 80 by 24 (`--audio none`) | Arrows from the weave to sound 5's step 3, space: the saved beat has it; `esc`, then space: it plays |
+| The kept pictures | `design/term/term-cursor-display*.ans`, `term-cursor-beside*.ans` and their two SVGs |
+
+### The chain line (D213, D217, 2026-12-30, on `expanders`)
+
+D213 as ruled, in two builds: what needs no new engine command, then loops, ranges, `remove` and copy from
+a place on ABI 22 (D214, D215). D217 has the build's readings ⚠. `Host::spot` (`term/src/host.rs`) is
+where the cursor is, a cell or a stop on the line; `chain_line` (`term/src/screen.rs`) draws it.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/chain-screens.txt`, six screens worked by hand from the board and committed before the code | The program's characters are the hand's, at 80 by 24 with the pattern up, with the weave up, with the cursor on a place and on `+`, and at 150 by 24 |
+| `term/tests/chain.rs`, 21 tests | The colours, and what is left with none: the place playing, a waiting chain's flicker, a full chain, the cursor, the edge, the words, a step that fires, the hatch in a mark. On the real engine, in hold and tap: every move along the line at each size, `+` sending one `CHAIN` a key and no finger, `copy` to a free and to a used pattern, and each way out of both |
+| Twelve planted faults | Each built. Eleven failed a named test; the twelfth, the word `steps` dark while the cursor is on the chain line, failed none, so the check was added and it was planted again: `the_word_lit_is_the_side_the_cursor_is_in` failed. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat) | At 80 columns: arrows to the line, `+` then `1` `2` `1`, play, `copy` then `3`; at 150: the backquote to the steps and back. The saved file has `chain 1 1 2 1` |
+| The kept pictures | `design/term/term-chain-display*.ans`, `term-chain-beside*.ans` and their two SVGs |
+
+The second build, the same day:
+
+| Proof | What it showed |
+|---|---|
+| Three more screens in `term/tests/chain-screens.txt`, and the cursor's two redone, worked by hand and committed before the code | A place looped and a range being picked, at both sizes. One bottom line was reworked after a picture showed it too long in tap mode: `shift range` is not said beside `let go` |
+| `term/tests/chain.rs`, 12 more tests, 33 in all | What is dark, what flickers and until when, from each state of the view's bytes 88 to 92; on the real engine, a place looped and let go, a range each way and each thing that drops it, `remove`, `copy` from a picked place and from a held one |
+| `patterns-loop` through the terminal (`term/tests/fixtures.rs`) | Its loops, removals and copy are walked to with the arrows and pressed, no longer given to the engine directly: the hand-worked trace and views |
+| Twelve planted faults | Each built. Eleven failed a named test; the twelfth, Shift and right on the last place marking a range that had not moved, failed none, so the check was added and it was planted again: `a_range_is_dropped_unsent_by_esc_a_plain_arrow_another_key_or_another_window` failed. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat) | In tap mode: a place looped, a range by space, both landing at the end of the bar, `copy` of the looped place at 150 columns. With `--keys hold` and the bytes foot sends (R78): a range finished by Shift coming up, `remove` of it, a held place copied. The saved file has the chain and no loop. ⚠ Not tried by hand in a terminal that reports key-up |
+| The kept pictures | `design/term/term-chain-display-{range,loop}*.ans`, `term-chain-beside-{range,loop}*.ans` |
+
+## Built (D219, 2026-12-30, on `expanders`): a slider key moves as a hand does
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/keys.rs`, 6 new tests, D219's table worked by hand and committed before the code | A press, Shift, repeats with no key-up, and a held key against a clock the test holds; the key pressed last; everything that stops one; on the real engine, a ramp recorded a step at a time, held at the end, and let go a step after the key |
+| Nine planted faults | Each built, and a named test failed: the pace, the tap's wait, a key at rest, a key up under Ctrl, the other key's release, another sound, a run with no key-up, the terminal's repeats counted, Shift. Restored |
+| Three more, for "Leaving" | The signals not caught, a pop with no push, a screen not set up again: `term/tests/leaving.rs` failed for each. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat, the bytes foot sends) | Held `g`: slider A from the middle to the bottom in half a second. Playing with write mode on, `t` held 0.7 s: the saved beat has 4096, 15794, 24248, 32702, 40108 and 46465 on the steps that arrived. In tap mode, a sixteenth a repeat. After SIGTERM the pane is off the other screen with its cursor |
+
+## Built (D222, 2026-12-31, on `expanders`): the terminal while you choose
+
+D222 is the contract, every press in every state; D225 has this host's readings of it ⚠. `Pick` in
+`term/src/host.rs` is the state (New, Adding, Copying; none is Rest), `term/src/words.rs` the label and the
+sentence, `pattern_line` in `term/src/screen.rs` the line as patterns 1 to 16.
+
+| Do | Hold | Tap |
+|---|---|---|
+| A new chain *a b c* | hold `8`, press *a b c*; or tap `8`, press *a b c*, `8` | `8`, *a b c*, `8` |
+| Add to the chain | space on `+`, the keys, space on `done` | the same |
+| Copy a pattern, and add it to the chain | space on `copy`, then its key | the same |
+| Copy one place's | hold space on it half a second, then the key | space on it, then on `copy`, then the key |
+| Clear the chain | hold space on `remove` | nothing new: `8`, the playing pattern's key, `8` |
+
+A number on the line, with the arrows and space, is the same press as its key.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/chain-screens.txt`, four screens reworked and three new, by hand from D222 and committed before the code | The line as patterns, `done`, and the words, at 80 and 150 columns |
+| `term/tests/chain.rs`, D222's tables as key paths on the real engine in both modes | Each press in each state and the commands in order; what ends a state and what does not; the holds against a clock the test holds; every sentence and answer; what is lit |
+| `term/tests/keys.rs` and `screens.rs`, changed where D222 changes D60 and D135 | A plain key no longer lets `pattern` go, Shift changes nothing, no list covers the step marks |
+| `term/tests/fixtures.rs` | Every trace and view as before; the harness now lets a second pass between a fixture's keys, since a tap on `pattern` stays |
+| Eighteen planted faults | Each built. Seventeen failed a named test; the eighteenth, a held place still down after its half second, failed none, so two checks were added and it was planted again, two ways: `a_place_held_half_a_second_is_ready_to_copy_and_does_not_loop` failed for both. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat) | Tap mode at 80 columns and on the pocket size; `--keys hold` with the bytes foot sends at 150. A chain by a tapped and by a held `8`, a place looped and copied, a place held 0.6 s, `remove` held 0.4 s, tapped, and held 0.9 s while playing, `+` and `esc`. ⚠ Not tried by hand in a terminal that reports key-up |
+| The kept pictures | `design/term/term-chain-*-{add,copy,range,loop}*.ans` and `term-pattern-held*.ans` redrawn, `term-chain-adding.svg` new, and every picture with a chain of one place, whose `remove` is dim |
+
+`esc` at rest opens the list (D227, Kenny 2026-12-31; ⚠ D225 item 10), the same day:
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/esc.rs`, 6 tests, each state worked by hand and committed before the code | In hold and tap: how many presses of `esc` let something go before the one that opens the list, from every latch, the cursor, a held place, a range, choosing, and an open sheet; a key under a finger keeps it away; `esc` held does one thing |
+| Five planted faults | Each built, and a named test failed: the list opened while something is held, `esc` doing nothing at rest, a held slider key not counted, a latch not counted, `esc` held shutting what it opened. Restored |
+| The program in tmux (`--audio none`, a scratch beat) | Tap at 80 and on the pocket size, `--keys hold` with the bytes foot sends at 150: `esc`, `t`, the arrows, `esc`; after a latch, the cursor and a held `q`. ⚠ Not tried by hand in a terminal that reports key-up |

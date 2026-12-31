@@ -157,10 +157,17 @@ fn the_helpers_shortcut_lines() {
     assert_eq!(
         lines,
         [
-            ("t g / y h", "slider A / B up, down"),
+            ("t g / y h", "slider A / B; shift, finer"),
             ("space  , .  < >", "play; tempo; swing"),
             ("- =  m", "volume; the sounds sheet"),
-            ("esc  ^q", "let every latch go; quit"),
+            (
+                "`  arrows  space",
+                "the pattern, and back; move in it; step on, off"
+            ),
+            (
+                "esc  ^q",
+                "leave the pattern; latches go; or the menu; quit"
+            ),
             (":", "a command line: w e link bank new q"),
         ]
     );

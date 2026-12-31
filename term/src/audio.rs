@@ -29,10 +29,20 @@ pub struct Shared {
     /// A snapshot asked for (`want_save`) and its bytes once taken; a snapshot to load and its
     /// result.
     pub want_save: AtomicBool,
-    /// Since ABI 16 a buffer of version 5's most and the length taken (0: none yet), so the
-    /// audio thread saves without allocating.
-    pub saved: Mutex<(Vec<u8>, usize)>,
+    /// The one way the beat comes out: the save path and the pattern's rows (`pattern.rs`, D187)
+    /// both read it.
+    pub saved: Mutex<Saved>,
     pub to_load: Mutex<Option<(Vec<u8>, Option<i32>)>>,
+}
+
+/// Since ABI 16 a buffer of version 5's most and the length taken (0: none yet), so the audio
+/// thread saves without allocating; and how much the engine had done when it was taken.
+pub struct Saved {
+    pub bytes: Vec<u8>,
+    pub len: usize,
+    /// How many commands it holds, counted as `Shared::view_taken` counts them.
+    pub taken: usize,
+    pub generation: u32,
 }
 
 // SAFETY: the ring's cells are written only by the one producer between `head` loads and read
@@ -54,7 +64,12 @@ impl Shared {
             running: AtomicBool::new(false),
             rate: AtomicU32::new(0),
             want_save: AtomicBool::new(false),
-            saved: Mutex::new((vec![0; PI_SNAPSHOT_SIZE], 0)),
+            saved: Mutex::new(Saved {
+                bytes: vec![0; PI_SNAPSHOT_SIZE],
+                len: 0,
+                taken: 0,
+                generation: 0,
+            }),
             to_load: Mutex::new(None),
         })
     }
@@ -103,6 +118,17 @@ impl Shared {
     pub fn view_held(&self) -> ([u8; PI_VIEW_SIZE], bool) {
         let all = self.shown.load(Ordering::Acquire) == self.head.load(Ordering::Relaxed);
         (self.view(), all)
+    }
+
+    /// The latest view, and how many commands it holds at least.
+    pub fn view_taken(&self) -> ([u8; PI_VIEW_SIZE], usize) {
+        let taken = self.shown.load(Ordering::Acquire);
+        (self.view(), taken)
+    }
+
+    /// How many commands have been queued, counted as `view_taken` counts them.
+    pub fn queued(&self) -> usize {
+        self.head.load(Ordering::Relaxed)
     }
 
     /// The latest view, never torn.
@@ -198,8 +224,9 @@ impl Runner {
         if sh.want_save.load(Ordering::Acquire)
             && let Ok(mut s) = sh.saved.try_lock()
         {
-            let (buf, len) = &mut *s;
-            *len = self.engine.save_into(buf);
+            s.len = self.engine.save_into(&mut s.bytes);
+            s.taken = sh.tail.load(Ordering::Relaxed);
+            s.generation = self.engine.generation();
             sh.want_save.store(false, Ordering::Release);
         }
         if let Ok(mut l) = sh.to_load.try_lock()

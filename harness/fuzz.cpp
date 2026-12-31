@@ -302,7 +302,22 @@ struct Session {
         if (k < 89) return C(PI_CMD_SOURCE, 0, 0, R.p(0.95) ? R.u(3) : R.r(3, 9));
         if (k < 94) return C(PI_CMD_CLOCK);
         if (k < 96) {
-            pi_cmd c = C(uint8_t(R.p(0.5) ? R.r(6, 15) : R.r(37, 255)), uint8_t(R.u(256)),
+#ifndef FUZZ_VIEW_AS_ABI21
+            // The chain's and the patterns' commands (section 21), ABI 22's three among them.
+            if (R.p(0.5))
+                return C(
+                    uint8_t(R.p(0.5) ? R.r(PI_CMD_PATTERN, PI_CMD_COPY)
+#ifdef FUZZ_BEFORE_D222
+                                     // D222 changed what LOOP and CHAIN do to each other, and CHAIN
+                                     // after a REMOVE. Without those two, a library from before it
+                                     // must give the same bytes. Only for that comparison.
+                                     : PI_CMD_COPY_FROM),
+#else
+                                     : R.r(PI_CMD_LOOP, PI_CMD_COPY_FROM)),
+#endif
+                    uint8_t(R.u(17)), uint8_t(R.u(17)), R.u(17));
+#endif
+            pi_cmd c = C(uint8_t(R.p(0.5) ? R.r(6, 15) : R.r(40, 255)), uint8_t(R.u(256)),
                          uint8_t(R.u(256)), uint32_t(R.next()));
             return c;
         }
@@ -448,6 +463,10 @@ struct Session {
         view[70] = view[71] = 0;
         std::memset(view + 88, 0, sizeof view - 88);
         vs = vs ? 1 : 0;
+#endif
+#ifdef FUZZ_VIEW_AS_ABI21
+        // ABI 22 (section 21, D214): the same against an ABI 21 library: all but the loop's bytes.
+        std::memset(view + PI_VIEW_LOOP, 0, 5);
 #endif
         uint32_t gen = pi_generation(e), drop = pi_dropped(e);
         uint32_t nfl = buf ? n * hashch : 0;

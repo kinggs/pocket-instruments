@@ -11,9 +11,13 @@ pub mod host;
 pub mod input;
 pub mod link;
 pub mod menu;
+pub mod pattern;
 pub mod samples;
+pub mod scale;
 pub mod screen;
 pub mod settings;
+pub mod signals;
+pub mod words;
 
 /// `--help`, and `?` on the menu: at most 22 lines of at most 78 characters, so it fits the
 /// menu's frame (a test holds it to that). The keys' lines are `host::help_keys`, drawn from
@@ -36,6 +40,6 @@ usage: pocket-instruments [rhythm] [options]   (no instrument: a menu)
   --reduced-motion      the weave's shuttle jumps; nothing flashes
   -h, --help   -V, --version
 
-config: ~/.config/pocket-instruments/config.toml, one key = value a line:
+config: ~/.config/pocket-instruments/config.toml, a key a line: scale = \"off\"
   keys = \"auto\"  colour = true  audio = \"default\"  reduced_motion = false
   an option wins over the file, the file over NO_COLOR, that over COLORTERM";

@@ -125,7 +125,7 @@ The root `index.html` is the landing page. It would list each instrument's page.
   in since D138).
 - **Expanders are their own modules,** sitting to the right of their instrument, but for
   Rhythm's row and chain editor, which sits on its left (D176 and D177, ruled 2026-12-07).
-  None is built. Proposed so far: a breakout with a jack a sound (D33, D70), small breakouts for
+  The editor is built, and hidden in releases until it is published (D223, `docs/EXPANDERS.md`); no other is built. Proposed so far: a breakout with a jack a sound (D33, D70), small breakouts for
   the effects (D86, not decided: O20), a lane and chain editor (D110 item 8).
 - **Until an expander exists, the jacks on the panel do the work:** sixteen channels on one
   cable for triggers, voices, returns and effects (D33, D62, D86 item 1, D87).
@@ -133,7 +133,7 @@ The root `index.html` is the landing page. It would list each instrument's page.
   (`REFERENCES.md` R60: forum posts, not a published API). An expander built now may need
   rebuilding.
 - **Neighbours:** D40 and D41 chose the Surge Synth Team's MIT helper for connecting to a
-  neighbouring module. ⚠ Not built.
+  neighbouring module. ⚠ Not built: the editor uses Rack's own pointer and no library (D187).
 
 ## What happens when the second instrument arrives
 

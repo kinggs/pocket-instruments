@@ -2,6 +2,8 @@
 // does is said in the comment at the top of rhythm.html.
 //
 // SPDX-License-Identifier: MIT
+import { atRest, chainLine, copyWord, onShow, patternReader, words } from "./patterns.mjs";
+
 const NAMES = [
   "Bass drum",
   "Snare",
@@ -26,10 +28,16 @@ const CMD = {
   fire: 21,
   voice: 22,
   fxsound: 24,
+  pattern: 27,
+  chain: 28,
   keyDown: 32,
   keyUp: 33,
   param: 34,
   paramEnd: 35,
+  cell: 36,
+  loop: 37,
+  remove: 38,
+  copyFrom: 39,
 };
 const KEY = { sound: 16, pattern: 17, bpm: 18, function: 19, fx: 20, play: 21, write: 22 };
 // Function keys: their band and, latched, their face (design/DESIGN.md, "Function key").
@@ -77,6 +85,7 @@ const NUDGES = { KeyT: [0, NUDGE], KeyG: [0, -NUDGE], KeyY: [1, NUDGE], KeyH: [1
 const PLAYS = "Space",
   SOUNDS_AT = "KeyM",
   KEYS_AT = "Slash", // with Shift: `?`
+  SWAPS = "Backquote", // the steps or the keys (D190; kept by D213)
   SHUTS = "Escape";
 const asksKeys = (e) => e.key === "?" || (e.code === KEYS_AT && e.shiftKey);
 const STORE = "pocket-instruments/rhythm/beat"; // the snapshot, base64
@@ -105,7 +114,7 @@ const keys = [],
 for (let n = 0; n < 16; n++) {
   const b = document.createElement("button");
   b.className = "k";
-  // The lights a key draws over its face (the CSS above): twill, core, source mark, numeral.
+  // The lights a key draws over its face (rhythm.css): twill, core, source mark, numeral.
   b.innerHTML = `<span class="tw"></span><span class="co"></span><span class="mk"></span><span class="n">${n + 1}</span>`;
   b.dataset.key = n;
   b.setAttribute("aria-label", `key ${n + 1}`);
@@ -141,6 +150,22 @@ NAMES.forEach((name, t) => {
   sounds.push({ name: row.children[0], sw: row.children[1], fx: row.children[2] });
 });
 const sliders = [$("slA"), $("slB")];
+// The pattern's state (issues 5 and 322; its code is under "The pattern"). `place`: where the steps go,
+// "beside" the keys, in the keys' "square", or null where they cannot show, undefined until first placed;
+// `open`: in the square, whether they are up. And what the keys and the chain line are (D222, "The
+// states"): "rest", or choosing a pattern: "new", "adding" or "copying". `by`: what began the first two,
+// "pattern" or "+". `from`: the pattern a copy is of, and `again`, the used one that asks. `answer`: what the
+// last press did, in words, at rest. `until`: before this time a first pattern may not be in the view yet.
+const REST = { state: "rest", by: null, from: null, again: null, answer: "", since: 0, until: 0 };
+const pat = { open: false, place: undefined, ...REST };
+const choosing = () => pat.state !== "rest"; // the keys and the line are the patterns, and no key sounds
+const adds = () => pat.state === "new" || pat.state === "adding";
+let patternPress = null; // `pattern` as it is down, having begun a new chain: who, since when, and if used
+let grip = null; // a finger on a place of the chain line, at rest: its id, `from` and `to`, whether it moved
+let removing = null; // `remove` down: its pointer, since when, its timers, and whether it has warned
+const HELD_MS = 500; // a place or `pattern` held (D222 B3)
+const WARN_MS = 250, // `remove` held: the warning, and the clear (D222, the design session's third reading)
+  CLEAR_MS = 750;
 
 // --- The engine: the worklet, as listen.html starts it, with the instrument's messages. ---
 const ctx = new AudioContext({ latencyHint: "interactive" });
@@ -156,6 +181,8 @@ let reseatAt = Infinity; // the queue entry count at which a load has been taken
 function post(msg, entries) {
   sent += entries; // queue entries, as the worklet counts `taken`
   window.rhythm?.onPost?.(msg); // web/play.mjs's checks read what was sent
+  if (msg.load) pat.answer = ""; // a beat opened (D222)
+  if (msg.load && !latest.view) showRest(msg.load);
   if (msg.load) reseatAt = sent; // §20: a cap moves to what a load holds, once taken
   if (node) node.port.postMessage(msg);
   else early.push(msg);
@@ -199,6 +226,7 @@ async function start() {
   loom = await weaver(wasm);
   await ctx.audioWorklet.addModule("worklet.js");
   const snapshot = kept();
+  if (snapshot) showRest(snapshot);
   node = new AudioWorkletNode(ctx, "pi-engine", {
     numberOfInputs: 0,
     outputChannelCount: [1],
@@ -265,37 +293,57 @@ const wake = () => {
 // --- Holding keys: a finger, a pointer or a computer key. A key is down while anything holds it. ---
 const holders = Array.from({ length: 23 }, () => new Set());
 const gridDown = () => holders.slice(0, 16).some((s) => s.size > 0);
-// D135 item 1: a grid key pressed with Shift keeps a latched pattern latched when it ends, so a
-// mouse or one hand can chain (Shift+pattern, Shift+a, Shift+b, c). Remembered from the press,
-// by key and holder, because a release does not say whether Shift was down when it began.
-const shifted = new Set();
-function press(k, who, shift = false) {
+// A press by a finger, a mouse or a computer key: what D222's table says of the key in the state there is.
+function press(k, who) {
   if (holders[k].has(who)) return;
+  if (k === KEY.pattern) return pressPattern(who);
+  if (k === KEY.play) pat.answer = "";
+  if (choosing()) {
+    // A key is its pattern. Where `pattern` began it the engine does it, by the finger itself; else
+    // the page sends the command and no finger. A latched fx stays up (⚠ O222).
+    if (k < 16) {
+      if (pat.by !== "pattern") {
+        choosePattern(k);
+        return gestureEnds();
+      }
+      if (!holders[k].size) chosen();
+    } else endsChoosing(k);
+  }
   // D78: while fx is latched it goes down before a grid key, so each press punches.
-  if (k < 16 && latched.has(KEY.fx)) press(KEY.fx, "L");
-  if (k < 16 && shift) shifted.add(`${k} ${who}`);
+  else if (k < 16 && latched.has(KEY.fx)) down(KEY.fx, "L");
+  down(k, who);
+}
+function down(k, who) {
+  if (holders[k].has(who)) return;
   holders[k].add(who);
   if (holders[k].size === 1) send([CMD.keyDown, k, 0, 0]);
+  settleSquare();
 }
 function release(k, who) {
+  if (k === KEY.pattern && patternPress?.who === who) {
+    // D222: up within half a second with no pattern pressed, it stays on; else its coming up finishes.
+    const { since, used } = patternPress;
+    patternPress = null;
+    if (used || performance.now() - since >= HELD_MS) finish();
+    return gestureEnds();
+  }
   if (!holders[k].delete(who)) return;
   if (holders[k].size === 0) send([CMD.keyUp, k, 0, 0]);
   // D78: and comes up after the last grid key, so between presses no arriving step is emptied.
   if (k < 16 && latched.has(KEY.fx) && !gridDown()) release(KEY.fx, "L");
   // D60: any other press that ends finishes the gesture, and every latched key lets go. But
-  // fx: its latch stays until it is Shift+clicked again (D78, D113). And D135 item 1: a grid
-  // key pressed with Shift keeps pattern's latch (⚠ pattern's alone: write, latched for a
-  // copy, lets go as the others do; D135 names only pattern).
-  const keep = shifted.delete(`${k} ${who}`);
+  // fx: its latch stays until it is Shift+clicked again (D78, D113).
   // D199: choosing a sound keeps write's latch, so that the new sound can be recorded.
-  const choosing = k === KEY.sound || (k < 16 && holders[KEY.sound].size > 0);
-  if (who !== "L")
-    [...latched]
-      .filter((j) => j !== KEY.fx && !(keep && j === KEY.pattern) && !(choosing && j === KEY.write))
-      .forEach(unlatch);
+  const ofSound = k === KEY.sound || (k < 16 && holders[KEY.sound].size > 0);
+  if (who !== "L") gestureEnds(ofSound);
+  settleSquare();
+}
+function gestureEnds(keepWrite = false) {
+  [...latched].filter((j) => j !== KEY.fx && !(keepWrite && j === KEY.write)).forEach(unlatch);
 }
 // D60, D61, D113: Shift+click or Shift+key (Ctrl+click until D113) holds sound, pattern, bpm or
-// function down ("L") until a press ends or it is latched again. Play is left out: it stays
+// function down ("L") until a press ends or it is latched again. (Pattern only as the chord it makes with
+// function or write: by itself a plain press of it stays on, D222.) Play is left out: it stays
 // on alone. D135 item 2: write latches too, a modifier for copy (its press still flips write
 // mode at once; a copy puts it back, ENGINE.md §21); D60 had left it out. D78: Shift on fx
 // latches it until it is Shift-pressed again, and holds nothing by itself: fx is down only
@@ -304,20 +352,36 @@ const LATCHING = new Set([KEY.sound, KEY.pattern, KEY.bpm, KEY.function, KEY.fx,
 const latched = new Set();
 function latch(k) {
   latched.add(k);
-  if (k !== KEY.fx || gridDown()) press(k, "L");
+  if (k !== KEY.fx || gridDown()) down(k, "L");
+  settleSquare();
   schedule();
+}
+// Shift and a function key: its latch, or it lets go. False: Shift changes nothing (play; pattern alone).
+function shiftLatch(k) {
+  if (!LATCHING.has(k) || (k === KEY.pattern && !latched.has(k) && !(chord() && !adds())))
+    return false;
+  endsChoosing(k);
+  if (k === KEY.pattern) {
+    if (choosing()) finish();
+    pat.answer = "";
+  }
+  (latched.has(k) ? unlatch : latch)(k);
+  return true;
 }
 function unlatch(k) {
   latched.delete(k);
   release(k, "L");
+  settleSquare();
   schedule();
 }
 function releaseAll(prefix) {
   holders.forEach((set, k) => {
     [...set].forEach((who) => {
-      if (!prefix || who.startsWith(prefix)) release(k, who);
+      if (who !== ON && (!prefix || who.startsWith(prefix))) release(k, who);
     });
   });
+  // `pattern` down, and its coming up will not be seen: that is a tap (D222).
+  if (patternPress && (!prefix || patternPress.who.startsWith(prefix))) patternPress = null;
 }
 
 for (const el of [...keys, ...fkeys]) {
@@ -326,18 +390,22 @@ for (const el of [...keys, ...fkeys]) {
     e.preventDefault();
     wake();
     if (e.button !== 0) return; // a right-click does nothing (D61)
-    if (e.shiftKey && LATCHING.has(k)) return (latched.has(k) ? unlatch : latch)(k);
+    if (e.shiftKey && shiftLatch(k)) return;
     try {
       el.setPointerCapture(e.pointerId);
     } catch {}
-    press(k, `p${e.pointerId}`, e.shiftKey);
+    press(k, `p${e.pointerId}`);
   });
   const up = (e) => {
     wake();
     release(k, `p${e.pointerId}`);
   };
   el.addEventListener("pointerup", up);
-  el.addEventListener("pointercancel", up);
+  // Taken away by the system, `pattern` sends nothing: what it began stays on (D222).
+  el.addEventListener("pointercancel", (e) => {
+    if (patternPress?.who === `p${e.pointerId}`) patternPress = null;
+    up(e);
+  });
   el.addEventListener("lostpointercapture", up);
 }
 $("body").addEventListener("contextmenu", (e) => e.preventDefault());
@@ -380,8 +448,8 @@ addEventListener("keydown", (e) => {
   wake();
   if (e.repeat) return;
   // D113: Shift+key latches the six, as Shift+click does (write since D135).
-  if (e.shiftKey && LATCHING.has(k)) return (latched.has(k) ? unlatch : latch)(k);
-  press(k, `c${e.code}`, e.shiftKey);
+  if (e.shiftKey && shiftLatch(k)) return;
+  press(k, `c${e.code}`);
 });
 addEventListener("keyup", (e) => {
   // A focused key would take space as a click; in a dialog a focused button is meant to.
@@ -409,6 +477,7 @@ function shortcut(e) {
       Minus: () => volume(vol() - 1),
       Equal: () => volume(vol() + 1),
       [SOUNDS_AT]: () => !e.repeat && openMenu("sheetSounds"), // D157 item 6: Sounds, at once (it scrolled to the sheet until then)
+      [SWAPS]: () => !e.repeat && swapPatterns(),
       [SHUTS]: () => !e.repeat && letGo(),
     }[c] ||
     (asksKeys(e) && (() => !e.repeat && helper(true)));
@@ -446,9 +515,10 @@ function letLooseGo(v) {
 // The slider from where the hand is (§20), as a drag would move it.
 function nudge(which, d) {
   const from = latest.view ? capOf(latest.view, which) : 32768;
-  slide(which, from + d);
+  // With a scale chosen a press is the next note that way (D227 item 5).
+  const v = slide(which, inScale(which, from, d > 0 ? 1 : 2) ?? from + d);
   loose[which] = finger[which] ? null : { after: sent, step: null };
-  placeCap(which, Math.max(0, Math.min(65535, from + d)));
+  placeCap(which, v);
 }
 // The volume has no edit of its own: it is bpm held and a key (ENGINE.md §13), and that use of
 // bpm keeps its release from stepping the tempo. Not while bpm is already down.
@@ -461,15 +531,20 @@ function volume(n) {
     [CMD.keyUp, KEY.bpm, 0, 0],
   );
 }
-// esc: every latch lets go, fx's too (D119 item 3).
+// esc (D222): a finger on the chain line is dropped; else choosing a pattern ends; else every latch lets go,
+// fx's too (D119 item 3); with none latched, the keys come back where the steps have their place (D216).
 function letGo() {
-  [...latched].forEach(unlatch);
+  if (grip) return dropGrip();
+  if (choosing()) return finish();
+  if (latched.size) return [...latched].forEach(unlatch);
+  if (pat.place === "square") pat.open = false;
+  placePatterns();
 }
 // The computer key that presses what the mouse rests on (D192), in the browser's own hint, `title`.
 // Only while a mouse (or a pen) is over it: a finger holding a key must bring up nothing. The
 // letters are a US keyboard's, as the manual's are, for keys read by place. aria-keyshortcuts says
 // the same to assistive technology where the key does press the button.
-const GLYPHS = { [PLAYS]: "space", [SHUTS]: "esc", [KEYS_AT]: "?" };
+const GLYPHS = { [PLAYS]: "space", [SHUTS]: "esc", [KEYS_AT]: "?", [SWAPS]: "`" };
 const SPOKEN = { [PLAYS]: "Space", [SHUTS]: "Escape", [KEYS_AT]: "Shift+/" };
 const glyph = (code) => GLYPHS[code] || code.replace(/^(Key|Digit)/, "").toLowerCase();
 const hints = new Map(); // element: its hint
@@ -487,6 +562,7 @@ sliders.forEach((el, n) => {
 for (const id of ["menumark", "askMenu"]) // no key opens the list itself, only these two sheets
   hints.set($(id), `keyboard: ${glyph(SOUNDS_AT)} for Sounds, ${glyph(KEYS_AT)} for Keys`);
 pressedBy($("rowKeys"), KEYS_AT);
+for (const id of ["swap", "rowPatterns"]) pressedBy($(id), SWAPS);
 for (const id of ["menuClose", "noticeClose", "linkKeep"]) pressedBy($(id), SHUTS);
 addEventListener("pointerover", (e) => {
   const el = e.target.closest?.("button, .sl");
@@ -506,6 +582,7 @@ let menuSheet = null; // the sheet shown (its id), or null for the list
 const rows = [...document.querySelectorAll("#menuList .mrow")];
 function openMenu(sheet = null) {
   releaseAll("c"); // a computer key held now would never see its release
+  finish(); // ⚠ O224
   $("menu").hidden = false;
   $("menumark").setAttribute("aria-expanded", "true");
   showSheet(sheet);
@@ -529,7 +606,7 @@ function closeMenu() {
 }
 // Tab and Shift+Tab go round what the menu holds, and never out under it (aria-modal).
 function trapFocus(e) {
-  const can = [...$("menu").querySelectorAll("button, a[href], input, textarea")].filter(
+  const can = [...$("menu").querySelectorAll("button, a[href], input, select, textarea")].filter(
     (el) => !el.disabled && el.getClientRects().length,
   );
   if (!can.length) return;
@@ -559,8 +636,9 @@ $("menuBack").addEventListener("click", () => {
 for (const row of rows)
   row.addEventListener("click", () => {
     if (row.dataset.sheet) return showSheet(row.dataset.sheet);
-    closeMenu(); // Share (D157 item 2): it shares at once, as the mark did
-    share();
+    closeMenu();
+    if (row.id === "rowPatterns") return swapPatterns();
+    share(); // Share (D157 item 2): it shares at once, as the mark did
   });
 $("askMenu").addEventListener("click", () => {
   if (!$("menu").hidden) return closeMenu();
@@ -582,6 +660,7 @@ const RIGHT_MAX = 442,
   SAFE_W = 720;
 const upKey = (s, l) =>
   Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
+let scale = 1; // of the whole table (D212); a pointer and getBoundingClientRect are in scaled px
 const insetProbe = document.createElement("div");
 insetProbe.className = "inset-probe"; // its rule in rhythm.css: no cssText under the page's policy (D185)
 document.body.append(insetProbe);
@@ -608,6 +687,80 @@ function sideways(w, h, ins, u) {
   const ok = w > h && k >= 0.9 * u && w - ins.l - ins.r >= SAFE_W && room >= RIGHT_MIN;
   return { ok, k, right: Math.min(RIGHT_MAX, room), pt, pr, pb, pl };
 }
+// The pattern in the instrument's row (D212 items 7 to 9): the sideways instrument, 12 px, and names of
+// 140 px with sixteen columns and 4 px after every fourth. The largest scale whose right-hand column
+// is 340 px or more; else unscaled, down to keys of 98 px, a column of 318 and cells of 21. Null: no room.
+const SCALES = Array.from({ length: 20 }, (_, i) => (40 - i) / 20); // 2, 1.95 ... 1.05
+function inRow(w, h, ins) {
+  const W = w - ins.l - ins.r - 4,
+    H = h - ins.t - ins.b - 4;
+  const z = SCALES.find((x) => W / x >= 990 + 340 && H / x >= 430) ?? 1,
+    right = Math.min(RIGHT_MAX, Math.floor(W / z) - 990);
+  if (right >= RIGHT_MIN && H / z >= 430) return { z, k: 102, p: 24, right };
+  const least = Math.floor(W) - 958;
+  return least >= RIGHT_MIN && H >= 414
+    ? { z: 1, k: 98, p: 23, right: Math.min(RIGHT_MAX, least) }
+    : null;
+}
+// A tablet's layout (D216, with why these numbers): the steps beside the keys, the chain line and the
+// controls under both. The key by the width, or by the height left over controls of 188 px, and of 148
+// before the key goes under 78.5 (a step 18 px tall). Names where they leave a step 18 px wide.
+function tablet(w, h, ins) {
+  const pt = Math.max(2, ins.t),
+    pr = Math.max(2, ins.r),
+    pb = Math.max(2, ins.b),
+    pl = Math.max(2, ins.l);
+  const W = w - pl - pr + 4,
+    H = h - pt - pb + 4;
+  if (W < 768 || H < 682) return null;
+  const k = Math.min((W - 40) / 8, Math.max((H - 408) / 4, Math.min(78.5, (H - 368) / 4))),
+    steps = W - 32 - 4 * k,
+    names = (steps - 152) / 16 >= 20,
+    pn = names ? 136 : 28;
+  return {
+    ...{ k, names, pn, pt, pr, pb, pl, right: 0 },
+    p: (steps - pn - 16) / 16,
+    ph: (4 * k + 6) / 16,
+    tall: Math.min(310, H - 220 - 4 * k) + 216 + 4 * k + pt + pb,
+  };
+}
+// A function key's word runs up the key upright, a row at a time, and across it elsewhere, each for itself
+// (D158 item 7): the other way where that is the one it fits. Where neither holds it whole, on a short phone, it is set
+// closer and at last smaller (`tight`; ⚠ O216 (8)).
+const TIGHTEST = 3;
+function fitWords(mode) {
+  const first = mode === "side" || mode === "tablet";
+  for (const row of document.querySelectorAll(".fkeys .row")) {
+    const all = [...row.children];
+    // The least tightening at which each word fits, this way round; one more than there is if none.
+    const tries = [first, !first].map((across) =>
+      all.map((f) => {
+        f.classList.toggle("across", across);
+        for (let t = 0; t <= TIGHTEST; t++) {
+          f.dataset.tight = t;
+          const b = f.firstElementChild.getBoundingClientRect(),
+            [word, room] = across ? [b.width, f.clientWidth - 2] : [b.height, f.clientHeight];
+          if (word / scale <= room + 0.01) return t;
+        }
+        return TIGHTEST + 1;
+      }),
+    );
+    const worst = tries.map((t) => Math.max(...t));
+    all.forEach((f, i) => {
+      const [as, other] = first ? [tries[0][i], tries[1][i]] : worst,
+        turned = other < as;
+      f.classList.toggle("across", first !== turned);
+      f.dataset.tight = Math.min(TIGHTEST, tries[+turned][i]);
+    });
+  }
+}
+// The typeface can come after the first layout; a word fitted in the fallback's letters is then too small.
+// The display's words too (D222).
+document.fonts.addEventListener("loadingdone", () => {
+  fitWords(document.documentElement.dataset.layout);
+  saidNow = null;
+  schedule();
+});
 function layout() {
   const w = innerWidth,
     h = innerHeight,
@@ -615,11 +768,19 @@ function layout() {
   const s = Math.min(screen.width, screen.height) || Math.min(w, h),
     l = Math.max(screen.width, screen.height) || Math.max(w, h);
   const u = upKey(s, l),
-    side = sideways(w, h, ins, u);
-  const mode = w <= h ? "upright" : side.ok ? "side" : "ask";
+    pair = inRow(w, h, ins),
+    slab = pair ? null : tablet(w, h, ins),
+    side = pair ? { ...pair, pt: 2, pr: 2, pb: 2, pl: 2 } : (slab ?? sideways(w, h, ins, u));
+  const mode = pair ? "side" : slab ? "tablet" : w <= h ? "upright" : side.ok ? "side" : "ask";
   const root = document.documentElement,
     was = root.dataset.layout;
   root.dataset.layout = mode;
+  if (pair) root.dataset.pair = "";
+  else delete root.dataset.pair;
+  if (slab && !slab.names) root.dataset.numbers = "";
+  else delete root.dataset.numbers;
+  scale = pair?.z ?? 1;
+  root.style.setProperty("--z", scale);
   for (const [name, v] of [
     ["k", side.k],
     ["right", side.right],
@@ -627,6 +788,10 @@ function layout() {
     ["pr", side.pr],
     ["pb", side.pb],
     ["pl", side.pl],
+    ["p", side.p ?? 0],
+    ["ph", side.ph ?? side.p ?? 0],
+    ["pn", side.pn ?? 136],
+    ["tall", side.tall ?? 0],
   ])
     root.style.setProperty(`--${name}`, `${v}px`);
   const said = {
@@ -650,20 +815,13 @@ function layout() {
     $("askWindow").hidden = matchMedia("(pointer: coarse)").matches;
     said.words = help ? "install" : "upright";
   }
-  // A function key's word runs across where it fits and up where it does not (item 7).
-  for (const f of document.querySelectorAll(".fkeys .f")) {
-    f.classList.toggle("across", mode === "side");
-    if (mode === "side")
-      f.classList.toggle(
-        "across",
-        f.firstElementChild.getBoundingClientRect().width <= f.clientWidth - 2,
-      );
-  }
+  fitWords(mode);
   // The menu's target moved: the open menu's aria and focus follow it.
   if (was && was !== mode && !$("menu").hidden) {
     $("menumark").setAttribute("aria-expanded", String(mode !== "ask"));
     $("askMenu").setAttribute("aria-expanded", String(mode === "ask"));
   }
+  if (pat.place !== undefined) placePatterns(mode, !!(pair || slab)); // not before its own code has run, below
 }
 addEventListener("resize", layout);
 matchMedia("(display-mode: fullscreen), (display-mode: standalone)").addEventListener(
@@ -688,11 +846,23 @@ const CAP_H = 44; // the cap's height in px, as .sl .cap draws it (D139; 26 unti
 const finger = [null, null]; // { id, y, from, value } while a finger is on it
 const bpmHeld = (v) => !!v && !!((u32(v, 8) >> KEY.bpm) & 1);
 const capOf = (v, which) => (bpmHeld(v) || hand[which] === null ? shown(v, which) : hand[which]);
+// Returns where the slider went: with a scale chosen, the nearest note (D227).
 function slide(which, value) {
-  const v = Math.max(0, Math.min(65535, Math.round(value)));
+  let v = Math.max(0, Math.min(65535, Math.round(value)));
+  v = inScale(which, v) ?? v;
   // With bpm held (as far as this page has pressed it) a slider is swing or tempo: not the hand.
   if (!holders[KEY.bpm].size) hand[which] = v;
   send([CMD.param, which, 0, v]);
+  return v;
+}
+// Where the scale puts slider `which` (D227; pi_snap, ENGINE.md §23), or null where it has no say: off,
+// slider B, a sound that is no tone, or bpm held, when the slider is the swing. `way`: 0 the nearest
+// note, 1 the next up, 2 the next down.
+function inScale(which, value, way = 0) {
+  const v = latest.view;
+  if (which || !tuning.kind || !v || !loom || holders[KEY.bpm].size || bpmHeld(v)) return null;
+  const at = loom.snap(v[26], (u16(v, 18) >> v[26]) & 1, value, tuning.root, tuning.kind, way);
+  return at < 0 ? null : at; // PI_SNAP_NONE, as the .wasm gives it
 }
 // D63: a double-click (or double-tap) puts a slider back to its starting value, as a Rack
 // knob does: a sound's middle (pi_init's 32768), or with bpm held, swing 0 and 120 bpm
@@ -704,7 +874,7 @@ function home(which) {
   return bpm ? [0, 21845][which] : 32768;
 }
 sliders.forEach((el, which) => {
-  const travel = () => el.querySelector(".tr").getBoundingClientRect().height - CAP_H;
+  const travel = () => el.querySelector(".tr").getBoundingClientRect().height - CAP_H * scale;
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     wake();
@@ -715,8 +885,7 @@ sliders.forEach((el, which) => {
     let from = latest.view ? capOf(latest.view, which) : 32768;
     const now = performance.now();
     if (now - lastDown[which] < DOUBLE_MS) {
-      from = home(which);
-      slide(which, from);
+      from = slide(which, home(which));
       placeCap(which, from);
       lastDown[which] = -Infinity; // a third press starts again
     } else lastDown[which] = now;
@@ -732,8 +901,7 @@ sliders.forEach((el, which) => {
     );
     if (v === f.value) return;
     f.value = v;
-    slide(which, v);
-    placeCap(which, v);
+    placeCap(which, slide(which, v));
   });
   const up = (e) => {
     if (!finger[which] || finger[which].id !== e.pointerId) return;
@@ -820,6 +988,7 @@ async function weaver(wasm) {
   return {
     colours,
     fern,
+    snap: pi.pi_snap,
     weave(view, flags) {
       const mem = new Uint8Array(pi.memory.buffer);
       mem.set(view.subarray(0, VIEW_LEN), base);
@@ -846,15 +1015,14 @@ let paintedGlide = -1,
 // never spills out of the display.
 function fit() {
   const box = $("weave"),
-    w = Math.round(
-      Math.min(box.clientWidth, (box.clientHeight * WEAVE_W) / WEAVE_H) * devicePixelRatio,
-    );
+    px = devicePixelRatio * scale, // the screen's pixels to one of the table's
+    w = Math.round(Math.min(box.clientWidth, (box.clientHeight * WEAVE_W) / WEAVE_H) * px);
   if (!w || w === clothW) return false;
   clothW = w;
   cloth.width = w;
   cloth.height = Math.round((w * WEAVE_H) / WEAVE_W);
-  cloth.style.width = `${w / devicePixelRatio}px`;
-  cloth.style.height = `${cloth.height / devicePixelRatio}px`;
+  cloth.style.width = `${w / px}px`;
+  cloth.style.height = `${cloth.height / px}px`;
   return true;
 }
 // A cell is a flat square five sixths of its place, so the whole display reads as woven
@@ -949,6 +1117,31 @@ for (const b of document.querySelectorAll("#sheetSettings [data-motion]"))
   b.addEventListener("click", () => setMotion(b.dataset.motion));
 still.addEventListener("change", showMotion);
 
+// --- Settings: the scale slider A of the two tones is held to (D227): a root, 0 to 11 from C, and the
+// core's PI_SCALE_*, in the lists' order. Kept beside reduced motion, never in the beat. ---
+const SCALE = "pocket-instruments/rhythm/scale";
+const scaleKept = !auto || auto === "scale" || auto === "scalekept";
+const tuning = { root: 0, kind: 0 };
+const lists = [$("scaleRoot"), $("scaleKind")];
+function setScale(root, kind) {
+  if (!lists[0].options[root] || !lists[1].options[kind]) return;
+  Object.assign(tuning, { root, kind });
+  lists[0].selectedIndex = root;
+  lists[1].selectedIndex = kind;
+  lists[0].disabled = kind === 0 || kind === 5; // off and semitones have no root
+}
+try {
+  const kept = scaleKept && /^(\d+) (\d+)$/.exec(localStorage.getItem(SCALE) || "");
+  if (kept) setScale(+kept[1], +kept[2]);
+} catch {}
+for (const el of lists)
+  el.addEventListener("change", () => {
+    setScale(lists[0].selectedIndex, lists[1].selectedIndex);
+    try {
+      if (scaleKept) localStorage.setItem(SCALE, `${tuning.root} ${tuning.kind}`);
+    } catch {}
+  });
+
 // --- Drawing: from the latest view only (§14, "What a host does with it"). ---
 const u16 = (v, i) => v[i] | (v[i + 1] << 8);
 const u32 = (v, i) => (v[i] | (v[i + 1] << 8) | (v[i + 2] << 16) | (v[i + 3] << 24)) >>> 0;
@@ -960,9 +1153,20 @@ const sheetUntil = new Array(16).fill(0); // the sheet's names go white on any f
 // down (R90: "2 flickers"; ⚠ the rate is ours, not measured).
 const FLICKER_MS = 250;
 let flickerFrom = null; // when pattern went down, as this page drew it
+let waitFrom = null; // when a chain or a loop began to wait, for its flicker (D216)
 // §21, "The display": which pattern plays (byte 64); while a chain of more than one runs, its
 // place (65 + 1 of 66); while a next chain waits (67), the pattern it begins with (80's low
 // four bits). In WORKFLOW.md's words: `pattern 3`, `2/4`, `→ 5`. ⚠ A stand-in.
+// Where all of it does not fit beside the two words, the pattern alone: the chain line has the rest.
+function sayPattern(v) {
+  const el = $("patline"),
+    line = patternLine(v),
+    room = el.clientWidth;
+  if (el.dataset.of === `${line} ${room}`) return;
+  el.dataset.of = `${line} ${room}`;
+  el.textContent = line;
+  if (el.scrollWidth > room) el.textContent = `pattern ${v[64] + 1}`;
+}
 const patternLine = (v) =>
   `pattern ${v[64] + 1}` +
   (v[66] > 1 ? ` ${v[65] + 1}/${v[66]}` : "") +
@@ -979,12 +1183,14 @@ function schedule() {
 }
 function draw() {
   const v = latest.view;
-  // Before the first view (no audio thread yet): the caps at pi_init's middles, nothing lit.
-  if (!v)
+  // Before the first view (no audio thread yet): the caps at pi_init's middles, no key lit.
+  if (!v) {
+    drawRest();
     return [0, 1].forEach((which) => {
       placeCap(which, 32768);
       placeHit(which, 32768);
     });
+  }
   const now = performance.now();
   const held = u32(v, 8),
     field = u16(v, 12),
@@ -1010,10 +1216,16 @@ function draw() {
   // twill (R90: "it stops the normal playing views"). The active pattern's key (byte 64)
   // flickers: its field lit and dark in turn, a quarter of a second each, from the moment
   // pattern went down, used or not (⚠ open (empty flicker): the recommended default).
-  const patternDown = !!((held >> KEY.pattern) & 1) || latched.has(KEY.pattern);
-  if (patternDown && flickerFrom === null) flickerFrom = now;
-  if (!patternDown) flickerFrom = null;
-  const flickerLit = patternDown && Math.floor((now - flickerFrom) / FLICKER_MS) % 2 === 0;
+  // While a pattern is chosen they are lit as pattern keys whatever began it (D222, "What is lit"): the
+  // patterns used, the chain's stitch, and the bar and the flicker on the active one, but not in a copy.
+  const g = patternsNow(v),
+    slots = choosing() ? g : null,
+    copying = pat.state === "copying",
+    patternDown = !!((held >> KEY.pattern) & 1) || latched.has(KEY.pattern) || !!slots,
+    flickers = patternDown && !copying;
+  if (flickers && flickerFrom === null) flickerFrom = now;
+  if (!flickers) flickerFrom = null;
+  const flickerLit = flickers && Math.floor((now - flickerFrom) / FLICKER_MS) % 2 === 0;
   const active = v[64];
   for (let n = 0; n < 16; n++) {
     const fires = v[32 + n];
@@ -1024,10 +1236,17 @@ function draw() {
     lastFires[n] = fires;
     const core = !patternDown && now < coreUntil[n];
     const c = keys[n].classList;
-    c.toggle("on", patternDown && n === active ? flickerLit : !!((field >> n) & 1));
-    c.toggle("ghost", !!((stitch >> n) & 1));
-    c.toggle("bar", !!((bar >> n) & 1));
-    c.toggle("ochre", !!((held >> KEY.pattern) & 1));
+    c.toggle(
+      "on",
+      flickers && n === active ? flickerLit : !!(((slots ? slots.used : field) >> n) & 1),
+    );
+    c.toggle("ghost", !!(((slots ? slots.chained : stitch) >> n) & 1));
+    c.toggle("bar", slots ? !copying && n === active : !!((bar >> n) & 1));
+    c.toggle("ochre", !!((held >> KEY.pattern) & 1) || !!slots);
+    const word = copying ? copyWord(g, pat, n) : "";
+    c.toggle("again", word === "again");
+    c.toggle("free", word === "free");
+    if (keyWords[n].textContent !== word) keyWords[n].textContent = word;
     c.toggle("play", !patternDown && !!(playing && stepped && step === n));
     c.toggle("press", !!((held >> n) & 1));
     c.toggle("core", core);
@@ -1044,14 +1263,22 @@ function draw() {
       "latch",
       (k === KEY.play && !!playing) || (k === KEY.write && !!(flags & 2)),
     );
-    el.classList.toggle("latched", latched.has(k));
+    el.classList.toggle("latched", latched.has(k) || (k === KEY.pattern && adds()));
   });
   $("tempo").textContent = Math.floor(mbpm / 1000);
   $("stepno").textContent = stepped ? `step ${String(step + 1).padStart(2, "0")}` : "step --";
   $("write").hidden = !(flags & 2);
   $("fxmark").hidden = !heard;
   $("fxmark").textContent = heard ? `fx ${heard}` : "fx";
-  $("patline").textContent = patternLine(v);
+  sayPattern(v);
+  // The chosen row, said while its number is not on a key (issue 322; the board PropEdE). ⚠ It has
+  // the effect's place, so the effect's word takes it while one is heard.
+  $("soundno").hidden = $("square").hidden || !!heard;
+  $("soundno").textContent = `sound ${v[26] + 1}`;
+  // A chain or a loop waiting: the place next lit and dark in turn, from when it began to wait.
+  if (g.waits === null) waitFrom = null;
+  else if (waitFrom === null) waitFrom = now;
+  drawPatterns(g, now);
   weave(v);
   // §20: after a load, the hand is what was loaded; until the first view, likewise.
   if (latest.taken >= reseatAt) {
@@ -1090,11 +1317,17 @@ function draw() {
   rhythm.drawnAt = now;
   rhythm.afterDraw?.(v);
   // Wake again when the next white is due to go out, or the flicker is due to turn.
-  const turn = patternDown
+  const turn = flickers
     ? flickerFrom + (Math.floor((now - flickerFrom) / FLICKER_MS) + 1) * FLICKER_MS
     : Infinity;
+  const wait =
+    waitFrom === null
+      ? Infinity
+      : waitFrom + (Math.floor((now - waitFrom) / FLICKER_MS) + 1) * FLICKER_MS;
   const next = Math.min(
     turn,
+    wait,
+    pat.until > now ? pat.until : Infinity,
     ...coreUntil.filter((t) => t > now),
     ...sheetUntil.filter((t) => t > now),
   );
@@ -1104,6 +1337,543 @@ function draw() {
   }
 }
 addEventListener("resize", schedule);
+
+// --- The pattern (issues 5 and 322; D190, D198, D212, D213, D216; ENGINE.md §22; design/DESIGN.md, "The
+// phone" and "The row and chain editor"). All sixteen sounds' steps, beside the keys or in their place,
+// and the chain line, always there. A press sends what a finger already sends: a cell, CELL (D198); a
+// name, sound and key n; and the chain line, what D222's table says. What is shown, and every word, is
+// web/patterns.mjs's; this draws it. ---
+const readPattern = patternReader();
+let rest = null; // the beat to load, shown until the engine's first view: sound waits for a press
+const patternsNow = (v) =>
+  readPattern({
+    view: v,
+    taken: latest.taken,
+    snapshot: latest.snapshot ? new Uint8Array(latest.snapshot) : rest,
+    snapTaken: latest.snapTaken,
+  });
+function showRest(snapshot) {
+  rest = new Uint8Array(snapshot.slice(0)); // a copy: the message may take its bytes away
+  drawRest();
+}
+function drawRest() {
+  const g = !latest.view && atRest(rest);
+  if (g) drawPatterns(g, Number.POSITIVE_INFINITY);
+}
+const make = (tag, cls, into, text = "") => {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  into.appendChild(el);
+  return el;
+};
+const place = (el, column, row) => {
+  el.style.gridColumn = column;
+  el.style.gridRow = row;
+  return el;
+};
+// The row and step under a press: the cell itself, or the nearest one from the gap beside it, so that a
+// finger between two cells is not lost.
+const GAP = 3; // px, half the widest gap between two cells, unscaled
+function cellAt(rows, e) {
+  const t = rows.findIndex((cells) => cells.includes(e.target));
+  if (t >= 0) return [t, rows[t].indexOf(e.target)];
+  const nearest = (els, from, to, v) => {
+    const off = els.map((el) => {
+      const b = el.getBoundingClientRect();
+      return Math.max(b[from] - v, v - b[to], 0);
+    });
+    const least = Math.min(...off);
+    return least <= GAP * scale ? off.indexOf(least) : -1;
+  };
+  const s = nearest(rows[0], "left", "right", e.clientX),
+    row = nearest(
+      rows.map((cells) => cells[0]),
+      "top",
+      "bottom",
+      e.clientY,
+    );
+  return s < 0 || row < 0 ? null : [row, s];
+}
+// Sixteen rows of sixteen cells in `into`, and the playhead, one frame down a column. `column` and
+// `row` say where a step and a sound go; rhythm.css says how wide and tall they are.
+function cellsIn(into, column, row) {
+  const rows = NAMES.map((_, t) =>
+    Array.from({ length: 16 }, (_, s) => place(make("span", "pc", into), column(s), row(t))),
+  );
+  const drawn = rows.map(() => new Array(16).fill(""));
+  const head = make("span", "pnow", into);
+  head.hidden = true;
+  let shown = null; // the pattern last drawn here
+  // A cell pressed (D190 item 6; ENGINE.md §13, "The hosts"): CELL as it goes down, and nothing else.
+  // The core chooses its row, flips its step and says whether it is heard; it is no finger on a key, so
+  // no latch lets go. By a finger as by a mouse, wherever the pattern is (D212 item 3).
+  into.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || shown === null || e.target.closest("button")) return;
+    const at = cellAt(rows, e);
+    if (!at) return;
+    e.preventDefault();
+    wake();
+    send([CMD.cell, ...at, shown]);
+  });
+  into.addEventListener("pointerup", wake); // some browsers start the sound only on a release
+  return (g, now) => {
+    shown = g.p;
+    rows.forEach((cells, t) => {
+      const chosen = t === g.chosen,
+        sounding = now < coreUntil[t],
+        core = g.heard && (g.through >> t) & 1 ? " core fern" : " core";
+      cells.forEach((el, s) => {
+        const on = (g.rows[t] >> s) & 1;
+        const c =
+          s >= g.length
+            ? `pc past${on ? " on" : ""}`
+            : `pc${on ? " on" : ""}${chosen ? " bar" : ""}${on && sounding && s === g.step ? core : ""}`;
+        if (drawn[t][s] === c) return;
+        drawn[t][s] = el.className = c;
+      });
+    });
+    head.hidden = g.step === null;
+    if (g.step !== null) place(head, column(g.step), `${row(0)} / span 16`);
+  };
+}
+// In the row: the names' column and a gap's, then the steps in fours with a gap's between.
+const stepColumn = (s) => 3 + s + (s >> 2),
+  soundRow = (t) => 1 + t;
+const map = $("patMap");
+const patTabs = NAMES.map((name, t) => {
+  const tab = place(make("button", "ptab", map), 1, soundRow(t));
+  make("b", "", tab, t + 1);
+  make("span", "", tab, name);
+  tab.setAttribute("aria-label", `sound ${t + 1}, ${name}`);
+  tab.addEventListener("click", () => chooseRow(t));
+  return tab;
+});
+const drawMap = cellsIn(map, stepColumn, soundRow);
+// In the keys' place: the cells alone, in fours a pixel apart.
+const drawSquare = cellsIn(
+  $("square"),
+  (s) => 1 + s + (s >> 2),
+  (t) => 1 + t,
+);
+// Where the two take turns, the steps or the keys, whichever is not in sight. By the display's press, the
+// menu's row or the backquote key; beside each other there is nothing to swap (D213).
+function swapPatterns() {
+  if (pat.place !== "square") return;
+  wake();
+  pat.open = $("square").hidden;
+  finish(); // ⚠ O224
+  placePatterns();
+}
+// A target pressed while other fingers hold keys acts as it goes down, as a key does: a browser makes
+// no click of a second finger. A click with no pointer behind it is a keyboard's, or a reader's.
+function onPress(el, act) {
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    wake();
+    act();
+  });
+  el.addEventListener("click", (e) => {
+    wake(); // some browsers start the sound only on a click
+    if (e.detail === 0) act();
+  });
+}
+onPress($("swap"), swapPatterns);
+// The backquote is drawn beside the words where a keyboard is likely (D213; ⚠ O216 (3)): a mouse or a
+// trackpad, or a computer key pressed on this page.
+const mouseLikely = matchMedia("(hover: hover) and (pointer: fine)");
+const showSwapKey = (on) => {
+  $("swapKey").hidden = !on;
+  schedule();
+};
+showSwapKey(mouseLikely.matches);
+mouseLikely.addEventListener("change", () => showSwapKey(mouseLikely.matches));
+addEventListener("keydown", () => showSwapKey(true), { once: true, capture: true });
+// Where the steps go, by what fits (D190, D212, D216): beside the keys, else in their place. The ask shows
+// neither: it waits for the instrument.
+function placePatterns(
+  mode = document.documentElement.dataset.layout,
+  room = "pair" in document.documentElement.dataset || mode === "tablet",
+) {
+  const was = pat.place;
+  pat.place = rhythm.patternsAt ?? (room ? "beside" : mode === "ask" ? null : "square");
+  if (was !== undefined && pat.place !== was) finish(); // ⚠ O224: a window that gains or loses the room
+  $("patterns").hidden = pat.place !== "beside";
+  $("swap").hidden = pat.place !== "square";
+  $("swap").setAttribute("aria-pressed", pat.open);
+  showLine();
+  settleSquare();
+  if (pat.place === "square") fitSquare();
+  schedule();
+  drawRest();
+}
+// The chain line is there with the steps, and not in the keys view, which has all its room back (D228): the
+// controls' sizes change with it, so their words and the caps are fitted again. A finger on it is dropped.
+const lineShown = () => "line" in document.documentElement.dataset;
+function showLine() {
+  const on = pat.place === "beside" || (pat.place === "square" && pat.open);
+  if (on === lineShown()) return;
+  if (on) document.documentElement.dataset.line = "";
+  else {
+    delete document.documentElement.dataset.line;
+    dropGrip();
+    dropRemove();
+  }
+  fitWords(document.documentElement.dataset.layout);
+}
+// What the keys' square holds, by what the fingers do (D200, D216): sound, pattern, bpm or fx, held or
+// latched, needs the keys and brings them back, as choosing a pattern does. By the page's own fingers, not the
+// view's, so the key a finger wants is there at once. A finger already on a key, or on nothing, keeps
+// what it had: only the drawing changes. The lit word is the one in sight.
+const NEEDS_KEYS = [KEY.sound, KEY.pattern, KEY.bpm, KEY.fx];
+const isDown = (k) => holders[k].size > 0 || latched.has(k);
+function settleSquare() {
+  const up = pat.place === "square" && pat.open && !NEEDS_KEYS.some(isDown) && !choosing();
+  // Drawn in the frame it comes up in, from the view there is: the next is a block or more away.
+  if (up === $("square").hidden) schedule();
+  $("square").hidden = !up;
+  $("wordKeys").classList.toggle("lit", !up);
+  $("wordSteps").classList.toggle("lit", up);
+  $("chainCopy").setAttribute("aria-pressed", pat.state === "copying");
+  const reads = adds() ? "done" : "copy";
+  if ($("chainCopy").textContent !== reads) $("chainCopy").textContent = reads;
+  if (up) document.documentElement.dataset.patterns = "square";
+  else delete document.documentElement.dataset.patterns;
+}
+// The cells in whole pixels (DESIGN.md, "The phone"): at 374 by 374 a pitch of 23, a cell 21. What
+// goes into the keys' square less its margins, 1 px more after every fourth step; the rest is margin.
+function fitSquare() {
+  const { clientWidth: w, clientHeight: h } = $("grid"),
+    px = Math.floor((w - 6) / 16),
+    py = Math.floor((h - 6) / 16),
+    left = Math.floor((w - 16 * px - 1) / 2),
+    top = Math.min(left, Math.floor((h - 16 * py + 2) / 2));
+  for (const [name, v] of Object.entries({ px, py, left, top }))
+    $("square").style.setProperty(`--${name}`, `${v}px`);
+}
+
+// A row's tab: the finger sound + key n (D177; §22, E7), through the page's own fingers, so a
+// latched sound lets go as it does after any key. It is a sound's name, and ends no choosing (D222).
+function chooseRow(t) {
+  wake();
+  // With bpm held key n is a volume; a key already down has nothing to press.
+  if (holders[KEY.bpm].size || holders[t].size) return;
+  down(KEY.sound, "t");
+  if (latched.has(KEY.fx)) down(KEY.fx, "L"); // as before any key (D78)
+  down(t, "t");
+  release(t, "t");
+  release(KEY.sound, "t");
+}
+// --- Choosing a pattern, and the chain line at rest: D222's table, a function a row. ---
+const ON = "on"; // who holds KEY_DOWN 17 while `pattern` began the state, whether or not a finger does
+// What the line shows now: from the view, or, before the engine has given one, the beat to be loaded.
+const lineNow = () => (latest.view ? patternsNow(latest.view) : (atRest(rest) ?? NO_BEAT));
+const chord = () => isDown(KEY.function) || isDown(KEY.write);
+const ENDS = new Set([KEY.sound, KEY.bpm, KEY.function, KEY.fx]); // ⚠ O222 (12)
+const endsChoosing = (k) => choosing() && ENDS.has(k) && finish();
+function begin(state, more) {
+  dropGrip();
+  Object.assign(pat, REST, { state, ...more });
+  settleSquare();
+  schedule();
+}
+// To rest, with an answer or none; what that sends, for the caller to send with what else is due.
+function toRest(answer = "") {
+  const cmds = pat.by === "pattern" ? [[CMD.keyUp, KEY.pattern, 0, 0]] : [];
+  if (cmds.length) holders[KEY.pattern].delete(ON);
+  patternPress = null;
+  Object.assign(pat, REST, { answer });
+  settleSquare();
+  schedule();
+  return cmds;
+}
+// "Finish" of a new chain or of adding, and "cancel" of a copy; at rest, nothing.
+function finish() {
+  if (!choosing()) return;
+  const cmds = toRest();
+  if (cmds.length) send(...cmds);
+}
+function pressPattern(who) {
+  pat.answer = "";
+  if (adds()) return finish(); // and this press holds nothing
+  finish(); // a copy is dropped
+  if (chord()) return down(KEY.pattern, who); // clear, or copy by a key, as ever: no state begins
+  if (holders[KEY.pattern].size) return;
+  patternPress = { who, since: performance.now(), used: false };
+  holders[KEY.pattern].add(ON);
+  send([CMD.keyDown, KEY.pattern, 0, 0]);
+  begin("new", { by: "pattern" });
+}
+// A pattern chosen for the chain: the first of a new one makes the rest adding. The view shows it a moment later.
+function chosen() {
+  if (patternPress) patternPress.used = true;
+  if (pat.state === "new") pat.until = performance.now() + 100;
+  pat.state = "adding";
+  pat.since = sent + 1;
+  schedule();
+}
+// Pattern n, by its number on the line, or by its key where no finger goes to the engine.
+function choosePattern(n) {
+  if (pat.state === "copying") return copyTo(n);
+  chosen();
+  if (pat.by === "pattern") send([CMD.keyDown, n, 0, 0], [CMD.keyUp, n, 0, 0]);
+  else send([CMD.chain, 0, 0, n]);
+}
+function copyTo(n) {
+  const g = lineNow(),
+    { from } = pat;
+  if (n === from) return finish();
+  if ((g.used >> n) & 1 && pat.again !== n) {
+    pat.again = n;
+    return schedule();
+  }
+  const list = onShow(g),
+    had = list.includes(n),
+    joins = !had && list.length < 16,
+    said = `copied ${from + 1} to ${n + 1}`;
+  toRest(had ? said : joins ? `${said} and added it` : `${said}. Chain is full`);
+  send([CMD.copyFrom, from, 0, n], ...(joins ? [[CMD.chain, 0, 0, n]] : []));
+}
+const beginCopy = (from) => begin("copying", { from });
+onPress($("chainCopy"), () => (choosing() ? finish() : beginCopy(lineNow().source)));
+
+// `remove`: by how long it is held.
+const removeDim = (g) => pat.state === "new" || pat.state === "copying" || onShow(g).length < 2;
+function takeOut() {
+  const g = lineNow();
+  if (removeDim(g)) return;
+  if (pat.state === "adding")
+    return send(...(g.ask ? [[CMD.loop, 0, 0, 0]] : []), [CMD.remove, 0, 0, 0]);
+  const list = onShow(g),
+    [a, b] = g.ask ?? [list.length - 1, list.length - 1],
+    p = list[a] + 1;
+  pat.answer = a === b ? `took out ${p}. Pattern ${p} is kept` : "took them out. Patterns kept";
+  send([CMD.remove, 0, 0, 0]);
+  schedule();
+}
+function clearChain() {
+  const g = lineNow();
+  dropRemove();
+  if (removeDim(g)) return;
+  send(...toRest(`cleared to pattern ${g.active + 1}`), [CMD.pattern, 0, 0, g.active]);
+}
+function dropRemove() {
+  removing?.timers.forEach(clearTimeout);
+  removing = null;
+  schedule();
+}
+$("chainRemove").addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || removing || removeDim(lineNow())) return;
+  wake();
+  try {
+    e.currentTarget.setPointerCapture(e.pointerId);
+  } catch {}
+  const warn = () => {
+    removing.warned = true;
+    schedule();
+  };
+  removing = {
+    id: e.pointerId,
+    since: performance.now(),
+    warned: false,
+    timers: [setTimeout(warn, WARN_MS), setTimeout(clearChain, CLEAR_MS)],
+  };
+});
+for (const type of ["pointerup", "pointercancel"])
+  $("chainRemove").addEventListener(type, (e) => {
+    wake();
+    if (removing?.id !== e.pointerId) return;
+    const held = performance.now() - removing.since;
+    if (type === "pointerup" && held >= CLEAR_MS) return clearChain(); // its timer is late
+    dropRemove();
+    if (type === "pointerup" && held < WARN_MS) takeOut();
+  });
+$("chainRemove").addEventListener("click", (e) => {
+  wake();
+  if (e.detail === 0) takeOut(); // a keyboard's, or a reader's
+});
+
+// The chain line's sixteen places. While choosing, a number is its pattern as it goes down. At rest a
+// finger's `grip` acts as it lifts: a tap, a drag, `+` or a place past it; or, a place held, its copy.
+const places = Array.from({ length: 16 }, (_, i) => {
+  const el = make("button", "place", $("chain"));
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    wake();
+    if (choosing()) return choosePattern(i);
+    if (grip) return;
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+    grip = { id: e.pointerId, from: i, to: i, moved: false, wait: null };
+    if (i < onShow(lineNow()).length) grip.wait = setTimeout(holdPlace, HELD_MS);
+  });
+  el.addEventListener("click", (e) => {
+    wake();
+    if (e.detail !== 0) return; // a pointer's, which has acted
+    if (choosing()) choosePattern(i);
+    else tapPlace(i);
+  });
+  return el;
+});
+function dropGrip() {
+  if (!grip) return;
+  clearTimeout(grip.wait);
+  grip = null;
+  schedule();
+}
+// Ready to copy, and its lifting does nothing.
+function holdPlace() {
+  const p = onShow(lineNow())[grip.from];
+  if (p === undefined) return dropGrip();
+  beginCopy(p);
+}
+function tapPlace(i) {
+  const n = onShow(lineNow()).length;
+  pat.answer = "";
+  if (i === n) return begin("adding", { by: "+" });
+  if (i < n && n > 1) send([CMD.loop, i, i, 1]);
+  else if (i < n) pat.answer = "only one place. Press + to add";
+  schedule();
+}
+// The range of a drag that has left its first place, first and last; or null.
+const dragged = () => (grip?.moved ? [grip.from, grip.to].sort((a, b) => a - b) : null);
+// The place under a finger, or the nearest in the chain.
+function placeAt(e) {
+  const off = places.slice(0, onShow(lineNow()).length).map((el) => {
+    const b = el.getBoundingClientRect();
+    return Math.hypot(
+      Math.max(b.left - e.clientX, e.clientX - b.right, 0),
+      Math.max(b.top - e.clientY, e.clientY - b.bottom, 0),
+    );
+  });
+  return off.indexOf(Math.min(...off));
+}
+$("chain").addEventListener("pointermove", (e) => {
+  if (grip?.id !== e.pointerId || grip.from >= onShow(lineNow()).length) return;
+  const to = placeAt(e);
+  if (to === grip.to) return;
+  grip.to = to;
+  grip.moved = true;
+  clearTimeout(grip.wait);
+  schedule();
+});
+for (const type of ["pointerup", "pointercancel"])
+  $("chain").addEventListener(type, (e) => {
+    if (grip?.id !== e.pointerId) return;
+    const { from } = grip,
+      range = dragged();
+    dropGrip();
+    if (type === "pointercancel") return;
+    if (!range || range[0] === range[1]) return tapPlace(from);
+    pat.answer = "";
+    send([CMD.loop, ...range, 1]);
+  });
+
+// The words, over the weave (D222, "Where the words go"; ⚠ O222 (17)). While choosing they have both lines, up to
+// `menu`, and cover the marks beside the weave; at rest the lower line. Where a mark stands there at rest, or
+// the row's number, and the sentence needs both lines, they are the weave's width alone. Fitted by measuring: the
+// label is cut from the front, and goes where the sentence needs its line.
+let saidNow = null; // what was last fitted, and in what room
+function sayWords(g, now) {
+  if (removing && removeDim(g)) dropRemove();
+  // Until the view has the first pattern of a new chain, its label would be the old one's.
+  const late = pat.state === "adding" && latest.taken < pat.since && now < pat.until,
+    { label, sentence } = words(g, late ? { ...pat, state: "new" } : pat, {
+      warned: !!removing?.warned,
+      drag: dragged(),
+      line: lineShown(),
+    }),
+    el = $("words"),
+    shows = (id) => !$(id).hidden,
+    marks = !choosing() && (shows("fxmark") || shows("write")),
+    number = !choosing() && shows("soundno"),
+    room = `${label}|${sentence}|${marks}|${number}|${el.parentElement.clientWidth}`;
+  if (room === saidNow) return;
+  saidNow = room;
+  el.hidden = !sentence;
+  if (!sentence) return;
+  const over = $("wordsLabel"),
+    say = $("wordsSay"),
+    lines = () => Math.round(say.offsetHeight / 22);
+  say.textContent = sentence;
+  el.className = marks ? "words narrow" : "words";
+  if (number && (marks || lines() > 1)) el.className = "words narrower";
+  over.textContent = label;
+  over.hidden = !label || lines() > 1;
+  const list = label.split(" ").slice(1);
+  while (!over.hidden && list.length > 1 && over.scrollWidth > over.clientWidth) {
+    list.shift();
+    over.textContent = `chain … ${list.join(" ")}`;
+  }
+}
+const keyWords = keys.map((el) => make("span", "kw", el));
+let askedRows = false;
+const WORD_MIN = 33; // px: a narrower place says no word (D222; ⚠ O222 (18))
+function drawPatterns(g, now) {
+  // No snapshot yet, and the engine runs: the other fifteen rows and the chain are only in one.
+  if (latest.view && !latest.snapshot && !askedRows) {
+    askedRows = true;
+    post({ save: true }, 0);
+  }
+  const roomy = pat.state === "copying" && places[0].clientWidth >= WORD_MIN;
+  chainLine(g, pat, {
+    drag: dragged(),
+    flicker: waitFrom === null || Math.floor((now - waitFrom) / FLICKER_MS) % 2 === 0,
+  }).forEach(({ word, look, said }, i) => {
+    const el = places[i],
+      c = `place ${look}`.trim(),
+      says = roomy ? said : "";
+    if (el.className === c && el.textContent === word && el.dataset.said === says) return;
+    el.className = c;
+    el.textContent = word;
+    el.dataset.said = says; // drawn by rhythm.css
+    el.tabIndex = word ? 0 : -1;
+    el.setAttribute(
+      "aria-label",
+      choosing()
+        ? `pattern ${word}${(g.used >> i) & 1 ? "" : ", empty"}${said ? `, ${said}` : ""}`
+        : word === "+"
+          ? "add to the chain"
+          : word
+            ? `place ${i + 1}: pattern ${word}`
+            : "empty",
+    );
+  });
+  $("chainRemove").disabled = removeDim(g);
+  $("chainRemove").classList.toggle("held", !!removing?.warned);
+  sayWords(g, now);
+  if (pat.place === "beside") {
+    patTabs.forEach((tab, t) => {
+      tab.classList.toggle("chosen", t === g.chosen);
+      tab.classList.toggle("fire", now < coreUntil[t]);
+      tab.setAttribute("aria-pressed", t === g.chosen);
+    });
+    drawMap(g, now);
+  } else if (!$("square").hidden) {
+    $("square").setAttribute("aria-label", `pattern ${g.p + 1}: every sound's steps`);
+    drawSquare(g, now);
+  }
+}
+// Until the beat the page opens on is read: pattern 1, alone.
+const NO_BEAT = {
+  chain: [0],
+  next: [],
+  place: 0,
+  ask: null,
+  waits: null,
+  active: 0,
+  source: 0,
+  used: 0,
+  chained: 1,
+  playing: false,
+  chosen: 0,
+  rows: Array(16).fill(0),
+  length: 16,
+  step: null,
+  p: 0,
+};
+drawPatterns(NO_BEAT, Number.POSITIVE_INFINITY);
 showMotion(); // Settings' reduced motion, as kept; it schedules the first drawing
 
 // --- The beat file (docs/BEAT.md; D134): text to snapshot bytes and back by the beat crate's
@@ -1665,8 +2435,11 @@ const rhythm = {
   shared: null, // issue 7: the fragment the page last read as a link; the link Share last made
   previous: () => previous(),
   reduced: () => stillNow(), // Settings' reduced motion; a check may also ask for it without either
+  tuning, // Settings' scale: root and kind
   motion: () => motion, // Settings' choice: "system", "on" or "off"
   menuSheet: () => menuSheet, // the menu's sheet shown, or null
+  patternsAt: null, // a check may ask for one of its places in any window
+  patterns: () => ({ ...pat, open: pat.place === "beside" || pat.open }), // the steps: open, place; and D222's state
   get sent() {
     return sent;
   },
@@ -1674,6 +2447,7 @@ const rhythm = {
   ready: null,
 };
 window.rhythm = rhythm;
+placePatterns(); // from here layout() places it too
 
 rhythm.ready = start().then(
   () => {
