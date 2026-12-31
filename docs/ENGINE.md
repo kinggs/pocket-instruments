@@ -5011,6 +5011,9 @@ save wait on the `beat/` crate (issue 140). Since built on the page too, the sam
 
 ### §21, designed 2026-12-30: a loop inside the chain, a place taken out, a copy that names its source (ABI 22; D213, D214, D215; built in the core the same day, "Built" at the end)
 
+*(Three rules changed on 2026-12-31, D222, in the part after this one: a place added ends a loop, every place is no loop, and
+a place added after the last was removed is next.)*
+
 D213 rules the gestures. No snapshot, beat file or link changes: a loop is the moment's.
 
 | Type | Name | Arguments |
@@ -5185,7 +5188,7 @@ the model's. `pi_size` 24 768 to 24 776; the `.wasm` 59 804 to 61 167 bytes (P1'
 frame: none the bench can see (`make pairs`, ten rounds: `beat` 15.6 and 15.6 ns, `rack` 27.9 and 28.0,
 every case within the rounds' spread).
 
-### §21, designed 2026-12-31 (D222): what ends a loop, what never begins one, and a place added after a removal (not built yet)
+### §21, designed 2026-12-31 (D222): what ends a loop, what never begins one, and a place added after a removal (D222; built in the core the same day, "Built" at the end)
 
 Three rules of the part above change. Nothing else in it does: no command, view byte, snapshot or event is new.
 
@@ -5240,6 +5243,20 @@ one added at 33 is heard at 34, where the first place would have been.
 **Proven when built by:** both files moved into place unchanged and run by every harness; a rule test for each
 sentence above, and the rule tests of the part above that say otherwise changed by this decision; the other traces, views
 and renders unmoved; planted faults caught by name.
+
+**Built in the core (2026-12-31; ABI 22 still).** `ask_loop`, `add` and `remove` in `core/src/seq.rs`. Both files moved into
+place first, and the core as it was failed `patterns-loop-ends` at its second view, the first new rule; with the rules it passed as
+worked at its first run. In the report nothing but `patterns-loop`'s `ask=00` lines moved. Against the library from before:
+- `make fuzz` built with `-DFUZZ_BEFORE_D222`, which sends no `LOOP` and no `REMOVE`: 2 000 seeds, the same bytes. With them, 219 of
+  the 2 000 differ, as they should.
+- **That they differ only here:** a throwaway harness sent one command a call, 20 000 seeds and 2.3 million calls, and gave the old
+  library rules 1 and 2 as the commands they equal (`LOOP` 0 for a `LOOP` of every place, 233 000 times; `LOOP` 0 before a `CHAIN` or a
+  key that adds, 76 000 times). Every byte of the sound, the events, the view, the snapshot and the generation was the same up to
+  each seed's first place added past a removed end (18 781 seeds), where a seed stopped: there the old core's next place
+  was 0 and the new one's was the place added, or, in one seed, the bar ended on that very frame and each played its own.
+
+Nine faults planted, the unplanted copy passing first, all caught by name. `pi_size` is 24 776 as before; the `.wasm` 61 167 to
+61 364 bytes (the bar is 64 KB).
 
 ## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
