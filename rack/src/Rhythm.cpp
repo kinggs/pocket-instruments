@@ -529,6 +529,10 @@ struct Rhythm : Module, Beside {
     uint32_t loopStep = 0, loopActedPass = 0, fires1 = 0;
     uint32_t writtenPulses = 0;  // "written": pulses on TRIGGERS this pass
     bool writtenHigh = false;
+    // "return" with a breakout on the way (D229): SOUNDS OUT into its IN and its REST into RETURN, so a
+    // cable more, and the sounds in this mask patched there, so silent. -1: the module's own cable.
+    int restOf = -1;
+    float olderVoices[PI_TRACKS] = {};
     float prevVoices[PI_TRACKS] = {}, prevSend[PI_TRACKS] = {}, prevA[PI_TRACKS] = {},
           prevB[PI_TRACKS] = {};
     float shadowIo[PI_AUDIO_LOOP_SLIDERS] =
@@ -1014,8 +1018,11 @@ struct Rhythm : Module, Beside {
             gatesHeld.load(), gatesNot.load(),
             LOOP_NAMES[clamp(loopWanted.load(), 0, int(LOOP_LAST))],
             loopWanted.load() == LOOP_FX ? string::f(" effect %d ", fxLoopEffect()).c_str() : "",
-            loopWanted.load() == LOOP_FX ? fxLoopCase() : "", loopPassed.load(), loopFailed.load(),
-            loopHeld.load(), loopNot.load(), loopActed.load(), packLoaded);
+            loopWanted.load() == LOOP_FX ? fxLoopCase()
+            : restOf >= 0                ? string::f(" by REST without %04x", restOf).c_str()
+                                         : "",
+            loopPassed.load(), loopFailed.load(), loopHeld.load(), loopNot.load(), loopActed.load(),
+            packLoaded);
         if (haveMismatch.load())
             INFO("Pocket Instruments rhythm: first mismatch: %s", firstMismatch);
         // ABI 16 (§21): the patterns the view last showed, and the saves.
@@ -1515,7 +1522,7 @@ struct Rhythm : Module, Beside {
     // "return", "fx" and "sliders": the minimum beat at 120 bpm on the table clock, sixteen
     // steps a pass, with fx and a grid key pressed on the module's own parameters at step 5
     // and let go at step 9 ("return": effect 2, the distortion, on drums that come back through
-    // RETURN from the module's own VOICES, which is Kenny's patch with the module's own
+    // RETURN from the module's own VOICES (or by way of a breakout, restOf), which is Kenny's patch with the module's own
     // voices for the drums; "fx": FX SEND's sixteen channels patched into FX RETURN, with
     // effect 4 Ours, or the effect the patch's settings make Rack's, beside or in place of the
     // dry (ABI 11), and FX SEND held to jacks.hpp given the shadow's frame;
@@ -2473,7 +2480,12 @@ struct Rhythm : Module, Beside {
             if (cmds[i].type != PI_CMD_ROUTE) sc[sn++] = cmds[i];
         float sio[PI_AUDIO_LOOP_SLIDERS] = {};
         uint32_t want = loop == LOOP_SLIDERS ? PI_AUDIO_LOOP_SLIDERS : PI_AUDIO_LOOP;
-        if (loop == LOOP_RETURN) pi::returnIn(sio, prevVoices, 0xffffu);
+        if (loop == LOOP_RETURN) {
+            float back[PI_TRACKS];
+            for (uint32_t t = 0; t < PI_TRACKS; t++)
+                back[t] = restOf < 0 ? prevVoices[t] : restOf >> t & 1 ? 0.f : olderVoices[t];
+            pi::returnIn(sio, back, 0xffffu);
+        }
         if (loop == LOOP_FX)
             pi::fxReturnIn(sio, prevSend, int(PI_TRACKS));  // the cable carries all sixteen
         if (loop == LOOP_SLIDERS) {
@@ -2977,6 +2989,7 @@ struct Rhythm : Module, Beside {
         }
         if (shadowed) loopOutputs();
         if (loop != LOOP_NONE) {  // what a cable from each output carries to the next frame's input
+            std::memcpy(olderVoices, prevVoices, sizeof olderVoices);
             std::memcpy(prevVoices, outputs[VOICES_OUTPUT].getVoltages(), sizeof prevVoices);
             std::memcpy(prevSend, outputs[FX_SEND_OUTPUT].getVoltages(), sizeof prevSend);
             std::memcpy(prevA, outputs[A_OUTPUT].getVoltages(), sizeof prevA);
@@ -3360,6 +3373,7 @@ struct Rhythm : Module, Beside {
             for (int i = LOOP_RETURN; i <= LOOP_LAST; i++)
                 if (json_is_string(j) && std::string(LOOP_NAMES[i]) == json_string_value(j))
                     loopWanted = i;
+        if (json_t* j = json_object_get(root, "restOf")) restOf = int(json_integer_value(j));
         if (loopWanted.load() == LOOP_SCALE) {  // out into a patch's data and back in
             json_t* kept = json_object();
             uint32_t sc = scale.load();

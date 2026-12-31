@@ -81,6 +81,8 @@
 # Since D227: "scale", a module whose patch says E minor, with B OUT in its own A IN: slider A of sound 15 by a
 # drag, a controller and a computer key, and by the cable, on the scale's notes; sound 1's as it was given.
 #
+# Since issue 13 (D178, D229): the breakout, between Probes and in Rhythm's own loop (a fifth patch).
+#
 #   selftest.sh [seconds] [sample rate]
 #
 # Since issue 247 it runs on any of Rack's four platforms, for CI's runners (ci-load.sh):
@@ -254,6 +256,33 @@ cat > "$user/patch-d.json" <<JSON
  {"id":8,"plugin":"Fundamental","model":"LFO","version":"2.6.4","params":[],"pos":[20,3],"leftModuleId":7}],
 "cables":[$(wire 1 14 0 12 0),$(wire 2 15 0 12 1),$(wire 3 16 0 11 2)]}
 JSON
+# Issue 13 (D178, D229): the breakout, in a fifth short patch with a log of its own. Probe 20 sends sixteen
+# channels, one, two and fifteen in turn, its volts worked out from Rack's own frame count (Probe.cpp, Wire);
+# each Probe that holds works the same sum out for the frame its cables left. Breakout 21 has every output
+# patched, into a Merge; 22 outputs 2 and 16; 23 none; 24 nothing in IN; 25 is bypassed, with output 2 patched.
+# And two Rhythms on the return self-test by way of a breakout's REST: with nothing patched there, and with
+# outputs 1 and 2, whose sounds must leave the mix. What holds comes first, and its cables: Rack removes
+# modules in the patch's order as it closes (issue 59).
+module() { printf '{"id":%s,"plugin":"%s","model":"%s","version":"2.0.0","params":[],"pos":[%s,%s]%s}' "$1" "$2" "$3" "$4" "$5" "${6:-}"; }
+holds() { module "$1" pocket-instruments Probe "$(($1 * 5))" 0 ",\"data\":{\"wire\":{\"late\":$2,\"silent\":$3,\"channels\":$4}}"; }
+breakout() { module "$1" pocket-instruments Breakout "$((($1 - 20) * 12))" 1 "${2:-}"; }
+merge() { module "$1" Fundamental Merge "$((($1 - 30) * 12))" 2; }
+all16=$(for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do printf ',%s' "$(wire $((100 + n)) 21 "$n" 31 "$n")"; done)
+cat > "$user/patch-e.json" <<JSON
+{"version":"2.6.6","modules":[
+ $(holds 1 3 0 16),$(holds 2 2 65535 0),$(holds 3 3 32765 16),$(holds 4 2 32770 0),$(holds 5 2 0 0),
+ $(holds 6 1 65535 1),$(holds 7 1 65535 1),$(holds 8 2 0 0),
+ $(module 11 pocket-instruments Rhythm 0 3 ',"data":{"loop":"return","restOf":0}'),
+ $(module 12 pocket-instruments Rhythm 30 3 ',"data":{"loop":"return","restOf":3}'),
+ $(breakout 21),$(breakout 22),$(breakout 23),$(breakout 24),$(breakout 25 ',"bypass":true'),$(breakout 26),$(breakout 27),
+ $(merge 31),$(merge 32),$(merge 33),
+ $(module 20 pocket-instruments Probe 0 0 ',"data":{"wire":"send"}')],
+"cables":[$(wire 1 31 0 1 2),$(wire 2 21 16 2 2),$(wire 3 32 0 3 2),$(wire 4 22 16 4 2),$(wire 5 23 16 5 2),
+ $(wire 6 24 0 6 2),$(wire 7 24 16 7 2),$(wire 8 25 16 8 2),
+ $(wire 11 11 1 26 0),$(wire 12 26 16 11 2),$(wire 13 12 1 27 0),$(wire 14 27 16 12 2),$(wire 15 27 0 33 0),$(wire 16 27 1 33 1),
+ $(wire 21 20 2 21 0),$(wire 22 20 2 22 0),$(wire 23 20 2 23 0),$(wire 25 20 2 25 0),
+ $(wire 31 22 1 32 1),$(wire 32 22 15 32 15),$(wire 33 25 1 33 2)$all16]}
+JSON
 : > "$user/all.txt"
 runrack() { # one patch, its log added to all.txt; a second argument: seconds, in place of $secs
     [ "$1" = "$user/autosave/patch.json" ] || cp "$1" "$user/autosave/patch.json"
@@ -268,7 +297,25 @@ mv "$user/all.txt" "$user/abc.txt"
 # such a runner is given ($secs, 60 on a Mac).
 runrack "$user/patch-d.json" "$([ "$secs" -gt 30 ] && echo "$secs" || echo 30)"
 mv "$user/all.txt" "$user/d.txt"
-cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
+runrack "$user/patch-e.json" "$([ "$secs" -gt 30 ] && echo 30 || echo 8)"
+mv "$user/all.txt" "$user/e.txt"
+cat "$user/abc.txt" "$user/d.txt" "$user/e.txt" > "$user/all.txt" # what a failure keeps
+bt=$(grep -E 'Pocket Instruments (wire|rhythm \(removed\)|rhythm: first)' "$user/e.txt" || true)
+echo "$bt" | sed 's/^.*report\] //; s/^.*~Probe\] //'
+held() { # module, how many of the four channel counts it must have seen, what it says
+    echo "$bt" | grep -qE "wire \(removed\): module $1: [1-9][0-9]{4,} frames held, 0 not, $2 of the 4 channel counts seen" || { echo "selftest: FAILED (the breakout: $3, at $rate Hz)"; exit 1; }
+}
+held 1 4 "its sixteen outputs, all patched, are not the cable's channels"
+held 2 4 "REST is not silent with every output patched"
+held 3 4 "outputs 2 and 16, alone patched"
+held 4 4 "REST is not the cable without channels 2 and 16"
+held 5 4 "REST is not the whole cable with nothing patched"
+held 6 4 "an output is not 0 V with nothing in IN"
+held 7 4 "REST is not one silent channel with nothing in IN"
+held 8 4 "bypassed, REST is not the whole cable"
+for w in 0000 0003; do
+    echo "$bt" | grep -E "\(removed\): fixture none: .* rate $rate Hz, 0 events dropped, .* 0 samples not finite, .*; loop return by REST without $w: [1-9][0-9]* passes held to the core, 0 not, [1-9][0-9]* frames the same, 0 not, [1-9][0-9]* where the loop was heard; 16 of 16" | grep -vq 'audio peak 0\.00 V' || { echo "selftest: FAILED (Rhythm's sounds back by a breakout's REST, those of $w patched, at $rate Hz)"; exit 1; }
+done
 pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
 echo "$pt" | sed 's/^.*report\] //; s/^.*~Pattern\] //'
 for m in "1: grid: 78" "9: grid: 78" "12: both: 36" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
@@ -388,6 +435,7 @@ else
     echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
 echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, + and copy pressed and Rhythm's own keys completing them, a chain that waits and lands, a step lit as it fires, a place and a range looped, removed and copied from, D222's states and holds by a stopped clock, and the sentence Rhythm's display has for each; cells-choose-and-write three times over with every cell of the pattern playing pressed on it, the fixture's trace and views; the same on Rhythm's right (D220); one on each side, both live, the words of the one that began last, and NEXT BAR, NEXT NOW and RESET by cables (D221); alone, beside another pattern module and beside an LFO, it says so and sends nothing."
+echo "selftest: the breakout (issue 13): cables of 16, 1, 2 and 15 channels through it, all its outputs patched, two and none, each output and REST the sum for the frame it left; 0 V with nothing in IN; the whole cable on REST when bypassed; and Rhythm's sounds back by REST, each frame the core's own, with nothing patched and with sounds 1 and 2 out of the mix."
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."

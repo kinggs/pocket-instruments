@@ -13,6 +13,8 @@
 //                  Each track plays its code voice or its starter-pack sample (D50): the
 //                  right-click menu's Sounds, saved with the patch. All code to start.
 //                  ⚠ Each pass starts a fresh engine, so a drum still sounding is cut there.
+//   WIRE:          an input and an output of sixteen channels, for testing a cable through another
+//                  module (Wire, below). Nothing goes in or out unless a patch's data asks.
 //   The light:     green while every pass so far has matched, red once one has not.
 //
 // The module also keeps a snapshot ready for Rack to save while it plays (P6), by the scheme
@@ -27,6 +29,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <vector>
 
 #include "handoff.hpp"
@@ -65,10 +68,72 @@ struct Snap {
     uint32_t len = 0;
 };
 
+// A test of what comes through another module, for a patch written by a script (selftest.sh, the
+// breakout's; D229): one Probe sends volts worked out from Rack's frame count alone, and another,
+// some cables on, holds what arrives to the same sum. Data "wire": "send"; or "wire": {"late": the
+// cables on the way, "silent": the channels that must be 0 V, bit n - 1 for channel n, "channels": how
+// many must arrive, or 0 for as many as were sent}.
+struct Wire {
+    enum { OFF, SEND, HOLD } kind = OFF;
+    int late = 1, channels = 0;
+    uint32_t silent = 0;
+    // A count of what the engine has done, not a time: the patch's other cables are in by then.
+    static const uint32_t SETTLE = 4096;
+    uint32_t seen = 0, held = 0, wrong = 0, firstChannel = 0, counts = 0;
+    int64_t firstFrame = 0;
+    float firstGot = 0.f;
+    bool over = false;
+
+    // Sixteen channels, one, two and fifteen, 512 frames each.
+    static int sent(int64_t frame) {
+        const int COUNTS[4] = {16, 1, 2, 15};
+        return COUNTS[frame >> 9 & 3];
+    }
+    // -10 to 10 V, no two channels alike on a frame and none the same on the next.
+    static float volts(int64_t frame, int channel) {
+        return float(int((frame * 7 + channel * 31) % 201) - 100) / 10.f;
+    }
+    // Every 97th frame channel 1 is sent not a number, which must arrive as 0 V.
+    static bool broken(int64_t frame, int channel) { return channel == 0 && frame % 97 == 0; }
+
+    void send(int64_t frame, Output& out) {
+        int n = sent(frame);
+        out.setChannels(n);
+        for (int c = 0; c < n; c++)
+            out.setVoltage(
+                broken(frame, c) ? std::numeric_limits<float>::quiet_NaN() : volts(frame, c), c);
+    }
+    void hold(int64_t frame, Input& in) {
+        // Judged until its own cable goes, as Rack closes (issue 59): the script lists it first.
+        if (over || (seen && !in.isConnected())) {
+            over = true;
+            return;
+        }
+        if (!in.isConnected() || ++seen <= SETTLE) return;
+        int64_t then = frame - late;
+        int n = sent(then), want = channels ? channels : n, bad = -1;
+        if (in.getChannels() != want) bad = 16;
+        for (int c = 0; c < 16 && bad < 0; c++) {
+            bool none = c >= n || (silent >> c & 1) || broken(then, c);
+            float v = none ? 0.f : volts(then, c), got = in.getVoltage(c);
+            // By bits: a float compare here failed at random under Rosetta (Rhythm.cpp, sameBits).
+            if (std::memcmp(&v, &got, sizeof v)) bad = c;
+        }
+        counts |= 1u << n;
+        if (bad < 0) {
+            held++;
+        } else if (!wrong++) {
+            firstChannel = uint32_t(bad) + 1;
+            firstFrame = then;
+            firstGot = bad < 16 ? in.getVoltage(uint8_t(bad)) : float(in.getChannels());
+        }
+    }
+};
+
 struct Probe : Module {
     enum ParamId { PARAMS_LEN };
-    enum InputId { CLOCK_INPUT, RESET_INPUT, INPUTS_LEN };
-    enum OutputId { GATE_OUTPUT, AUDIO_OUTPUT, OUTPUTS_LEN };
+    enum InputId { CLOCK_INPUT, RESET_INPUT, WIRE_INPUT, INPUTS_LEN };
+    enum OutputId { GATE_OUTPUT, AUDIO_OUTPUT, WIRE_OUTPUT, OUTPUTS_LEN };
     enum LightId { PASS_LIGHT, FAIL_LIGHT, LIGHTS_LEN };
 
     // The other thread's side. Read or written there; the audio thread only loads or stores.
@@ -89,6 +154,7 @@ struct Probe : Module {
     uint32_t sampledSent = 0;
     int packLoaded = 0;
     pi_engine* e = nullptr;
+    Wire wire;  // set while the patch loads, before the engine runs
     dsp::SchmittTrigger clockTrig, resetTrig;
     int fixture = -1;
     uint32_t rate = 0, sinceReset = 0, generation = 0;
@@ -106,6 +172,8 @@ struct Probe : Module {
         configInput(RESET_INPUT, "Reset");
         configOutput(GATE_OUTPUT, "Gate");
         configOutput(AUDIO_OUTPUT, "Audio");
+        configInput(WIRE_INPUT, "Wire");
+        configOutput(WIRE_OUTPUT, "Wire");
         if (pi_abi_version() != PI_ABI_VERSION || pi_size() > sizeof mem) {
             WARN("Pocket Instruments: the core is not the one this plugin was built for");
             return;
@@ -140,7 +208,20 @@ struct Probe : Module {
         sampledSent = 0;
     }
 
-    ~Probe() { report("removed"); }
+    ~Probe() {
+        if (wire.kind == Wire::OFF) report("removed");
+        if (wire.kind == Wire::HOLD)
+            INFO(
+                "Pocket Instruments wire (removed): module %lld: %u frames held, %u not, %d of the "
+                "4 channel counts seen%s",
+                (long long)id, wire.held, wire.wrong, __builtin_popcount(wire.counts),
+                wire.wrong
+                    ? string::f("; first not: channel %u (17: how many) of frame %lld, got %f",
+                                wire.firstChannel, (long long)wire.firstFrame,
+                                double(wire.firstGot))
+                          .c_str()
+                    : "");
+    }
 
     void report(const char* when) {
         INFO(
@@ -178,6 +259,8 @@ struct Probe : Module {
     }
 
     void process(const ProcessArgs& args) override {
+        if (wire.kind == Wire::SEND) return wire.send(args.frame, outputs[WIRE_OUTPUT]);
+        if (wire.kind == Wire::HOLD) return wire.hold(args.frame, inputs[WIRE_INPUT]);
         if (!e) return;
         uint32_t r = uint32_t(std::lround(args.sampleRate));
         bool nowEdges = inputs[CLOCK_INPUT].isConnected();
@@ -367,6 +450,13 @@ struct Probe : Module {
     }
 
     void dataFromJson(json_t* root) override {
+        if (json_t* j = json_object_get(root, "wire")) {
+            wire.kind = json_is_string(j) ? Wire::SEND : Wire::HOLD;
+            wire.late = int(json_integer_value(json_object_get(j, "late")));
+            wire.silent = uint32_t(json_integer_value(json_object_get(j, "silent")));
+            wire.channels = int(json_integer_value(json_object_get(j, "channels")));
+            return;
+        }
         if (json_t* j = json_object_get(root, "fixture"))
             for (size_t i = 0; i < FIXTURES.size(); i++)
                 if (json_is_string(j) && FIXTURES[i].name == std::string(json_string_value(j)))
@@ -406,6 +496,8 @@ struct ProbeWidget : ModuleWidget {
         addInput(createInputCentered<PJ301MPort>(Vec(x, 200), module, Probe::RESET_INPUT));
         addOutput(createOutputCentered<PJ301MPort>(Vec(x, 280), module, Probe::GATE_OUTPUT));
         addOutput(createOutputCentered<PJ301MPort>(Vec(x, 330), module, Probe::AUDIO_OUTPUT));
+        addInput(createInputCentered<PJ301MPort>(Vec(x, 100), module, Probe::WIRE_INPUT));
+        addOutput(createOutputCentered<PJ301MPort>(Vec(x, 240), module, Probe::WIRE_OUTPUT));
     }
 
     // The blank panel: one flat fill. The look is design/'s and is not built yet (D15).
