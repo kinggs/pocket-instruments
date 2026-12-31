@@ -1446,3 +1446,36 @@ waited in `designed/` for the build and moved up unchanged.
 `pi_snap`'s answers, a row each, worked by hand from §23's rules before the core had the function; the
 file's head has the notes' positions and says why each group of rows is there. The native build is held to
 it by `core/src/tests/scale.rs`, the WebAssembly by `harness/snap.test.mjs`.
+
+## Format 11, and `opens-while-recording` (2026-12-31: a beat opened while a slider is recorded, `ENGINE.md` §20, D231; issue 359)
+
+Format 8, and two commands that are calls between blocks, not records in one:
+
+| Field | Meaning |
+|---|---|
+| `format` | 11 |
+| `commands` | also `save` and `load`, with no arguments: `pi_save`, and `pi_load` of the bytes the last `save` gave |
+| `views` | format 4's line, unchanged |
+
+**Where they land.** A frame after their step's boundary, where a key does, and just before that frame's
+keys and sliders: the harness ends a block there, calls, and goes on. So within one `at` it is the edits, the
+clock, then a frame later the saves and loads in file order, then the keys. The extra block boundary
+changes no event (§3). A `save` in a run from a snapshot is made by the engine that loaded it, so it holds
+the same beat. The tempo must not move between a `save` and its `load`: `F` counts one tempo.
+
+The Rack self-test leaves format 11 out (`rack/rhythm.jq`): its module opens beats on its own path, and
+holds this case there.
+
+### `opens-while-recording`, worked by hand
+
+`ENGINE.md` §20's table, "Worked by hand: a beat opened under a held write", laid out by a throwaway script
+with every tick, count and value typed in, before any harness could run it. What the table does not say:
+
+- **The beat** has one sound, so `stitch=0000` throughout, and `field` is its steps, `006f`.
+- **The hits** (`fires`): 1, 2, 3, 4, 4, 5, 6, 6 in the first pass and 7, 8, 9, 10, 10, 11, 12 in the
+  second. A load does not reset them (§14).
+- **Write mode** is on at 0 only: the first move, at 1, puts it back, and a load leaves it as it is.
+- **The trace is the plain one.** A load leaves the playhead alone (§8), and the beat opened has the same
+  steps on.
+- **Step 2 keeps nothing** in the saved beat. In the run from a kept snapshot it keeps the middle, which a
+  recording writes over the same way, so that run is the same beat too.

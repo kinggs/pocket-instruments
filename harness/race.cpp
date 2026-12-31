@@ -151,7 +151,11 @@ struct Allowed {
 
     static uint32_t at(uint32_t p, uint32_t t, uint32_t st) { return p << 8 | t << 4 | st; }
 
-    void loaded() { steps.clear(); }
+    // D231: a load ends the recording; write and write mode stay.
+    void loaded() {
+        steps.clear();
+        rec = 0;
+    }
 
     void sent(const pi_cmd& c, const Snap& was, const Snap& now, const Seen& view) {
         uint32_t held = u16_at(view.b + PI_VIEW_HELD) | uint32_t(u16_at(view.b + PI_VIEW_HELD + 2))
@@ -619,7 +623,6 @@ struct Other {
             if (m.load(snap) != PI_OK) die("the model refused a snapshot");
         models[0].save(plain);
         allowed.loaded();
-        allowed.arrive(plain);  // a hold goes on over a load
     }
 
     // Wait until the audio thread has taken everything sent, then compare with the model.

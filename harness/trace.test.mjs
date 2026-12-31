@@ -126,8 +126,8 @@ test("every fixture gives its trace on both sources, at every rate and block siz
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
     const name = file.replace(/\.json$/, "");
     // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
-    assert.ok([1, 2, 3, 4, 5, 7, 8, 9, 10].includes(fx.format));
-    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 10's");
+    assert.ok([1, 2, 3, 4, 5, 7, 8, 9, 10, 11].includes(fx.format));
+    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 11's");
     const format = fx.format; // format 3's views carry §17's fields, format 4's §20's too, format 5's §21's
     assert.equal(fx.ticks_per_step, 96);
     // A run's text is its trace, then its views: run() holds each view to its own line.

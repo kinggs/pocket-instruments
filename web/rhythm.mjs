@@ -759,6 +759,7 @@ function fitWords(mode) {
 document.fonts.addEventListener("loadingdone", () => {
   fitWords(document.documentElement.dataset.layout);
   saidNow = null;
+  delete $("patline").dataset.of; // and the pattern's line (D228)
   schedule();
 });
 function layout() {
@@ -1158,12 +1159,16 @@ let waitFrom = null; // when a chain or a loop began to wait, for its flicker (D
 // place (65 + 1 of 66); while a next chain waits (67), the pattern it begins with (80's low
 // four bits). In WORKFLOW.md's words: `pattern 3`, `2/4`, `→ 5`. ⚠ A stand-in.
 // Where all of it does not fit beside the two words, the pattern alone: the chain line has the rest.
+// Where not even `pattern 1 2/4` would (D228 point 8), the chain's place has the step's: `place 2/4`.
+let placeApart = false;
 function sayPattern(v) {
   const el = $("patline"),
     line = patternLine(v),
     room = el.clientWidth;
   if (el.dataset.of === `${line} ${room}`) return;
   el.dataset.of = `${line} ${room}`;
+  el.textContent = "pattern 1 2/4";
+  placeApart = el.scrollWidth > room;
   el.textContent = line;
   if (el.scrollWidth > room) el.textContent = `pattern ${v[64] + 1}`;
 }
@@ -1266,11 +1271,16 @@ function draw() {
     el.classList.toggle("latched", latched.has(k) || (k === KEY.pattern && adds()));
   });
   $("tempo").textContent = Math.floor(mbpm / 1000);
-  $("stepno").textContent = stepped ? `step ${String(step + 1).padStart(2, "0")}` : "step --";
   $("write").hidden = !(flags & 2);
   $("fxmark").hidden = !heard;
   $("fxmark").textContent = heard ? `fx ${heard}` : "fx";
   sayPattern(v);
+  $("stepno").textContent =
+    placeApart && v[66] > 1
+      ? `place ${v[65] + 1}/${v[66]}`
+      : stepped
+        ? `step ${String(step + 1).padStart(2, "0")}`
+        : "step --";
   // The chosen row, said while its number is not on a key (issue 322; the board PropEdE). ⚠ It has
   // the effect's place, so the effect's word takes it while one is heard.
   $("soundno").hidden = $("square").hidden || !!heard;

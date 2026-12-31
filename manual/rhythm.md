@@ -175,6 +175,8 @@ sound out and keep nothing, turn write mode off first.
   was.
 - The other sounds are left alone. If you choose another sound, recording waits until you move a
   slider.
+- If you open another beat, recording ends there: the beat you opened is not written into. `write` stays as
+  it was, so the next slider you move is recorded into the new beat.
 - While the beat is stopped, nothing is recorded.
 
 A sound reads the sliders when it is hit. Moving a slider never changes a note that is already
@@ -458,7 +460,8 @@ same pattern can be in it more than once. A seventeenth key is ignored. If part 
 the chain is looping, adding a pattern ends the loop.
 
 The chain plays in order and then starts over. While a chain of more than one pattern plays,
-the display shows its place: `2/4` is the second of four.
+the display shows its place: `2/4` is the second of four. On a narrow phone it is `place 2/4`, where the step's
+number stands otherwise.
 
 - Choosing one pattern while a chain plays replaces the chain, at the end of the bar.
 - `play` always starts a chain from its first pattern.
@@ -1061,7 +1064,10 @@ The keys and the steps stand side by side, and there is nothing to open or close
 
 The chain line is a place for each pattern in the chain, up to sixteen, with its number. On a tablet and in a wide
 window it is always in sight. On a phone it is there with the steps, so tap `steps` in the display; with the keys up,
-the display says which place plays (`2/4`, where it has room) and what loops.
+the display says which place plays (`pattern 1 2/4`) and what loops. On a phone under 387 pixels wide the display
+has no room for that: `place 2/4` takes the place of `step 05`, and the row of marks shows the step. Where the
+`` ` `` key is drawn beside the words there is less room, so that is so under 407 pixels, and on some short phones
+on their side.
 The place playing has an ochre frame. Everything below works while the beat plays, and nothing you do
 here starts it over.
 

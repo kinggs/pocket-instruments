@@ -61,8 +61,41 @@ the same day. D222 shortens the label only where it does not fit, and the page d
 characters, and 32 fit at 390 px (D222): whole. Fifteen and sixteen places are 35 and 37 on a tablet, which has room for 71
 (measured; D222 gives no figure for a tablet): whole.
 
+## Added 2026-12-31: the chain's place on a narrow display
+
+On 2026-12-31 the coordinator put to Kenny: "on a 360 px phone the display says `place 2/4` where `step 05` stands, while
+the chain is longer than one (the design session's recommendation)." Kenny: "fully agree on all your recommendations. Please
+go for them." The ruling is that sentence. How it is built:
+
+8. **Where the display has no room for `2/4`** beside `pattern 1` and the two words, `pattern 1` stays and `place 2/4` stands
+   where `step 05` does, while the chain is longer than one. The step is still read on the marks. A chain of one says the
+   step, as before.
+9. **Where `2/4` fits, nothing moves.** `pattern 1 2/4` is thirteen letters, 124.8 px. Measured in headless Chromium,
+   2026-12-31, as the page stood before this was built:
+
+   | Window | Room for the line | With the backquote drawn (D216 item 2) |
+   |---|---|---|
+   | Upright | fits from 387 px wide | fits from 407 px wide |
+   | 360 by 640 | 98 px: no | 78 px: no |
+   | 390 by 844 | 128 px: fits | 108 px: no |
+   | 412 by 915 | 150 px: fits | 130 px: fits |
+   | 844 by 390, on its side | 174 px: fits | 154 px: fits |
+   | 800 by 360, on its side | 160 px: fits | 140 px: fits |
+   | 740 by 335, on its side | 125 px: fits | 105 px: no |
+   | A tablet, a wide window | 178 px and more: fits | the same: no backquote there |
+
+   So a phone 360 to 386 px wide always has `place 2/4`; one of 390 px, or a window 740 by 335, only once a computer key has
+   been pressed or where there is a mouse.
+
 ## Open
 
 | ID | Question | Needs |
 |---|---|---|
 | O228 | (1) Choosing begun in the steps view: the sixteen keys come back, small, over the chain line, with `done` and `remove`, and go when it ends; begun in the keys view the same keys are large, with no line and no `done`. A player sees the two (on the board, above); (2) the full chain's and the loop's sentences in the keys view; (3) point 7; (4) from the keys view the chain can be read in the display (`pattern 1 2/4`, the words) and changed only by `pattern` or from the steps; at 360 px the display has no room for `2/4` | Kenny and the design session. Recommended: (1) to (3) as built; (4) the design session's, not built: at 360 px keep `pattern 1`, and `place 2/4` stands where `step 05` does while the chain is longer than one, since the marks show the step |
+| O228b | What the sentence ruled does not say, built so ⚠: (1) the rule is "no room for `2/4`", not "360 px", so it holds from 320 to 386 px, and up to 406 px and at 740 by 335 with the backquote drawn; (2) one answer a window: it is asked of `pattern 1 2/4`, so nothing moves from place to place as a chain plays. A longer line that does not fit where `2/4` does (`pattern 12 12/16`, or `→ 5` while a chain waits) drops the place as it did, and the step stays; (3) stopped, it says `place 1/4` where `step --` stood; (4) with a loop on it is the chain's place, as `2/4` is elsewhere: `place 2/4`, with `looping place 2` in the words; (5) while a chain waits it is the place still playing, and `→ 5` is not said there, as before; (6) it says `place` with the steps up too, though the chain line is there, so nothing moves as the two swap | Kenny, on a phone 360 px wide. Recommended: all six as built |
+
+## Answers
+
+- O228 (4): yes, `place 2/4` where `step 05` stands, at 360 px, while the chain is longer than one. Kenny, 2026-12-31, to that
+  recommendation: "fully agree on all your recommendations. Please go for them." Built as points 8 and 9; what they read
+  into it is O228b.

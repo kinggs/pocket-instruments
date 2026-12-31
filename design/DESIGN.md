@@ -877,6 +877,8 @@ the function keys side by side.
   - **The words** `keys` (46 by 22) and `steps` (56 by 22) end the display's pattern line where the two take
     turns; the one in sight is ecru, the other tile. The backquote stands before them, in lilac, where a
     keyboard is likely.
+    Where `pattern 1 2/4` has no room beside them (a phone under 387 px wide; under 407 with the backquote), the line is
+    `pattern 1` and, while the chain is longer than one, `place 2/4` stands where `step 05` does (D228 points 8 and 9).
   - **The chain line,** where nothing else is. On a phone it is there with the steps and not with the keys, whose view
     has the sizes it had before the line (D228, Kenny's ruling):
 

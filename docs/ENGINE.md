@@ -3944,6 +3944,7 @@ That is the whole of recording. In words:
 - **Nothing is written between boundaries, and nothing while stopped.** Stopping with write
   still held leaves `rec` as it is; a boundary after play starts again writes.
 - **Clear, copy, `STEP` 0 and a load** act on what a step keeps as they do today.
+  *(Since 2026-12-31, D231, below: a load also ends the recording.)*
 
 #### What does not change
 
@@ -4441,6 +4442,66 @@ hand holds; the race harness's model with the new condition.
 **Built (2026-12-29, pull request 336).** As above, on every host. The rule tests are at the end of
 `core/src/tests/record.rs`; the page's check is phase 6 of `phaseRecord`; Rack's is in its "drag" loop.
 No old line of any fixture moved.
+
+### §20, amended 2026-12-31: a load ends a recording (D231; issue 359)
+
+A load that succeeds sets `rec` to 0. It joins what clears it already: write going down or coming up,
+another sound chosen, and a slider's own bit by `PARAM_END`.
+
+- **Nothing else of the moment's changes.** Write stays held if it was, write mode is as it was, and so is
+  what write mode was before the hold. So the next real move of a slider, with write held or write mode on
+  and the beat playing, arms that slider again, and it is the opened beat that takes it. ⚠ O231.
+- **A load that is refused changes nothing** (§8), a recording included.
+- No command, view field, snapshot version or ABI number moves.
+
+**The hosts** send nothing for it. The page, Rack and the terminal open every beat with `pi_load`.
+
+#### Worked by hand: a beat opened under a held write
+
+120 bpm, length 8, every slider at 32768. Sound 1, the chosen one, is on at steps 0, 1, 2, 3, 5 and 6. It
+keeps (11000, 12000) on 0, (13000, 14000) on 1, (40000, 50000) on 3, (17000, 18000) on 5 and (15000, 16000)
+on 6, and nothing on 2. The beat is saved at run step 0, before a slider moves, and that is what is opened at
+3. A command lands a frame after its run step's boundary, a save and a load just before that frame's
+commands, and a row is read after it. The last column is the engine before this.
+
+| Run | Step | Sent | held | write | a | ea, eb | Before, ea, eb |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | the beat saved; write down | 400000 | 1 | 32768 | 11000, 12000 | the same |
+| 1 | 1 | A to 10000 | 400000 | 0 | 10000 | 13000, 14000 | the same |
+| 2 | 2 | | 400000 | 0 | 10000 | 10000, 32768 | the same |
+| 3 | 3 | **the saved beat opened** | 400000 | 0 | **32768** | 10000, 50000 | the same |
+| 4 | 4, off | | 400000 | 0 | 32768 | 10000, 50000 | the same |
+| 5 | 5 | | 400000 | 0 | 32768 | **17000, 18000** | 32768, 18000 |
+| 6 | 6 | | 400000 | 0 | 32768 | **15000, 16000** | 32768, 16000 |
+| 7 | 7, off | | 400000 | 0 | 32768 | 15000, 16000 | 32768, 16000 |
+| 8 | 0 | A to 20000 | 400000 | 0 | 20000 | **11000, 12000** | 32768, 12000 |
+| 9 | 1 | | 400000 | 0 | 20000 | 20000, 14000 | the same |
+| 10 | 2 | write up, then A to 5000 | 0 | 0 | 5000 | 20000, 32768 | the same |
+| 11 | 3 | | 0 | 0 | 5000 | 40000, 50000 | the same |
+| 12 | 4, off | | 0 | 0 | 5000 | 40000, 50000 | the same |
+| 13 | 5 | | 0 | 0 | 5000 | **17000, 18000** | 32768, 18000 |
+| 14 | 6 | | 0 | 0 | 5000 | **15000, 16000** | 32768, 16000 |
+
+- **3:** the opened beat's slider is at 32768. Step 3 was hit before the load, so its last hit still shows the
+  recording: a load leaves the last hits alone (above).
+- **5 and 6:** write is still down and nobody has moved this beat's sliders: nothing is written.
+- **8 to 10:** a move under the same write records, into the opened beat.
+- **11:** step 3 plays what the saved beat kept, not what was recorded over it before the load.
+- **13 and 14:** the steps that arrived after the load still keep the opened beat's.
+
+⚠ **Fixture format 11** is format 4 with two more commands, `save` and `load`: what `pi_save` gives, and
+`pi_load` of the last bytes saved (`fixtures/README.md`).
+
+**Proven when built by:** that table as a format 11 fixture, `opens-while-recording`; a rule test for each
+bullet above, for write held, for write mode on, and for a load of every snapshot version; the race
+harness's model with the recording ended by a load; a check on each host; every existing trace and render
+file the same bytes.
+
+**Built (2026-12-31, issue 359).** One line in `core/src/snapshot.rs`, after the last check that can refuse a
+load. The table is `fixtures/opens-while-recording.json`, first run on the engine from before the change, where it
+gave the "Before" column; the rules are at the end of `core/src/tests/record.rs`. The hosts' code did not
+change. Each is held to it through its own way of opening a beat: the page in `web/play-auto.js` (a beat of the
+bank, write latched), Rack in the self-test's drag loop, the terminal in `term/tests/bank.rs`.
 
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 
@@ -5002,7 +5063,8 @@ rule of its own (D51). While held bit 17 is set or the page holds pattern latche
 field, stitch, bar and pressed from the view and no frame, core or twill, and flickers the
 active pattern's key from the moment pattern went down, a quarter of a second lit, then dark,
 used or not (both ⚠ open lines at their defaults). The display's stand-in line says `pattern
-3`, `2/4` while a chain of more than one runs and `→ 5` while one waits. D135 by a mouse and
+3`, `2/4` while a chain of more than one runs (on a narrow phone `place 2/4`, in the step's place: D228
+point 8) and `→ 5` while one waits. D135 by a mouse and
 the keys: Shift on a grid key keeps pattern's latch, Shift latches write. The worklet already
 held the 32 KiB room, the 88-byte view and a snapshot of whatever length `pi_save` returns,
 and saved at most once a quarter second (§8): `make play` measured a drag of 150 changes in

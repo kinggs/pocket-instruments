@@ -247,6 +247,7 @@ pub fn load(e: &mut Engine, buf: &[u8]) -> i32 {
     } else {
         load_old(e, b, version);
     }
+    e.keys.rec = 0; // §20 (D231): as choosing another sound does; nobody has moved this beat's sliders
     for t in 0..TRACKS {
         // §19's addition: a sound not yet hit shows its own on the slider outputs.
         e.own_out(t);

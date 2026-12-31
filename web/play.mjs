@@ -1366,6 +1366,8 @@ function judge(phases) {
       F.emptyView?.used === 0 &&
       F.emptyView?.chain === 1 &&
       F.emptyKeptIsDefault === true,
+    "a beat opened while a latched write records a slider stands as it was opened, write still down (D231)":
+      F.recorded === true && F.openedStands === true && F.writeStill === true,
     "under ?auto the page keeps no beat of its own, the default included": F.stored === null,
     "a beat stored wins over the default":
       KP.loaded === 0 &&

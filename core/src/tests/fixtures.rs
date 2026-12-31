@@ -30,10 +30,10 @@ pub(super) fn fixtures() -> Vec<(String, Json)> {
         .map(|n| {
             let j = parse(&std::fs::read_to_string(format!("{dir}/{n}")).unwrap());
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (D167).
-            assert!(matches!(j.num("format"), 1..=5 | 7..=10), "{n}");
+            assert!(matches!(j.num("format"), 1..=5 | 7..=11), "{n}");
             assert!(
                 j.num("format") >= 2 || j.get("views").is_none(),
-                "{n}: views are format 2's to 10's"
+                "{n}: views are format 2's to 11's"
             );
             if let Some(b) = j.get("beat") {
                 let Json::Str(file) = b else {
@@ -75,6 +75,12 @@ fn is_key(name: &str) -> bool {
     )
 }
 
+/// Format 11 (§20, D231): calls between blocks, not records in one: `pi_save`, and `pi_load` of
+/// what the last one gave.
+fn is_call(name: &str) -> bool {
+    matches!(name, "save" | "load")
+}
+
 fn to_cmd(c: &Json) -> Cmd {
     let t = |k| c.num_or(k, 0) as u8;
     let v = c.num_or("value", 0) as u32;
@@ -114,6 +120,8 @@ fn to_cmd(c: &Json) -> Cmd {
 struct Plan {
     format: u64,
     cmds: Vec<(u64, Cmd)>,
+    /// Format 11: the frame of each save and load, and whether it is a load.
+    calls: Vec<(u64, bool)>,
     step_frames: Vec<u64>,
     end: u64,
     views: Vec<(u64, String)>,
@@ -125,6 +133,7 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> Plan {
     let f = |n: u64| (n * rate as u64 * 15_000).div_ceil(mbpm);
     let (mut anchor, mut anchor_step) = (0u64, 0u64);
     let mut cmds = Vec::new();
+    let mut calls = Vec::new();
     let mut step_frames = Vec::new();
 
     if !from_snapshot {
@@ -137,7 +146,7 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> Plan {
         for c in fx
             .arr("commands")
             .iter()
-            .filter(|c| c.num("at") == m && !is_key(c.str("cmd")))
+            .filter(|c| c.num("at") == m && !is_key(c.str("cmd")) && !is_call(c.str("cmd")))
         {
             let name = c.str("cmd");
             if from_snapshot && m == 0 && is_edit(name) {
@@ -159,6 +168,14 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> Plan {
             .filter(|c| c.num("at") == m && is_key(c.str("cmd")))
         {
             cmds.push((at + 1, to_cmd(c)));
+        }
+        // Format 11's saves and loads on that frame too, before them.
+        for c in fx
+            .arr("commands")
+            .iter()
+            .filter(|c| c.num("at") == m && is_call(c.str("cmd")))
+        {
+            calls.push((at + 1, c.str("cmd") == "load"));
         }
     }
     let end = anchor + f(steps - anchor_step);
@@ -184,6 +201,7 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> Plan {
     Plan {
         format: fx.num("format"),
         cmds,
+        calls,
         step_frames,
         end,
         views,
@@ -195,13 +213,26 @@ fn schedule(fx: &Json, rate: u32, source: u32, from_snapshot: bool) -> Plan {
 fn play(h: &mut Host, plan: &Plan, block: u32, label: &str) -> (Vec<(u64, Event)>, String) {
     let mut events = Vec::new();
     let mut views = String::new();
-    for (frame, want) in &plan.views {
+    let (mut calls, mut saved) = (plan.calls.iter().peekable(), Vec::new());
+    // On to `frame`, a block ending wherever a save or a load is (format 11).
+    let mut on_to = |h: &mut Host, frame: u64| {
+        while let Some((at, load)) = calls.next_if(|c| c.0 < frame) {
+            events.extend(h.run(at - h.now, block, &plan.cmds));
+            if *load {
+                assert_eq!(h.load(&saved), OK, "{label}: the saved beat");
+            } else {
+                saved = h.snap();
+            }
+        }
         events.extend(h.run(frame - h.now, block, &plan.cmds));
+    };
+    for (frame, want) in &plan.views {
+        on_to(h, *frame);
         let got = match plan.format {
             10 => view_text_loop(&h.view()),
             7 => view_text_cloth(&h.view()),
             5 | 9 => view_text_pat(&h.view()),
-            4 | 8 => view_text_keep(&h.view()),
+            4 | 8 | 11 => view_text_keep(&h.view()),
             3 => view_text_fx(&h.view()),
             _ => view_text(&h.view()),
         };
@@ -209,7 +240,7 @@ fn play(h: &mut Host, plan: &Plan, block: u32, label: &str) -> (Vec<(u64, Event)
         views.push_str(&got);
         views.push('\n');
     }
-    events.extend(h.run(plan.end - h.now, block, &plan.cmds));
+    on_to(h, plan.end);
     let text = trace(&events) + &views;
     (events, text)
 }

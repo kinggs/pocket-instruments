@@ -78,7 +78,7 @@ static uint64_t schedule(const Json& fx, uint32_t rate, uint32_t source, bool fr
         for (const Json& c : fx.at("commands").arr) {
             if (c.n("at") != m) continue;
             const std::string& name = c.at("cmd").str;
-            if (is_key(name)) continue;
+            if (is_key(name) || is_call(name)) continue;
             if (from_snapshot && m == 0 && is_edit(name)) continue;  // the snapshot carries these
             cmds.push_back({at, to_cmd(c)});
             if (name == "reset") {
@@ -88,6 +88,9 @@ static uint64_t schedule(const Json& fx, uint32_t rate, uint32_t source, bool fr
         }
         if (source == PI_SOURCE_EDGES) cmds.push_back({at, cmd(PI_CMD_CLOCK)});
         // Keys and sliders: one frame on, so the step's tick 0 is behind them on both sources.
+        // Format 11's saves and loads there too, before them.
+        for (const Json& c : fx.at("commands").arr)
+            if (c.n("at") == m && is_call(c.at("cmd").str)) cmds.push_back({at + 1, to_cmd(c)});
         for (const Json& c : fx.at("commands").arr)
             if (c.n("at") == m && is_key(c.at("cmd").str)) cmds.push_back({at + 1, to_cmd(c)});
     }
@@ -125,12 +128,27 @@ static std::string run(Host& h, const std::vector<Timed>& cmds, uint64_t end, ui
     std::vector<pi_cmd> these;
     pi_event ev[256];
     size_t next = 0, view = 0;
+    std::vector<uint8_t> saved;  // format 11: what the last save gave
     for (uint64_t start = 0; start < end;) {
+        for (;
+             next < cmds.size() && cmds[next].first == start && cmds[next].second.type >= CALL_SAVE;
+             next++) {
+            if (cmds[next].second.type == CALL_SAVE) {
+                saved.resize(PI_SNAPSHOT_SIZE);
+                saved.resize(pi_save(h.e, saved.data(), uint32_t(saved.size())));
+            } else if (pi_load(h.e, saved.data(), uint32_t(saved.size())) != PI_OK)
+                die("pi_load refused what the fixture saved");
+        }
         uint64_t stop = views && view < views->size() ? (*views)[view].first : end;
         uint32_t n = uint32_t(std::min<uint64_t>(block, stop - start));
         these.clear();
         for (; next < cmds.size() && cmds[next].first < start + n; next++) {
             pi_cmd c = cmds[next].second;
+            if (c.type >= CALL_SAVE) {  // the block ends where a save or a load is
+                n = uint32_t(cmds[next].first - start);
+                if (n == 0) die("a save or a load after a command of its own frame");
+                break;
+            }
             c.frame = uint32_t(cmds[next].first - start);
             these.push_back(c);
         }
