@@ -135,8 +135,8 @@ export function copyWord(g, pat, n) {
 
 // The words (D222, "The words"): a label over one sentence, the first row that holds, made here and nowhere
 // else. `warned`: `remove` is held, past its quarter second; `drag`: the range of a drag that has left its first
-// place, or null.
-export function words(g, pat, { warned, drag }) {
+// place, or null; `line`: the chain line is on show. Where it is not, no word names a key that is not there (D228 ⚠).
+export function words(g, pat, { warned, drag, line = true }) {
   const list = onShow(g),
     n = list.length;
   const label = {
@@ -162,12 +162,15 @@ export function words(g, pat, { warned, drag }) {
     );
   if (pat.state === "new") return say("press patterns in order");
   if (pat.state === "adding")
-    return say(n > 15 ? "the chain is full. Press done" : "press to add, then done");
+    return say(
+      `${n > 15 ? "the chain is full. Press" : "press to add, then"} ${line ? "done" : "pattern"}`,
+    );
   if (pat.answer) return say(pat.answer);
   if (g.playing && g.waits !== null) return say("Lands at the end of the bar");
   if (!g.ask) return say("");
   const [a, b] = g.ask;
-  return say(`looping ${a === b ? `place ${a + 1}` : `${a + 1} to ${b + 1}`}. Again for all`);
+  const looping = `looping ${a === b ? `place ${a + 1}` : `${a + 1} to ${b + 1}`}`;
+  return say(line ? `${looping}. Again for all` : looping);
 }
 
 // The same picture of a snapshot the engine has not loaded yet, stopped at its chain's first place

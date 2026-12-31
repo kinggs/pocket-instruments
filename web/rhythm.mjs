@@ -657,7 +657,6 @@ $("askMenu").addEventListener("click", () => {
 // (item 6). Upright, nothing here touches the page.
 const RIGHT_MAX = 442,
   RIGHT_MIN = 104 + 10 + 4 * 48 + 3 * 4,
-  KEY_MIN = 80, // the chain line leaves function keys of 48 px from here (D216)
   SAFE_W = 720;
 const upKey = (s, l) =>
   Math.min(200, Math.max(60, Math.min((Math.min(s, 430) - 22) / 4, (l - 374) / 4)));
@@ -685,8 +684,7 @@ function sideways(w, h, ins, u) {
     pl = Math.max(2, ins.l);
   const k = Math.min(u, (h - pt - pb - 18) / 4);
   const room = w - pl - pr - 30 - 4 * k;
-  const ok =
-    w > h && k >= Math.max(KEY_MIN, 0.9 * u) && w - ins.l - ins.r >= SAFE_W && room >= RIGHT_MIN;
+  const ok = w > h && k >= 0.9 * u && w - ins.l - ins.r >= SAFE_W && room >= RIGHT_MIN;
   return { ok, k, right: Math.min(RIGHT_MAX, room), pt, pr, pb, pl };
 }
 // The pattern in the instrument's row (D212 items 7 to 9): the sideways instrument, 12 px, and names of
@@ -1503,10 +1501,25 @@ function placePatterns(
   $("patterns").hidden = pat.place !== "beside";
   $("swap").hidden = pat.place !== "square";
   $("swap").setAttribute("aria-pressed", pat.open);
+  showLine();
   settleSquare();
   if (pat.place === "square") fitSquare();
   schedule();
   drawRest();
+}
+// The chain line is there with the steps, and not in the keys view, which has all its room back (D228): the
+// controls' sizes change with it, so their words and the caps are fitted again. A finger on it is dropped.
+const lineShown = () => "line" in document.documentElement.dataset;
+function showLine() {
+  const on = pat.place === "beside" || (pat.place === "square" && pat.open);
+  if (on === lineShown()) return;
+  if (on) document.documentElement.dataset.line = "";
+  else {
+    delete document.documentElement.dataset.line;
+    dropGrip();
+    dropRemove();
+  }
+  fitWords(document.documentElement.dataset.layout);
 }
 // What the keys' square holds, by what the fingers do (D200, D216): sound, pattern, bpm or fx, held or
 // latched, needs the keys and brings them back, as choosing a pattern does. By the page's own fingers, not the
@@ -1769,6 +1782,7 @@ function sayWords(g, now) {
     { label, sentence } = words(g, late ? { ...pat, state: "new" } : pat, {
       warned: !!removing?.warned,
       drag: dragged(),
+      line: lineShown(),
     }),
     el = $("words"),
     shows = (id) => !$(id).hidden,
