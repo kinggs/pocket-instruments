@@ -2,9 +2,9 @@
 # requires-python = ">=3.10"
 # dependencies = ["fonttools"]
 # ///
-"""Draw the static Rack panel for the Loom design as a flat SVG, in millimetres.
+"""Draw the static Rack panels for the Loom design as flat SVGs, in millimetres.
 
-    uv run design/make_panel.py              writes panel.svg beside this file
+    uv run design/make_panel.py              writes panel.svg and panel-breakout.svg beside this file
     uv run design/make_panel.py --positions  prints the widget positions
     uv run design/make_panel.py --check      no label, plate or stitch touches its neighbour
 
@@ -445,6 +445,92 @@ def check(font):
     return ok
 
 
+# The voice breakout (D178, D229; issue 13): 11 HP, sixteen outputs on one plate, their rows the
+# centres of Rhythm's key rows; IN and REST on Rhythm's jack row. The board is BrRack's C2.
+BREAK_W = 55.88
+BREAK_X, BREAK_PITCH = 11.14, 11.2                      # the first column, and the next
+BREAK_Y = [MID_Y + PITCH / 2 + r * PITCH for r in range(4)]
+BREAK_IN, BREAK_REST = 22.29, 33.59
+BREAK_TYPE = 3.2                                        # every word and number (O53 (6))
+BREAK_UP = 8.3                                          # plate over a socket's centre
+BREAK_OUT_RULE, BREAK_OUT_NAME = 41.5, 39.2             # OUT over its rule, as POLY over its own
+
+
+def breakout_words():
+    """(text, centre x, centre y, colour)."""
+    words = [("OUT", BREAK_W / 2, BREAK_OUT_NAME, ECRU), ("POLY", BREAK_W / 2, GROUP_NAME_Y, ECRU),
+             ("IN", BREAK_IN, ROW - LABEL_ABOVE, ECRU), ("REST", BREAK_REST, ROW - LABEL_ABOVE, GROUND)]
+    for n in range(16):
+        words.append((str(n + 1), BREAK_X + n % 4 * BREAK_PITCH, BREAK_Y[n // 4] - LABEL_ABOVE, GROUND))
+    return words
+
+
+def breakout_plates():
+    """The sixteen outputs' one plate, and REST's: (x, y, w, h)."""
+    top, half = BREAK_Y[0] - BREAK_UP, BREAK_PITCH / 2
+    return ((BREAK_X - half, top, 4 * BREAK_PITCH, BREAK_Y[3] + PLATE_DOWN - top),
+            (BREAK_REST - half, ROW - BREAK_UP, BREAK_PITCH, BREAK_UP + PLATE_DOWN))
+
+
+def breakout(font):
+    left, right = BREAK_IN - PLATE_HALF, BREAK_REST + PLATE_HALF
+    field, rest = breakout_plates()
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{BREAK_W}mm" height="{H}mm" viewBox="0 0 {BREAK_W} {H}">',
+        rect(0, 0, BREAK_W, H, GROUND),
+        rect(field[0], BREAK_OUT_RULE, field[2], GROUP_RULE_H, THREAD_C),
+        rect(*field, ECRU),
+        rect(left, GROUP_RULE_Y, right - left, GROUP_RULE_H, THREAD_C),
+        rect(*rest, ECRU),
+        ticks(BREAK_IN, ROW, ECRU),
+        ticks(BREAK_REST, ROW, GROUND),
+    ]
+    out += [outline(font, t, x, y, BREAK_TYPE, fill, tracking=JACK_TRACKING) for t, x, y, fill in breakout_words()]
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+def check_breakout(font):
+    """The rules above, on the breakout's face: 0.5 mm between shapes, 0.4 between a word and the
+    edge of its own plate or its socket, 1.0 between words, nothing past the margin or on a screw."""
+    field, rest = breakout_plates()
+    cap = cap_of(font, BREAK_TYPE)
+    half = lambda t: advance(font, t, BREAK_TYPE, JACK_TRACKING) / 2
+    sockets = [(BREAK_X + n % 4 * BREAK_PITCH, BREAK_Y[n // 4]) for n in range(16)]
+    screws = ((SCREW, 0.0), (BREAK_W - 2 * SCREW, 0.0), (SCREW, H - SCREW), (BREAK_W - 2 * SCREW, H - SCREW))
+    gaps = {
+        "the plate to the nearer edge": (min(field[0], BREAK_W - field[0] - field[2]), MARGIN),
+        "a number under the plate's top": (LABEL_ABOVE * -1 + BREAK_UP - cap / 2, 0.4),
+        "a number over its socket": (LABEL_ABOVE - cap / 2 - 4.0, 0.4),
+        "a number under the socket above": (PITCH - LABEL_ABOVE - cap / 2 - 4.0, 0.5),
+        "a number to the next": (min(BREAK_PITCH - half(str(n)) - half(str(n + 1)) for n in range(1, 16) if n % 4), 1.0),
+        "REST inside its plate": (BREAK_PITCH / 2 - half("REST"), 0.4),
+        "REST's word over its stitches": (LABEL_ABOVE - cap / 2 - TICK_OUT, 0.0),
+        "IN's word to REST's plate": (rest[0] - BREAK_IN - half("IN"), 1.0),
+        "IN's stitches to REST's plate": (rest[0] - BREAK_IN - TICK_OUT, 0.5),
+        "the outputs' plate to POLY": (GROUP_NAME_Y - cap / 2 - field[1] - field[3], 1.0),
+        "POLY over its rule": (GROUP_RULE_Y - GROUP_NAME_Y - cap / 2, 0.5),
+        "that rule over REST's plate": (rest[1] - GROUP_RULE_Y - GROUP_RULE_H, 0.5),
+        "OUT over its rule": (BREAK_OUT_RULE - BREAK_OUT_NAME - cap / 2, 0.5),
+        "that rule over the plate": (field[1] - BREAK_OUT_RULE - GROUP_RULE_H, 0.5),
+        "REST's plate to a screw": (min(max(sx - rest[0] - rest[2], rest[0] - sx - SCREW, sy - rest[1] - rest[3],
+                                            rest[1] - sy - SCREW) for sx, sy in screws), 0.5),
+    }
+    ok = len(sockets) == 16
+    for what, (gap, least) in gaps.items():
+        good = gap >= least - 1e-6
+        ok = ok and good
+        print(f"breakout, {what}: {gap:.2f} mm" + ("" if good else "  <-- too close"))
+    return ok
+
+
+def breakout_positions():
+    rows = ["| Breakout | Centre x | Centre y |", "|---|---|---|"]
+    rows += [f"| OUT {n + 1} | {BREAK_X + n % 4 * BREAK_PITCH:.2f} | {BREAK_Y[n // 4]:.2f} |" for n in range(16)]
+    rows += [f"| IN (16 channels) | {BREAK_IN:.2f} | {ROW:.2f} |", f"| REST (out, 16 channels) | {BREAK_REST:.2f} | {ROW:.2f} |"]
+    return "\n".join(rows)
+
+
 def positions():
     rows = ["| Widget | Centre x | Centre y | Width | Height |", "|---|---|---|---|---|"]
 
@@ -509,10 +595,14 @@ def panel(font):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--positions" in sys.argv:
-        print(positions())
+        print(positions(), breakout_positions(), sep="\n\n")
     elif "--check" in sys.argv:
-        sys.exit(0 if check(TTFont(args[0] if args else FONT)) else 1)
+        font = TTFont(args[0] if args else FONT)
+        good = [check(font), check_breakout(font)]
+        sys.exit(0 if all(good) else 1)
     else:
-        target = Path(__file__).with_name("panel.svg")
-        target.write_text(panel(TTFont(args[0] if args else FONT)))
-        print(f"wrote {target}")
+        font = TTFont(args[0] if args else FONT)
+        for name, draw in (("panel.svg", panel), ("panel-breakout.svg", breakout)):
+            target = Path(__file__).with_name(name)
+            target.write_text(draw(font))
+            print(f"wrote {target}")

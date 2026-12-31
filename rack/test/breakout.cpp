@@ -13,7 +13,11 @@
 //            is the mix of the same beat without sounds 1 and 3. Not bit for bit: 5 V to 1.0 and back is a
 //            rounding (jacks.cpp, own-return). So within BOUND, but for two effects that make
 //            more of a rounding: 3 rounds to a level, so a frame in a thousand may be one level
-//            off; 14 feeds back on itself, and has FEEDBACK_BOUND.
+//            off; 14 feeds back on itself, and has FEEDBACK_BOUND. Effect 13 plays each hit as another
+//            sound (ENGINE.md section 17), and a channel carries what is heard as its sound: so what
+//            leaves then is what plays as 1 and 3, and the beat to match is the whole one with
+//            the core's own silence on those two. (Corrected after the first run, by that rule:
+//            it was held to the beat without their steps, as the others are.)
 //
 // SPDX-License-Identifier: MIT
 #include "../src/breakout.hpp"
@@ -204,6 +208,11 @@ static void returns(uint8_t effect, uint32_t patched) {
     // sounds, nothing returned; `got` the whole beat with SOUNDS IN from REST.
     Engine voices, want, got;
     std::vector<pi_cmd> whole = beat(0, false), less = beat(patched, false), back = beat(0, true);
+    const bool shuffled = effect == 13;
+    if (shuffled) {
+        less = whole;
+        less.insert(less.begin(), cmd(PI_CMD_ROUTE, PI_ROUTE_SOUNDS, 0, patched));
+    }
     const uint32_t from = RATE / 2, to = RATE * 3 / 2;
     uint32_t over = 0, sounding = 0, moved = 0;
     float most = 0.f;
@@ -217,9 +226,14 @@ static void returns(uint8_t effect, uint32_t patched) {
                 v->push_back(cmd(type, f == from ? uint8_t(effect - 1) : uint8_t(PI_KEY_FX), 0, 0));
             }
         }
-        float v[PI_AUDIO_BOTH], w = 0.f, io[PI_AUDIO_LOOP] = {}, cable[16], rest[16];
+        float v[PI_AUDIO_BOTH], w = 0.f, silent[PI_AUDIO_LOOP] = {}, io[PI_AUDIO_LOOP] = {},
+                                cable[16], rest[16];
         voices.run(a, v, PI_AUDIO_BOTH);
-        want.run(b, &w, PI_AUDIO_MIX);
+        if (shuffled) {
+            want.run(b, silent, PI_AUDIO_LOOP);
+            w = silent[PI_LOOP_MIX];
+        } else
+            want.run(b, &w, PI_AUDIO_MIX);
         for (int t = 0; t < 16; t++) cable[t] = 5.f * v[t];
         int n = pi::breakoutRest(cable, 16, patched, rest);
         pi::returnIn(io, rest, pi::returnMask(-1, n));

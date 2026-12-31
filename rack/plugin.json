@@ -32,6 +32,13 @@
       "description": "Rhythm's pattern, all sixteen sounds at once: press a cell to write it, see the chain, copy a pattern. An expander: place it touching Rhythm, on either side. Three trigger inputs step through the chain",
       "tags": ["Expander", "Sequencer"],
       "hidden": true
+    },
+    {
+      "slug": "Breakout",
+      "name": "Breakout",
+      "description": "Sixteen jacks for a cable of sixteen channels: Rhythm's sounds, triggers or sliders, or any other. REST carries the same cable without the channels you patched, so a sound sent out can leave the mix",
+      "tags": ["Polyphonic", "Utility"],
+      "hidden": true
     }
   ]
 }
