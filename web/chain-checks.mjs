@@ -75,6 +75,10 @@ const SCENES = [
       ["move place 2", "", "let go to loop places 1 to 2"],
       ["move place 1", "", "let go for the whole chain"],
       ["up", "37 0 0 1", ""],
+      ["down place 1", "", ""],
+      ["move place 4", "", "let go for the whole chain"],
+      ["up", "37 0 3 1", ""],
+      ["tap remove", "38 0 0 0", "took out 2. Pattern 2 is kept"],
     ],
   ],
   [
@@ -696,12 +700,17 @@ export async function chainChecks({ cdp, run, hold, upright, wide }) {
     keyAsks: "3",
     keyWords: "copy again free",
   });
-  same(
-    "the free one is the first after the source, 1 following 16",
-    (await lit(["tap place 5", "tap place 16", "tap copy", "hold 600 place 5", "up"])).free,
-    "5",
-  );
-  // With 5 to 16 used the free one after them all is none; with 1's own alone unused... none is framed.
+  // The free one is the first unused after the source, 1 following 16: 11 after 10, and 5 after 16.
+  for (const [from, free] of [
+    [10, "11"],
+    [16, "5"],
+  ])
+    same(
+      `the free one, copying ${from}`,
+      (await lit(["tap copy"], { chain: [from - 1] })).free,
+      free,
+    );
+  // With every pattern used, none is framed (a copy waits still).
   await run(
     `const r = window.rhythm; r.send(...Array.from({ length: 12 }, (_, i) => [29, 0, 0, i + 4]));`,
   );

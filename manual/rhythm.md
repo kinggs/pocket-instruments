@@ -264,13 +264,13 @@ With a mouse or a computer keyboard, on the page and in Rack, **Shift latches a 
   each grid key plays its effect for as long as you hold that key.
 - Shift+click a latched key again to let it go.
 - `esc` lets every latch go.
-- **On the page `pattern` needs no Shift:** press it and it stays on until you
-  [finish](#choosing-on-the-page). In Rack, Shift+click it.
+- **On the page and in a terminal `pattern` needs no Shift:** tap it, or press `8`, and it stays on until you
+  press it again. In Rack, Shift+click it.
 
 Three gestures need more than one press:
 
-- **To chain with one finger:** on the page, tap `pattern`, tap each pattern's key in order, then tap
-  `pattern` again. In Rack, Shift+click `pattern`, Shift+click each pattern's key but the
+- **To chain with one finger:** on the page and in a terminal, press `pattern`, press each pattern's key in
+  order, then press `pattern` again. In Rack, Shift+click `pattern`, Shift+click each pattern's key but the
   last (Shift on a grid key keeps `pattern` latched), then click the last key plainly.
 - **To copy with one finger:** Shift+click `write`, then Shift+click `pattern`.
   Then click the key of the slot to copy to. The page has [a `copy` key](#the-chain-line) too, which needs no Shift.
@@ -280,7 +280,8 @@ Three gestures need more than one press:
   works too: `write` stays latched while you drag and while you choose sounds, and lets go after any
   other key.
 
-The same works with the computer keys: Shift+`p` latches `write`, and `8` is `pattern`.
+The same works with the computer keys: `8` is `pattern`, and Shift+`p` latches `write`. Only in Rack does
+`pattern` need Shift+`8`.
 
 The computer keys are the same on every host:
 
@@ -439,8 +440,8 @@ effects switch belong to the whole beat. They do not change with the pattern.
 
 ### Choose a pattern
 
-Hold `pattern` and press a grid key. On the page you can tap `pattern` instead: it
-[stays on](#choosing-on-the-page).
+Hold `pattern` and press a grid key. On the page and in a terminal you can tap `pattern` instead: it stays on
+until you press it again.
 
 - Stopped, the pattern changes at once.
 - Playing, the change waits for the end of the bar. The display shows `→` and the number of
@@ -453,7 +454,8 @@ that will play.
 
 Hold `pattern` and press grid keys one after another, then let go. The first key starts a new
 chain. Each further key adds a pattern to it. A chain holds up to sixteen patterns, and the
-same pattern can be in it more than once. A seventeenth key is ignored.
+same pattern can be in it more than once. A seventeenth key is ignored. If part of
+the chain is looping, adding a pattern ends the loop.
 
 The chain plays in order and then starts over. While a chain of more than one pattern plays,
 the display shows its place: `2/4` is the second of four.
