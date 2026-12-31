@@ -37,6 +37,15 @@ agree on all your recommendations. Please go for them."
 10. **The face is the board's C2 with D178's numbers,** `design/panel-breakout.svg`, drawn by `design/make_panel.py`:
     a stand-in until Kenny rules it.
 
+## What the build found
+
+- **`REST` back into `SOUNDS` `IN` changes nothing it should not** (D178 item 8 left effect 1 unchecked): with
+  nothing patched, and with two outputs patched, the mix through the core is the same beat without the patched sounds
+  under each of the sixteen effects: the largest difference was 3.6e-07 of full level (`rack/test/breakout.cpp`).
+- **Effect 13 moves a hit to another jack.** It plays each hit as another sound (`docs/ENGINE.md` §17), and `SOUNDS`
+  `OUT` carries what is heard, so the hit leaves by the jack of the sound it plays as. Not a choice of this build: it is
+  what the cable already carries.
+
 ## Not chosen
 
 - **`RhythmBreakout`,** after `RhythmPattern`: the pattern module works with Rhythm alone, this one with any cable.

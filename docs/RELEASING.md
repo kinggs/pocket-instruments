@@ -386,7 +386,7 @@ The "Released without a suffix" row is still held by reading: the tags are what 
 
 A module is built on `main` and stays hidden from Rack's module browser until the maintainer publishes it,
 in a version the maintainer chooses (D223). `rack/unpublished/` names the modules that wait: today,
-`RhythmPattern`. A release needs nothing done for them: `rack/check-dist.sh` fails a package that shows one.
+`RhythmPattern` and `Breakout`. A release needs nothing done for them: `rack/check-dist.sh` fails a package that shows one.
 
 To publish one, a pull request of its own, before the changelog commit of the release that carries it:
 
