@@ -11,6 +11,8 @@
 # swing fixtures, which start stopped and so cannot be format 1): an empty list.
 # A format 10 fixture (§21, D214, D215, ABI 22) is format 9 with loop, remove and copy_from, and the
 # loop on the end of its view's line.
+# A format 11 fixture (§20, D231) is left out: it saves and loads between blocks, which the module does
+# on a path of its own, and Rhythm.cpp's self-test opens a beat under a recording there.
 def kind: {"play":5,"reset":2,"step":16,"prob":17,"swing":18,"length":19,"fx":23,"fxsound":24,"keep":26,"pattern":27,"chain":28,"copy":29,"key_down":32,"key_up":33,"param":34,"param_end":35,"cell":36,"loop":37,"remove":38,"copy_from":39}[.cmd]
   // error("a fixture command the Rhythm self-test does not know: \(.cmd)");
 def value: if .cmd == "keep" then (.a * 65536 + .b) else (.value // .pattern // 0) end;
@@ -20,7 +22,7 @@ def second: if .cmd == "fx" then 0 elif .cmd == "loop" then .last else (.step //
 # A fixture with a beat file (issue 140) starts from the beat: since issue 142 the module's
 # self-test opens it through the module's own beat path (rhythm-beats.inc holds the text), so its
 # file's name is the initialiser's last field, "" for the others.
-if .format == 1 then empty elif (.format != 2 and .format != 3 and .format != 4 and .format != 5 and .format != 7 and .format != 8 and .format != 9 and .format != 10) or .ticks_per_step != 96 then error("not fixture format 2, 3, 4, 5, 7, 8, 9 or 10") else
+if .format == 1 or .format == 11 then empty elif (.format != 2 and .format != 3 and .format != 4 and .format != 5 and .format != 7 and .format != 8 and .format != 9 and .format != 10) or .ticks_per_step != 96 then error("not fixture format 2, 3, 4, 5, 7, 8, 9 or 10") else
 "{\"\(.name)\", \(.format), \(.seed), \(.mbpm), \(.steps),\n {"
 + ([.commands[] | "{\(.at),\(kind),\(first),\(second),\(value)}"] | join(","))
 + "},\n {"

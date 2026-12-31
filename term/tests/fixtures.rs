@@ -204,7 +204,7 @@ fn fixtures() -> Vec<(String, Json)> {
             let format = fx.n("format");
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
             assert!(
-                matches!(format, 1..=5 | 7..=10) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP
+                matches!(format, 1..=5 | 7..=11) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP
             );
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
@@ -216,6 +216,14 @@ fn is_key(name: &str) -> bool {
         name,
         "key_down" | "key_up" | "param" | "param_end" | "cell" | "loop" | "remove" | "copy_from"
     )
+}
+
+/// Format 11 (ENGINE.md §20, D231): calls between blocks, `pi_save` and `pi_load` of what it gave.
+/// The two types mark them in a schedule; no engine is sent one.
+const CALL_SAVE: u8 = 254;
+const CALL_LOAD: u8 = 255;
+fn is_call(name: &str) -> bool {
+    matches!(name, "save" | "load")
 }
 
 fn is_edit(name: &str) -> bool {
@@ -425,7 +433,7 @@ fn schedule(
         let at = anchor + f(m - anchor_step);
         step_frames.push(at);
         for c in fx.arr("commands") {
-            if c.n("at") != m || is_key(c.s("cmd")) {
+            if c.n("at") != m || is_key(c.s("cmd")) || is_call(c.s("cmd")) {
                 continue;
             }
             if from_snapshot && m == 0 && is_edit(c.s("cmd")) {
@@ -439,6 +447,16 @@ fn schedule(
         }
         if source == PI_SOURCE_EDGES {
             cmds.push((at, Cmd::new(PI_CMD_CLOCK, 0, 0, 0)));
+        }
+        for c in fx.arr("commands") {
+            if c.n("at") == m && is_call(c.s("cmd")) {
+                let ty = if c.s("cmd") == "save" {
+                    CALL_SAVE
+                } else {
+                    CALL_LOAD
+                };
+                cmds.push((at + 1, Cmd::new(ty, 0, 0, 0)));
+            }
         }
         for c in fx.arr("commands") {
             if c.n("at") == m && is_key(c.s("cmd")) {
@@ -475,7 +493,11 @@ fn schedule(
 }
 
 fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
-    let format = if format == 8 { 4 } else { format }; // one more command, not one more field
+    let format = if format == 8 || format == 11 {
+        4
+    } else {
+        format
+    }; // more commands, not one more field
     let format = if format == 9 { 5 } else { format }; // two more commands, not one more field
     let flags = b[PI_VIEW_FLAGS];
     let fl = |bit: u8| if flags & bit != 0 { 1 } else { 0 };
@@ -608,16 +630,30 @@ fn run(
     let mut ev = vec![Event::default(); 256];
     let (mut next, mut view) = (0, 0);
     let mut start = 0u64;
+    let mut saved = Vec::new(); // format 11: what the last save gave
     while start < end {
+        while next < cmds.len() && cmds[next].0 == start && cmds[next].1.ty >= CALL_SAVE {
+            if cmds[next].1.ty == CALL_SAVE {
+                saved = e.save();
+            } else {
+                assert_eq!(e.load(&saved), PI_OK, "the saved beat");
+            }
+            next += 1;
+        }
         let stop = if view < views.len() {
             views[view].0
         } else {
             end
         };
-        let n = block.min(stop - start);
+        let mut n = block.min(stop - start);
         let mut these = Vec::new();
         while next < cmds.len() && cmds[next].0 < start + n {
             let mut c = cmds[next].1;
+            if c.ty >= CALL_SAVE {
+                n = cmds[next].0 - start; // the block ends where a save or a load is
+                assert!(n > 0, "a save or a load after a command of its own frame");
+                break;
+            }
             c.frame = (cmds[next].0 - start) as u32;
             these.push(c);
             next += 1;

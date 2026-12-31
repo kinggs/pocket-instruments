@@ -770,3 +770,95 @@ fn a_write_key_up_that_was_not_down_ends_nothing_in_write_mode() {
     assert_eq!(kept(&h, 0, 1), Some((111, 2000)));
     assert_eq!(kept(&h, 0, 2), Some((111, 2000)));
 }
+
+// ---- amended 2026-12-31: a load ends a recording (D231; issue 359) ----
+
+/// The beat of `clicked()`, before any slider moved: sound 1 on every step, each keeping (1000, 2000).
+fn opened() -> Vec<u8> {
+    let h = clicked();
+    h.snap()
+}
+
+#[test]
+fn a_beat_opened_ends_the_recording_with_write_held_and_with_write_mode_on() {
+    let beat = opened();
+    for hold in [false, true] {
+        let mut h = clicked();
+        if hold {
+            h.block(1, &[down(WRITE)]);
+        }
+        h.block(1, &[param(0, 111), param(1, 222)]);
+        to(&mut h, 1, 1);
+        assert_eq!(kept(&h, 0, 1), Some((111, 222)), "it was recording");
+        let mode = write_mode(&h);
+        assert_eq!(h.load(&beat), OK);
+        assert_eq!(write_mode(&h), mode, "write mode is as it was");
+        to(&mut h, 18, 1);
+        assert_eq!(h.snap(), beat, "a bar on, the beat is as it was opened");
+        // O231 (1): write is as it was too, so the next move records, into this beat, alone.
+        h.block(1, &[param(1, 333)]);
+        assert_eq!(write_mode(&h), mode);
+        to(&mut h, 19, 1);
+        assert_eq!(kept(&h, 0, 2), Some((1000, 2000)));
+        assert_eq!(kept(&h, 0, 3), Some((1000, 333)));
+    }
+}
+
+#[test]
+fn a_bare_step_of_the_beat_opened_stays_bare() {
+    let bare = sixteen().snap();
+    let mut h = clicked();
+    h.block(1, &[param(0, 111)]);
+    assert_eq!(h.load(&bare), OK);
+    to(&mut h, 4, 1);
+    assert!((0..16).all(|s| kept(&h, 0, s).is_none()));
+}
+
+#[test]
+fn a_beat_opened_with_another_sound_chosen_is_left_alone_too() {
+    let mut other = clicked();
+    let c: Vec<Cmd> = (0..16)
+        .flat_map(|s| [step(7, s, 1), keep(7, s, 3000, 4000)])
+        .collect();
+    other.block(1, &c);
+    other.block(1, &[down(SOUND), down(7), up(7), up(SOUND)]);
+    let beat = other.snap();
+    let mut h = clicked();
+    h.block(1, &[param(0, 111)]);
+    assert_eq!(h.load(&beat), OK);
+    to(&mut h, 4, 1);
+    assert_eq!(h.snap(), beat);
+}
+
+#[test]
+fn a_beat_refused_ends_nothing() {
+    let mut bad = opened();
+    bad[40] ^= 1;
+    let mut h = clicked();
+    h.block(1, &[param(0, 111)]);
+    assert_eq!(h.load(&bad), ERR_CRC);
+    to(&mut h, 2, 1);
+    assert_eq!(kept(&h, 0, 1), Some((111, 2000)));
+    assert_eq!(kept(&h, 0, 2), Some((111, 2000)));
+}
+
+#[test]
+fn a_beat_saved_by_any_older_core_ends_it_as_well() {
+    for file in [
+        "snapshots-v1.txt",
+        "snapshots-v2.txt",
+        "snapshots-v3.txt",
+        "snapshots-v4.txt",
+    ] {
+        for (name, bytes) in super::fixtures::old_snapshots(file) {
+            let mut fresh = Host::new(SR, 1);
+            assert_eq!(fresh.load(&bytes), OK);
+            let beat = fresh.snap();
+            let mut h = clicked();
+            h.block(1, &[param(0, 111), param(1, 222)]);
+            assert_eq!(h.load(&bytes), OK, "{file} {name}");
+            h.run(17 * STEP * 4, 128, &[]); // two bars and more at the slowest tempo here
+            assert_eq!(h.snap(), beat, "{file} {name}");
+        }
+    }
+}

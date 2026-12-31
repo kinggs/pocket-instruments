@@ -130,6 +130,13 @@ static pi_cmd cmd(uint8_t type, uint8_t a = 0, uint8_t b = 0, uint32_t value = 0
            name == "cell" || name == "loop" || name == "remove" || name == "copy_from";
 }
 
+// Format 11 (section 20, D231): not records but calls between blocks, pi_save and pi_load of what
+// it gave. These two types are the harness's own marks in a schedule; no engine is sent one.
+enum : uint8_t { CALL_SAVE = 254, CALL_LOAD = 255 };
+[[maybe_unused]] static bool is_call(const std::string& name) {
+    return name == "save" || name == "load";
+}
+
 static bool is_edit(const std::string& name) {
     return name == "step" || name == "prob" || name == "swing" || name == "length" ||
            name == "fx" || name == "fxsound" || name == "keep" || name == "pattern" ||
@@ -165,6 +172,8 @@ static pi_cmd to_cmd(const Json& c) {
         return cmd(PI_CMD_LOOP, uint8_t(c.n("first")), uint8_t(c.n("last")), value);
     if (name == "remove") return cmd(PI_CMD_REMOVE);
     if (name == "copy_from") return cmd(PI_CMD_COPY_FROM, uint8_t(c.n("from")), 0, value);
+    if (name == "save") return cmd(CALL_SAVE);  // format 11
+    if (name == "load") return cmd(CALL_LOAD);
     if (name == "sound")
         return cmd(PI_CMD_SOUND, track, uint8_t(c.n_or("param", 0)), value);        // P7 only
     if (name == "route") return cmd(PI_CMD_ROUTE, uint8_t(c.n("what")), 0, value);  // P7 only (§19)
@@ -181,9 +190,9 @@ static Json read_fixture(const std::string& path) {
     Json fx = p.value();
     uint64_t format = fx.n("format");
     // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (section 16, D167).
-    if (format < 1 || format > 10 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
+    if (format < 1 || format > 11 || format == 6 || fx.n("ticks_per_step") != PI_TICKS_PER_STEP)
         die(path + ": not a format this harness runs");
-    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 10's");
+    if (format == 1 && fx.find("views")) die(path + ": views are format 2's to 11's");
     // A fixture's "beat" (issue 140) is read by harness.cpp with the beat reader; race.cpp leaves
     // such a fixture out.
     if (fx.find("beat") && fx.at("beat").kind != Json::Str) die(path + ": beat names a file");
@@ -193,8 +202,9 @@ static Json read_fixture(const std::string& path) {
 // ENGINE.md section 14's text line for a view block: what a format 2 fixture holds. For
 // format 3, section 17's three fields on its end; for format 4, then section 20's two.
 [[maybe_unused]] static std::string view_text(const uint8_t* b, uint64_t format = 2) {
-    if (format == 8) format = 4;  // format 8 is one more command, not one more field
-    if (format == 9) format = 5;  // format 9 is two more commands, not one more field
+    if (format == 8) format = 4;   // format 8 is one more command, not one more field
+    if (format == 11) format = 4;  // format 11 is two calls more
+    if (format == 9) format = 5;   // format 9 is two more commands, not one more field
     auto u16 = [&](unsigned i) { return unsigned(b[i] | b[i + 1] << 8); };
     auto u32 = [&](unsigned i) {
         return uint32_t(b[i]) | uint32_t(b[i + 1]) << 8 | uint32_t(b[i + 2]) << 16 |

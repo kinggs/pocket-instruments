@@ -64,6 +64,8 @@ export const EDITS = new Set([
   "chain",
   "copy",
 ]);
+// Format 11 (§20, D231): calls between blocks, pi_save and pi_load of what it gave; not records.
+const CALLS = new Set(["save", "load"]);
 export const PAGE = 65536;
 // Where things sit in the two pages the host adds (ENGINE.md §8). Since ABI 16 (§21; D133
 // item 1) the engine gets the first 32 KiB (core/src/tests/rules.rs holds pi_size to it), and
@@ -173,7 +175,7 @@ export function schedule(fx, rate, source, fromSnapshot) {
     const at = anchor + F(m - anchorStep);
     stepFrames.push(at);
     for (const c of fx.commands) {
-      if (c.at !== m || KEYS.has(c.cmd)) continue;
+      if (c.at !== m || KEYS.has(c.cmd) || CALLS.has(c.cmd)) continue;
       if (fromSnapshot && m === 0 && EDITS.has(c.cmd)) continue; // the snapshot carries these
       cmds.push([at, toCmd(c)]);
       if (c.cmd === "reset") {
@@ -183,6 +185,8 @@ export function schedule(fx, rate, source, fromSnapshot) {
     }
     if (source === 1) cmds.push([at, { type: CMD.clock, a: 0, b: 0, value: 0 }]);
     // Keys and sliders: one frame on, so the step's tick 0 is behind them on both sources.
+    // Format 11's saves and loads there too, before them.
+    for (const c of fx.commands) if (c.at === m && CALLS.has(c.cmd)) cmds.push([at + 1, c.cmd]);
     for (const c of fx.commands) if (c.at === m && KEYS.has(c.cmd)) cmds.push([at + 1, toCmd(c)]);
   }
   const end = anchor + F(fx.steps - anchorStep);
@@ -204,6 +208,7 @@ export function schedule(fx, rate, source, fromSnapshot) {
 // 18; format 6, ABI 17's colour, is retired with its fields).
 function viewText(v, p, format = 2) {
   if (format === 8) format = 4; // format 8 is one more command, not one more field
+  if (format === 11) format = 4; // format 11 is two calls more
   if (format === 9) format = 5; // format 9 is two more commands, not one more field
   const nibbles = (at, len) =>
     Array.from({ length: len }, (_, i) =>
@@ -289,14 +294,29 @@ export function run(
     seen = [];
   assert.ok(!audio || block * channels <= AUDIO_MAX);
   let next = 0,
-    view = 0;
+    view = 0,
+    saved = null; // format 11: what the last save gave
   for (let start = 0; start < end; ) {
-    const n = Math.min(block, (view < views.length ? views[view][0] : end) - start);
+    for (; cmds[next]?.[0] === start && CALLS.has(cmds[next][1]); next++) {
+      const room = (n) => new Uint8Array(m.pi.memory.buffer, m.base + SNAP, n);
+      if (cmds[next][1] === "save") {
+        saved = room(m.pi.pi_save(e, m.base + SNAP, SNAP_ROOM)).slice();
+      } else {
+        room(saved.length).set(saved);
+        assert.equal(m.pi.pi_load(e, m.base + SNAP, saved.length), 0, `${label}: the saved beat`);
+      }
+    }
+    let n = Math.min(block, (view < views.length ? views[view][0] : end) - start);
     const v = m.view();
     let count = 0;
     for (; next < cmds.length && cmds[next][0] < start + n; next++, count++) {
       assert.ok(count < CMDS_MAX);
       const [frame, c] = cmds[next];
+      if (CALLS.has(c)) {
+        n = frame - start; // the block ends where a save or a load is
+        assert.ok(n > 0, "a save or a load after a command of its own frame");
+        break;
+      }
       const p = m.base + CMDS + 12 * count;
       v.setUint32(p, frame - start, true);
       v.setUint8(p + 4, c.type);
