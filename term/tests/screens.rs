@@ -1175,7 +1175,7 @@ fn each_letter_shows_its_row_at_both_sizes() {
         ('k', &["the keys", "1234 qwer asdf zxcv", "esc or ? closes"]),
         ('b', &["beat", ":w", ":e <file>", ":new"]),
         ('s', &["the sounds", "bass drum"]),
-        ('t', &["settings", "keys", "colour", "config"]),
+        ('t', &["settings", "off (C)", "keys", "colour", "config"]),
         ('l', &["copy this beat's link", "enter"]),
         ('v', &["two videos of a PO-12", "Ricky Tinez", "XNB"]),
         ('q', &["back to the instruments", "enter"]),

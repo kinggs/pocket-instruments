@@ -13,6 +13,7 @@ mod clock;
 mod crc;
 mod engine;
 mod keys;
+mod scale;
 mod seq;
 mod snapshot;
 // §21's offsets, shared with `beat/` by `include!` (D134 item 2). The core writes the hat cut

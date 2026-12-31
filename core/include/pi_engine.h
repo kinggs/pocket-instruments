@@ -413,6 +413,27 @@ uint32_t pi_weave_glide(const uint8_t *view, uint32_t len, uint32_t flags);
 /* A cell value's colour, 0xRRGGBB, of bits 0 to 6. No engine. */
 uint32_t pi_weave_rgb(uint32_t cell);
 
+/* Slider A held to a scale's notes (ABI 22; ENGINE.md section 23, designed 2026-12-31; D227). A host
+ * with a scale chosen sends what this returns in place of the hand's `value`; the engine knows no
+ * scale. `sound` 0 to 15; `sampled` not 0 when it plays its sample (PI_VIEW_SAMPLED); `root` 0 to
+ * 11, C to B; `way` the nearest note, or the next up or down from the one `value` plays, or the
+ * last that way. Returns 0 to 65535, or PI_SNAP_NONE, the value stands: a sound whose slider A
+ * is no note (all but the last two), PI_SCALE_OFF, or an argument past its range. Pure: no engine, any
+ * thread. */
+#define PI_SCALE_OFF 0u
+#define PI_SCALE_MAJOR 1u
+#define PI_SCALE_MINOR 2u
+#define PI_SCALE_MAJOR_PENTATONIC 3u
+#define PI_SCALE_MINOR_PENTATONIC 4u
+#define PI_SCALE_SEMITONES 5u
+#define PI_SCALES 6u
+#define PI_SNAP_NEAREST 0u
+#define PI_SNAP_UP 1u
+#define PI_SNAP_DOWN 2u
+#define PI_SNAP_NONE 0xffffffffu
+uint32_t pi_snap(uint32_t sound, uint32_t sampled, uint32_t value, uint32_t root, uint32_t scale,
+                 uint32_t way);
+
 /* D50: track `track`'s sample: `frames` 16-bit mono frames at PI_SAMPLE_RATE, native byte
  * order. `data` must stay readable and unchanged until this track's sample is set again, or
  * the engine is re-initialised. Null or 0 frames clears it. Returns 1 if taken, 0 if cleared

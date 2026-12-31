@@ -54,6 +54,9 @@ pub const PI_CMD_LOOP: u8 = 37;
 pub const PI_CMD_REMOVE: u8 = 38;
 pub const PI_CMD_COPY_FROM: u8 = 39;
 
+/// ABI 22 (`ENGINE.md` §23, D227): `pi_snap`'s answer where the value stands.
+pub const PI_SNAP_NONE: u32 = u32::MAX;
+
 pub const PI_KEY_SOUND: u8 = 16;
 pub const PI_KEY_PATTERN: u8 = 17;
 pub const PI_KEY_BPM: u8 = 18;
@@ -188,6 +191,7 @@ unsafe extern "C" {
     pub fn pi_view(engine: *const RawEngine, buf: *mut u8, cap: u32) -> u32;
     pub fn pi_weave(view: *const u8, len: u32, flags: u32, out: *mut u8, cap: u32) -> u32;
     pub fn pi_weave_rgb(cell: u32) -> u32;
+    pub fn pi_snap(sound: u32, sampled: u32, value: u32, root: u32, scale: u32, way: u32) -> u32;
     pub fn pi_set_sample(engine: *mut RawEngine, track: u32, data: *const i16, frames: u32) -> u32;
     pub fn pi_delay_frames(sample_rate: u32) -> u32;
     pub fn pi_set_delay(engine: *mut RawEngine, line: *mut f32, frames: u32) -> u32;

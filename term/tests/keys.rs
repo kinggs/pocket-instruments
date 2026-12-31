@@ -262,6 +262,83 @@ fn a_slider_key_is_a_sixteenth_from_where_the_hand_left_it_and_with_shift_a_64th
     }
 }
 
+/// D227: E minor on the tone, by the hand-worked positions of `fixtures/snap.txt`.
+#[test]
+fn in_a_scale_a_slider_key_is_one_note_and_a_held_one_goes_from_note_to_note() {
+    use pi_term::scale::Scale;
+    let tone = |mode, sound: u8| {
+        let mut t = T::new(mode);
+        t.host.view[PI_VIEW_SEL] = sound;
+        t.host.scale = Scale::parse("E minor").unwrap();
+        t
+    };
+    for mode in [Mode::Hold, Mode::Tap] {
+        for sound in [14, 15] {
+            let mut t = tone(mode, sound);
+            for at in [38229, 40960, 46421, 51882, 57344, 60074, 65535, 65535] {
+                assert_eq!(t.press('t'), param(0, at));
+                t.release('t');
+            }
+            assert_eq!(t.press('g'), param(0, 60074));
+            t.release('g');
+            let shift = kitty_bytes('g', true, Kind::Press);
+            assert_eq!(t.bytes(&shift), param(0, 57344), "Shift is a note too");
+            assert_eq!(t.press('y'), param(1, MID + 4096), "B is a length");
+            t.release('y');
+        }
+        // Another sound's slider A is no note, and bpm held makes it the swing.
+        assert_eq!(tone(mode, 0).press('t'), param(0, MID + 4096));
+        let mut t = tone(mode, 14);
+        t.host.view[PI_VIEW_HELD + 2] |= 1 << (PI_KEY_BPM - 16);
+        assert_eq!(t.press('t'), param(0, 1365), "swing 1");
+    }
+    // Held: D219's pace, 65536 x ms / 1000 from the middle, and the note nearest to it.
+    let mut t = tone(Mode::Hold, 14);
+    t.host.tick(5000);
+    assert_eq!(t.press('t'), param(0, 38229));
+    let mut at = |ms: u64| {
+        t.host.tick(5000 + ms);
+        t.host.take_cmds()
+    };
+    assert_eq!(at(120), param(0, 40960)); // 40632
+    assert_eq!(at(125), vec![], "the same note: nothing to say"); // 40960
+    assert_eq!(at(250), param(0, 51882)); // 49152, between D and E: 2731 and 2730
+    assert_eq!(at(500), param(0, 65535));
+    assert_eq!(t.host.cap(0), 65535);
+    // A drag, as the fixtures move a slider.
+    t.host.slide(0, 35000);
+    assert_eq!(t.host.take_cmds(), param(0, 32768));
+    assert_eq!(t.host.cap(0), 32768, "the cap stands on the note");
+}
+
+/// D227 item 8: `:`, `t`, then the arrows.
+#[test]
+fn the_settings_row_s_arrows_choose_the_scale_and_send_nothing() {
+    let mut t = T::new(Mode::Hold);
+    let mut chosen = |bytes: &[u8]| {
+        assert_eq!(t.bytes(bytes), vec![]);
+        t.host.scale.to_string()
+    };
+    assert_eq!(chosen(b":"), "off (C)");
+    assert_eq!(
+        chosen(b"\x1b[B"),
+        "off (C)",
+        "the list's arrows are nothing"
+    );
+    assert_eq!(chosen(b"t"), "off (C)");
+    assert_eq!(chosen(b"\x1b[B"), "C major");
+    assert_eq!(chosen(b"\x1b[B"), "C minor");
+    assert_eq!(chosen(b"\x1b[C\x1b[C\x1b[C\x1b[C"), "E minor");
+    assert_eq!(chosen(b"\r"), "E minor");
+    assert_eq!(
+        chosen(b"\x1b[D"),
+        "D# minor",
+        "the row kept after enter too"
+    );
+    assert_eq!(chosen(b"\x1b[A\x1b[A\x1b[A"), "D# semitones", "round again");
+    assert_eq!(chosen(b"\x1b"), "D# semitones");
+}
+
 #[test]
 fn with_no_key_up_each_repeat_is_another_sixteenth_and_nothing_moves_by_itself() {
     let mut t = T::new(Mode::Tap);
