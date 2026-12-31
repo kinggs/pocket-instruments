@@ -11,6 +11,8 @@ use pi_term::audio::{self, Backend, Shared};
 use pi_term::bank::{self, Bank};
 use pi_term::beat;
 use pi_term::ffi::*;
+use pi_term::host::{Host, Mode};
+use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 use pi_term::settings;
 use std::path::{Path, PathBuf};
 
@@ -290,4 +292,53 @@ fn a_bank_load_keeps_the_beat_it_replaced_and_e_brings_it_back() {
             .starts_with("not loaded: ")
     );
     assert_eq!(bank::snapshot_now(&shared).unwrap(), before);
+}
+
+/// D231 (issue 359): a beat opened under a latched write that is recording is left as it was opened.
+/// By `replace`, the one way `:bank` and `:new` open a beat, and by `load`, `:e`'s and `:open`'s; the
+/// keys are this host's own.
+#[test]
+fn a_beat_opened_while_a_slider_is_recorded_is_not_written_into() {
+    let d = dir("recording");
+    let prev = d.join("rhythm.previous.beat");
+    let (_out, shared) = running(None);
+    let beat = Bank::compiled().read(1).unwrap().1.snapshot;
+    let mut host = Host::new(Mode::Hold);
+    let mut reader = Reader::new();
+    let mut send = |bytes: &[u8]| {
+        for i in reader.feed(bytes) {
+            if let Input::Key(e) = i {
+                host.key(e);
+            }
+        }
+        for c in host.take_cmds() {
+            shared.push(c);
+        }
+    };
+    let pause = |ms| std::thread::sleep(std::time::Duration::from_millis(ms));
+    let now = || bank::snapshot_now(&shared).unwrap();
+    bank::load(&shared, beat.clone());
+    send(b"o"); // play
+    send(&kitty_bytes('o', false, Kind::Release));
+    for by_replace in [true, false] {
+        send(&kitty_bytes('p', true, Kind::Press)); // Shift+p: write latched
+        send(&kitty_bytes('p', true, Kind::Release));
+        send(b"t");
+        send(&kitty_bytes('t', false, Kind::Release));
+        pause(1200);
+        assert_ne!(now()[272..], beat[272..], "it was recording");
+        if by_replace {
+            bank::replace(&shared, &prev, beat.clone()).unwrap();
+        } else {
+            assert_eq!(bank::load(&shared, beat.clone()), Some(PI_OK));
+        }
+        pause(1200);
+        assert_eq!(now(), beat, "{by_replace}: half a bar and more later");
+        assert_eq!(
+            u32_at(&shared.view(), PI_VIEW_HELD) >> PI_KEY_WRITE & 1,
+            1,
+            "write is still down"
+        );
+        send(b"\x1b"); // and up
+    }
 }

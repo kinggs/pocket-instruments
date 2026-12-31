@@ -1617,6 +1617,10 @@ struct Rhythm : Module, Beside {
     //   33    Shift+click write.  34, 35  sound + key 2, let go: write is latched still.
     //   36    Shift+click write: it comes up, and write mode is on. sound + key 1.
     //   37    A to 20000 with no pointer on it: step 7 takes it and step 8, the next, does not.
+    // And D231, a beat opened through the inbox every load of the module's comes by, undo's among them:
+    //   40    the beat as it is, saved. Shift+click write.
+    //   41    A to 45000, no pointer on it: with write down every step takes it, 11 and 12.
+    //   43    that beat opened, write still down: 13 and 14 play the 10000 they keep.
     void patternLoopStart(pi_cmd* cmds, uint32_t& n) {
         cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, 120000};
         cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_TABLE};
@@ -1653,7 +1657,7 @@ struct Rhythm : Module, Beside {
         }
     }
     void patternLoop(pi_cmd* cmds, uint32_t& n) {
-        const uint32_t STEPS = loop == LOOP_DRAG ? 40 : 28;
+        const uint32_t STEPS = loop == LOOP_DRAG ? 46 : 28;
         if (!loopRunning) {
             if (!rate || (loop == LOOP_RESET && !inputs[RESET_INPUT].isConnected())) return;
             fresh(SEED);
@@ -1888,6 +1892,20 @@ struct Rhythm : Module, Beside {
                         hold(PI_KEY_SOUND, KEYBOARD, true);
                         hold(0, KEYBOARD, true);
                         break;
+                    case 40:
+                        beatSnapLen = pi_save(e, beatSnap, sizeof beatSnap);
+                        toggleLatch(PI_KEY_WRITE);
+                        break;
+                    case 41:
+                        params[SLIDER_A].setValue(45000.f);
+                        break;
+                    case 43: {
+                        Snap& in = inbox.write();
+                        in.len = beatSnapLen;
+                        std::memcpy(in.b, beatSnap, beatSnapLen);
+                        inbox.publish();
+                        break;
+                    }
                 }
             if (loopStep >= 28 && loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
                 uint8_t v[PI_VIEW_SIZE];
@@ -1913,6 +1931,14 @@ struct Rhythm : Module, Beside {
                     loopExpect(u16(v, PI_VIEW_HIT_A) == (loopStep == 38 ? 20000 : 10000),
                                "in write mode a move that nothing holds was not recorded into the "
                                "next step alone (D199)");
+                if (loopStep >= 42)
+                    loopExpect(
+                        held == 1u << PI_KEY_WRITE &&
+                            u16(v, PI_VIEW_HIT_A) == (loopStep < 44 ? 45000 : 10000) &&
+                            params[SLIDER_A].getValue() == (loopStep < 43 ? 45000.f : 20000.f),
+                        "a beat opened under a recording was written into, or write came up with "
+                        "it, "
+                        "or the cap did not go to the beat's (D231)");
             } else if (loopFrame == stepFrame(loopStep, rate, 120000) + rate / 16) {
                 uint8_t v[PI_VIEW_SIZE];
                 pi_view(e, v, sizeof v);
@@ -1953,7 +1979,7 @@ struct Rhythm : Module, Beside {
             return;  // no passes: it runs until the module goes
         }
         if (boundary && loopStep == STEPS) {
-            uint32_t need = loop == LOOP_PATTERNS ? 13u : loop == LOOP_DRAG ? 62u : 3u;
+            uint32_t need = loop == LOOP_PATTERNS ? 13u : loop == LOOP_DRAG ? 66u : 3u;
             if (!loopBad && loopActedPass >= need)
                 loopPassed++;
             else {

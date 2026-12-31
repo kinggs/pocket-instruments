@@ -2554,6 +2554,38 @@ async function phaseFirst() {
   const v = await settle();
   F.emptyView = { used: u16(v, 68), chain: v[66] };
   F.emptyKeptIsDefault = same(r.previous(), snap);
+  // D231 (issue 359): a beat opened from the list while write, latched by a mouse, records a slider.
+  const keptStill = localStorage.getItem(PREVIOUS_KEY);
+  two.click();
+  await waitBeat(second, "the second beat again");
+  r.send([2, 0, 0, 0], [5, 0, 0, 1]);
+  for (const type of ["pointerdown", "pointerup"])
+    r.fkeys[6].dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        bubbles: true,
+        cancelable: true,
+        isPrimary: true,
+        pointerType: "mouse",
+        shiftKey: true,
+      }),
+    );
+  await settle((x) => u32(x, 8) === 1 << 22, "write latched");
+  for (const type of ["keydown", "keyup"])
+    window.dispatchEvent(new KeyboardEvent(type, { code: "KeyT", key: "t", bubbles: true }));
+  const w = runSteps();
+  await w.at(6);
+  F.recorded = !same((await savedNow()).slice(272), second.slice(272));
+  two.click();
+  await w.at(9); // the load has been taken; then nine steps more, a kick of the beat's among them
+  await w.at(18);
+  w.stop();
+  F.openedStands = same(await savedNow(), second);
+  F.writeStill = u32(await settle(), 8) === 1 << 22;
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
+  r.send([5, 0, 0, 0]);
+  await settle((x) => !(x[24] & 1) && u32(x, 8) === 0, "stopped, write let go");
+  if (keptStill !== null) localStorage.setItem(PREVIOUS_KEY, keptStill);
   let stored = null;
   try {
     stored = localStorage.getItem(STORE_KEY);
