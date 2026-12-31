@@ -22,7 +22,7 @@ export PATH := $(TOOLS):$(PATH)
 include rack/math.mk
 RACK_ARCH := $(if $(filter x86_64,$(shell uname -m)),-march=nehalem,-march=armv8-a+fp+simd)
 
-.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release check-records open-questions changelog clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
+.PHONY: build test check-toolchain check-formatters check-p1 check-beat check-release check-records check-showcase open-questions changelog clean rack-lib race targets web p4 listen hear play bench pairs fuzz term term-test term-pictures \
   verify verify-and-fix verify-documents fix fmt fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-lint-tools third-party check-deps-tools check-web harness-cpp test-core test-beat-crate test-cpp test-cpp-beat test-node \
   test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term \
   play-all play-chromium play-firefox play-hit play-install tools
@@ -98,7 +98,7 @@ SYNC := --no-print-directory -j$(JOBS) --output-sync=target
 # beat cases, so it runs after the Rust tests and the rest do not wait.
 NODE_TESTS := $(filter-out harness/beat.test.mjs,$(wildcard harness/*.test.mjs))
 # Every step of `make test`. The comparisons (cmp-*) need what they compare.
-TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-p1 check-beat check-release check-records test-core test-beat-crate test-cpp test-cpp-beat \
+TEST_STEPS := fmt-check lint-core lint-beat lint-term lint-js lint-deps lint-workflows check-p1 check-beat check-release check-records check-showcase test-core test-beat-crate test-cpp test-cpp-beat \
   test-node test-node-beat test-beat-cmd test-jacks test-renders test-wasm cmp-reports cmp-weave cmp-beat test-term term-test race
 
 test:
@@ -529,6 +529,13 @@ check-records:
 	$(STEP) start $@
 	node harness/records.mjs check
 	node --test harness/records.test.mjs
+	$(STEP) done $@
+
+# The reference patch as committed is what its script writes, byte for byte (issue 357). Not on the
+# fast path: a change to the core, the bank's Amen Break or the script can each move it. Needs Node.
+check-showcase:
+	$(STEP) start $@
+	node rack/patch/make-showcase.mjs --check
 	$(STEP) done $@
 
 # Every open question, and the next free decision number. Reads only.
