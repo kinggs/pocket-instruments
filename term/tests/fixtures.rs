@@ -336,7 +336,8 @@ fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
             });
         }
         "remove" => on_the_line(host, reader, Spot::Remove, 0, |host, reader| {
-            feed(host, reader, b" ");
+            feed(host, reader, &kitty_bytes(' ', false, Kind::Press));
+            feed(host, reader, &kitty_bytes(' ', false, Kind::Release));
         }),
         "copy_from" => {
             let to = char_of(c.n("value") as u8);

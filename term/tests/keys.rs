@@ -159,11 +159,10 @@ fn hold_a_held_function_key_and_a_grid_key_are_two_keys_down() {
 }
 
 #[test]
-fn hold_shift_latches_the_five_and_a_latch_lets_go_after_the_next_key() {
+fn hold_shift_latches_the_functions_and_a_latch_lets_go_after_the_next_key() {
     let mut t = T::new(Mode::Hold);
     for (c, k) in [
         ('7', PI_KEY_SOUND),
-        ('8', PI_KEY_PATTERN),
         ('9', PI_KEY_BPM),
         ('u', PI_KEY_FUNCTION),
     ] {
@@ -599,7 +598,6 @@ fn tap_a_function_key_latches_and_lets_go_after_the_next_key_or_a_second_tap() {
     let mut t = T::new(Mode::Tap);
     for (c, k) in [
         ('7', PI_KEY_SOUND),
-        ('8', PI_KEY_PATTERN),
         ('9', PI_KEY_BPM),
         ('u', PI_KEY_FUNCTION),
     ] {
@@ -836,29 +834,25 @@ fn hold_choose_chain_copy_and_clear_are_the_core_s_gestures() {
 }
 
 #[test]
-fn hold_shift_with_a_grid_key_keeps_a_latched_pattern_in_the_protocol() {
-    // D135 item 1: Shift+8, Shift+1, Shift+2, then 3 plain: a chain of three, then the latch goes.
+fn hold_with_pattern_on_plain_keys_chain_and_shift_changes_nothing() {
+    // D222: a tap on 8 stays until it is finished; Shift, on it or on a key, is the plain press.
+    for shift in [false, true] {
+        let mut b = Band::new(Mode::Hold);
+        let press = |b: &mut Band, c| b.send(&kitty_bytes(c, shift, Kind::Press));
+        let release = |b: &mut Band, c| b.send(&kitty_bytes(c, shift, Kind::Release));
+        assert_eq!(press(&mut b, '8'), vec![down(PI_KEY_PATTERN)]);
+        assert_eq!(release(&mut b, '8'), vec![]);
+        for (c, k) in [('1', 0), ('2', 1), ('3', 2)] {
+            assert_eq!(press(&mut b, c), vec![down(k)]);
+            assert_eq!(release(&mut b, c), vec![up(k)]);
+            assert!(b.t.host.is_latched(PI_KEY_PATTERN));
+        }
+        assert_eq!(press(&mut b, '8'), vec![up(PI_KEY_PATTERN)]);
+        assert_eq!(release(&mut b, '8'), vec![]);
+        assert_eq!(b.chain(), vec![0, 1, 2]);
+    }
     let mut b = Band::new(Mode::Hold);
-    assert_eq!(b.shift_press('8'), vec![down(PI_KEY_PATTERN)]);
-    b.shift_release('8');
-    assert_eq!(b.shift_press('1'), vec![down(0)]);
-    assert_eq!(
-        b.shift_release('1'),
-        vec![up(0)],
-        "Shift on the key: pattern stays latched"
-    );
-    assert!(b.t.host.is_latched(PI_KEY_PATTERN));
-    assert_eq!(b.shift_press('2'), vec![down(1)]);
-    assert_eq!(b.shift_release('2'), vec![up(1)]);
-    assert_eq!(b.press('3'), vec![down(2)]);
-    assert_eq!(
-        b.release('3'),
-        vec![up(2), up(PI_KEY_PATTERN)],
-        "a plain key lets it go"
-    );
-    assert!(!b.t.host.is_latched(PI_KEY_PATTERN));
-    assert_eq!(b.chain(), vec![0, 1, 2]);
-    // Shift on a grid key keeps pattern only: a latched sound still lets go (D60).
+    // A latched sound still lets go (D60).
     b.shift_press('7');
     b.shift_press('q');
     assert_eq!(b.shift_release('q'), vec![up(4), up(PI_KEY_SOUND)]);
@@ -869,7 +863,7 @@ fn hold_shift_with_a_grid_key_keeps_a_latched_pattern_in_the_protocol() {
 
 #[test]
 fn hold_shift_latches_write_and_it_lets_go_after_the_next_grid_key() {
-    // D135 item 2: Shift+8, Shift+p, then w: a copy to pattern 6; write mode back; both let go.
+    // D135 item 2: Shift+8, Shift+p, then w: a copy to pattern 6; write mode back; write lets go.
     let mut b = Band::with_a_step(Mode::Hold);
     b.shift_press('8');
     b.shift_release('8');
@@ -882,8 +876,10 @@ fn hold_shift_latches_write_and_it_lets_go_after_the_next_grid_key() {
     assert!(b.t.host.is_latched(PI_KEY_WRITE) && b.write());
     assert_eq!(
         b.key('w'),
-        vec![down(5), up(5), up(PI_KEY_PATTERN), up(PI_KEY_WRITE)]
+        vec![down(5), up(5), up(PI_KEY_WRITE)],
+        "pattern stays, as D222 has it"
     );
+    assert_eq!(b.key('8'), vec![up(PI_KEY_PATTERN)]);
     assert_eq!(b.used(), 0b10_0001);
     assert!(!b.write(), "a copy puts write mode back");
     assert!(!b.t.host.is_latched(PI_KEY_WRITE) && !b.t.host.is_latched(PI_KEY_PATTERN));
@@ -894,27 +890,22 @@ fn hold_shift_latches_write_and_it_lets_go_after_the_next_grid_key() {
 
 #[test]
 fn tap_choose_chain_copy_and_clear_in_plain_bytes() {
-    // Choose: tap 8, then w.
+    // Choose: tap 8, then w, then 8 (D222: a plain key no longer lets pattern go).
     let mut b = Band::new(Mode::Tap);
     assert_eq!(b.send(b"8"), vec![down(PI_KEY_PATTERN)]);
-    assert_eq!(b.send(b"w"), vec![down(5), up(5), up(PI_KEY_PATTERN)]);
+    assert_eq!(b.send(b"w"), vec![down(5), up(5)]);
+    assert_eq!(b.send(b"8"), vec![up(PI_KEY_PATTERN)]);
     assert_eq!((b.pattern(), b.chain()), (5, vec![5]));
-    // Chain: tap 8, then Shift with each key but the last (US layout: ! @ are Shift 1, 2 ⚠).
-    b.send(b"8");
-    assert_eq!(
-        b.send(b"!"),
-        vec![down(0), up(0)],
-        "Shift+1 keeps the latch"
-    );
-    assert_eq!(b.send(b"@"), vec![down(1), up(1)]);
-    assert_eq!(b.send(b"3"), vec![down(2), up(2), up(PI_KEY_PATTERN)]);
-    assert_eq!(b.chain(), vec![0, 1, 2]);
-    // The letters too: Shift is a capital.
-    b.send(b"8");
-    b.send(b"Q");
-    b.send(b"W");
-    b.send(b"e");
-    assert_eq!(b.chain(), vec![4, 5, 6]);
+    // Chain: tap 8, then the keys, with Shift or without, then 8.
+    for keys in [b"123", b"!@3"] {
+        b.send(b"8");
+        for (i, c) in keys.iter().enumerate() {
+            let k = i as u8;
+            assert_eq!(b.send(&[*c]), vec![down(k), up(k)]);
+        }
+        assert_eq!(b.send(b"8"), vec![up(PI_KEY_PATTERN)]);
+        assert_eq!(b.chain(), vec![0, 1, 2]);
+    }
     // Copy: tap 8, tap p (write held down), then 4.
     let mut b = Band::with_a_step(Mode::Tap);
     b.send(b"8");
@@ -926,9 +917,10 @@ fn tap_choose_chain_copy_and_clear_in_plain_bytes() {
     assert!(b.write());
     assert_eq!(
         b.send(b"4"),
-        vec![down(3), up(3), up(PI_KEY_PATTERN), up(PI_KEY_WRITE)],
+        vec![down(3), up(3), up(PI_KEY_WRITE)],
         "until the grid key ends"
     );
+    b.send(b"8");
     assert_eq!(b.used(), 0b1001);
     assert!(!b.write(), "a copy puts write mode back");
     // Without pattern latched a tap on p flips write mode, as before.
@@ -946,21 +938,21 @@ fn tap_choose_chain_copy_and_clear_in_plain_bytes() {
 }
 
 #[test]
-fn tap_shift_keeps_pattern_in_the_protocol_too_and_a_second_tap_on_p_lets_write_go() {
+fn tap_pattern_stays_in_the_protocol_too_and_a_second_tap_on_p_lets_write_go() {
     // herdr answers the query and its releases are not real (R80): tap mode in the protocol.
     let mut b = Band::new(Mode::Tap);
     b.send(&kitty_bytes('8', false, Kind::Press));
-    assert_eq!(
-        b.send(&kitty_bytes('1', true, Kind::Press)),
-        vec![down(0), up(0)]
-    );
-    b.send(&kitty_bytes('1', true, Kind::Release));
+    b.send(&kitty_bytes('8', false, Kind::Release));
+    for (c, k) in [('1', 0), ('2', 1)] {
+        assert_eq!(
+            b.send(&kitty_bytes(c, false, Kind::Press)),
+            vec![down(k), up(k)]
+        );
+        b.send(&kitty_bytes(c, false, Kind::Release));
+    }
     assert!(b.t.host.is_latched(PI_KEY_PATTERN));
-    assert_eq!(
-        b.send(&kitty_bytes('2', false, Kind::Press)),
-        vec![down(1), up(1), up(PI_KEY_PATTERN)]
-    );
     assert_eq!(b.chain(), vec![0, 1]);
+    b.send(b"8");
     // A tap on p with pattern latched holds write; a second tap lets it go (⚠ ours).
     b.send(b"8");
     assert_eq!(b.send(b"p"), vec![down(PI_KEY_WRITE)]);

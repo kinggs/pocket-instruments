@@ -891,8 +891,8 @@ fn pattern_latched_by_this_host_shows_the_patterns_as_held_does() {
         "the flicker's dark half"
     );
     assert!(
-        d.main.plain().contains("pattern 16"),
-        "the display lists the patterns"
+        !d.main.plain().contains("pattern 16"),
+        "no list over the steps (D222)"
     );
 }
 
@@ -960,10 +960,28 @@ fn the_status_line_says_the_pattern_its_place_in_the_chain_and_the_one_waiting()
     );
 }
 
+/// Write down, then pattern: the copy as it always was, which begins no state (D222). Pattern by itself
+/// lists nothing: the line and the keys are the patterns, and the step marks stay in sight.
+fn chord(mode: Mode, v: [u8; PI_VIEW_SIZE]) -> Host {
+    let mut h = Host::new(mode);
+    h.view = v;
+    let bytes: &[u8] = match mode {
+        Mode::Hold => b"\x1b[112u\x1b[56u",
+        Mode::Tap => b"P8",
+    };
+    for i in pi_term::input::Reader::new().feed(bytes) {
+        if let pi_term::input::Input::Key(e) = i {
+            h.key(e);
+        }
+    }
+    assert_eq!(h.picking(), None);
+    h
+}
+
 #[test]
-fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
+fn while_pattern_is_held_with_write_the_display_lists_the_sixteen_by_their_keys() {
     let v = patterns_view(true);
-    let d = draw(&v, 0, &host());
+    let d = draw(&v, 0, &chord(Mode::Hold, v));
     let text = d.main.plain();
     for n in 1..=16 {
         assert!(text.contains(&format!("pattern {n}")), "pattern {n}");
@@ -1043,31 +1061,14 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
 }
 
 #[test]
-fn the_pattern_footer_says_how_to_choose_chain_and_copy_in_each_mode() {
+fn the_footer_says_where_the_copy_of_write_and_pattern_goes() {
     let v = patterns_view(true);
-    let foot = |mode: Mode| -> String {
-        let mut h = Host::new(mode);
-        h.view = v;
-        draw(&v, 0, &h)
-            .main
-            .plain()
-            .lines()
-            .nth(23)
-            .unwrap()
-            .to_string()
-    };
-    let hold = foot(Mode::Hold);
-    assert!(
-        hold.contains("choose, then chain") && hold.contains("p+key copy"),
-        "{hold}"
-    );
-    let tap = foot(Mode::Tap);
-    assert!(
-        tap.contains("shift+key chain")
-            && tap.contains("p, key copy")
-            && tap.trim_end().ends_with("tap"),
-        "{tap}"
-    );
+    for mode in [Mode::Hold, Mode::Tap] {
+        let g = draw(&v, 0, &chord(mode, v)).main.plain();
+        let foot = g.lines().nth(23).unwrap();
+        assert!(foot.starts_with(" 1…v copy there  esc let go  ? help"), "{foot}");
+        assert_eq!(foot.trim_end().ends_with("tap"), mode == Mode::Tap);
+    }
 }
 
 // ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
