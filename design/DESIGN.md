@@ -886,11 +886,14 @@ the function keys side by side.
     | A tablet | under the keys and the steps, 46 tall | 78 by 46, side by side | sixteen in a row, 35 to 61 wide |
     | A wide window | under the steps, 27 tall, scaled with the rest | 68 by 27, under the names | a step's width, in its column |
 
-  - **A place's lights:** ecru, it plays; an ochre frame, now; tile with thread lettering, outside the loop;
+  - **While a pattern is chosen (D222):** the line is the patterns 1 to 16 with the keys' marks, `copy` reads `done`
+    while adding, and the display's words stand over the weave. ⚠ The board is
+    [`PatPlaces`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PatPlaces); the readings are D224's.
+  - **A place's lights** at rest: ecru, it plays; an ochre frame, now; tile with thread lettering, outside the loop;
     lit and dark in turn, it plays next, at the end of the bar; an outline of tile, empty. `+` is an ecru
-    outline, white while keys add. `copy` is white while it waits.
+    outline. `copy` is white while it waits.
   - **On the keys while `copy` waits:** `copy` at the foot of the one copied, an ecru frame and `free` on the
-    next free one, a madder frame and `again` on a used one pressed once.
+    next free one, `again` on a used one pressed once, its key madder.
   - **A step that fires** has the key's core, fern through the effect heard, and its name or number is ecru.
   - **A tablet,** from 768 by 682: the display across the top, the keys, the steps 10 px beside them and as
     tall, the chain line, the controls. A key is 91, 98, 90 and 103 px and a step 18 by 21, 20 by 23, 28 by 21

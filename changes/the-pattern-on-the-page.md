@@ -4,9 +4,8 @@
   1280 pixels wide or more, they stand beside the keys, always. On a phone the two take turns: tap the
   words `keys` and `steps` in the display, or press the backquote key (D190, D212, D213, D216; #321).
 - On the page, the chain is always in sight, a place for each pattern in it. Tap a place to loop it, or
-  drag across several; `+` and then keys adds patterns to the end; `remove` takes a place out; `copy` and
-  then a key copies the pattern of the place you looped, or the one playing. Or hold a place and press a
-  key (D213 to D216; #321).
+  drag across several; `+` adds patterns to the end; `remove` takes a place out; `copy` copies the pattern
+  of the place you looped, or the one playing. Or hold a place to copy it (D213 to D216, D222; #321).
 - On the page, a step that fires lights as its key does, and its sound's name lights with it
   (D213, D216; #321).
 - On the page, a tablet has a layout of its own, either way up (D213, D216; #321).
