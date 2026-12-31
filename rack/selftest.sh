@@ -78,6 +78,8 @@
 # it, the module's own caps following the row chosen.
 # Since D214 and D215 (ABI 22): patterns-loop on both clocks: LOOP, REMOVE and COPY_FROM as the pattern
 # module sends them.
+# Since D227: "scale", a module whose patch says E minor, with B OUT in its own A IN: slider A of sound 15 by a
+# drag, a controller and a computer key, and by the cable, on the scale's notes; sound 1's as it was given.
 #
 #   selftest.sh [seconds] [sample rate]
 #
@@ -196,7 +198,7 @@ cat > "$user/patch-b.json" <<JSON
  $(rhythm 76 '"fixture":"cells-choose-and-write"'),$(rhythm 77 '"fixture":"cells-choose-and-write"'),
  $(rhythm 74 '"fixture":"records-with-write-on"'),$(rhythm 75 '"fixture":"records-with-write-on"'),
  $(rhythm 72 '"fixture":"each-sound-its-own-sliders"'),$(rhythm 73 '"fixture":"each-sound-its-own-sliders"'),
- $(rhythm 68 '"fixture":"records-while-dragged"'),$(rhythm 69 '"fixture":"records-while-dragged"'),$(rhythm 71 '"loop":"drag"'),
+ $(rhythm 68 '"fixture":"records-while-dragged"'),$(rhythm 69 '"fixture":"records-while-dragged"'),$(rhythm 71 '"loop":"drag"'),$(rhythm 80 '"loop":"scale","scale":2,"scaleRoot":4'),
  $(rhythm 62 '"fixture":"records-a-slider"'),$(rhythm 61 '"fixture":"records-a-slider"'),
  $(rhythm 64 '"fixture":"writes-are-heard-stopped"'),$(rhythm 63 '"fixture":"writes-are-heard-stopped"'),
  $(rhythm 53 '"fixture":"beat-four-and-a-fill"'),$(rhythm 54 '"fixture":"beat-four-and-a-fill"'),
@@ -208,7 +210,7 @@ cat > "$user/patch-b.json" <<JSON
  $(rhythm 49 '"loop":"patterns"'),$(rhythm 50 '"loop":"reset"'),$(rhythm 51 '"loop":"save"'),$(rhythm 65 '"loop":"written"'),
  $(rhythm 52 "\"snapshot\":\"$old4\""),
  $(fresh 57),$(fresh 58),$(rhythm 59 '"bankTest":true'),$(rhythm 60 "\"linkTest\":$linkdata")],
- "cables":[$(edge 49 45),$(edge 50 46),$(edge 51 47),$(edge 52 48),$(self 53 50 0 1),$(edge 60 54),$(edge 61 56),$(edge 62 62),$(edge 63 64),$(edge 66 68),$(edge 67 72),$(edge 68 74),$(edge 69 76),$(edge 70 78),$(self 64 65 5 5),$(self 65 65 6 4)]}
+ "cables":[$(edge 49 45),$(edge 50 46),$(edge 51 47),$(edge 52 48),$(self 53 50 0 1),$(edge 60 54),$(edge 61 56),$(edge 62 62),$(edge 63 64),$(edge 66 68),$(edge 67 72),$(edge 68 74),$(edge 69 76),$(edge 70 78),$(self 64 65 5 5),$(self 65 65 6 4),$(self 71 80 6 4)]}
 JSON
 # Issue 164: a broken bank, for a module with no data in a third, short patch.
 mkdir -p "$user/broken-bank"
@@ -341,7 +343,7 @@ for pair in "31 32 3 one LFO's edges, Push's gate into both PLAY ins" "39 40 3 o
     [ "$1" -ge "$least" ] && [ "$2" -gt 0 ] || { echo "selftest: FAILED (PLAY: modules $x and $y started $1 times, $2 steps, at $rate Hz; at least $least starts wanted)"; exit 1; }
 done
 # Issue 142 (ABI 16, §21). D135's gestures and RESET restarting a chain, every pass; and D191's written steps (issue 322).
-for l in patterns reset written drag; do
+for l in patterns reset written drag scale; do
     echo "$rl" | grep -E "loop $l: [1-9][0-9]* passes held to the core, 0 not, [1-9][0-9]* frames the same, 0 not" | grep -q . || { echo "selftest: FAILED (the $l loop at $rate Hz)"; exit 1; }
 done
 # Both old patches' beats (version 1 and version 4) load into pattern 1, the chain pattern 1 alone.
@@ -392,4 +394,4 @@ echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the si
 echo "selftest: 38 Rhythm modules held to the three format 2 fixtures, the four format 3, the four format 4 (a slider recorded, D188, a step written while stopped, D191, and each sound its own sliders, D194, among them), the two format 8 (a slider let go, D193, and one recorded with write mode on, D199), the format 9 (cells pressed, D198), the format 10 (a loop, remove and a copy from a place, D214, D215) and the four format 5 (patterns) on both clocks at $rate Hz, by their own parameters, FX GATES to each view's fx; one through RETURN; the instrument loaded a version 1 snapshot and a version 4 one, each into pattern 1."
 echo "selftest: 8 Rhythm modules by PLAY in pairs (D138), each pair every step on the same frame: Push's gate into both, on one LFO's edges and on its beats; one gate and Push's trigger into both, on their table clocks."
 echo "selftest: the bank (issue 164): beat-amen-break from the plugin's res/beats on both clocks; 2 modules with no data opened on the bank's first beat, byte for byte, and no module with data did; every bank beat loaded and undone; a broken bank refused, and a new module on it empty; Initialize empty."
-echo "selftest: 6 Rhythm modules through their own cables (VOICES to RETURN with effect 2 punched; FX SEND's sixteen channels to FX RETURN with effect 4 Ours, effect 2 beside the dry and effect 2 in place of the dry, FX SEND held to jacks.hpp; A OUT and B OUT to A IN and B IN), each frame the core's own; the fx latch (D78); D135's pattern gestures; two drags under one latched write (D193), and a slider put back to its old value once another sound is chosen (D194); RESET restarting a chain from the module's own TRIGGERS; a step turned on or off while stopped heard once on TRIGGERS at A IN and B IN, and not while play is on (D191, D195); saves four a second, the last move in every patch save."
+echo "selftest: 6 Rhythm modules through their own cables (VOICES to RETURN with effect 2 punched; FX SEND's sixteen channels to FX RETURN with effect 4 Ours, effect 2 beside the dry and effect 2 in place of the dry, FX SEND held to jacks.hpp; A OUT and B OUT to A IN and B IN), each frame the core's own; the fx latch (D78); D135's pattern gestures; two drags under one latched write (D193), and a slider put back to its old value once another sound is chosen (D194); E minor by the hand and by A IN (D227); RESET restarting a chain from the module's own TRIGGERS; a step turned on or off while stopped heard once on TRIGGERS at A IN and B IN, and not while play is on (D191, D195); saves four a second, the last move in every patch save."

@@ -506,6 +506,60 @@ static void fxLoop() {
           "fx-loop", "FX GATES is not 10 V on the heard effect's channel alone");
 }
 
+// D227 item 10: A IN held to a scale, by fixtures/snap.txt's positions, on the two tones alone.
+static void scaleIn() {
+    const struct {
+        uint32_t t, sampled, kind, root;
+        float in;
+        uint32_t want;
+    } ROWS[] = {
+        {14, 0, PI_SCALE_MINOR, 4, 35000 / 65535.f, 32768},
+        {14, 0, PI_SCALE_MINOR, 4, 35499 / 65535.f, 38229},
+        {15, 0, PI_SCALE_MINOR, 4, 35499 / 65535.f, 38229},
+        {14, 0, PI_SCALE_MINOR, 0, 1.2f, 62805},  // past 10 V, and no A in C minor
+        {14, 0, PI_SCALE_MINOR, 0, -0.5f, 2731},
+        {14, 0, PI_SCALE_MINOR, 0, NAN, 2731},
+        {15, 0, PI_SCALE_MAJOR, 0, 10923 / 65535.f, 8192},  // C# on the code voice, between C and D
+        {15, 0x8000, PI_SCALE_MAJOR, 0, 10923 / 65535.f, 10923},  // E on the sample
+        {14, 0x8000, PI_SCALE_MAJOR, 0, 10923 / 65535.f, 8192},   // 16's switch is not 15's
+        {0, 0, PI_SCALE_MINOR, 4, 35000 / 65535.f, 35000},
+        {13, 0, PI_SCALE_MINOR, 4, 35000 / 65535.f, 35000},
+        {14, 0, PI_SCALE_OFF, 4, 35000 / 65535.f, 35000},
+    };
+    pi::ScaleIn kept;  // one for them all, so that what it remembers must not outlive a change
+    for (int again = 0; again < 2; again++)
+        for (const auto& r : ROWS) {
+            float io[PI_AUDIO_LOOP_SLIDERS] = {};
+            io[PI_LOOP_A + r.t] = r.in;
+            uint32_t scale = pi::scaleOf(r.kind, r.root);
+            kept.hold(io, 1u << r.t, r.sampled, scale);
+            uint32_t got = uint32_t(io[PI_LOOP_A + r.t] * 65535.f + 0.5f);
+            char why[120];
+            std::snprintf(why, sizeof why, "sound %u, %g of the travel: %u, not %u", r.t + 1,
+                          double(r.in), got, r.want);
+            check(got == r.want, "scale-in", why);
+            for (uint32_t c = 0; c < PI_AUDIO_LOOP_SLIDERS; c++)
+                check(c == PI_LOOP_A + r.t || io[c] == 0.f, "scale-in", "another channel moved");
+            io[PI_LOOP_A + r.t] = 0.123f;
+            kept.hold(io, 0, r.sampled, scale);
+            check(io[PI_LOOP_A + r.t] == 0.123f, "scale-in", "a channel not taken was moved");
+        }
+    // Every value up and down the travel is the core's own answer, whatever was remembered.
+    uint32_t bad = 0;
+    for (uint32_t kind = 1; kind < PI_SCALES; kind++)
+        for (uint32_t root = 0; root < 12; root++)
+            for (uint32_t i = 0; i <= 2 * 65535; i += (kind == 4 ? 1 : 7)) {
+                uint32_t v = i <= 65535 ? i : 2 * 65535 - i;
+                float io[PI_AUDIO_LOOP_SLIDERS] = {};
+                io[PI_LOOP_A + 14] = float(v) / 65535.f;
+                kept.hold(io, 1u << 14, 0, pi::scaleOf(kind, root));
+                bad += uint32_t(io[PI_LOOP_A + 14] * 65535.f + 0.5f) !=
+                       pi_snap(14, 0, v, root, kind, PI_SNAP_NEAREST);
+            }
+    check(!bad, "scale-in",
+          "a voltage swept over the travel did not go to the core's nearest note");
+}
+
 // A OUT's volts back into A IN: the hit takes the value the output said, for values across
 // the slider's travel. (The core rounds to the nearest for this: D80.)
 static void sliders() {
@@ -1264,6 +1318,7 @@ int main() {
     fxSend();
     fxLoop();
     sliders();
+    scaleIn();
     masks();
     scan();
     clock();
@@ -1287,7 +1342,8 @@ int main() {
         "render within %.1e (largest "
         "%.1e), and heard. FX SEND's sixteen ramps at three rates; the three settings through FX "
         "SEND and FX RETURN; A OUT into "
-        "A IN; masks; the keys and sliders read every 16th frame (every frame in a fixture "
+        "A IN; A IN held to a scale on the two tones (D227); masks; the keys and sliders read "
+        "every 16th frame (every frame in a fixture "
         "self-test); the clock's source, the display's "
         "tempo and the white's hold (ABI 15); not-finite; TRIGGERS' 1 ms pulses at three rates, "
         "patched and not, and VOICES; a key's lights and the source marks (D120); "

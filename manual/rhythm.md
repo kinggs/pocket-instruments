@@ -197,6 +197,7 @@ on the notes of that scale: E minor, say, or C major pentatonic. The cap stands 
 |---|---|
 | The page | `menu`, `Settings`, `Scale`: the root in the first list, the scale in the second. It is kept in this browser |
 | A terminal | `:` or `esc`, then `t`. Up and down choose the scale, left and right its root. `esc` closes. It lasts until you leave Rhythm |
+| VCV Rack | Right-click the module, `Scale`: a scale, and the note it starts from. The menu stays open while you choose. It is kept in the patch |
 
 The scales are major, minor, major pentatonic, minor pentatonic, and semitones, which is every note. Off is
 how Rhythm starts. In a terminal, a line such as `scale = "E minor"` in the settings file starts it in
@@ -206,6 +207,8 @@ that scale; `pocket-instruments --help` says where the file is.
 - Steps already written keep their notes. Choosing a scale moves nothing until you move the slider.
 - What you record or write is the notes themselves, so a beat plays the same with the scale off, and for
   anyone you send it to. The scale is not saved in the beat.
+- In Rack, a cable into `SLIDER A` `IN` is held to the scale too, on channels 15 and 16: each hit plays the
+  nearest note. The whole 0 to 10 V is the slider's two octaves, so it is not one volt an octave.
 - The other fourteen sounds, and slider B, move as they always do.
 
 ### Tempo, swing and volume
@@ -855,6 +858,7 @@ matter where two signals that should meet arrive by paths of different lengths.
 | `Paste beat link` | Opens the beat in a link on the clipboard. It replaces the beat |
 | `Beat` | The bank's nine beats. Choosing one replaces the beat |
 | `Sounds` | `All code`, `All samples`, a sample switch for each sound, and `Through fx` with a switch for each sound |
+| `Scale` | [The scale](#playing-in-a-scale) slider A of sounds 15 and 16 keeps to, and its first note |
 | `CLOCK: one edge a beat` | Reads `CLOCK` as one pulse a beat |
 | `Display: reduced motion` | The weave moves in steps and nothing flashes |
 | `RETURN`, `A IN`, `B IN` | Which channels each of those inputs takes |

@@ -264,8 +264,8 @@ const char* const FX_NAMES[PI_TRACKS] = {
     "repeat, 4 a beat", "repeat, 3 a beat", "repeat, 8 a beat", "repeat, 6 a beat",
     "note shuffle",     "feedback",         "parameter lfo",    "vibrato"};
 // The loop self-tests (selftest.sh): which of the module's own cables a patch has looped.
-const char* const LOOP_NAMES[10] = {"none",     "return", "fx",   "sliders", "latch",
-                                    "patterns", "reset",  "save", "written", "drag"};
+const char* const LOOP_NAMES[11] = {"none",  "return", "fx",      "sliders", "latch", "patterns",
+                                    "reset", "save",   "written", "drag",    "scale"};
 enum Loop {
     LOOP_NONE,
     LOOP_RETURN,
@@ -277,8 +277,21 @@ enum Loop {
     LOOP_SAVE,
     LOOP_WRITTEN,
     LOOP_DRAG,
-    LOOP_LAST = LOOP_DRAG
+    LOOP_SCALE,
+    LOOP_LAST = LOOP_SCALE
 };
+// D227: the menu's words for a scale, in the order of the core's PI_SCALE_*.
+const char* const SCALE_NAMES[PI_SCALES] = {
+    "Off", "Major", "Minor", "Major pentatonic", "Minor pentatonic", "Semitones"};
+const char* const ROOT_NAMES[12] = {"C",  "C#", "D",  "D#", "E",  "F",
+                                    "F#", "G",  "G#", "A",  "A#", "B"};
+std::string scaleSaid(uint32_t scale) {
+    uint32_t kind = pi::scaleKind(scale);
+    std::string name = SCALE_NAMES[kind];
+    if (kind == PI_SCALE_OFF || kind == PI_SCALE_SEMITONES) return name;
+    name[0] = char(name[0] - 'A' + 'a');
+    return std::string(ROOT_NAMES[pi::scaleRoot(scale)]) + " " + name;
+}
 // The keys Shift latches (D61, D113); write since D135 item 2, as a modifier for copy.
 const uint32_t LATCHING = 1u << PI_KEY_SOUND | 1u << PI_KEY_PATTERN | 1u << PI_KEY_BPM |
                           1u << PI_KEY_FUNCTION | 1u << PI_KEY_FX | 1u << PI_KEY_WRITE;
@@ -424,6 +437,11 @@ struct Rhythm : Module, Beside {
     // §16 (D84): the menu's "Reduced motion" for the display's weave: the shuttle jumps and
     // nothing flashes. Rack has no setting of its own to follow, as a browser has. In the patch.
     std::atomic<bool> stillWeave{false};
+    // D227: the menu's scale for slider A of the two tones (pi::scaleOf), kept with the patch; and the
+    // note slider A's cap stands on, or -1 where it stands at the parameter, which keeps what the
+    // hand gave it.
+    std::atomic<uint32_t> scale{0};
+    std::atomic<int32_t> capNote{-1};
     // ABI 15 (D64 item 2, D100 item 6): the menu's "CLOCK: one edge a beat": a patched CLOCK is
     // SOURCE 2, as a clock module's x1 output pulses. In the patch as "clockBeat"; Initialize
     // clears it.
@@ -534,6 +552,9 @@ struct Rhythm : Module, Beside {
     std::atomic<uint32_t> saveThrottled{0}, saveFramesRun{0}, saveClosestShown{0xffffffffu},
         saveHeld{0}, saveNot{0};
     std::atomic<bool> testerStop{false};
+    pi::ScaleIn scaleIn;                  // A IN's two tones, held to the scale
+    uint32_t scaleGiven = 0;              // "scale": the patch's, put back at each pass
+    std::atomic<bool> scaleKeeps{false};  // "scale": it went into a patch's data and came back
     std::thread tester;
     // A beat file fixture's self-test (issue 142; beatTester): the audio thread asks for the beat,
     // the second thread opens it as the menu would.
@@ -1158,6 +1179,41 @@ struct Rhythm : Module, Beside {
         }
     }
 
+    // Where the scale puts slider A of the sound `v` shows chosen (D227), or PI_SNAP_NONE: off, a sound that
+    // is no tone, or bpm held, when the slider is the swing.
+    uint32_t noteFor(const uint8_t* v, uint32_t value, uint32_t way) const {
+        uint32_t sc = scale.load(std::memory_order_relaxed), t = v[PI_VIEW_SEL];
+        if (!sc || (u32(v, PI_VIEW_HELD) >> PI_KEY_BPM & 1)) return PI_SNAP_NONE;
+        return pi_snap(t, u16(v, PI_VIEW_SAMPLED) >> t & 1, value, pi::scaleRoot(sc),
+                       pi::scaleKind(sc), way);
+    }
+    // Where a computer key moves slider `s`: by `d`, or with a scale chosen to the next note that way
+    // from where the cap stands (D227 item 5). `v` is a view, or null before the first.
+    float keyTo(int s, int d, const uint8_t* v) {
+        float at = params[SLIDER_A + s].getValue();
+        if (!s && v) {
+            int32_t cap = capNote.load();
+            uint32_t from = cap >= 0 ? uint32_t(cap) : uint32_t(clamp(at, 0.f, 65535.f));
+            uint32_t to = noteFor(v, from, d > 0 ? PI_SNAP_UP : PI_SNAP_DOWN);
+            // The parameter there already, under a cap that is not (the scale changed since): a
+            // value beside it is the same note, and is heard as a move.
+            if (to != PI_SNAP_NONE)
+                return float(to != at || cap == int32_t(to) ? to : to ? to - 1 : 1);
+        }
+        return clamp(at + float(d), 0.f, 65535.f);
+    }
+    void scaleToJson(json_t* root) const {
+        uint32_t sc = scale.load();
+        if (!sc) return;  // off, as a patch from before D227
+        json_object_set_new(root, "scale", json_integer(pi::scaleKind(sc)));
+        json_object_set_new(root, "scaleRoot", json_integer(pi::scaleRoot(sc)));
+    }
+    void scaleFromJson(json_t* root) {
+        json_int_t kind = json_integer_value(json_object_get(root, "scale")),
+                   at = json_integer_value(json_object_get(root, "scaleRoot"));
+        bool ok = kind >= 0 && kind < json_int_t(PI_SCALES) && at >= 0 && at < 12;
+        scale = ok ? pi::scaleOf(uint32_t(kind), uint32_t(at)) : 0;
+    }
     // The pointer has let slider `s` go, the parameter already at the drag's last value.
     void dragEnded(int s) {
         sliderHeld[s] = false;
@@ -1966,7 +2022,173 @@ struct Rhythm : Module, Beside {
         }
     }
 
+    // "scale": D227 in the module, its table worked by hand there before the code ran. The patch's data holds
+    // E minor and B OUT is in A IN (selftest.sh). `hold` and `keyTo` are what a mouse and a computer key call.
+    void scaleLoop(pi_cmd* cmds, uint32_t& n) {
+        const uint32_t MBPM = 120000, STEPS = 21, T = 14;
+        if (!loopRunning) {
+            if (!rate || inputs[A_INPUT].getChannels() != int(PI_TRACKS)) return;
+            if (!scaleGiven) scaleGiven = scale.load();
+            scale = scaleGiven;
+            fresh(SEED);
+            capNote = -1;
+            for (int k = 0; k < 23; k++) holders[k] = 0;
+            latched = 0;
+            cmds[n++] = pi_cmd{0, PI_CMD_TEMPO, 0, 0, 0, MBPM};
+            cmds[n++] = pi_cmd{0, PI_CMD_SOURCE, 0, 0, 0, PI_SOURCE_TABLE};
+            sourceSent = 0;
+            loopStep = 0;
+            loopFrame = 0;
+            loopActedPass = 0;
+            loopRunning = true;
+            loopBad = false;
+            scaleLaid = 0;
+            return;
+        }
+        // The beat, a step of it a frame: the block's commands are fewer than its 64.
+        if (scaleLaid <= 16) {
+            uint8_t s = uint8_t(scaleLaid++);
+            if (s == 16) {  // the clock has run since the first of these: its step 1 is now
+                cmds[n++] = pi_cmd{0, PI_CMD_RESET, 0, 0, 0, 0};
+                cmds[n++] = pi_cmd{0, PI_CMD_PLAY, 0, 0, 0, 1};
+            } else
+                for (uint8_t t : {uint8_t(0), uint8_t(T)}) {
+                    cmds[n++] = pi_cmd{0, PI_CMD_STEP, t, s, 0, 1};
+                    cmds[n++] =
+                        pi_cmd{0, PI_CMD_KEEP, t, s, 0, 10000u << 16 | (s & 1 ? 35499u : 35000u)};
+                }
+            return;
+        }
+        loopFrame++;
+        bool boundary = loopFrame == stepFrame(loopStep + 1, rate, MBPM);
+        if (boundary) loopStep++;
+        auto put = [&](float to) { params[SLIDER_A].setValue(to); };
+        auto choose = [&](int k, bool down) {
+            if (down) hold(PI_KEY_SOUND, KEYBOARD, true);
+            hold(k, KEYBOARD, down);
+            if (!down) hold(PI_KEY_SOUND, KEYBOARD, false);
+        };
+        if (loopFrame == stepFrame(loopStep, rate, MBPM) + 1) switch (loopStep) {
+                case 1:
+                    choose(T, true);
+                    break;
+                case 2:
+                    choose(T, false);
+                    break;
+                case 3:
+                    sliderHeld[0] = true;
+                    put(35000.f);
+                    break;
+                case 4:
+                    put(35499.f);
+                    break;
+                case 5:
+                    dragEnded(0);
+                    break;
+                case 7:
+                    put(8000.f);
+                    break;
+                case 8:
+                case 12:
+                    put(keyTo(0, 4096, view));
+                    break;
+                case 9:
+                    put(keyTo(0, -4096, view));
+                    break;
+                case 10:
+                    choose(0, true);
+                    break;
+                case 11:
+                    choose(0, false);
+                    put(35000.f);
+                    break;
+                case 13:
+                    choose(T, true);
+                    break;
+                case 14:
+                    choose(T, false);
+                    hold(PI_KEY_BPM, KEYBOARD, true);
+                    break;
+                case 15:
+                    put(20480.f);
+                    break;
+                case 16:
+                    put(0.f);
+                    break;
+                case 17:
+                    hold(PI_KEY_BPM, KEYBOARD, false);
+                    break;
+                case 18:
+                    scale = 0;
+                    put(35000.f);
+                    break;
+            }
+        if (loopStep && loopFrame == stepFrame(loopStep, rate, MBPM) + rate / 16) {
+            struct Row {
+                uint32_t a, param;
+                int32_t note;
+            };
+            static const Row ROWS[STEPS] = {{0, 0, 0},
+                                            {32768, 32768, -1},
+                                            {32768, 32768, -1},
+                                            {32768, 35000, 32768},
+                                            {38229, 35499, 38229},
+                                            {38229, 35499, 38229},
+                                            {38229, 35499, 38229},
+                                            {8192, 8000, 8192},
+                                            {13654, 13654, 13654},
+                                            {8192, 8192, 8192},
+                                            {32768, 32768, -1},
+                                            {35000, 35000, -1},
+                                            {39096, 39096, -1},
+                                            {8192, 8192, -1},
+                                            {0, 0, -1},
+                                            {0, 20479, -1},
+                                            {0, 0, -1},
+                                            {8192, 8192, -1},
+                                            {35000, 35000, -1},
+                                            {35000, 35000, -1},
+                                            {35000, 35000, -1}};
+            const Row& w = ROWS[loopStep];
+            uint8_t v[PI_VIEW_SIZE];
+            pi_view(e, v, sizeof v);
+            bool bpm = loopStep >= 14 && loopStep <= 16, tone = loopStep < 10 || loopStep > 12;
+            uint32_t swing = loopStep == 15 ? 15 : 0;
+            loopExpect(scaleKeeps.load() && scaleGiven == pi::scaleOf(PI_SCALE_MINOR, 4),
+                       "the patch's E minor was not read, or not kept (D227)");
+            loopExpect(v[PI_VIEW_SEL] == (tone ? T : 0) && v[PI_VIEW_SWING] == swing &&
+                           (bpm ? keyTo(0, 4096, v) == float(w.param + 4096)  // a 16th: no note
+                                : u16(v, PI_VIEW_A) == w.a) &&
+                           params[SLIDER_A].getValue() == float(w.param) &&
+                           capNote.load() == w.note,
+                       "slider A by hand, in a scale: not the note, or the parameter or the cap is "
+                       "not where it should be (D227)");
+            // A sound chosen is heard, so the hit after it reads that one's B.
+            bool heard = loopStep < 3 || loopStep == 10 || loopStep == 11 || loopStep == 13 ||
+                         loopStep == 14;
+            bool held = tone && loopStep <= 18, odd = loopStep & 1;
+            uint32_t hit = held ? (odd ? 32768 : 38229) : odd ? 35000 : 35499;
+            loopExpect(
+                heard || u16(v, PI_VIEW_HIT_A) == hit,
+                "slider A by the cable: a tone not held to the scale, or a drum held (D227)");
+        }
+        if (boundary && loopStep == STEPS) {
+            if (!loopBad && loopActedPass == 3 * (STEPS - 1))
+                loopPassed++;
+            else {
+                if (!loopBad) noteMismatch("loop: %s%s", "the pass ended short of its checks", "");
+                loopFailed++;
+            }
+            loopRunning = false;
+        }
+    }
+    uint32_t scaleLaid = 0;
+
     void loopTest(pi_cmd* cmds, uint32_t& n) {
+        if (loop == LOOP_SCALE) {
+            scaleLoop(cmds, n);
+            return;
+        }
         if (loop == LOOP_WRITTEN) {
             writtenLoop(cmds, n);
             return;
@@ -2424,8 +2646,15 @@ struct Rhythm : Module, Beside {
                     !sliderHeld[s].load(std::memory_order_relaxed)) {
                     sliderSent[s] = v;
                 } else if (v != sliderSent[s] && n < PI_EVENTS_MIN + 32) {
+                    // D227: the engine is told the note, and the cap stands there. The parameter
+                    // keeps `v`, to which Rack adds the drag's next movement.
+                    uint32_t to = s ? PI_SNAP_NONE : noteFor(view, v, PI_SNAP_NEAREST);
+                    if (keyDown[PI_KEY_BPM]) to = PI_SNAP_NONE;  // the view may not show it yet
+                    if (!s) capNote.store(to == PI_SNAP_NONE ? -1 : int32_t(to));
+                    sliderSent[s] = v;
+                    if (to != PI_SNAP_NONE) v = to;
                     cmds[n++] = pi_cmd{0, PI_CMD_PARAM, uint8_t(s), 0, 0, v};
-                    sliderSent[s] = capAt[s] = v;
+                    capAt[s] = v;
                     before[s] = -1.f;
                     loose[s] = sliderHeld[s].load(std::memory_order_relaxed) || ends != endsSeen[s]
                                    ? -1
@@ -2475,8 +2704,11 @@ struct Rhythm : Module, Beside {
             // cable carries, summed (D88 item 11); unpatched, 0, which adds nothing.
             pi::fxReturnIn(io, inputs[FX_RETURN_INPUT].getVoltages(),
                            inputs[FX_RETURN_INPUT].getChannels());
-            if (route[PI_ROUTE_A])
+            if (route[PI_ROUTE_A]) {
                 pi::sliderIn(io, PI_LOOP_A, inputs[A_INPUT].getVoltages(), route[PI_ROUTE_A]);
+                scaleIn.hold(io, route[PI_ROUTE_A], u16(view, PI_VIEW_SAMPLED),
+                             scale.load(std::memory_order_relaxed));
+            }
             if (route[PI_ROUTE_B])
                 pi::sliderIn(io, PI_LOOP_B, inputs[B_INPUT].getVoltages(), route[PI_ROUTE_B]);
         }
@@ -2563,6 +2795,7 @@ struct Rhythm : Module, Beside {
                 params[SLIDER_A + s].setValue(float(want));
                 sliderSent[s] = capAt[s] = want;
                 sliderSeen[s] = float(want);
+                if (!s) capNote.store(-1);
             }
         }
         if (viewRead) reseat = false;
@@ -2940,6 +3173,7 @@ struct Rhythm : Module, Beside {
         json_object_set_new(root, "fxRack", json_integer(fxRack.load()));
         json_object_set_new(root, "fxInPlace", json_integer(fxInPlace.load()));
         if (stillWeave.load()) json_object_set_new(root, "reducedMotion", json_true());
+        scaleToJson(root);
         json_object_set_new(root, "clockBeat",
                             json_boolean(clockBeat.load()));  // ABI 15, D100 item 6
         int lp = loopWanted.load();
@@ -2955,6 +3189,7 @@ struct Rhythm : Module, Beside {
         defaultWanted =
             false;  // D142: data, so not a new module; its beat, if it has one, is below
         stillWeave = json_is_true(json_object_get(root, "reducedMotion"));
+        scaleFromJson(root);
         clockBeat = json_is_true(
             json_object_get(root, "clockBeat"));  // a patch from before ABI 15: one edge a step
         if (json_t* j = json_object_get(root, "return"))
@@ -2979,6 +3214,15 @@ struct Rhythm : Module, Beside {
             for (int i = LOOP_RETURN; i <= LOOP_LAST; i++)
                 if (json_is_string(j) && std::string(LOOP_NAMES[i]) == json_string_value(j))
                     loopWanted = i;
+        if (loopWanted.load() == LOOP_SCALE) {  // out into a patch's data and back in
+            json_t* kept = json_object();
+            uint32_t sc = scale.load();
+            scaleToJson(kept);
+            scale = 0;
+            scaleFromJson(kept);
+            scaleKeeps = sc && scale.load() == sc;
+            json_decref(kept);
+        }
         if (loopWanted.load() == LOOP_SAVE && !tester.joinable())
             tester = std::thread([this] { saveTester(); });
         if (json_is_true(json_object_get(root, "bankTest")) && !tester.joinable())
@@ -3369,7 +3613,7 @@ struct RhythmKey : app::ParamWidget {
 };
 
 // A slider: Rack's own vertical drag (so Rack's knob settings apply), a cap drawn from the
-// parameter, which is the hand's (§20: the module moves it only when another sound is chosen, with
+// parameter, or on the note a scale put it on (D227), which is the hand's (§20: the module moves it only when another sound is chosen, with
 // bpm held or after a load), and a second mark from the view's bytes 60 to 63.
 struct RhythmSlider : app::SliderKnob {
     Rhythm* rm = nullptr;
@@ -3399,6 +3643,8 @@ struct RhythmSlider : app::SliderKnob {
     void draw(const DrawArgs& args) override {
         ParamQuantity* q = getParamQuantity();
         float v = q ? q->getValue() / 65535.f : 0.5f;
+        int32_t note = rm && !which ? rm->capNote.load() : -1;
+        if (note >= 0) v = float(note) / 65535.f;              // D227 item 6
         float capH = mm2px(CAP_H_MM), capW = mm2px(CAP_W_MM);  // D139: 8 by 4.5 (5 by 3 until then)
         float y = (1.f - v) * (box.size.y - capH);
         bool held = rm && rm->sliderHeld[which].load();
@@ -4014,7 +4260,7 @@ struct RhythmWidget : ModuleWidget {
         auto nudge = [&](int which, int d) {
             if (!again) return;
             ParamQuantity* q = m->paramQuantities[Rhythm::SLIDER_A + which];
-            q->setValue(clamp(q->getValue() + float(d), 0.f, 65535.f));
+            q->setValue(m->keyTo(which, d, v));
         };
         auto edit = [&](uint8_t type, uint32_t value) {
             m->menu.push(pi_cmd{0, type, 0, 0, 0, value});
@@ -4286,6 +4532,23 @@ struct RhythmWidget : ModuleWidget {
                             m->menu.push(pi_cmd{0, PI_CMD_FXSOUND, uint8_t(t), 0, 0, on ? 0u : 1u});
                         }));
             }));
+        }));
+        // D227: the scale slider A of the tones is held to. A row clicked leaves the menu open, so that
+        // the scale and its root are one visit.
+        menu->addChild(createSubmenuItem("Scale", scaleSaid(m->scale.load()), [=](Menu* sub) {
+            sub->addChild(createMenuLabel("Holds slider A of sounds 15 and 16 to its notes"));
+            for (uint32_t k = 0; k < PI_SCALES; k++)
+                sub->addChild(createCheckMenuItem(
+                    SCALE_NAMES[k], "", [=]() { return pi::scaleKind(m->scale.load()) == k; },
+                    [=]() { m->scale = pi::scaleOf(k, pi::scaleRoot(m->scale.load())); }, false,
+                    true));
+            sub->addChild(new MenuSeparator);
+            sub->addChild(createMenuLabel("From"));
+            for (uint32_t k = 0; k < 12; k++)
+                sub->addChild(createCheckMenuItem(
+                    ROOT_NAMES[k], "", [=]() { return pi::scaleRoot(m->scale.load()) == k; },
+                    [=]() { m->scale = pi::scaleOf(pi::scaleKind(m->scale.load()), k); }, false,
+                    true));
         }));
         // ABI 15 (D64 item 2, D100 item 6): CLOCK in counts one edge a beat, for a clock module's
         // x1 output; off, one edge a step, as SEQ-3 counts.
