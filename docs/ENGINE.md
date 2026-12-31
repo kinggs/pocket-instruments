@@ -4497,6 +4497,12 @@ bullet above, for write held, for write mode on, and for a load of every snapsho
 harness's model with the recording ended by a load; a check on each host; every existing trace and render
 file the same bytes.
 
+**Built (2026-12-31, issue 359).** One line in `core/src/snapshot.rs`, after the last check that can refuse a
+load. The table is `fixtures/opens-while-recording.json`, first run on the engine from before the change, where it
+gave the "Before" column; the rules are at the end of `core/src/tests/record.rs`. The hosts' code did not
+change. Each is held to it through its own way of opening a beat: the page in `web/play-auto.js` (a beat of the
+bank, write latched), Rack in the self-test's drag loop, the terminal in `term/tests/bank.rs`.
+
 ### §19, added 2026-11-23: the sliders out and in (D76 item 4; built in Session 18)
 
 `PI_AUDIO_LOOP` is 50 channels, not 18. After the eighteen above: 18 to 33 are A for
