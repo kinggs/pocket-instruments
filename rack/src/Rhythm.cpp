@@ -4156,8 +4156,8 @@ struct RhythmHelper : widget::Widget {
         const char* lines[5] = {
             "Two keys at once. Hold the first, press the second: 7 q chooses sound 5.",
             "Shift + key or Shift + click latches it, so one hand or a mouse can do it.",
-            "pattern stays on until you press it again, fx with Shift too; the others last one "
-            "key.",
+            // At most 72 characters: 1.68 mm each, from 8 mm, on a panel 137 mm wide.
+            "pattern needs no Shift. It and fx stay on; the others last one key.",
             "esc lets everything go.", ""};
         for (int i = 0; i < 4; i++)
             text(vg, at(8), at(62 + 6 * i), 2.8f, i == 0 ? ECRU : LILAC, L, lines[i]);
