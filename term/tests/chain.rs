@@ -567,7 +567,10 @@ fn a_range_under_way_says_what_finishing_it_does() {
     assert_eq!(said(Some((0, 1)), from(0, &[r])), whole, "what loops now");
     assert_eq!(said(Some((0, 1)), from(1, &[l])), whole);
     assert_eq!(said(Some((0, 0)), from(0, &[r, l])), whole);
-    assert_eq!(said(Some((0, 0)), from(1, &[r, l])), "let go to loop place 2");
+    assert_eq!(
+        said(Some((0, 0)), from(1, &[r, l])),
+        "let go to loop place 2"
+    );
 }
 
 #[test]
@@ -599,15 +602,16 @@ fn the_label_is_cut_from_the_front_and_the_sentence_never() {
                 Mode::Tap => " chain … 3 4 ",
             };
             assert!(r.starts_with(start), "{r}");
-            assert!(
-                r.contains(" 15 16  the chain is full. Press done"),
-                "{r}"
-            );
+            assert!(r.contains(" 15 16  the chain is full. Press done"), "{r}");
             assert_eq!(r.ends_with("tap"), mode == Mode::Tap, "{r}");
         }
     }
     // Where nothing but the last fits.
-    let l = Look::new(Room::Wide, view(), &[&to_place(4).concat(), SPACE_DOWN, SPACE_UP]);
+    let l = Look::new(
+        Room::Wide,
+        view(),
+        &[&to_place(4).concat(), SPACE_DOWN, SPACE_UP],
+    );
     assert_eq!(words(&v, &l.host, 46).0.chars().count(), 44);
     assert_eq!(words(&v, &l.host, 13).0, "chain … 15 16");
     assert_eq!(words(&v, &l.host, 12).0, "chain … 16");
@@ -755,7 +759,10 @@ fn the_pocket_screen_has_the_label_in_its_second_row_and_the_sentence_at_the_bot
     put_loops(&mut v, Some((1, 1)), Some((1, 1)), 1);
     let (second, last) = rows(&Look::new(Room::Pocket, v, &[]));
     assert!(second.contains('▄'), "{second}");
-    assert!(last.starts_with(" looping place 2. Again for all"), "{last}");
+    assert!(
+        last.starts_with(" looping place 2. Again for all"),
+        "{last}"
+    );
 }
 
 // ---- the keys, on the real engine ----
@@ -1086,7 +1093,11 @@ fn choosing_is_ended_by_what_the_table_says_and_by_nothing_else() {
         r.send(ESC);
         assert_eq!(r.host.spot(), None);
         // The functions but pattern: finished or cancelled, then the key as ever.
-        for (c, k) in [('7', PI_KEY_SOUND), ('9', PI_KEY_BPM), ('u', PI_KEY_FUNCTION)] {
+        for (c, k) in [
+            ('7', PI_KEY_SOUND),
+            ('9', PI_KEY_BPM),
+            ('u', PI_KEY_FUNCTION),
+        ] {
             let mut r = start();
             assert_eq!(r.tap(c), [finger(k)[0]], "{c}");
             assert_eq!(r.host.picking(), None, "{c}");
@@ -1219,7 +1230,10 @@ fn a_tap_on_pattern_stays_until_it_is_finished_and_a_hold_does_not() {
     assert_eq!(r.tap('2'), finger(1));
     assert_eq!(r.chain(), [0, 1]);
     assert_eq!(r.send(ESC), pattern(false));
-    assert_eq!((r.host.picking(), r.host.is_latched(PI_KEY_PATTERN)), (None, false));
+    assert_eq!(
+        (r.host.picking(), r.host.is_latched(PI_KEY_PATTERN)),
+        (None, false)
+    );
     r.onto(Spot::Copy);
     r.send(b"8");
     assert_eq!(r.send(b" "), pattern(false), "done");
@@ -1248,7 +1262,11 @@ fn with_function_or_write_down_pattern_begins_no_state() {
         assert_eq!((r.host.picking(), r.says()), (None, "".into()));
         if c == 'p' {
             r.tap('4');
-            assert_eq!((r.used(), r.chain()), (0b1001, vec![0, 1]), "it does not join");
+            assert_eq!(
+                (r.used(), r.chain()),
+                (0b1001, vec![0, 1]),
+                "it does not join"
+            );
         } else {
             assert_eq!(r.used(), 0, "cleared");
         }
@@ -1445,17 +1463,27 @@ fn remove_held_warns_then_clears_and_let_go_between_does_nothing() {
     r.send(SPACE_AGAIN);
     r.wait(499);
     assert_eq!(r.send(SPACE_UP), [], "let go between");
-    assert_eq!(r.says(), "took out 3. Pattern 3 is kept", "that answer stays");
+    assert_eq!(
+        r.says(),
+        "took out 3. Pattern 3 is kept",
+        "that answer stays"
+    );
     r.send(SPACE_DOWN);
     r.wait(300);
     assert_eq!(r.wait(450), clear(0));
-    assert_eq!((r.chain(), r.says()), (vec![0], "cleared to pattern 1".into()));
+    assert_eq!(
+        (r.chain(), r.says()),
+        (vec![0], "cleared to pattern 1".into())
+    );
     assert_eq!(r.wait(5000), []);
     assert_eq!(r.send(SPACE_UP), []);
     assert_eq!(r.used(), 1, "the patterns are kept");
     // One place: dim, so neither a tap nor a hold.
     r.send(SPACE_DOWN);
-    assert_eq!((r.wait(800), r.says()), (vec![], "cleared to pattern 1".into()));
+    assert_eq!(
+        (r.wait(800), r.says()),
+        (vec![], "cleared to pattern 1".into())
+    );
     assert_eq!(r.send(SPACE_UP), []);
     // While adding: the last place, a loop asked for let go first; held, done and cleared.
     let mut r = start(&[0, 1, 2]);
@@ -1472,7 +1500,10 @@ fn remove_held_warns_then_clears_and_let_go_between_does_nothing() {
     assert_eq!(r.tap(' '), remove_cmd());
     r.send(SPACE_DOWN);
     r.wait(260);
-    assert_eq!(r.words(), ("chain 1 2".into(), "keep holding to clear".into()));
+    assert_eq!(
+        r.words(),
+        ("chain 1 2".into(), "keep holding to clear".into())
+    );
     assert_eq!(r.send(SPACE_UP), []);
     assert_eq!(r.host.picking(), Some(Pick::Add), "still adding");
     r.send(SPACE_DOWN);
@@ -1689,7 +1720,10 @@ fn the_bottom_line_keeps_its_help_on_every_stop_of_the_line_in_tap_mode() {
             let last = g.lines().nth(23).unwrap();
             let start = last.trim_start();
             if keys != range && ask.is_some() {
-                assert!(start.starts_with("looping place 4. Again for all  space "), "{last}");
+                assert!(
+                    start.starts_with("looping place 4. Again for all  space "),
+                    "{last}"
+                );
             }
             assert!(
                 last.contains("? help") && last.trim_end().ends_with("tap"),

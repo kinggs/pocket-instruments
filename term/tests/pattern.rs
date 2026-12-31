@@ -252,19 +252,14 @@ fn steps_past_the_length_are_blank_and_a_kept_one_is_a_small_mark() {
 #[test]
 fn a_held_function_keys_list_covers_the_pattern_as_it_covers_the_cloth() {
     let (mut v, h, p) = (view(), Host::new(Mode::Hold), bar());
-    for k in [
-        PI_KEY_SOUND,
-        PI_KEY_PATTERN,
-        PI_KEY_BPM,
-        PI_KEY_FUNCTION,
-        PI_KEY_FX,
-    ] {
+    for k in [PI_KEY_SOUND, PI_KEY_BPM, PI_KEY_FUNCTION, PI_KEY_FX] {
         v[PI_VIEW_HELD..PI_VIEW_HELD + 4].copy_from_slice(&(1u32 << k).to_le_bytes());
         let cloth = main_screen(&scene(&v, &h, None));
         let g = main_screen(&scene(&v, &h, Some(&p)));
         assert_eq!(g.plain(), cloth.plain(), "key {k}");
     }
-    for k in [PI_KEY_PLAY, PI_KEY_WRITE] {
+    // Nor has pattern by itself a list: the step marks stay in sight (D222).
+    for k in [PI_KEY_PATTERN, PI_KEY_PLAY, PI_KEY_WRITE] {
         v[PI_VIEW_HELD..PI_VIEW_HELD + 4].copy_from_slice(&(1u32 << k).to_le_bytes());
         let g = main_screen(&scene(&v, &h, Some(&p)));
         assert!(g.plain().contains(" 1  2"), "key {k} leaves it up");

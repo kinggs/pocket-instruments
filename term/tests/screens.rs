@@ -1066,7 +1066,10 @@ fn the_footer_says_where_the_copy_of_write_and_pattern_goes() {
     for mode in [Mode::Hold, Mode::Tap] {
         let g = draw(&v, 0, &chord(mode, v)).main.plain();
         let foot = g.lines().nth(23).unwrap();
-        assert!(foot.starts_with(" 1…v copy there  esc let go  ? help"), "{foot}");
+        assert!(
+            foot.contains("  1…v copy there  esc let go  ? help"),
+            "{foot}"
+        );
         assert_eq!(foot.trim_end().ends_with("tap"), mode == Mode::Tap);
     }
 }

@@ -416,6 +416,7 @@ fn schedule(
     let mut step_frames = Vec::new();
     let mut host = Host::new(Mode::Hold);
     let mut reader = Reader::new();
+    let mut clock = 0;
     if !from_snapshot {
         cmds.push((0, Cmd::new(PI_CMD_TEMPO, 0, 0, mbpm as u32)));
     }
@@ -441,6 +442,10 @@ fn schedule(
         }
         for c in fx.arr("commands") {
             if c.n("at") == m && is_key(c.s("cmd")) {
+                // A second between one and the next: a fixture's `pattern` is held, never the tap
+                // that this host would keep down (D222).
+                clock += 1000;
+                host.tick(clock);
                 for k in through_host(&mut host, &mut reader, c) {
                     cmds.push((at + 1, k));
                 }

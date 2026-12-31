@@ -755,7 +755,7 @@
 <text x="310" y="435" fill="#6e6a92" textLength="10" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="350" y="435" fill="#6e6a92" textLength="10" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="860" y="435" fill="#f2e8d0" textLength="40" lengthAdjust="spacingAndGlyphs">copy</text>
-<text x="910" y="435" fill="#f2e8d0" textLength="60" lengthAdjust="spacingAndGlyphs">remove</text>
+<text x="910" y="435" fill="#6e6a92" textLength="60" lengthAdjust="spacingAndGlyphs">remove</text>
 <text x="1000" y="435" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">open</text>
 <text x="1050" y="435" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">hat,</text>
 <text x="1100" y="435" fill="#c9c2dd" textLength="40" lengthAdjust="spacingAndGlyphs">step</text>

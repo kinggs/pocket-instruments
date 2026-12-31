@@ -9,6 +9,7 @@ use pi_term::input::{Event, Input, KITTY_FLAGS, Reader};
 use pi_term::menu::{self, Choice, Intro, Menu};
 use pi_term::settings::{self, Settings};
 use pi_term::signals::{self, Signal};
+use pi_term::words::words;
 use pi_term::{beat, link, pattern, screen};
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -399,7 +400,15 @@ fn rhythm(
         }
         for i in std::mem::take(&mut t.pending) {
             match i {
-                Event::Input(Input::Key(e)) => host.key(e),
+                Event::Input(Input::Key(e)) => {
+                    let said = words(&host.view, &host, 78);
+                    host.key(e);
+                    // The words a press changes come before a message that was there (⚠ D225 item 8).
+                    let now = words(&host.view, &host, 78);
+                    if now != said && !now.1.is_empty() {
+                        message = None;
+                    }
+                }
                 Event::Input(Input::FocusOut) if !keep_on_blur => host.focus_lost(),
                 Event::Paste(p) => host.paste(&p.0),
                 _ => {}
@@ -447,7 +456,7 @@ fn rhythm(
                         },
                         Err(e) => format!("{file} not opened: {e}"),
                     };
-                    host.hand = [None, None];
+                    host.beat_opened();
                     message = Some((said, Instant::now() + Duration::from_secs(4)));
                 }
                 // The bank (docs/BANK.md; D141, D142, proposed): `:bank` lists it on the display;
@@ -473,7 +482,7 @@ fn rhythm(
                 Action::OpenLink(l) => {
                     let said = link::open(&shared, beat_path.as_deref(), &l);
                     if said.starts_with("opened") {
-                        host.hand = [None, None];
+                        host.beat_opened();
                     }
                     // The footer has 78 cells: a longer line is said again after leaving, whole.
                     if said.chars().count() > 78 {
@@ -499,7 +508,7 @@ fn rhythm(
                             let prev = bank::previous_path(p);
                             match bank::replace(&shared, &prev, snap) {
                                 Ok(()) => {
-                                    host.hand = [None, None];
+                                    host.beat_opened();
                                     let what = if name.is_empty() { file } else { name };
                                     let kept = prev
                                         .file_name()

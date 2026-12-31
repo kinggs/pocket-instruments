@@ -516,6 +516,9 @@ fn shots() -> Vec<Shot> {
         arrows(&mut r, 2, b"\x1b[C");
         r.tap(" 2"); // the cursor is on done now
         v.push(shot(add, r.pattern(wide), false));
+        if !wide {
+            v.push(shot("term-chain-adding.svg", r.pattern(wide), false));
+        }
         r.tap("  3"); // done, copy, and a used one
         v.push(shot(copy, r.pattern(wide), false));
         // Shift and an arrow from the third place to the second; then the two loop, once it lands.

@@ -143,6 +143,7 @@ fn hold_every_key_of_the_map_goes_down_and_comes_up() {
     let mut t = T::new(Mode::Hold);
     for (k, c) in KEYMAP.chars().enumerate() {
         assert_eq!(t.press(c), vec![down(k as u8)], "{c}");
+        t.host.tick(500 * (k as u64 + 1)); // held: a tap on `pattern` keeps it down (D222)
         assert_eq!(t.release(c), vec![up(k as u8)], "{c}");
     }
 }
