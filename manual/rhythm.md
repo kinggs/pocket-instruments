@@ -299,7 +299,7 @@ The computer keys are the same on every host:
 | `m` | The sounds list (in Rack, the module's menu) |
 | `` ` `` | The pattern, every sound at once: on the page, that or the keys, where they take turns; in a terminal, that or the weave, and at 150 columns or wider, where both show, it moves you between the keys and the steps. It is the key left of `1` |
 | `?` | The keys helper |
-| `esc` | Lets every latch go, and closes a sheet. On the page it first finishes choosing patterns, or drops a copy, and last brings the keys back. In a terminal the pattern's cursor goes first |
+| `esc` | Lets every latch go, and closes a sheet. On the page it first finishes choosing patterns, or drops a copy, and last brings the keys back. In a terminal the pattern's cursor goes first, and with nothing to let go of it opens the list that `:` opens |
 | Arrow keys | In a terminal, a cursor in the pattern and on the chain. With Shift, several places of the chain |
 
 The keys are read by their place on the keyboard, not by the letter printed on them. So on
