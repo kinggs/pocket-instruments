@@ -66,7 +66,7 @@ with the scale off, 35000 and 35499. The hand, by step: what is done just after 
 | 11 | 35000 | 35000 | 35000 | no |
 | 12 | `t` | 39096 | 39096 | no |
 | 13 | sound 15 chosen | 8192 | 8192 | no |
-| 15 | `bpm` held since 14; 20480 | swing 15, not the 14 of 19115 | 20480 | no |
+| 15 | `bpm` held since 14; 20480 | swing 15, not the 14 of 19115 | 20479, as the view says swing 15 (§14: 15 × 65535 / 48, down) | no |
 | 16, 17 | 0: swing 0; `bpm` let go | 8192 | 8192 | no |
 | 18 | the scale off, 35000 | 35000 | 35000 | no |
 
