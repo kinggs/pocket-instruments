@@ -5185,9 +5185,9 @@ the model's. `pi_size` 24 768 to 24 776; the `.wasm` 59 804 to 61 167 bytes (P1'
 frame: none the bench can see (`make pairs`, ten rounds: `beat` 15.6 and 15.6 ns, `rack` 27.9 and 28.0,
 every case within the rounds' spread).
 
-### §21, proposed 2026-12-30 (D222): what ends a loop, and what never begins one (not to be built until Kenny has tried prototype 4)
+### §21, designed 2026-12-31 (D222): what ends a loop, what never begins one, and a place added after a removal (not built yet)
 
-Two rules of the part above change. Nothing else in it does: no command, view byte, snapshot or event is new.
+Three rules of the part above change. Nothing else in it does: no command, view byte, snapshot or event is new.
 
 1. **A range of every place is no loop.** In `LOOP`, once the range is in order and held to the last place:
    `ask` becomes that range, or none if it already was that range **or if it holds every place of the chain on
@@ -5196,8 +5196,12 @@ Two rules of the part above change. Nothing else in it does: no command, view by
    goes on from the place after, as after any loop let go. Stopped, and only if `ask` was a range, everything is
    put in place as `LOOP` does it: `pos` 0, a next chain left waiting landed. A seventeenth place is ignored, and ends
    nothing. The further keys under a held `pattern` are `CHAIN`, so they do the same.
+3. **`from` is not held to the shorter chain.** After a `REMOVE`, a place that would have followed past the new end stays
+   one past the end, where the part above made it 0. `next_place` gives 0 for it, so nothing is heard or seen to differ, unless a
+   place is added before the bar ends: that place is then the next, as it is when nothing was removed.
 
-`REMOVE`'s "when every place is picked, the first" then cannot arise: `ask` is never every place.
+`REMOVE`'s "when every place is picked, the first" then cannot arise: `ask` is never every place. Stop does not change: what
+waits goes on waiting (D222, "Where the script and the engine differ").
 
 Worked by hand in `fixtures/designed/`: `patterns-loop` again, where only the views at 28, 29 and 30 change (`ask=00` is
 `ask=-`: a chain of one), and `patterns-loop-ends`, 120 bpm, the four patterns of `patterns-loop`:
@@ -5221,9 +5225,17 @@ Worked by hand in `fixtures/designed/`: `patterns-loop` again, where only the vi
 | 26, 27 | loop 0 0 | 2 | 0 | 2 | - | - | - | 0 |
 | 28 | chain 0 | 2 | 0 | 20 | - | - | - | 1 |
 | 30, 31 | loop 0 1 | 0 | 1 | 20 | - | - | - | 0 |
+| 32 | remove: the last, which plays | 0 | 1 | 20 | 2 | - | - | 0 |
+| 33 | chain 1 | 0 | 1 | 20 | 21 | - | - | 1 |
+| 34 | | 1 | 1 | 21 | - | - | - | 0 |
+| 35 | chain 0, chain 3 | 1 | 1 | 2103 | - | - | - | 2 |
+| 36 | remove | 1 | 1 | 2103 | 210 | - | - | 2 |
+| 37 | stop | 1 | 1 | 2103 | 210 | - | - | 0 |
+| 38, 39 | play | 2 | 0 | 210 | - | - | - | 1 |
 
-Hits: `576 trig 1 0`, `960 trig 2 0`, `1344`, `1728` and `2112 trig 3 0`, `2496 trig 2 0`, `2880 trig 0 0`. The place added at 28
-is heard at 30: before this rule the loop asked for at 27 would have kept it silent.
+Hits: `576 trig 1 0`, `960 trig 2 0`, `1344`, `1728` and `2112 trig 3 0`, `2496 trig 2 0`, `2880 trig 0 0`, `3264 trig 1 0`,
+`3648 trig 2 0`. The place added at 28 is heard at 30: before these rules the loop asked for at 27 would have kept it silent. The
+one added at 33 is heard at 34, where the first place would have been.
 
 **Proven when built by:** both files moved into place unchanged and run by every harness; a rule test for each
 sentence above, and the rule tests of the part above that say otherwise changed by this decision; the other traces, views

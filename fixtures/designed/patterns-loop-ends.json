@@ -1,11 +1,11 @@
 {
   "format": 10,
   "name": "patterns-loop-ends",
-  "about": "Worked by hand, waiting for a build (ENGINE.md section 21, proposed 2026-12-30; D222). What ends a loop or never begins one: every place of the chain asked for, stopped, playing and while another waits; a place added, stopped and playing; a chain of one place, waiting and landed. And the one place added that ends nothing: a seventeenth.",
+  "about": "Worked by hand, before the core has the rules (ENGINE.md section 21, designed 2026-12-31; D222). What ends a loop or never begins one: every place of the chain asked for, stopped, playing and while another waits; a place added, stopped and playing; a chain of one place, waiting and landed. The one place added that ends nothing: a seventeenth. Then the last place removed while it plays and one added, which is next; and a stop while a removal waits.",
   "ticks_per_step": 96,
   "seed": 1,
   "mbpm": 120000,
-  "steps": 32,
+  "steps": 40,
   "commands": [
     {"at": 0, "cmd": "length", "value": 4},
     {"at": 0, "cmd": "step", "track": 0, "step": 0, "value": 1},
@@ -48,7 +48,14 @@
     {"at": 24, "cmd": "loop", "first": 0, "last": 0, "value": 1},
     {"at": 27, "cmd": "loop", "first": 0, "last": 0, "value": 1},
     {"at": 28, "cmd": "chain", "value": 0},
-    {"at": 31, "cmd": "loop", "first": 0, "last": 1, "value": 1}
+    {"at": 31, "cmd": "loop", "first": 0, "last": 1, "value": 1},
+    {"at": 32, "cmd": "remove"},
+    {"at": 33, "cmd": "chain", "value": 1},
+    {"at": 35, "cmd": "chain", "value": 0},
+    {"at": 35, "cmd": "chain", "value": 3},
+    {"at": 36, "cmd": "remove"},
+    {"at": 37, "cmd": "play", "value": 0},
+    {"at": 38, "cmd": "play", "value": 1}
   ],
   "views": [
     {"at": 0, "view": "view play=0 write=0 edges=0 sounds=1 step=- sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0001 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=0 chain=012 next=- used=000f loop=- ask=- then=0"},
@@ -75,7 +82,15 @@
     {"at": 27, "view": "view play=1 write=0 edges=0 sounds=1 step=1 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=0,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=2 pos=0 chain=2 next=- used=000f loop=- ask=- then=0"},
     {"at": 28, "view": "view play=1 write=0 edges=0 sounds=1 step=2 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=0,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=2 pos=0 chain=20 next=- used=000f loop=- ask=- then=1"},
     {"at": 30, "view": "view play=1 write=0 edges=0 sounds=1 step=0 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0001 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=1,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=1 chain=20 next=- used=000f loop=- ask=- then=0"},
-    {"at": 31, "view": "view play=1 write=0 edges=0 sounds=1 step=1 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0001 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=1,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=1 chain=20 next=- used=000f loop=- ask=- then=0"}
+    {"at": 31, "view": "view play=1 write=0 edges=0 sounds=1 step=1 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0001 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=1,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=1 chain=20 next=- used=000f loop=- ask=- then=0"},
+    {"at": 32, "view": "view play=1 write=0 edges=0 sounds=1 step=2 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0001 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=1,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=1 chain=20 next=2 used=000f loop=- ask=- then=0"},
+    {"at": 33, "view": "view play=1 write=0 edges=0 sounds=1 step=3 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0001 stitch=0000 bar=0001 sampled=0000 a=32768 b=32768 fires=1,1,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=0 pos=1 chain=20 next=21 used=000f loop=- ask=- then=1"},
+    {"at": 34, "view": "view play=1 write=0 edges=0 sounds=1 step=0 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=1 pos=1 chain=21 next=- used=000f loop=- ask=- then=0"},
+    {"at": 35, "view": "view play=1 write=0 edges=0 sounds=1 step=1 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=1 pos=1 chain=2103 next=- used=000f loop=- ask=- then=2"},
+    {"at": 36, "view": "view play=1 write=0 edges=0 sounds=1 step=2 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=1 pos=1 chain=2103 next=210 used=000f loop=- ask=- then=2"},
+    {"at": 37, "view": "view play=0 write=0 edges=0 sounds=1 step=- sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=1 pos=1 chain=2103 next=210 used=000f loop=- ask=- then=0"},
+    {"at": 38, "view": "view play=1 write=0 edges=0 sounds=1 step=0 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=1,2,3,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=2 pos=0 chain=210 next=- used=000f loop=- ask=- then=1"},
+    {"at": 39, "view": "view play=1 write=0 edges=0 sounds=1 step=1 sel=0 vol=12 tempo=120000 len=4 swing=0 held=000000 field=0000 stitch=0001 bar=0001 sampled=0000 a=32768 b=32768 fires=1,2,3,3,0,0,0,0,0,0,0,0,0,0,0,0 fx=0 fxsteps=0000 fxsounds=ffff ea=32768 eb=32768 pat=2 pos=0 chain=210 next=- used=000f loop=- ask=- then=1"}
   ],
   "expect": [
     "576 step 0",
@@ -110,6 +125,15 @@
     "2784 step 3",
     "2880 step 0",
     "2880 trig 0 0",
-    "2976 step 1"
+    "2976 step 1",
+    "3072 step 2",
+    "3168 step 3",
+    "3264 step 0",
+    "3264 trig 1 0",
+    "3360 step 1",
+    "3456 step 2",
+    "3648 step 0",
+    "3648 trig 2 0",
+    "3744 step 1"
   ]
 }
