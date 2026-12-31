@@ -112,7 +112,8 @@ mkdir -p "$user/plugins-$platform" "$user/autosave"
 if [ -n "$package" ]; then
     cp "$package" "$user/plugins-$platform/" # Rack unpacks it, as it does a player's download
 else
-    make --no-print-directory -C "$here" install RACK_USER_DIR="$user" >/dev/null
+    # AS_RELEASED: the form a player gets, its unpublished modules hidden (D223). A patch still loads them.
+    make --no-print-directory -C "$here" install AS_RELEASED=1 RACK_USER_DIR="$user" >/dev/null
 fi
 printf '{"sampleRate": %s.0, "autoCheckUpdates": false}\n' "$rate" > "$user/settings.json"
 # The third argument is the Sounds menu's mask: 65535 puts every track on its sample (D50).
