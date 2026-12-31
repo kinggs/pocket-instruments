@@ -5057,7 +5057,8 @@ rule of its own (D51). While held bit 17 is set or the page holds pattern latche
 field, stitch, bar and pressed from the view and no frame, core or twill, and flickers the
 active pattern's key from the moment pattern went down, a quarter of a second lit, then dark,
 used or not (both ⚠ open lines at their defaults). The display's stand-in line says `pattern
-3`, `2/4` while a chain of more than one runs and `→ 5` while one waits. D135 by a mouse and
+3`, `2/4` while a chain of more than one runs (on a narrow phone `place 2/4`, in the step's place: D228
+point 8) and `→ 5` while one waits. D135 by a mouse and
 the keys: Shift on a grid key keeps pattern's latch, Shift latches write. The worklet already
 held the 32 KiB room, the 88-byte view and a snapshot of whatever length `pi_save` returns,
 and saved at most once a quarter second (§8): `make play` measured a drag of 150 changes in
