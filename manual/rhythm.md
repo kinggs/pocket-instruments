@@ -574,7 +574,8 @@ the link and the page opens with that beat.
 ## In VCV Rack
 
 Rhythm is a 27 HP module in the Pocket Instruments plugin. Rhythm Pattern, 20 HP, not in a release yet,
-goes beside it and shows [every sound's steps at once](#the-pattern-module). A third module, Probe, is in the plugin
+goes beside it and shows [every sound's steps at once](#the-pattern-module). Breakout, 11 HP, not in a release yet
+either, gives [each sound a jack of its own](#the-breakout). A fourth module, Probe, is in the plugin
 for testing. It is not an instrument, and the module browser does not show it.
 
 ### Playing it with a mouse
@@ -634,7 +635,8 @@ The ten jacks along the bottom carry sixteen channels on one cable. Channel *n* 
 Two of Rack's own modules, in Fundamental, take a cable apart and put one together:
 
 - **Split** takes a sixteen-channel cable in and gives each channel on its own output: output 1
-  is channel 1, output 16 is channel 16.
+  is channel 1, output 16 is channel 16. Our own [Breakout](#the-breakout) does the same, and can also give
+  back the channels you did not patch.
 - **Merge** takes up to sixteen one-channel cables and gives one cable out. Unless you set
   its channel count in its menu, the cable carries as many channels as its last patched input:
   patch input 2 alone and it carries two channels, the first silent.
@@ -966,6 +968,35 @@ whole, and nothing of this is saved.
 The jacks read a rising edge at 2 V, low again at 0.1 V, on channel 1 of a cable. A trigger reaches Rhythm one
 sample later than a cable into Rhythm itself. So one that arrives on the very sample the bar ends counts for
 the bar that has just begun. For 1 ms after a `RESET` the other two are not read.
+
+### The breakout
+
+Breakout is not in a release yet: the module browser of a released plugin does not show it.
+
+**Breakout** takes one cable of sixteen channels and gives each channel a jack. Cable Rhythm's `SOUNDS` `OUT`
+into its `IN`, and jack 1 is the bass drum, jack 2 the snare, up to jack 16, the bass tone. It works on a cable, so
+it can stand anywhere in the rack, and it splits any cable: `SOUNDS` `TRIG`, `FX` `SEND`, or another maker's.
+
+![Breakout](../design/rack-breakout-200.png)
+
+| Jack | In or out | Carries |
+|---|---|---|
+| `IN` | In | The cable to take apart, up to sixteen channels |
+| `OUT` 1 to 16 | Out | Jack *n*: channel *n* of the cable, unchanged. 0 V if the cable does not carry it |
+| `REST` | Out | The same cable, as many channels, with the channel of every jack you patched silent |
+
+- **Patching a jack takes nothing out of Rhythm's mix.** The sound is on the jack and in `AUDIO` too.
+- **To take the patched sounds out of the mix,** cable `REST` into Rhythm's `SOUNDS` `IN`. `AUDIO` then
+  carries the sounds you did not patch, and each one you patch leaves it. Unpatch the jack and the sound comes back.
+  The sounds come back two samples late, all alike, so nothing is heard of it.
+- **A one-channel cable** into `IN` reaches jack 1 only. The other jacks are 0 V.
+- **With nothing in `IN`** every jack is 0 V, and `REST` is one silent channel. Left in `SOUNDS` `IN`, that
+  silences the bass drum: take the `REST` cable out too.
+- **Bypassed** (Rack's own menu), `REST` carries the whole cable, so Rhythm's whole mix comes back, and
+  the jacks are 0 V.
+- **While effect 13 is heard,** each hit plays as another sound, and it leaves by the jack of the sound it plays as.
+
+It has no keys, no lights and no settings. Its right-click menu says which build it is.
 
 ## On the page
 

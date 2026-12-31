@@ -47,9 +47,9 @@ list=$dir/res/samples/tracks.txt
 while read -r s; do
     [ -s "$dir/res/samples/$s.s16" ] || fail "no res/samples/$s.s16"
 done < "$list"
-# The modules' two panels and the typeface, with the font's licence (OFL) beside it.
-for f in panel.svg panel-pattern.svg fonts/JetBrainsMono-ExtraBold.ttf fonts/OFL.txt; do
-    [ -s "$dir/res/$f" ] || fail "no res/$f: the Rhythm module would draw no panel or no lettering"
+# The modules' three panels and the typeface, with the font's licence (OFL) beside it.
+for f in panel.svg panel-pattern.svg panel-breakout.svg fonts/JetBrainsMono-ExtraBold.ttf fonts/OFL.txt; do
+    [ -s "$dir/res/$f" ] || fail "no res/$f: a module would draw no panel or no lettering"
 done
 # D77 item 5: the notice MIT asks for in every copy, and a .vcvplugin is a copy with no source.
 grep -q 'Copyright 2014 Emilie Gillet' "$dir/res/stmlib-plaits-MIT.txt" 2>/dev/null ||

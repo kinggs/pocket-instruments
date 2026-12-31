@@ -5258,7 +5258,7 @@ worked at its first run. In the report nothing but `patterns-loop`'s `ask=00` li
 Nine faults planted, the unplanted copy passing first, all caught by name. `pi_size` is 24 776 as before; the `.wasm` 61 167 to
 61 364 bytes (the bar is 64 KB).
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built then, the pattern since, pull request 321. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built then; since, the pattern, pull request 321, and the voice breakout, pull request 366, D229; the sends not built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
 (the pattern's boards are now on [The pattern on every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern), D213):

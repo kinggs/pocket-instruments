@@ -334,6 +334,8 @@ test-jacks: build
 	target/jacks
 	$(CXX) -std=c++11 $(RACK_MATH) $(OUR_MATH) $(RACK_ARCH) -Wall -Wextra -Werror -Icore/include rack/test/pattern.cpp $(NATIVE) -o target/pattern
 	target/pattern
+	$(CXX) -std=c++11 $(RACK_MATH) $(OUR_MATH) $(RACK_ARCH) -Wall -Wextra -Werror -Icore/include rack/test/breakout.cpp $(NATIVE) -o target/breakout
+	target/breakout
 	$(STEP) done $@
 
 cmp-reports: test-core test-cpp test-node

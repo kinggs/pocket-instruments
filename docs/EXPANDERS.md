@@ -4,7 +4,7 @@ The one place for what we know and have ruled about modules beside Rhythm in VCV
 points to the decisions rather than repeating them: where this page and `docs/DECISIONS.md`
 differ, the decisions are right. Written 2026-12-07 at Kenny's request.
 
-Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md), [D206](decisions/D206-the-terminals-pattern-takes-the-display.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
+Rulings: [D176 to D180, D187, D190 and D191](DECISIONS.md), [D206](decisions/D206-the-terminals-pattern-takes-the-display.md), [D229](decisions/D229-the-breakout-splits-a-cable.md) (D176 to D178 with their "Ruled 2026-12-07" notes), Open
 rows O53 to O57, O60 and O61. The core's side: `docs/ENGINE.md` §22. The faces: `design/DESIGN.md`, "Expanders", and the
 canvas's [Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
 and, for the pattern on every host, [The pattern on every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern)
@@ -23,7 +23,7 @@ Issues: [5](https://github.com/kinggs/pocket-instruments/issues/5) (the row and 
 supersedes D180):** a module is built on `main`, on a short branch squashed as any other. Until Kenny
 publishes it, its entry in `rack/plugin.json` has `"hidden": true` and `rack/unpublished/` has a file
 named for its slug, so a release's player does not see it in Rack's module browser. `make -C rack install`
-shows it, for trying it. The pattern module is the first; the breakout (issue 13) is built the same way.
+shows it, for trying it. The pattern module is the first; the breakout (issue 13, D229) is the second.
 The branch `expanders` landed on `main` as one squash that day, pull request 321, with no wait for the
 VCV Library, and is deleted.
 
@@ -58,7 +58,7 @@ remain in separate branch for now until we are in the Rack store."
 | Module | Kind | Where | Decision |
 |---|---|---|---|
 | The row and chain editor | the only expander, 20 HP | touching Rhythm, on either side (D220; until 2026-12-30 its **left** edge) | D177, D220 |
-| The voice breakout | a cabled module, 11 HP: POLY IN, REST beside it, OUT 1 to 16 | anywhere, on a cable | D178 |
+| The voice breakout (`rack/src/Breakout.cpp`; built, hidden until published) | a cabled module, 11 HP: POLY IN, REST beside it, OUT 1 to 16 | anywhere, on a cable | D178, D229 |
 | The effect sends | a later third kind, an idea | Rhythm's right edge, kept for it | D179, parked until Rack 3 |
 
 Rack only: the page and the terminal have no expanders and no jacks to break out. The editor

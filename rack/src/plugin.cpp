@@ -6,6 +6,7 @@ rack::Plugin* pluginInstance;
 extern rack::Model* modelProbe;
 extern rack::Model* modelRhythm;
 extern rack::Model* modelPattern;
+extern rack::Model* modelBreakout;
 extern const char* const pi_build = PI_BUILD;  // each module's menu shows it
 
 void init(rack::Plugin* p) {
@@ -14,4 +15,5 @@ void init(rack::Plugin* p) {
     p->addModel(modelProbe);
     p->addModel(modelRhythm);
     p->addModel(modelPattern);
+    p->addModel(modelBreakout);
 }

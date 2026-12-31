@@ -41,7 +41,9 @@ Kenny's brief for it: dark, high contrast, easy to read with weak eyes.
 | `proto/` | The weave prototypes of 2026-12-01 (pull request 224): `weave.html`, the page Kenny ruled the record weave on (D167), its two beats, `shot.mjs` and the pictures of all three rounds in `shots/`. A record, kept as it was; not the engine, and nothing reads it. Where it differs from `docs/ENGINE.md` §16, §16 is right |
 | ~~`tui/`~~ | **Deleted 2026-12-01 (D160, Kenny: "Delete it").** It was a copy of the design canvas's first eight boards as their source (`Main`, `Sound`, `Pocket`, `States`, `Keyboard`, `Helper`, `Lights`, `Panel`), from the design session of 2026-11-26, and fell behind the canvas. The canvas is the source: each board is there by its name, as [`Lights`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Lights) is. The folder is in git's history before D160's commit |
 | `panel.svg` | The static Rack panel, flat, in mm. Made by `make_panel.py` |
-| `make_panel.py` | Draws `panel.svg`, prints the widget positions, and (`--check`) holds every jack's label, plate and stitches clear of its neighbour's |
+| `panel-breakout.svg` | The breakout's panel (issue 13, D229), the same way, by the same script |
+| `rack-breakout-100.png`, `-200.png` | The breakout as Rack draws it, from Rack's screenshot mode in a throwaway folder (`rack/breakout-shot.sh`). A stand-in until Kenny rules it (D229 item 10) |
+| `make_panel.py` | Draws `panel.svg` and `panel-breakout.svg`, prints the widget positions, and (`--check`) holds every jack's label, plate and stitches clear of its neighbour's |
 | `make_favicon.py` | Draws the site's favicon from a 16 by 16 grid into `web/` (`favicon.svg`, `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png`) and the installed app's four icons (`icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`); `--sheet <dir>` the three options side by side; `--check` holds the SVG, as `rsvg-convert` draws it, and every PNG, as ImageMagick reads it, to the grid. See "Favicon" |
 | `rack-face-unlit-100.png` | The Rhythm module as Rack draws it, from Rack's own screenshot mode at 100% zoom (360 px wide: what a player sees without zooming). Nothing lit: no module runs in that mode. Taken in Session 18, with the two jack rows; again in Session 24, with FX SEND's and FX RETURN's stitches |
 | `rack-face-unlit-200.png` | The same at 200%, to judge the lettering and the plates |
@@ -1059,7 +1061,7 @@ None has been seen under a real launcher's mask. `--check` decodes every PNG in 
 holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
-## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; the pattern built, the rest not)
+## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; the pattern and the breakout built, the sends not)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
 ["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The pattern on every host is
@@ -1070,7 +1072,7 @@ and what else was not chosen is on ["Archive: superseded and not chosen"](https:
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. The
-pattern is built on every host, its Rack module hidden until it is published (D223); the breakout and the
+pattern is built on every host, its Rack module hidden until it is published (D223); the breakout is built and hidden the same way (D229); the
 sends are not built.
 
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
@@ -1293,7 +1295,8 @@ The core and Rhythm do not change. **Ruled 2026-12-07, as recommended** (D178, "
 later the same day"): C, 11 HP, outs only, numbers and words at 3.2 mm, POLY, no triggers kind for
 now; (b) a plain mirror, with (d) REST cabled back as the opt-in. Issue 13, the second of the next
 builds, when Kenny says go. Ruled in the third pass: a mono cable into IN reaches output 1 only
-(O55 (8)); REST is on the first face, beside IN.
+(O55 (8)); REST is on the first face, beside IN. **Built 2026-12-31 (D229):** the C2 below, with the ruled
+3.2 mm type, `panel-breakout.svg`; the look is a stand-in until Kenny rules it (`rack-breakout-200.png`).
 
 | What | mm |
 |---|---|
