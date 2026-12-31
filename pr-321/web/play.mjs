@@ -892,6 +892,50 @@ function judge(phases) {
       MK.system.reduced === MK.system.prefers &&
       MK.system.prefers === REDUCED,
   };
+  // The scale (D227): E minor on the tone, by fixtures/snap.txt's positions.
+  const SC = p.scale?.scale || {},
+    SK = p.scalekept?.scalekept || {},
+    E_MINOR = [
+      0, 5462, 8192, 13654, 19115, 24576, 27307, 32768, 38229, 40960, 46421, 51882, 57344, 60074,
+      65535,
+    ];
+  const said = (got, want) => JSON.stringify(got) === JSON.stringify(want);
+  const scaleChecks = {
+    "the scale: off at first, and a key a 16th":
+      said(SC.first, { root: 0, kind: 0, stored: null }) &&
+      said(SC.off, {
+        sent: [
+          [0, 36864],
+          [0, 32768],
+        ],
+        caps: [32768, 32768],
+      }),
+    "the scale: chosen and kept, and choosing it moves nothing":
+      said(SC.chosen, { root: 4, kind: 2, stored: "4 2" }) &&
+      said(SC.still, { sent: [], caps: [32768, 32768] }),
+    "the scale: a key is a note, the cap on it, and slider B as ever": said(SC.keys, {
+      sent: [
+        [0, 38229],
+        [0, 40960],
+        [0, 46421],
+        [0, 40960],
+        [1, 36864],
+      ],
+      caps: [40960, 36864],
+    }),
+    "the scale: a finger goes from note to note, up to the top":
+      SC.drag?.sent.length > 5 &&
+      SC.drag.sent.every(
+        ([n, v], i, all) => !n && E_MINOR.includes(v) && v >= (all[i - 1]?.[1] ?? 0),
+      ) &&
+      new Set(SC.drag.sent.map(([, v]) => v)).size > 4 &&
+      SC.drag.caps[0] === 65535,
+    "the scale: a drum's slider A is untouched": said(SC.drum?.sent, [[0, 36864]]),
+    "the scale: there after a reload":
+      said(SK.kept, { root: 4, kind: 2 }) && said(SK.lists, ["E", "minor", false]),
+  };
+  for (const [name, ok] of Object.entries(scaleChecks))
+    if (!ok) bad.push(`${name}: ${JSON.stringify({ SC, SK })}`);
   for (const [name, ok] of Object.entries(menuChecks))
     if (!ok) bad.push(`${name}: ${JSON.stringify({ MN, MO, MK }).slice(0, 1500)}`);
   // Issues 5 and 322: the pattern (D190, D200, D212; ENGINE.md §22).
