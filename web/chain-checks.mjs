@@ -628,6 +628,21 @@ export async function chainChecks({ cdp, run, hold, upright, wide }) {
     return hold("the chain line: no beat of four patterns to begin from", false);
   await scenes(byTouch, SCENES);
 
+  // The last place taken out while it plays, then a pattern added: that one plays next (the engine's, by the page).
+  await run(`return window.__chain.beat({ chain: [0, 1], play: true });`);
+  await run("return window.__chain.until((v) => v[64] === 1);");
+  await act(byTouch, "tap remove");
+  await act(byTouch, "tap place 2");
+  await act(byTouch, "tap key 3");
+  same(
+    "the last place removed as it plays, one added: it plays next",
+    await run(
+      "await window.__chain.until((v) => v[64] !== 1); return window.rhythm.latest.view[64];",
+    ),
+    2,
+  );
+  await act(byTouch, "tap copy");
+
   // What is lit, in each state (D222, "What is lit"). The chain 1 1 1 2, patterns 1 to 4 used.
   const lit = async (steps, beat = {}) => {
     await run(`return window.__chain.beat(${JSON.stringify(beat)});`);
