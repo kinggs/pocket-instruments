@@ -467,9 +467,12 @@ struct Rhythm : Module, Beside {
     // ---- Rack's other threads only. ----
     uint8_t holders[23] = {};  // who holds each key down (Holder bits)
     uint32_t latched = 0;  // keys latched by Shift (D61, D113); fx stays until the next one (D78)
-    uint32_t shiftKeys =
-        0;  // D135 item 1: the grid keys pressed with Shift, which keep pattern latched
-    std::vector<uint8_t> pendingLoad;  // the last snapshot a patch gave, until a save holds it
+    // `pattern` (D222): when it went down, whether a pattern has been pressed since, and whether function
+    // or write was down first, which is the chord and as it was before D222.
+    double patternAt = 0;
+    bool patternUsed = false, patternChord = false;
+    std::atomic<double> stoppedAt{-1};  // a self-test's clock
+    std::vector<uint8_t> pendingLoad;   // the last snapshot a patch gave, until a save holds it
     uint32_t loadsAsked = 0;
     // The bank (docs/BANK.md; D142, proposed): the beat a new module opens on, read in the
     // constructor beside the starter pack and queued in onAdd, unless dataFromJson came first, as
@@ -1111,26 +1114,76 @@ struct Rhythm : Module, Beside {
         holders[k] = on ? uint8_t(holders[k] | who) : uint8_t(holders[k] & ~who);
         params[KEY_PARAMS + k].setValue(holders[k] ? 1.f : 0.f);
     }
-    // `shift`: a grid key pressed with Shift, which keeps a latched pattern latched when it is let
-    // go (D135 item 1), so a mouse or one finger can chain.
-    void hold(int k, uint8_t who, bool on, bool shift = false) {
+    double clock() const {
+        double at = stoppedAt.load(std::memory_order_relaxed);
+        return at < 0 ? system::getTime() : at;
+    }
+    bool chordDown() const { return holders[PI_KEY_FUNCTION] || holders[PI_KEY_WRITE]; }
+    // `pattern` is on: down, and no chord's. Down by MIDI-Map too, which holds nothing here.
+    bool patternOn() const {
+        return (holders[PI_KEY_PATTERN] && !patternChord) ||
+               gestured.load(std::memory_order_relaxed) != pi::GESTURE_NONE;
+    }
+    // D222, "finish": whoever holds `pattern`, it comes up.
+    void finishPattern() {
+        latched &= ~(1u << PI_KEY_PATTERN);
+        holders[PI_KEY_PATTERN] = 0;
+        params[KEY_PARAMS + PI_KEY_PATTERN].setValue(0.f);
+    }
+    void askBack() { escaped[LEFT] = escaped[RIGHT] = true; }
+    bool choosing() const { return patternOn() || taker.armed().mode != pi::TAKING_NOTHING; }
+    // sound, bpm, function or fx goes down: what is being chosen is finished, or a copy cancelled.
+    void endChoosing(int k) {
+        const uint32_t ENDS = pi::KeyTaker::OWN & ~(1u << PI_KEY_PATTERN);
+        if (!(ENDS >> k & 1)) return;
+        if (taker.armed().mode != pi::TAKING_NOTHING) askBack();
+        if (patternOn()) finishPattern();
+    }
+    // D222, "pattern, held or tapped". True: this press finished something and holds nothing.
+    bool patternDown() {
+        const int P = int(PI_KEY_PATTERN);
+        bool plus = taker.armed().mode == pi::TAKING_ADD;
+        if (plus) askBack();
+        if ((latched >> P & 1) && !patternChord)
+            finishPattern();
+        else if (!plus) {
+            if (!holders[P]) {
+                patternAt = clock();
+                patternUsed = false;
+                patternChord = chordDown();
+            }
+            return false;
+        }
+        return true;
+    }
+    void hold(int k, uint8_t who, bool on) {
+        const int P = int(PI_KEY_PATTERN);
         uint8_t before = holders[k];
         bool fxLatched = latched >> PI_KEY_FX & 1;
-        if (on && k < 16) shiftKeys = shift ? shiftKeys | 1u << k : shiftKeys & ~(1u << k);
+        if (on) {
+            if (!before) endChoosing(k);
+            if (k == P && patternDown()) return;
+            if (k == int(PI_KEY_PLAY)) besideAnswer("");
+            if (k < 16) patternUsed = true;
+        } else if (k == P && (before & who) && !patternChord && !patternUsed &&
+                   gestured.load(std::memory_order_relaxed) != pi::GESTURE_ADDING &&
+                   clock() - patternAt < pi::PLACE_HELD) {
+            latched |= 1u << P;  // a tap: it stays on until it is finished
+            set(P, LATCH, true);
+        }
         // D78: while fx is latched it is down only while a grid key is. It goes down before the
         // first grid key and comes up after the last, so each click punches for as long as it
         // is held and, between clicks, no arriving step is emptied. (process() sends a frame's
-        // changes in that order too, should both land on one frame.)
-        if (on && k < 16 && fxLatched) set(PI_KEY_FX, LATCH, true);
+        // changes in that order too, should both land on one frame.) Not while patterns are chosen
+        // (D222): there a grid key is a pattern.
+        if (on && k < 16 && fxLatched && !choosing()) set(PI_KEY_FX, LATCH, true);
         set(k, who, on);
         if (!on && k < 16 && fxLatched && !gridHeld()) set(PI_KEY_FX, LATCH, false);
         // D60: a press that ends finishes the gesture, and every latched key lets go. But fx:
-        // its latch stays until it is Shifted again (D78, D113). And pattern, when the press
-        // that ends is a grid key pressed with Shift (D135 item 1): the chain goes on. ⚠ Only
-        // pattern stays: D135 item 1 names it alone, and item 2 has write let go "like the others".
+        // its latch stays until it is Shifted again (D78, D113). And pattern, but in a chord (D222).
         if (!on && (before & who) && who != LATCH && (latched & ~(1u << PI_KEY_FX))) {
             uint32_t keep = 1u << PI_KEY_FX;
-            if (k < 16 && (shiftKeys >> k & 1)) keep |= 1u << PI_KEY_PATTERN;
+            if (!patternChord) keep |= 1u << P;
             // D199: choosing a sound keeps write's latch, so that the new sound can be recorded.
             if (k == int(PI_KEY_SOUND) || (k < 16 && holders[PI_KEY_SOUND]))
                 keep |= 1u << PI_KEY_WRITE;
@@ -1142,20 +1195,42 @@ struct Rhythm : Module, Beside {
         latched &= ~(1u << k);
         set(k, LATCH, false);
     }
-    // esc (D119 item 3): every latch lets go, fx's too. And what the pattern module waits for.
+    // esc: what is being chosen is finished, a copy cancelled or a drag dropped (D222); with none of
+    // those every latch lets go, fx's too (D119 item 3).
     void letGo() {
-        escaped = taker.armed().mode != pi::TAKING_NOTHING;
-        for (int j = 0; j < 23; j++)
+        bool theirs = taker.armed().mode != pi::TAKING_NOTHING;
+        for (const pi::Grip& g : grips) theirs = theirs || g.first >= 0 || g.removing;
+        if (theirs) askBack();
+        bool ours = patternOn();
+        if (ours) finishPattern();
+        for (int j = 0; j < 23 && !theirs && !ours; j++)
             if (latched >> j & 1) unlatch(j);
+    }
+    // Whether Shift latches key k now. `pattern` stays on without it, so only in a chord (D222).
+    bool latches(int k) const {
+        return (LATCHING >> k & 1) && (k != int(PI_KEY_PATTERN) || (chordDown() && !patternOn()));
     }
     void toggleLatch(int k) {
         if (latched >> k & 1)
             unlatch(k);
         else {
+            endChoosing(k);
+            if (k == int(PI_KEY_PATTERN)) patternDown();
             latched |= 1u << k;
             // D78: fx latched holds nothing by itself; a grid key already down brings it down.
             if (k != int(PI_KEY_FX) || gridHeld()) set(k, LATCH, true);
         }
+    }
+
+    // The audio thread: the engine is told that key k went down or came up. Only here does `pattern` begin
+    // something or end it (choosing.hpp), so a frame with no key costs nothing.
+    pi::PatternGesture gesture;
+    std::atomic<uint8_t> gestured{pi::GESTURE_NONE};  // gesture.now(), for the drawing thread
+    void told(int k, bool on) {
+        if (k > int(PI_KEY_WRITE)) return;
+        gesture.key(k, on);
+        if (gesture.now() != gestured.load(std::memory_order_relaxed))
+            gestured.store(gesture.now(), std::memory_order_relaxed);
     }
 
     // The pointer has let slider `s` go, the parameter already at the drag's last value.
@@ -1171,6 +1246,8 @@ struct Rhythm : Module, Beside {
         e = pi_init(mem, sizeof mem, rate ? rate : 48000, seed);
         givePack();
         lend(e, line, rate ? rate : 48000);
+        gesture = pi::PatternGesture();
+        gestured.store(pi::GESTURE_NONE, std::memory_order_relaxed);
         for (int k = 0; k < 23; k++) {
             params[KEY_PARAMS + k].setValue(0.f);
             keyDown[k] = false;
@@ -1439,7 +1516,7 @@ struct Rhythm : Module, Beside {
     // Patterns 1, 2 and 3 are given a step each by edits. A gesture is made a frame after a step's
     // boundary; the view is held at the next boundaries:
     // Since D222 `pattern` stays on after a plain press of under half a second, and a pattern pressed no
-    // longer lets it go. The time is the test's own (testClock), a number that moves when a step says so:
+    // longer lets it go. The time is the test's own (stoppedAt), a number that moves when a step says so:
     //   1-3  click pattern (no time passes), click key 2. At 2 pattern is on: the grid is the patterns
     //        (field 1 2 3 used, stitch and bar on pattern 1). At 4 it is still on; pattern 2 chosen.
     //   4-6  click key 3, plain: the chain 2 3, pattern still on.
@@ -1519,13 +1596,12 @@ struct Rhythm : Module, Beside {
         }
     }
     void patternLoop(pi_cmd* cmds, uint32_t& n) {
-        const uint32_t STEPS = loop == LOOP_PATTERNS ? 24 : loop == LOOP_DRAG ? 40 : 28;
+        const uint32_t STEPS = loop == LOOP_DRAG ? 40 : 28;
         if (!loopRunning) {
             if (!rate || (loop == LOOP_RESET && !inputs[RESET_INPUT].isConnected())) return;
             fresh(SEED);
             for (int k = 0; k < 23; k++) holders[k] = 0;
             latched = 0;
-            shiftKeys = 0;
             patternLoopStart(cmds, n);
             loopRunning = true;
             loopBad = false;
@@ -1544,115 +1620,121 @@ struct Rhythm : Module, Beside {
             if (boundary) pi_view(e, v, sizeof v);
             const uint32_t P = 1u << PI_KEY_PATTERN;
             uint32_t held = boundary ? u32(v, PI_VIEW_HELD) : 0;
-            bool patLatched = latched & P;
             // The view's chain, as fixture format 5 writes it.
             char chain[17] = {};
             if (boundary)
                 for (unsigned i = 0; i < v[PI_VIEW_CHAIN_LEN] && i < 16; i++)
                     chain[i] = "0123456789abcdef"[v[PI_VIEW_CHAIN + i / 2] >> (4 * (i & 1)) & 15];
+            const int PAT = int(PI_KEY_PATTERN), SOUND = int(PI_KEY_SOUND);
+            auto click = [&](int k, uint8_t who) {
+                hold(k, who, true);
+                hold(k, who, false);
+            };
             if (after) switch (loopStep) {
                     case 1:
-                        toggleLatch(PI_KEY_PATTERN);
-                        break;  // Shift+click pattern
+                        stoppedAt = 1000;
+                        click(PAT, MOUSE);
+                        break;
                     case 2:
-                        hold(1, MOUSE, true);
-                        break;  // click key 2
                     case 3:
-                        hold(1, MOUSE, false);
+                        hold(1, MOUSE, loopStep == 2);  // key 2
                         break;
                     case 4:
-                        toggleLatch(PI_KEY_PATTERN);
-                        break;  // Shift+click pattern
                     case 5:
-                        hold(2, MOUSE, true, true);
-                        break;  // Shift+click key 3
-                    case 6:
-                        hold(2, MOUSE, false);
+                        hold(2, MOUSE, loopStep == 4);  // key 3
                         break;
                     case 7:
-                        hold(3, KEYBOARD, true, true);
-                        break;  // Shift+r: key 4
-                    case 8:
-                        hold(3, KEYBOARD, false);
+                        click(PAT, MOUSE);  // again: off
                         break;
                     case 9:
-                        hold(0, MOUSE, true);
-                        break;  // click key 1, plain
+                        hold(PAT, MOUSE, true);
+                        break;
                     case 10:
-                        hold(0, MOUSE, false);
+                        stoppedAt = 1000.5;
+                        hold(PAT, MOUSE, false);
                         break;
                     case 11:
-                        toggleLatch(PI_KEY_WRITE);
-                        break;  // Shift+click write
+                        toggleLatch(PI_KEY_WRITE);  // Shift+click write
+                        break;
                     case 12:
-                        toggleLatch(PI_KEY_PATTERN);
-                        break;  // Shift+click pattern
+                        toggleLatch(PAT);  // Shift+click pattern
+                        break;
                     case 13:
-                        hold(5, MOUSE, true);
-                        break;  // click key 6: copy
                     case 14:
-                        hold(5, MOUSE, false);
+                        hold(5, MOUSE, loopStep == 13);  // key 6: copy
                         break;
                     case 15:
-                        toggleLatch(PI_KEY_FUNCTION);
-                        break;  // Shift+click function
+                        toggleLatch(PI_KEY_FUNCTION);  // Shift+click function
+                        break;
                     case 16:
-                        hold(PI_KEY_PATTERN, MOUSE, true);
-                        break;  // click pattern: clear
                     case 17:
-                        hold(PI_KEY_PATTERN, MOUSE, false);
+                        hold(PAT, MOUSE, loopStep == 16);  // pattern: clear
                         break;
                     case 18:
-                        toggleLatch(PI_KEY_PATTERN);
-                        break;  // Shift+click pattern
+                        click(PAT, MOUSE);
+                        break;
                     case 19:
-                        letGo();
-                        break;  // esc
+                        letGo();  // esc
+                        break;
                     case 20:
-                        hold(PI_KEY_PATTERN, KEYBOARD, true);
-                        break;  // hold 8
+                        hold(PAT, KEYBOARD, true);  // hold 8
+                        break;
                     case 21:
-                        hold(4, KEYBOARD, true);
-                        break;  // q: key 5
                     case 22:
-                        hold(4, KEYBOARD, false);
+                        hold(4, KEYBOARD, loopStep == 21);  // q: key 5
                         break;
                     case 23:
-                        hold(PI_KEY_PATTERN, KEYBOARD, false);
+                        stoppedAt = 1000.6;
+                        hold(PAT, KEYBOARD, false);
+                        break;
+                    case 24:
+                        toggleLatch(PI_KEY_FX);  // Shift+click fx
+                        break;
+                    case 25:
+                        click(PAT, MOUSE);
+                        hold(0, MOUSE, true);  // key 1
+                        break;
+                    case 26:
+                        hold(0, MOUSE, false);
+                        hold(SOUND, MOUSE, true);
+                        break;
+                    case 27:
+                        hold(SOUND, MOUSE, false);
+                        toggleLatch(PI_KEY_FX);
                         break;
                 }
+            const uint32_t FX = 1u << PI_KEY_FX;
             if (boundary) switch (loopStep) {
                     case 2:
                         loopExpect(
-                            patLatched && (held & P) && !(v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_SOUNDS) &&
+                            latched == P && held == P &&
+                                !(v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_SOUNDS) &&
                                 u16(v, PI_VIEW_FIELD) == 0x0007 &&
                                 u16(v, PI_VIEW_STITCH) == 0x0001 && u16(v, PI_VIEW_BAR) == 0x0001 &&
-                                u16(v, PI_VIEW_USED) == 0x0007,
-                            "pattern latched: the grid is not the patterns (field 1 2 3 used, "
-                            "stitch and bar on 1)");
+                                u16(v, PI_VIEW_USED) == 0x0007 && gestured == pi::GESTURE_NEW,
+                            "a click on pattern: not on, or the grid is not the patterns (field 1 "
+                            "2 "
+                            "3 used, stitch and bar on 1)");
                         break;
                     case 4:
-                        loopExpect(!patLatched && !(held & P) && v[PI_VIEW_PATTERN] == 1 &&
-                                       !std::strcmp(chain, "1"),
-                                   "Shift+click pattern then key 2 did not choose pattern 2 and "
-                                   "let the latch go");
+                        loopExpect(latched == P && held == P && v[PI_VIEW_PATTERN] == 1 &&
+                                       !std::strcmp(chain, "1") && gestured == pi::GESTURE_ADDING,
+                                   "key 2, plain, did not choose pattern 2 with pattern still on");
                         break;
                     case 7:
-                        loopExpect(patLatched && (held & P) && v[PI_VIEW_PATTERN] == 2 &&
-                                       !std::strcmp(chain, "2"),
-                                   "Shift+click on key 3 with pattern latched: not pattern 3 "
-                                   "chosen with the latch kept (D135 item 1)");
+                        loopExpect(latched == P && !std::strcmp(chain, "12"),
+                                   "key 3, plain: not the chain 2 3 with pattern still on");
                         break;
                     case 9:
-                        loopExpect(
-                            patLatched && !std::strcmp(chain, "23"),
-                            "Shift+r with pattern latched: not the chain 3 4 with the latch kept");
+                        loopExpect(!latched && !held && !std::strcmp(chain, "12") && !gestured,
+                                   "pattern clicked again did not finish, or moved the chain");
+                        break;
+                    case 10:
+                        loopExpect(held == P && gestured == pi::GESTURE_NEW, "pattern is not held");
                         break;
                     case 11:
-                        loopExpect(
-                            !patLatched && !(held & P) && !std::strcmp(chain, "230") &&
-                                v[PI_VIEW_PATTERN] == 2 && v[PI_VIEW_POS] == 0,
-                            "a plain click on key 1: not the chain 3 4 1 with the latch let go");
+                        loopExpect(!latched && !held && !std::strcmp(chain, "12") && !gestured,
+                                   "pattern held half a second did not finish as it came up");
                         break;
                     case 12:
                         loopExpect((latched >> PI_KEY_WRITE & 1) &&
@@ -1661,25 +1743,36 @@ struct Rhythm : Module, Beside {
                                    "(D135 item 2)");
                         break;
                     case 15:
-                        loopExpect(latched == 0 && held == 0 && u16(v, PI_VIEW_USED) == 0x0027 &&
+                        loopExpect(!latched && !held && u16(v, PI_VIEW_USED) == 0x0027 &&
                                        !(v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE) &&
-                                       !std::strcmp(chain, "230") && v[PI_VIEW_PATTERN] == 2,
-                                   "Shift+write, Shift+pattern, key 6: pattern 3 not copied to 6, "
+                                       !std::strcmp(chain, "12") && v[PI_VIEW_PATTERN] == 1,
+                                   "Shift+write, Shift+pattern, key 6: pattern 2 not copied to 6, "
                                    "write mode not back off, or a latch kept");
                         break;
                     case 18:
-                        loopExpect(
-                            latched == 0 && held == 0 && u16(v, PI_VIEW_USED) == 0x0023 &&
-                                !std::strcmp(chain, "230"),
-                            "Shift+function, pattern: the active pattern (3) not cleared alone");
+                        loopExpect(!latched && !held && u16(v, PI_VIEW_USED) == 0x0025 &&
+                                       !std::strcmp(chain, "12"),
+                                   "Shift+function, pattern: the active pattern (2) not cleared "
+                                   "alone");
                         break;
                     case 20:
-                        loopExpect(latched == 0 && held == 0,
-                                   "esc did not let the pattern latch go");
+                        loopExpect(!latched && !held && !std::strcmp(chain, "12"),
+                                   "esc did not let pattern go");
                         break;
                     case 24:
-                        loopExpect(v[PI_VIEW_PATTERN] == 4 && !std::strcmp(chain, "4") && held == 0,
-                                   "pattern held by the keys and q: pattern 5 not chosen");
+                        loopExpect(v[PI_VIEW_PATTERN] == 4 && !std::strcmp(chain, "4") && !held &&
+                                       !latched,
+                                   "pattern held by the keys and q: pattern 5 not chosen, or "
+                                   "pattern stayed on");
+                        break;
+                    case 26:
+                        loopExpect(
+                            held == (P | 1u) && latched == (P | FX) && !std::strcmp(chain, "0"),
+                            "a latched fx was brought down by a pattern's key (D222)");
+                        break;
+                    case 27:
+                        loopExpect(held == 1u << SOUND && latched == FX && !gestured,
+                                   "sound did not finish pattern first (D222)");
                         break;
                 }
         } else if (loop == LOOP_DRAG) {
@@ -1800,7 +1893,7 @@ struct Rhythm : Module, Beside {
             return;  // no passes: it runs until the module goes
         }
         if (boundary && loopStep == STEPS) {
-            uint32_t need = loop == LOOP_PATTERNS ? 10u : loop == LOOP_DRAG ? 62u : 3u;
+            uint32_t need = loop == LOOP_PATTERNS ? 13u : loop == LOOP_DRAG ? 62u : 3u;
             if (!loopBad && loopActedPass >= need)
                 loopPassed++;
             else {
@@ -2363,7 +2456,11 @@ struct Rhythm : Module, Beside {
             }
             if (edges && clockIn) cmds[n++] = pi_cmd{0, PI_CMD_CLOCK, 0, 0, 0, 0};
             pi_cmd c;
-            while (!drove && n < 40 && menu.pop(c)) cmds[n++] = c;
+            while (!drove && n < 40 && menu.pop(c)) {
+                cmds[n++] = c;
+                if (c.type == PI_CMD_KEY_DOWN || c.type == PI_CMD_KEY_UP)
+                    told(c.a, c.type == PI_CMD_KEY_DOWN);
+            }
         }
 
         // A parameter's change is what a finger did (ENGINE.md §13), in key order. Read on every
@@ -2389,6 +2486,18 @@ struct Rhythm : Module, Beside {
             // In key order, but for this: on one frame a function key goes down before any grid
             // key and comes up after them, as a hand holds one (and as D78's latch needs: fx down,
             // then the key; the key up, then fx).
+            // D222: sound, bpm, function or fx going down finishes `pattern` first, so then it comes up
+            // before them all.
+            const uint32_t ENDS = pi::KeyTaker::OWN & ~(1u << PI_KEY_PATTERN);
+            uint32_t downs = 0;
+            for (int k = 16; k < 23; k++) downs |= uint32_t(!keyDown[k]) << k;
+            if ((changed >> PI_KEY_PATTERN & 1) && keyDown[PI_KEY_PATTERN] &&
+                (changed & downs & ENDS)) {
+                cmds[n++] = pi_cmd{0, PI_CMD_KEY_UP, uint8_t(PI_KEY_PATTERN), 0, 0, 0};
+                keyDown[PI_KEY_PATTERN] = false;
+                told(int(PI_KEY_PATTERN), false);
+                changed &= ~(1u << PI_KEY_PATTERN);
+            }
             for (int pass = 0; pass < 3; pass++)
                 for (int k = pass == 1 ? 0 : 16; k < (pass == 1 ? 16 : 23); k++) {
                     bool down = !keyDown[k];
@@ -2407,6 +2516,7 @@ struct Rhythm : Module, Beside {
                     cmds[n++] = pi_cmd{
                         0, uint8_t(down ? PI_CMD_KEY_DOWN : PI_CMD_KEY_UP), uint8_t(k), 0, 0, 0};
                     keyDown[k] = down;
+                    told(k, down);
                     changed &= ~(1u << k);  // sent: the last pass must not send it back up
                 }
         }
@@ -2705,7 +2815,8 @@ struct Rhythm : Module, Beside {
     void initialize() {
         for (int k = 0; k < 23; k++) holders[k] = 0;
         latched = 0;
-        shiftKeys = 0;
+        patternChord = false;
+        besideAnswer("");
         returnChosen = -1;
         aChosen = -1;
         bChosen = -1;
@@ -2757,7 +2868,11 @@ struct Rhythm : Module, Beside {
     // The pattern modules' jacks (D221), by Rack's expander messages: each side's module writes the one,
     // process() reads the other, and Rack turns them over between frames when a trigger was written.
     pi::DriveMessage driven[2][2] = {};
-    bool escaped = false;  // esc, for the module to take
+    bool escaped[2] = {};  // esc, or a finish, for each side's module to take
+    // D222: what each side's hand does, and the answer that stands on the display.
+    pi::Grip grips[2] = {{-1, -1, false}, {-1, -1, false}};
+    char answer[56] = {};
+    uint8_t gestureWas = pi::GESTURE_NONE;
     uint8_t lastFires[PI_TRACKS] = {};
     // The one reader of viewOut. The count is read first, so a snapshot of a higher number is newer
     // than this view (pi::PatternReader).
@@ -2767,8 +2882,14 @@ struct Rhythm : Module, Beside {
         // Nobody beside us now: nothing waits for our keys (D218 item 4).
         for (int side : {LEFT, RIGHT}) {
             Module* m = getExpander(side == RIGHT).module;
-            if (!m || m->model != modelPattern) besideTaking(side, pi::Taking{});
+            if (m && m->model == modelPattern) continue;
+            besideTaking(side, pi::Taking{});
+            besideGrip(side, pi::Grip{-1, -1, false});
         }
+        // `pattern` has begun something, by a hand or by MIDI-Map: an answer goes.
+        uint8_t begun = besideGesture();
+        if (begun && !gestureWas) besideAnswer("");
+        gestureWas = begun;
         if (v) {
             // A firing lights the core for half a step at the view's tempo, 40 to 120 ms; since ABI
             // 15 at the tempo the edges play while the view has one (ext, §14; jacks.hpp). In every
@@ -2792,24 +2913,38 @@ struct Rhythm : Module, Beside {
     std::vector<uint8_t> besideSnapshot() override { return newest(); }
     bool besideRoom(uint32_t n) override { return menu.room() >= n; }
     bool besideSend(const pi_cmd* c, uint32_t n) override {
-        if (menu.room() < n) return false;  // whole or not at all: a key down needs its key up
-        for (uint32_t i = 0; i < n; i++) menu.push(c[i]);
-        return true;
+        if (!n || menu.room() < n) return false;  // whole or not at all
+        if (c[0].type == PI_CMD_KEY_DOWN && c[0].a < 16)
+            patternUsed = true;  // a number on the line
+        return menu.push(c, n);  // together: a copy and its CHAIN land on one frame
     }
     void besideTake() override { takeView(); }
     bool besideTaking(int side, const pi::Taking& t) override { return sides.ask(side, t, taker); }
     int besideKey(int side) override {
-        if (!sides.mine(side)) return -1;
-        if (escaped) {
-            escaped = false;
+        if (escaped[side]) {
+            escaped[side] = false;
             return BESIDE_ESC;
         }
-        return taker.next();
+        return sides.mine(side) ? taker.next() : -1;
     }
     // What our keys show for it: nothing while a key held here gives them a meaning of its own.
     pi::Taking takingShown() const override {
         return pi::KeyTaker::own(pi::viewU32(shown.v, PI_VIEW_HELD)) ? pi::Taking{} : taker.armed();
     }
+    uint8_t besideGesture() override { return gestured.load(std::memory_order_relaxed); }
+    void besideFinish() override { finishPattern(); }
+    void besideGrip(int side, const pi::Grip& g) override { grips[side] = g; }
+    void besideAnswer(const char* s) override { std::snprintf(answer, sizeof answer, "%s", s); }
+    // One pointer, so one hand at most has a grip; what waits is the side's that began last (D220 item 6).
+    pi::ChainWords wordsShown() override {
+        pi::ChainShown c;
+        c.read(shown.v);
+        const pi::Grip& l = grips[LEFT];
+        return pi::chainWords(c, besideGesture(), taker.armed(),
+                              l.removing || l.first >= 0 ? l : grips[RIGHT], answer);
+    }
+    double besideNow() override { return clock(); }
+    void besideClock(double at) override { stoppedAt.store(at, std::memory_order_relaxed); }
     void besideHold(int key, bool on) override { hold(key, MOUSE, on); }
     // A fixture whose cells the pattern module presses ("cellsBeside"): the audio thread stops at
     // each, asks, and goes on with whatever command comes, held to the fixture as any other.
@@ -2829,6 +2964,7 @@ struct Rhythm : Module, Beside {
     void queueLoad(const std::vector<uint8_t>& bytes) {
         if (bytes.size() < PI_SNAPSHOT_SIZE_MIN) return;
         Snap& in = inbox.write();
+        besideAnswer("");  // it was about the beat before (D222)
         in.len = uint32_t(std::min<size_t>(bytes.size(), PI_SNAPSHOT_SIZE));
         std::copy(bytes.begin(), bytes.begin() + in.len, in.b);
         pendingLoad.assign(bytes.begin(), bytes.begin() + in.len);
@@ -3161,7 +3297,7 @@ struct Face {
             v[PI_VIEW_CHAIN] = 0x10;
             v[PI_VIEW_CHAIN + 1] = 0x32;
             put16(PI_VIEW_USED, 0x000F);
-            shotTaking = pi::Taking{pi::TAKING_COPY, 4, 1};
+            shotTaking = pi::Taking{pi::TAKING_COPY, 4, 1, 0};
         } else {
             v[PI_VIEW_FLAGS] = PI_VIEW_FLAG_SOUNDS;
             put16(PI_VIEW_FIELD, 1u << 0 | 1u << 1 | 1u << 5 | 1u << 8);
@@ -3175,6 +3311,13 @@ struct Face {
         have = true;
     }
 #endif
+#ifdef PI_FACE_SHOT
+    pi::ChainWords shotWords() const {
+        pi::ChainShown c;
+        c.read(v);
+        return pi::chainWords(c, pi::GESTURE_NONE, shotTaking, pi::Grip{-1, -1, false}, "");
+    }
+#endif
     bool held(int k) const { return have && (u32(v, PI_VIEW_HELD) >> k & 1); }
     bool flag(uint32_t f) const { return have && (v[PI_VIEW_FLAGS] & f); }
 };
@@ -3184,7 +3327,6 @@ struct RhythmKey : app::ParamWidget {
     const Face* face = nullptr;
     int k = 0;
     bool latchClick = false;
-    bool shiftClick = false;  // D135 item 1: a grid key Shift+clicked keeps a latched pattern
 
     void onButton(const ButtonEvent& e) override {
         // D61, D113: Shift+click latches the five (Ctrl+click until D113), and write since D135
@@ -3192,20 +3334,18 @@ struct RhythmKey : app::ParamWidget {
         // found (R47 was read for Ctrl); the click is consumed here either way.
         bool shift = (e.mods & RACK_MOD_MASK) == RACK_MOD_SHIFT;
         if (rm && e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS && shift &&
-            (LATCHING >> k & 1)) {
+            rm->latches(k)) {
             rm->toggleLatch(k);
             latchClick = true;
             e.consume(this);
             return;
         }
-        if (e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS)
-            shiftClick = shift && k < 16;
         ParamWidget::onButton(
             e);  // a left press for MIDI-Map's learning; a right-click, Rack's menu
     }
     void onDragStart(const DragStartEvent& e) override {
         if (e.button != GLFW_MOUSE_BUTTON_LEFT || latchClick || !rm) return;
-        rm->hold(k, Rhythm::MOUSE, true, shiftClick);
+        rm->hold(k, Rhythm::MOUSE, true);
     }
     void onDragEnd(const DragEndEvent& e) override {
         if (e.button != GLFW_MOUSE_BUTTON_LEFT || !rm) return;
@@ -3263,7 +3403,7 @@ struct RhythmKey : app::ParamWidget {
             if (!rm) taking = face->shotTaking;
 #endif
             if (taking.mode) {
-                l = pi::takingLights(v, k, flicker);
+                l = pi::takingLights(v, k, flicker, taking.mode == pi::TAKING_COPY);
                 if (rm && rm->holders[k]) l.pressed = true;  // the core is not told of it
             }
         }
@@ -3271,7 +3411,8 @@ struct RhythmKey : app::ParamWidget {
         float u =
             w /
             11.7f;  // D139: a light's size as a share of the key, in the 11.7 mm key's millimetres
-        NVGcolor faceC = l.pressed ? WHITE : l.field ? ECRU : TILE;
+        bool sure = taking.mode && taking.again == k;  // a used pattern that asks: red (D222)
+        NVGcolor faceC = l.pressed ? WHITE : sure ? MADDER : l.field ? ECRU : TILE;
         bool lit = l.field || l.pressed;
         fillRect(vg, 0, 0, w, h, l.pressed ? GROUND : TILE);
         if (l.frame && !l.pressed) band(vg, 0, 0, w, h, f, OCHRE);
@@ -3329,11 +3470,12 @@ struct RhythmKey : app::ParamWidget {
             fillRect(vg, (w - c) / 2 + line, (h - c) / 2 + line, c - 2 * line, c - 2 * line,
                      l.fern ? FERN : WHITE);
         }
-        // `copy` waits: the next free pattern in a frame, "free"; a used one that asks, "again".
+        // A copy waits: the source says "copy", the next free pattern, framed, "free", and a used one
+        // that asks "again" (D222).
         const char* word = pi::takingWord(taking, k);
         if (word && !l.pressed) {
-            band(vg, 0.7f * u, 0.7f * u, w - 1.4f * u, h - 1.4f * u, 0.5f * u,
-                 taking.again == k ? GROUND : ECRU);
+            if (taking.free == k)
+                band(vg, 0.7f * u, 0.7f * u, w - 1.4f * u, h - 1.4f * u, 0.5f * u, ECRU);
             text(vg, w / 2, h - 2.9f * u, 2.6f, lit ? GROUND : ECRU,
                  NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE, word);
         }
@@ -3348,7 +3490,9 @@ struct RhythmKey : app::ParamWidget {
         int i = k - 16;
         bool ctrlLatched = rm && (rm->latched >> k & 1);  // latched (by Shift since D113)
         bool on = (k == int(PI_KEY_PLAY) && face && face->flag(PI_VIEW_FLAG_PLAYING)) ||
-                  (k == int(PI_KEY_WRITE) && face && face->flag(PI_VIEW_FLAG_WRITE));
+                  (k == int(PI_KEY_WRITE) && face && face->flag(PI_VIEW_FLAG_WRITE)) ||
+                  // Patterns are being added by the module's `+` (D222): lit as if it were on.
+                  (k == int(PI_KEY_PATTERN) && rm && rm->takingShown().mode == pi::TAKING_ADD);
         float frame = mm2px(KEY_MM) / 8.f,
               bandH = mm2px(FN_BAND_MM);  // a grid key's frame (1.70 mm); the band 1.9 (D139)
         NVGcolor label = GROUND;
@@ -3586,6 +3730,24 @@ struct RhythmDisplay : widget::Widget {
         nvgRestore(vg);
     }
 
+    // D222: what to do next, over the foot of the weave: a label on rows 9 to 12 of its sixteen, the
+    // sentence on rows 13 to 16. At Rest those four alone, and with nothing to say none.
+    void drawWords(NVGcontext* vg, float x, float y, float w) {
+        pi::ChainWords words = {{0}, {0}};
+        if (rm && face->have) words = rm->wordsShown();
+#ifdef PI_FACE_SHOT
+        if (!rm) words = face->shotWords();
+#endif
+        const float four = 4 * w / PI_WEAVE_W;
+        const char* const lines[2] = {words.label, words.sentence};
+        for (int i = 0; i < 2; i++) {
+            if (!lines[i][0]) continue;
+            fillRect(vg, x, y + (2 + i) * four, w, four, DISPLAY);
+            text(vg, x, y + (2.5f + i) * four, 2.67f, i ? ECRU : LILAC,
+                 NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE, lines[i]);
+        }
+    }
+
     void draw(const DrawArgs& args) override {
         NVGcontext* vg = args.vg;
         float W = box.size.x, H = box.size.y, px = mm2px(2.67f), py = mm2px(2.f);
@@ -3671,7 +3833,10 @@ struct RhythmDisplay : widget::Widget {
         // A self-test: its name and its count where the weave is, and a light. Otherwise the weave.
         int fx = rm ? rm->fixtureWanted.load() : -1;
         // (With no view yet, or in Rack's module browser, the view is all zeros: a bare loom.)
-        if (face && !(rm && fx >= 0)) drawWeave(vg, px, py, leftW);
+        if (face && !(rm && fx >= 0)) {
+            drawWeave(vg, px, py, leftW);
+            drawWords(vg, px, py, leftW);
+        }
         if (rm && fx >= 0 && fx < int(FIXTURES.size())) {
             bool bad = rm->failed.load() != 0, good = !bad && rm->passed.load() != 0;
             fillRect(vg, px, py, mm2px(3.f), mm2px(3.f),
@@ -3732,7 +3897,8 @@ struct RhythmHelper : widget::Widget {
         const char* lines[5] = {
             "Two keys at once. Hold the first, press the second: 7 q chooses sound 5.",
             "Shift + key or Shift + click latches it, so one hand or a mouse can do it.",
-            "fx stays latched until you do it again; the others let go after the next key.",
+            "pattern stays on until you press it again, fx with Shift too; the others last one "
+            "key.",
             "esc lets everything go.", ""};
         for (int i = 0; i < 4; i++)
             text(vg, at(8), at(62 + 6 * i), 2.8f, i == 0 ? ECRU : LILAC, L, lines[i]);
@@ -3989,16 +4155,16 @@ struct RhythmWidget : ModuleWidget {
         int k = -1;
         for (int i = 0; m && i < 23; i++)
             if (KEYS[i] == e.key) k = i;
-        if (k >= 0 && press && mods == RACK_MOD_SHIFT && (LATCHING >> k & 1)) {
+        if (k >= 0 && press && mods == RACK_MOD_SHIFT && m->latches(k)) {
             m->toggleLatch(k);
             e.consume(this);
             return;
         }
-        // A grid key with Shift is a press that keeps a latched pattern latched (D135 item 1).
-        bool shiftGrid = k >= 0 && k < 16 && mods == RACK_MOD_SHIFT;
-        if (k >= 0 && (e.action == GLFW_RELEASE || mods == 0 || shiftGrid)) {
+        // Shift changes nothing for a grid key, nor for `pattern` but in a chord (D222).
+        bool plain = mods == RACK_MOD_SHIFT && (k < 16 || k == int(PI_KEY_PATTERN));
+        if (k >= 0 && (e.action == GLFW_RELEASE || mods == 0 || plain)) {
             if (e.action == GLFW_PRESS)
-                m->hold(k, Rhythm::KEYBOARD, true, shiftGrid);
+                m->hold(k, Rhythm::KEYBOARD, true);
             else if (e.action == GLFW_RELEASE)
                 m->hold(k, Rhythm::KEYBOARD, false);
             e.consume(this);  // a repeat is consumed and does nothing

@@ -16,7 +16,8 @@ const NVGcolor GROUND = nvgRGB(0x14, 0x13, 0x1F), TILE = nvgRGB(0x2B, 0x29, 0x42
                OCHRE = nvgRGB(0xF0, 0xB4, 0x29), MADDER = nvgRGB(0xF0, 0x65, 0x4A),
                SKY = nvgRGB(0x8F, 0xAA, 0xF7), LILAC = nvgRGB(0xC9, 0xC2, 0xDD),
                THREAD = nvgRGB(0x6E, 0x6A, 0x92),
-               FERN = nvgRGB(0x6F, 0xD6, 0xA0);  // the effects (D112 item 3; a proposed value)
+               EMPTY = nvgRGB(0x3B, 0x38, 0x58),  // an empty pattern on the chain line (D222)
+    FERN = nvgRGB(0x6F, 0xD6, 0xA0);              // the effects (D112 item 3; a proposed value)
 
 inline void fillRect(NVGcontext* vg, float x, float y, float w, float h, NVGcolor c) {
     nvgBeginPath(vg);

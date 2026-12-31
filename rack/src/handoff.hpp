@@ -93,6 +93,14 @@ class Queue {
         tail.store(t + 1, std::memory_order_release);
         return true;
     }
+    // Several, which the reader sees together: all, or none and false.
+    bool push(const T* v, size_t n) {
+        uint32_t t = tail.load(std::memory_order_relaxed);
+        if (room() < n) return false;
+        for (size_t i = 0; i < n; i++) ring[(t + i) & (N - 1)] = v[i];
+        tail.store(uint32_t(t + n), std::memory_order_release);
+        return true;
+    }
     // Writer: how many a push now would take at least; the reader can only make it more.
     size_t room() const {
         return N - (tail.load(std::memory_order_relaxed) - head.load(std::memory_order_acquire));

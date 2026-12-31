@@ -1,5 +1,5 @@
 // A key on Rhythm that completes a gesture begun on the pattern module beside it (D213 gestures 2 and
-// 5; D218 item 4): `+` or `copy` waits there, and until it is done Rhythm hands the number of a grid key
+// 5; D218 item 4; D222): `+` or `copy` waits there, and until it is done Rhythm hands the number of a grid key
 // pressed on it to that module in place of playing it. The module sends the command (pattern.hpp,
 // PatternHand::key). No Rack is here, so rack/test/pattern.cpp holds it.
 //
@@ -17,34 +17,41 @@ namespace pi {
 enum TakingMode : uint8_t { TAKING_NOTHING, TAKING_ADD, TAKING_COPY };
 struct Taking {
     uint8_t mode;
-    int free, again;  // for Rhythm's keys: the next free pattern, a used one that asks; -1 for none
+    // For Rhythm's keys, of a copy: the next free pattern, a used one that asks, the source; -1 for none.
+    int free, again, of;
 };
-// The word on Rhythm's key k meanwhile, or null: the page's and the terminal's words.
+// The word on Rhythm's key k meanwhile, or null (D222, "What is lit").
 inline const char* takingWord(const Taking& t, int k) {
-    return !t.mode ? nullptr : t.again == k ? "again" : t.free == k ? "free" : nullptr;
+    return !t.mode        ? nullptr
+           : t.again == k ? "again"
+           : t.free == k  ? "free"
+           : t.of == k    ? "copy"
+                          : nullptr;
 }
 
 class KeyTaker {
-    std::atomic<uint32_t> what;  // the mode, and free + 1 and again + 1 in a byte each
+    std::atomic<uint32_t> what;  // the mode, and free, again and of, each + 1, in a byte each
     Queue<uint8_t, 32> keys;     // the audio thread writes, the drawing thread reads
     uint32_t down;               // audio thread: the keys whose press went to the module
 
    public:
     // Whether a key held on Rhythm gives its grid a meaning of its own.
-    static bool own(uint32_t held) {
-        return held & (1u << PI_KEY_SOUND | 1u << PI_KEY_PATTERN | 1u << PI_KEY_BPM |
-                       1u << PI_KEY_FUNCTION | 1u << PI_KEY_FX);
-    }
+    static const uint32_t OWN = 1u << PI_KEY_SOUND | 1u << PI_KEY_PATTERN | 1u << PI_KEY_BPM |
+                                1u << PI_KEY_FUNCTION | 1u << PI_KEY_FX;
+    static bool own(uint32_t held) { return held & OWN; }
     KeyTaker() : what(0), keys(), down(0) {}
 
     // Drawing thread. Stored only when it changes: the module says it every frame.
     void arm(const Taking& t) {
-        uint32_t w = t.mode ? t.mode | uint32_t(t.free + 1) << 8 | uint32_t(t.again + 1) << 16 : 0u;
+        uint32_t w = t.mode ? t.mode | uint32_t(t.free + 1) << 8 | uint32_t(t.again + 1) << 16 |
+                                  uint32_t(t.of + 1) << 24
+                            : 0u;
         if (w != what.load(std::memory_order_relaxed)) what.store(w, std::memory_order_relaxed);
     }
     Taking armed() const {
         uint32_t w = what.load(std::memory_order_relaxed);
-        return Taking{uint8_t(w & 255), int(w >> 8 & 255) - 1, int(w >> 16 & 255) - 1};
+        return Taking{uint8_t(w & 255), int(w >> 8 & 255) - 1, int(w >> 16 & 255) - 1,
+                      int(w >> 24) - 1};
     }
     int next() {  // the next key taken, or -1
         uint8_t k;

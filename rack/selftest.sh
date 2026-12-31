@@ -39,8 +39,8 @@
 # Since issue 142 (ABI 16; ENGINE.md §21, D133, D135): the four patterns-* fixtures on both clocks
 # (choose, chain, copy and clear by keys, a change and a chain landing at the end of the bar),
 # their views holding the view's new bytes; three more modules: "patterns" plays D135's gestures
-# with a mouse and the keys (Shift keeps a latched pattern for a chain, Shift latches write for a
-# copy, function and pattern clears); "reset" has its own TRIGGERS patched into its own RESET, so
+# with a mouse and the keys, as D222 has them (a tap on pattern stays on until it is finished, by itself, esc
+# or sound; held it finishes as it comes up; Shift latches write for a copy, function and pattern clears); "reset" has its own TRIGGERS patched into its own RESET, so
 # its bass drum restarts its chain; "save" drags a slider over sixteen patterns: no save not asked
 # for comes within a quarter second of the one before, and every patch save a second thread makes
 # through dataToJson holds the last move. And the instrument given an old patch's version 4
@@ -269,7 +269,7 @@ mv "$user/all.txt" "$user/d.txt"
 cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
 pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
 echo "$pt" | sed 's/^.*report\] //; s/^.*~Pattern\] //'
-for m in "1: grid: 52" "9: grid: 52" "12: both: 25" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
+for m in "1: grid: 70" "9: grid: 70" "12: both: 36" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
     echo "$pt" | grep -qE "pattern \(removed\): module $m checks held, 0 not;" || { echo "selftest: FAILED (the pattern module $m checks at $rate Hz)"; exit 1; }
 done
 for m in 5 6 7; do
@@ -385,7 +385,7 @@ if [ -n "$el" ]; then
 else
     echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
-echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, + and copy pressed and Rhythm's own keys completing them, a chain that waits and lands, a step lit as it fires, a place and a range looped, removed and copied from; cells-choose-and-write three times over with every cell of the pattern playing pressed on it, the fixture's trace and views; the same on Rhythm's right (D220); one on each side, both live, and NEXT BAR, NEXT NOW and RESET by cables (D221); alone, beside another pattern module and beside an LFO, it says so and sends nothing."
+echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, + and copy pressed and Rhythm's own keys completing them, a chain that waits and lands, a step lit as it fires, a place and a range looped, removed and copied from, D222's states and holds by a stopped clock, and the sentence Rhythm's display has for each; cells-choose-and-write three times over with every cell of the pattern playing pressed on it, the fixture's trace and views; the same on Rhythm's right (D220); one on each side, both live, the words of the one that began last, and NEXT BAR, NEXT NOW and RESET by cables (D221); alone, beside another pattern module and beside an LFO, it says so and sends nothing."
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."

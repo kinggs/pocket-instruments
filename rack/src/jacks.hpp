@@ -324,14 +324,15 @@ inline Lights keyLights(const uint8_t* v, int n, bool coreOn, bool fxLatched, Ro
     }
     return l;
 }
-// The same while the pattern module beside Rhythm waits for a key (D218 item 5): the patterns, as the
+// The same while a pattern module beside Rhythm waits for a key (D218 item 5): the patterns, as the
 // core lights them under a held pattern (ENGINE.md §21, "The view"), worked out here from bytes 64 to
-// 87, since no key is held. rack/test/pattern.cpp holds the two to each other.
-inline Lights takingLights(const uint8_t* v, int n, bool flickerLit) {
+// 87, since no key is held. rack/test/pattern.cpp holds the two to each other. `copy`: a copy waits, and
+// then the pattern playing has no mark of its own and nothing flickers (D222).
+inline Lights takingLights(const uint8_t* v, int n, bool flickerLit, bool copy) {
     Lights l{};
     uint32_t bit = 1u << n, next = v[PI_VIEW_NEXT_LEN];
     uint32_t at = next ? PI_VIEW_NEXT : PI_VIEW_CHAIN, len = next ? next : v[PI_VIEW_CHAIN_LEN];
-    l.bar = uint32_t(n) == v[PI_VIEW_PATTERN];
+    l.bar = !copy && uint32_t(n) == v[PI_VIEW_PATTERN];
     l.field =
         l.bar ? flickerLit : (uint32_t(v[PI_VIEW_USED]) | uint32_t(v[PI_VIEW_USED + 1]) << 8) & bit;
     for (uint32_t i = 0; i < len && i < 16; i++)

@@ -2,7 +2,7 @@
 // view, its newest snapshot and its edit queue, the menu's own. All of it is Rack's drawing thread's,
 // as the menu's edits are; a headless Rack draws nothing, and there the pattern module's self-test is
 // that thread (Pattern.cpp). The audio thread's one part in it: a grid key pressed while that module
-// waits for one goes to it (taking.hpp; D218 item 4).
+// waits for one goes to it (taking.hpp; D218 item 4). Rhythm's display says what to do next for both (D222).
 //
 // ⚠ One module reaching another this way is outside Rack's documented API (D177 item 4).
 // SPDX-License-Identifier: MIT
@@ -11,6 +11,7 @@
 #include <mutex>
 #include <vector>
 
+#include "choosing.hpp"
 #include "pi_engine.h"
 #include "taking.hpp"
 
@@ -40,6 +41,17 @@ struct Beside {
     enum { BESIDE_ESC = 16 };
     enum { LEFT, RIGHT };
     virtual bool besideTaking(int side, const pi::Taking& t) = 0;
+    // D222: what `pattern` has begun (pi::GestureState); it comes up, as a finish does (the KEY_UP is the
+    // caller's to send, in its order); what the module's hand does that Rhythm's display has words for;
+    // and the answer that stands there, one for both sides ("" takes it away).
+    virtual uint8_t besideGesture() = 0;
+    virtual void besideFinish() = 0;
+    virtual void besideGrip(int side, const pi::Grip& g) = 0;
+    virtual void besideAnswer(const char* s) = 0;
+    virtual pi::ChainWords wordsShown() = 0;  // what the display says now
+    // The clock holds are counted on, in seconds; a self-test stops it at `at` (below 0: Rack's own again).
+    virtual double besideNow() = 0;
+    virtual void besideClock(double at) = 0;
     virtual int besideKey(int side) = 0;
     virtual pi::Taking takingShown() const = 0;  // what Rhythm's keys show for it
     // A self-test's: a key held or let go by the function a mouse calls.

@@ -1,5 +1,5 @@
 // The pattern, every sound at once, for the module beside Rhythm (issue 5; D177, D187, D190, D213,
-// D218; ENGINE.md §22): what it shows, where it answers and what a press sends. No Rack, no drawing
+// D218, D222; ENGINE.md §22): what it shows, where it answers and what a press sends. No Rack, no drawing
 // and no thread is here, so rack/test/pattern.cpp holds all of it on the native core; Pattern.cpp
 // draws it and passes the presses on. web/patterns.mjs is the page's half of the same rules.
 //
@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "choosing.hpp"
 #include "handoff.hpp"
 #include "pi_engine.h"
 #include "taking.hpp"
@@ -17,22 +18,16 @@ namespace pi {
 
 // ---- What is shown. ----
 
-struct PatternPicture {
-    uint8_t active, chosen;    // the pattern that plays, whose rows these are; the sound
-    uint16_t rows[PI_TRACKS];  // bit s: step s is on
+struct PatternPicture : ChainShown {
+    uint8_t chosen;            // the sound
+    uint16_t rows[PI_TRACKS];  // the rows of the pattern that plays; bit s: step s is on
     uint8_t length;
-    bool playing;
-    int step;                   // the playhead, or -1
-    uint8_t line[16], lineLen;  // the chain line: the chain that waits, if one does, else the chain
-    bool waiting;
-    int place;              // the line's place that plays, or -1: stopped, or the line waits
-    uint8_t pick, pickLen;  // the loop asked for: its first place on the line, how many; 0 for none
-    bool moving;            // something waits for the end of the bar: a chain, a loop or one let go
-    uint8_t then;           // the place that plays next
-    uint16_t used;          // bit p: pattern p has something in it
-    uint32_t held;          // the keys down
-    uint8_t heard;          // the effect heard, 1 to 16, or 0
-    uint16_t through;       // bit t: sound t goes through the effects
+    int step;          // the playhead, or -1
+    uint32_t held;     // the keys down
+    uint8_t heard;     // the effect heard, 1 to 16, or 0
+    uint16_t through;  // bit t: sound t goes through the effects
+    uint8_t
+        gesture;  // what `pattern` has begun on Rhythm (GestureState): not the view's, Rhythm says it
 };
 
 // The chosen sound's row, the playhead and the chain are the view's, live. The other rows are the
@@ -48,7 +43,6 @@ class PatternReader {
     } live[PI_TRACKS];
 
     static uint16_t u16(const uint8_t* b) { return uint16_t(b[0] | b[1] << 8); }
-    static uint8_t entry(const uint8_t* b, int i) { return uint8_t(b[i >> 1] >> 4 * (i & 1) & 15); }
 
    public:
     // `snap` may be null: no snapshot yet.
@@ -56,7 +50,7 @@ class PatternReader {
               PatternPicture& g) {
         // Snapshot version 5 (ENGINE.md §21; core/src/snapshot_layout.rs), as web/patterns.mjs.
         const uint32_t WRITTEN = 92, BLOCKS = 272;
-        g.active = v[PI_VIEW_PATTERN] & 15;
+        g.ChainShown::read(v);
         g.chosen = v[PI_VIEW_SEL] & 15;
         g.held = uint32_t(u16(v + PI_VIEW_HELD)) | uint32_t(u16(v + PI_VIEW_HELD + 2)) << 16;
         // With sound, pattern or bpm held the field is not the chosen sound's steps (§14).
@@ -79,32 +73,16 @@ class PatternReader {
         if (now) g.rows[g.chosen] = live[g.chosen].steps;
         g.length = v[PI_VIEW_LENGTH];
         uint8_t flags = v[PI_VIEW_FLAGS];
-        g.playing = flags & PI_VIEW_FLAG_PLAYING;
         g.step = g.playing && (flags & PI_VIEW_FLAG_STEP) ? int(v[PI_VIEW_STEP] & 15) : -1;
-        g.waiting = v[PI_VIEW_NEXT_LEN];
-        g.lineLen = v[g.waiting ? PI_VIEW_NEXT_LEN : PI_VIEW_CHAIN_LEN];
-        if (g.lineLen > 16) g.lineLen = 16;
-        for (int i = 0; i < 16; i++)
-            g.line[i] = entry(v + (g.waiting ? PI_VIEW_NEXT : PI_VIEW_CHAIN), i);
-        g.place = g.playing && !g.waiting ? int(v[PI_VIEW_POS] & 15) : -1;
-        // Bytes 88 to 92 (ENGINE.md §21, D214): the loop playing is in the chain, the one asked for in
-        // the chain on show, which is the line.
-        g.pick = v[PI_VIEW_ASK] & 15;
-        g.pickLen = v[PI_VIEW_ASK_LEN];
-        g.moving = g.waiting || v[PI_VIEW_LOOP] != v[PI_VIEW_ASK] ||
-                   v[PI_VIEW_LOOP_LEN] != v[PI_VIEW_ASK_LEN];
-        g.then = v[PI_VIEW_THEN] & 15;
-        g.used = u16(v + PI_VIEW_USED);
         g.heard = v[PI_VIEW_HEARD];
         g.through = u16(v + PI_VIEW_FX_SOUNDS);
     }
 };
 
-// The next free pattern for a copy of `source`: the first unused that is neither it nor the one
-// playing, or -1.
+// The next free pattern for a copy of `source`: the first unused after it, 1 following 16, or -1.
 inline int patternFree(const PatternPicture& g, int source) {
-    for (int n = 0; n < 16; n++)
-        if (n != g.active && n != source && !(g.used >> n & 1)) return n;
+    for (int i = 1; i < 16; i++)
+        if (!(g.used >> (source + i) % 16 & 1)) return (source + i) % 16;
     return -1;
 }
 
@@ -162,135 +140,206 @@ inline int patternDragAt(float x, int len) {
 
 // ---- What a press sends (D51: a finger the instrument already sends, or an edit ENGINE.md names).
 
+// `finish`: `pattern` on Rhythm comes up too, by Rhythm's own hold (its KEY_UP is among the commands).
+// `clear`: the answer on Rhythm's display goes. `answer`, if any: it stands from now. `ours`: esc had
+// something of ours to let go.
 struct PatternSent {
     pi_cmd c[4];
     uint32_t n;
+    bool finish, clear, ours;
+    char answer[56];
 };
 
-// What waits for one of Rhythm's keys (D218 item 4). It is not saved: a patch opens with nothing
-// waiting.
-struct PatternHand {
-    bool adding = false;   // `+`: each key adds its pattern to the end of the chain
-    bool copying = false;  // `copy`: a key says where to
-    int again = -1;        // a used pattern's key pressed once: the second press copies over it
-    int from = -1;         // the pattern `copy` would have copied when it last looked
-    // The mouse button is down on the line: where it went down, where it is, whether it has been held a
-    // quarter of a second, and whether a key has been pressed for it since.
-    int down = -1, to = -1;
-    bool late = false, spent = false;
+// D222's holds of `remove`, on every host: its warning, and its clear.
+const double REMOVE_WARNS = 0.25, REMOVE_CLEARS = 0.75;
 
-    // Whether anything is at `t` now: past the `+` the line is empty, and a press there is Rack's.
-    bool answers(PatternTarget t, const PatternPicture& g) const {
-        return t.kind != PATTERN_NOTHING && (t.kind != PATTERN_PLACE || t.a <= g.lineLen);
+// The hand on the chain line (D222, "The contract"). Rest, New, Adding and Copying: New, and Adding begun
+// by `pattern`, are Rhythm's (PatternPicture::gesture), and win; the rest is here. It is not saved: a patch
+// opens at Rest. Every time is given, in seconds of whatever clock the caller has.
+enum PatternState : uint8_t { STATE_REST, STATE_NEW, STATE_ADDING, STATE_COPYING };
+struct PatternHand {
+    bool adding = false;   // `+`: each pattern pressed is added
+    bool copying = false;  // `copy`, or a place held: a pattern pressed says where to
+    int of = -1;           // what is copied: fixed when Copying begins
+    int again = -1;        // a used pattern pressed once: the second press copies over it
+    // The mouse button is down on a place: where it went down, where it is, and whether it has left the
+    // first. Or on `remove`, and whether it warns.
+    int down = -1, to = -1;
+    bool left = false, removing = false, warns = false;
+    double since = 0;  // when the button went down
+    uint32_t held = 0;
+
+    PatternState state(const PatternPicture& g) const {
+        return g.gesture == GESTURE_NEW                ? STATE_NEW
+               : g.gesture == GESTURE_ADDING || adding ? STATE_ADDING
+               : copying                               ? STATE_COPYING
+                                                       : STATE_REST;
     }
-    // A place held, for a key on Rhythm to say where its pattern goes (D213 gesture 5). A click is over
-    // sooner and a drag has moved off, so neither takes Rhythm's keys.
-    bool holding(const PatternPicture& g) const {
-        return late && down >= 0 && to == down && down < g.lineLen;
+    // `remove` does nothing now, and is drawn so.
+    bool dim(const PatternPicture& g) const {
+        PatternState s = state(g);
+        return s == STATE_NEW || s == STATE_COPYING || g.lineLen <= 1;
     }
-    // The pattern a copy is of: the held place's, the looped one's (a range's first), or the one playing.
-    int source(const PatternPicture& g) const {
-        return holding(g) ? g.line[down] : g.pickLen ? g.line[g.pick] : g.active;
-    }
-    // Each frame: the sixteenth place finishes `+`; and another pattern to copy means a used key asks
-    // afresh. `heldLong`: the button has been down a quarter of a second.
-    void follow(const PatternPicture& g, bool heldLong = false) {
-        if (g.lineLen >= 16) adding = false;
-        late = heldLong && down >= 0;
-        int now = source(g);
-        if (from != now) again = -1;
-        from = now;
-    }
-    PatternSent press(PatternTarget t, const PatternPicture& g) {
+
+    // Each frame, and before each press: what has ended, and what has been held long enough.
+    PatternSent follow(const PatternPicture& g, double t) {
         PatternSent s = {};
-        if (t.kind == PATTERN_CELL) {
+        if (g.gesture) {  // `pattern` went down on Rhythm: a copy is dropped, and a place down
+            choose(false, false);
+            down = to = -1;
+        }
+        // A key that gives the grid a meaning of its own has gone down on Rhythm: finished, or cancelled.
+        uint32_t own = g.held & KeyTaker::OWN & ~(1u << PI_KEY_PATTERN), now = own & ~held;
+        held = own;
+        if (now && (adding || copying)) end(s, g);
+        if (down >= g.lineLen) down = to = -1;
+        if (down >= 0 && !left && t - since >= PLACE_HELD) {
+            choose(false, true);
+            of = g.line[down];
+            down = to = -1;  // its lifting does nothing
+        }
+        if (removing && dim(g)) removing = false;
+        warns = removing && t - since >= REMOVE_WARNS;
+        if (removing && t - since >= REMOVE_CLEARS) {
+            removing = warns = false;
+            if (state(g) == STATE_ADDING) end(s, g);
+            add(s, PI_CMD_PATTERN, 0, 0, g.active);
+            std::snprintf(s.answer, sizeof s.answer, "cleared to pattern %d", g.active + 1);
+        }
+        return s;
+    }
+    // The button goes down at `t`, after follow().
+    PatternSent press(PatternTarget at, const PatternPicture& g, double t) {
+        PatternSent s = {};
+        PatternState now = state(g);
+        if (at.kind == PATTERN_CELL) {
             // D198: this and nothing else. The core chooses the row, flips the step and says whether
             // it is heard.
-            add(s, PI_CMD_CELL, t.a, t.b, g.active);
-        } else if (t.kind == PATTERN_SOUND) {
+            add(s, PI_CMD_CELL, at.a, at.b, g.active);
+        } else if (at.kind == PATTERN_SOUND) {
             // The finger sound + key n (§22, E7). With bpm held key n is a volume; a key already
             // down has nothing to press; sound already held stays held.
             bool sound = g.held >> PI_KEY_SOUND & 1;
-            if ((g.held >> PI_KEY_BPM & 1) || (g.held >> t.a & 1)) return s;
+            if ((g.held >> PI_KEY_BPM & 1) || (g.held >> at.a & 1)) return s;
             if (!sound) add(s, PI_CMD_KEY_DOWN, PI_KEY_SOUND, 0, 0);
-            add(s, PI_CMD_KEY_DOWN, t.a, 0, 0);
-            add(s, PI_CMD_KEY_UP, t.a, 0, 0);
+            add(s, PI_CMD_KEY_DOWN, at.a, 0, 0);
+            add(s, PI_CMD_KEY_UP, at.a, 0, 0);
             if (!sound) add(s, PI_CMD_KEY_UP, PI_KEY_SOUND, 0, 0);
-        } else if (t.kind == PATTERN_PLACE && t.a == g.lineLen) {
-            wait(!adding, false);
-        } else if (t.kind == PATTERN_PLACE && t.a < g.lineLen) {
-            down = to = t.a;  // what it is, a click, a drag or a hold, is known at release
-            late = spent = false;
-        } else if (t.kind == PATTERN_COPY) {
-            wait(false, !copying);
-        } else if (t.kind == PATTERN_REMOVE) {
-            add(s, PI_CMD_REMOVE, 0, 0, 0);  // the engine knows what is looped (D214 item 7)
+        } else if (at.kind == PATTERN_PLACE && now != STATE_REST) {
+            number(s, at.a, g);
+        } else if (at.kind == PATTERN_PLACE) {
+            s.clear = true;
+            if (at.a == g.lineLen) choose(true, false);  // `+`
+            if (at.a >= g.lineLen) return s;             // past it, nothing
+            down = to = at.a;                            // a tap, a drag or a hold is known later
+            left = false;
+            since = t;
+        } else if (at.kind == PATTERN_COPY && now != STATE_REST) {
+            end(s, g);
+        } else if (at.kind == PATTERN_COPY) {
+            s.clear = true;
+            choose(false, true);
+            of = g.pickLen ? g.line[g.pick] : g.active;  // a range's first
+        } else if (at.kind == PATTERN_REMOVE && !dim(g)) {
+            s.clear = removing = true;
+            since = t;
         }
         return s;
     }
     void drag(float x, const PatternPicture& g) {
-        if (down >= 0) to = patternDragAt(x, g.lineLen);
+        if (down < 0) return;
+        to = patternDragAt(x, g.lineLen);
+        left = left || to != down;
     }
-    // The button comes up: the places from one end to the other loop, once. The same again lets go: the
-    // engine decides that, never this picture (D214 item 1).
+    // The button comes up, after follow(): so a hold no frame saw is one all the same.
     PatternSent release(const PatternPicture& g) {
         PatternSent s = {};
-        if (down >= 0 && !spent && down < g.lineLen && to < g.lineLen)
+        if (down >= 0 && g.lineLen == 1) {
+            std::snprintf(s.answer, sizeof s.answer, "only one place. Press + to add");
+        } else if (down >= 0) {
+            // Once, and the same again lets go: the engine decides that, never this picture (D214 item 1).
             add(s, PI_CMD_LOOP, uint8_t(down < to ? down : to), uint8_t(down < to ? to : down), 1);
-        if (spent) again = -1;
+        } else if (removing && !warns) {
+            // The engine knows what is looped (D214 item 7). While Adding it is the last place, so a
+            // loop goes first, and the label shows the chain get shorter.
+            bool rest = state(g) == STATE_REST;
+            if (!rest && g.pickLen) add(s, PI_CMD_LOOP, 0, 0, 0);
+            add(s, PI_CMD_REMOVE, 0, 0, 0);
+            if (rest && g.pickLen > 1)
+                std::snprintf(s.answer, sizeof s.answer, "took them out. Patterns kept");
+            else if (rest) {
+                int p = g.line[g.pickLen ? g.pick : g.lineLen - 1] + 1;
+                std::snprintf(s.answer, sizeof s.answer, "took out %d. Pattern %d is kept", p, p);
+            }
+        }
         drop();
         return s;
     }
-    // Key n + 1, pressed on Rhythm while something waits (taking.hpp).
+    // Pattern n + 1, by a key on Rhythm while something waits here (taking.hpp).
     PatternSent key(int n, const PatternPicture& g) {
         PatternSent s = {};
-        bool hand = holding(g);
-        spent = spent || hand;
-        if (adding && !hand) {
-            add(s, PI_CMD_CHAIN, 0, 0, uint32_t(n));
-        } else if (copying || hand) {
-            int of = source(g);
-            if (n == of)
-                again = -1;  // never onto itself
-            else if ((g.used >> n & 1) && again != n)
-                again = n;
-            else {
-                add(s, PI_CMD_COPY_FROM, uint8_t(of), 0, uint32_t(n));  // D215
-                if (hand)
-                    again = -1;
-                else
-                    wait(false, false);
-            }
-        }
+        if (!g.gesture) number(s, n, g);  // or it is a finger, and the core has it already
         return s;
     }
-    // esc: a step back. False when there is nothing of ours to let go.
-    bool back() {
-        bool ours = adding || copying || down >= 0;
-        if (down >= 0) {
-            again = -1;
-            drop();
-        } else
-            wait(false, false);
-        return ours;
+    // esc: a place down or a drag is dropped; else what waits is finished, or a copy cancelled.
+    PatternSent back(const PatternPicture& g) {
+        PatternSent s = {};
+        s.ours = down >= 0 || removing || state(g) != STATE_REST;
+        if (state(g) != STATE_REST) end(s, g);
+        drop();
+        return s;
     }
     Taking taking(const PatternPicture& g) const {
-        bool copy = holding(g) || copying;
-        return Taking{uint8_t(copy     ? TAKING_COPY
-                              : adding ? TAKING_ADD
-                                       : TAKING_NOTHING),
-                      copy ? patternFree(g, source(g)) : -1, copy ? again : -1};
+        PatternState s = state(g);
+        if (g.gesture || s == STATE_REST) return Taking{TAKING_NOTHING, -1, -1, -1};
+        return s == STATE_ADDING ? Taking{TAKING_ADD, -1, -1, -1}
+                                 : Taking{TAKING_COPY, patternFree(g, of), again, of};
+    }
+    Grip grip() const {
+        bool drag = down >= 0 && left;
+        return Grip{!drag ? -1 : down < to ? down : to, !drag ? -1 : down < to ? to : down, warns};
     }
 
    private:
     void drop() {
         down = to = -1;
-        late = spent = false;
+        left = removing = warns = false;
     }
-    void wait(bool toAdd, bool toCopy) {
+    void choose(bool toAdd, bool toCopy) {
         adding = toAdd;
         copying = toCopy;
         again = -1;
+    }
+    // Finish, or cancel: to Rest with no answer.
+    void end(PatternSent& s, const PatternPicture& g) {
+        if (g.gesture) {
+            add(s, PI_CMD_KEY_UP, PI_KEY_PATTERN, 0, 0);
+            s.finish = true;
+        }
+        s.clear = true;
+        choose(false, false);
+    }
+    void number(PatternSent& s, int n, const PatternPicture& g) {
+        PatternState now = state(g);
+        if (g.gesture) {  // a finger on that key
+            add(s, PI_CMD_KEY_DOWN, uint8_t(n), 0, 0);
+            add(s, PI_CMD_KEY_UP, uint8_t(n), 0, 0);
+        } else if (now == STATE_ADDING) {
+            add(s, PI_CMD_CHAIN, 0, 0, uint32_t(n));
+        } else if (now == STATE_COPYING && n == of) {
+            end(s, g);
+        } else if (now == STATE_COPYING && (g.used >> n & 1) && again != n) {
+            again = n;
+        } else if (now == STATE_COPYING) {
+            add(s, PI_CMD_COPY_FROM, uint8_t(of), 0, uint32_t(n));  // D215
+            bool in = g.has(n), full = g.lineLen >= 16;
+            if (!in && !full) add(s, PI_CMD_CHAIN, 0, 0, uint32_t(n));
+            std::snprintf(s.answer, sizeof s.answer, "copied %d to %d%s", of + 1, n + 1,
+                          in     ? ""
+                          : full ? ". Chain is full"
+                                 : " and added it");
+            choose(false, false);
+        }
     }
     static void add(PatternSent& s, uint32_t type, uint8_t a, uint8_t b, uint32_t value) {
         s.c[s.n++] = pi_cmd{0, uint8_t(type), a, b, 0, value};
@@ -322,42 +371,48 @@ inline PatternNumber patternNumber(const PatternPicture& g, int t, bool sounds) 
     return PatternNumber{sounds, g.chosen == t, g.heard == t + 1};
 }
 
-enum PlaceKind : uint8_t { PLACE_EMPTY, PLACE_PATTERN, PLACE_PLUS };
+enum PlaceKind : uint8_t { PLACE_EMPTY, PLACE_PATTERN, PLACE_PLUS, PLACE_NUMBER };
 struct PatternPlace {
     PlaceKind kind;
     uint8_t pattern;
     bool lit, frame, dark;  // dark: outside the loop, so it does not play
+    // While choosing (D222, "What is lit"), the line is patterns 1 to 16: in the chain on show, the next
+    // free one of a copy, and a used one that asks.
+    bool in, free, sure;
 };
 // `turn`: the flicker's (pi::patternFlicker), for the place that plays next while something waits.
 // Under a drag, the places it is over are shown as the loop they would be.
 inline PatternPlace patternPlace(const PatternPicture& g, const PatternHand& h, int i, bool turn) {
-    PatternPlace l = {PLACE_EMPTY, 0, false, false, false};
-    if (i < g.lineLen) {
+    PatternPlace l = {PLACE_EMPTY, 0, false, false, false, false, false, false};
+    PatternState now = h.state(g);
+    if (now != STATE_REST) {
+        bool copy = now == STATE_COPYING;
+        l.kind = PLACE_NUMBER;
+        l.pattern = uint8_t(i);
+        l.lit = g.used >> i & 1;
+        l.in = g.has(i);
+        l.frame = !copy && g.active == i;
+        l.free = copy && patternFree(g, h.of) == i;
+        l.sure = copy && h.again == i;
+    } else if (i < g.lineLen) {
         l.kind = PLACE_PATTERN;
         l.pattern = g.line[i];
-        bool drag = h.down >= 0 && h.to != h.down;
-        int first = !drag ? g.pick : h.down < h.to ? h.down : h.to;
-        int last = !drag ? g.pick + g.pickLen - 1 : h.down < h.to ? h.to : h.down;
-        l.dark = (drag || g.pickLen) && (i < first || i > last);
+        Grip drag = h.grip();
+        int first = drag.first >= 0 ? drag.first : g.pick;
+        int last = drag.first >= 0 ? drag.last : g.pick + g.pickLen - 1;
+        l.dark = (drag.first >= 0 || g.pickLen) && (i < first || i > last);
         l.lit = !l.dark && (!g.moving || i != g.then || turn);
         l.frame = g.place == i;
     } else if (i == g.lineLen) {
         l.kind = PLACE_PLUS;
-        l.lit = h.adding || (g.held >> PI_KEY_PATTERN & 1);  // the next key adds
     }
     return l;
 }
 
-// The head's line. ⚠ The words are the build's, where the canvas has none.
-inline void patternWords(const PatternPicture* g, const PatternHand& h, char* out, size_t cap) {
+// The module's head: the pattern whose steps these are. What to do next is Rhythm's display's to say.
+inline void patternWords(const PatternPicture* g, char* out, size_t cap) {
     if (!g)
         std::snprintf(out, cap, "no Rhythm beside me");
-    else if ((h.copying || h.holding(*g)) && h.again >= 0)
-        std::snprintf(out, cap, "%d is used: press it again", h.again + 1);
-    else if (h.copying || h.holding(*g))
-        std::snprintf(out, cap, "copy %d to: press a key on Rhythm", h.source(*g) + 1);
-    else if (h.adding)
-        std::snprintf(out, cap, "add to the chain: press keys on Rhythm");
     else
         std::snprintf(out, cap, "pattern %d \xC2\xB7 %d step%s", g->active + 1, g->length,
                       g->length == 1 ? "" : "s");
