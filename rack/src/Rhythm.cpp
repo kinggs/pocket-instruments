@@ -3226,7 +3226,7 @@ struct Face {
     // 5 (ABI 17, §16; issue 175): the whole view from PI_SHOT_VIEW, PI_VIEW_SIZE bytes in hex, as
     // a real engine wrote it, so the weave's colour is the core's own; cores on what fired last.
     // 6 (D218): `copy` waits on the pattern module: patterns 1 to 4 used, 1 playing in the chain
-    // 1 2 3 4, key 2 pressed once, so that it asks, and 5 the next free.
+    // 1 2 3 4, key 2 pressed once, so that it asks, and 5 the next free, with D222's words.
     pi::Routes shotRoutes{};
     pi::Taking shotTaking{};
     bool shotFlicker = true;
@@ -3247,12 +3247,12 @@ struct Face {
         put16(PI_VIEW_B, 32768);
         put16(PI_VIEW_HIT_A, 32768);
         put16(PI_VIEW_HIT_B, 32768);
+        const char* hex = PI_FACE_SHOT >= 5 ? std::getenv("PI_SHOT_VIEW") : nullptr;
+        for (unsigned i = 0; hex && i < PI_VIEW_SIZE && hex[2 * i] && hex[2 * i + 1]; i++) {
+            char b[3] = {hex[2 * i], hex[2 * i + 1], 0};
+            v[i] = uint8_t(std::strtoul(b, nullptr, 16));
+        }
         if (PI_FACE_SHOT == 5) {
-            const char* hex = std::getenv("PI_SHOT_VIEW");
-            for (unsigned i = 0; hex && i < PI_VIEW_SIZE && hex[2 * i] && hex[2 * i + 1]; i++) {
-                char b[3] = {hex[2 * i], hex[2 * i + 1], 0};
-                v[i] = uint8_t(std::strtoul(b, nullptr, 16));
-            }
             const char* cores = std::getenv("PI_SHOT_CORES");  // tracks, comma separated
             for (const char* c = cores; c && *c;) {
                 coreUntil[std::strtoul(c, nullptr, 10) & 15] = 1e18;
@@ -3291,13 +3291,21 @@ struct Face {
             for (int t : {0, 5}) coreUntil[t] = 1e18;
             shotFlicker = PI_FACE_SHOT == 3;
         } else if (PI_FACE_SHOT == 6) {
-            v[PI_VIEW_FLAGS] = PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_STEP;
-            v[PI_VIEW_STEP] = 2;
+            // Over PI_SHOT_VIEW's view, for its weave. In the scene "loop" nothing waits: place 3 loops.
+            v[PI_VIEW_FLAGS] |= PI_VIEW_FLAG_PLAYING | PI_VIEW_FLAG_STEP;
+            v[PI_VIEW_PATTERN] = v[PI_VIEW_POS] = v[PI_VIEW_NEXT_LEN] = 0;
             v[PI_VIEW_CHAIN_LEN] = 4;
             v[PI_VIEW_CHAIN] = 0x10;
             v[PI_VIEW_CHAIN + 1] = 0x32;
             put16(PI_VIEW_USED, 0x000F);
             shotTaking = pi::Taking{pi::TAKING_COPY, 4, 1, 0};
+            const char* scene = std::getenv("PI_SHOT_SCENE");
+            if (scene && !std::strcmp(scene, "loop")) {
+                shotTaking = pi::Taking{};
+                v[PI_VIEW_PATTERN] = v[PI_VIEW_POS] = v[PI_VIEW_THEN] = 2;
+                v[PI_VIEW_LOOP] = v[PI_VIEW_ASK] = 2;
+                v[PI_VIEW_LOOP_LEN] = v[PI_VIEW_ASK_LEN] = 1;
+            }
         } else {
             v[PI_VIEW_FLAGS] = PI_VIEW_FLAG_SOUNDS;
             put16(PI_VIEW_FIELD, 1u << 0 | 1u << 1 | 1u << 5 | 1u << 8);

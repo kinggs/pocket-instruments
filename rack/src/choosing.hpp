@@ -35,8 +35,8 @@ class PatternGesture {
     void key(int k, bool on) {
         if (k == int(PI_KEY_PATTERN))
             // function or write already down is the chord, which begins nothing: clear, or copy.
-            state = on && !down(PI_KEY_FUNCTION) && !down(PI_KEY_WRITE) ? GESTURE_NEW
-                                                                        : GESTURE_NONE;
+            state =
+                on && !down(PI_KEY_FUNCTION) && !down(PI_KEY_WRITE) ? GESTURE_NEW : GESTURE_NONE;
         else if (on && k < 16 && state && !down(PI_KEY_BPM) && !down(PI_KEY_SOUND) &&
                  !down(PI_KEY_FX) && !down(PI_KEY_WRITE))
             state = GESTURE_ADDING;  // as the core's grid_down has it (core/src/keys.rs)
@@ -47,7 +47,7 @@ class PatternGesture {
 // The chain on show and the loop asked for (ENGINE.md §21; D214): the chain that waits, if one does,
 // else the chain.
 struct ChainShown {
-    uint8_t active;             // the pattern that plays, or will
+    uint8_t active;  // the pattern that plays, or will
     bool playing;
     uint8_t line[16], lineLen;
     bool waiting;           // the line is a chain that waits
@@ -94,8 +94,8 @@ struct Grip {
 struct ChainWords {
     char label[64], sentence[56];
 };
-inline ChainWords chainWords(const ChainShown& c, uint8_t gesture, const Taking& t, const Grip& grip,
-                             const char* answer) {
+inline ChainWords chainWords(const ChainShown& c, uint8_t gesture, const Taking& t,
+                             const Grip& grip, const char* answer) {
     ChainWords w = {{0}, {0}};
     auto say = [&](const char* s) { std::snprintf(w.sentence, sizeof w.sentence, "%s", s); };
     if (!grip.removing && grip.first >= 0) {

@@ -514,6 +514,27 @@ struct Pattern : Module {
         hold(until([&] { return loops(1, 2); }) && sent.load() == before + 3 &&
                  says() == "/looping 2 to 3. Again for all",
              "and loops both when the button comes up");
+        // Across every place: no loop (D222, B5). And a place added ends one (B4).
+        push(pi::PATTERN_PLACE, 0);
+        turn([&] { dragTo(pi::PATTERN_X + pi::PATTERN_PITCH * 2 + 1.f); });
+        hold(says() == "/let go for the whole chain", "a drag across every place says so");
+        buttonUp();
+        hold(until([&] { return loops(0, 0); }) && says() == "/", "and nothing loops");
+        click(pi::PATTERN_PLACE, 1);
+        until([&] { return loops(1, 1); });
+        click(pi::PATTERN_PLACE, 3);
+        ran();
+        hold(loops(1, 1) && hand.adding, "+ alone ends no loop");
+        click(pi::PATTERN_PLACE, 3);
+        hold(until([&] { return lineIs({0, 1, 2, 3}) && loops(0, 0) && !g.moving; }),
+             "a place added does, stopped at once");
+        click(pi::PATTERN_REMOVE);
+        click(pi::PATTERN_COPY);
+        hold(until([&] { return lineIs({0, 1, 2}) && !hand.adding; }), "taken back, and done");
+        push(pi::PATTERN_PLACE, 1);
+        turn([&] { dragTo(pi::PATTERN_X + pi::PATTERN_PITCH * 2 + 1.f); });
+        buttonUp();
+        hold(until([&] { return loops(1, 2); }), "2 and 3 again");
         play(1);
         hold(until([&] { return g.place == 1 && g.step >= 0; }), "it plays from the range's first");
         click(pi::PATTERN_PLACE, 0);
@@ -530,8 +551,8 @@ struct Pattern : Module {
         hold(says() == "copy pattern 3 to/press where the copy goes",
              "copy is of the place picked");
         click(pi::PATTERN_PLACE, 7);
-        hold(until([&] { return g.used >> 7 & 1 && lineIs({0, 1, 2, 7}); }),
-             "number 8 on the line: copied, and joined");
+        hold(until([&] { return g.used >> 7 & 1 && lineIs({0, 1, 2, 7}) && loops(0, 0); }),
+             "number 8 on the line: copied, joined, and the loop ended");
         // remove takes a place out; what plays goes on.
         click(pi::PATTERN_PLACE, 1);
         until([&] { return loops(1, 1); });
@@ -845,6 +866,7 @@ struct Pattern : Module {
 struct PatternFace : widget::Widget {
     Pattern* m = nullptr;
     pi::PatternPicture shot = {};  // a scratch build's picture (PI_FACE_SHOT)
+    pi::PatternHand shotHand;
     bool haveShot = false;
     uint32_t shotSounds = 0;
 
@@ -905,8 +927,7 @@ struct PatternFace : widget::Widget {
     void draw(const DrawArgs& args) override {
         NVGcontext* vg = args.vg;
         const pi::PatternPicture* g = m && m->have ? &m->g : haveShot ? &shot : nullptr;
-        pi::PatternHand none;
-        const pi::PatternHand& hand = m ? m->hand : none;
+        const pi::PatternHand& hand = m ? m->hand : shotHand;
         const float C = pi::PATTERN_CELL_MM, P = pi::PATTERN_PITCH, X = pi::PATTERN_X;
         const int LEFT = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE,
                   MID = NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE;
@@ -1048,14 +1069,15 @@ struct PatternWidget : ModuleWidget {
             addInput(createInputCentered<RhythmPort<false>>(
                 mm2px(Vec(pi::PATTERN_JACK_X[i], pi::PATTERN_JACK_Y)), module, i));
 #ifdef PI_FACE_SHOT
-        if (!module) shoot();
+        if (!module) shoot(std::getenv("PI_SHOT_SCENE") ? std::getenv("PI_SHOT_SCENE") : "");
 #endif
     }
 #ifdef PI_FACE_SHOT
     // Rack's screenshot mode has no module, so a scratch build draws a picture of its own: the
     // bank's first beat, pattern 1 on step 3, sound 2 chosen, sounds 1 and 3 sounding, the first
-    // place of the chain 1 2 3 4 playing. Never shipped.
-    void shoot() {
+    // place of the chain 1 2 3 4 playing; and in the scene "copy" a copy of 1 waiting, 2 asking. Never
+    // shipped.
+    void shoot(const std::string& scene) {
         pi::PatternPicture& g = face->shot;
         const uint16_t rows[4] = {0x0C05, 0x9290, 0x5555, 0x1111};
         std::copy(rows, rows + 4, g.rows);
@@ -1066,6 +1088,9 @@ struct PatternWidget : ModuleWidget {
         g.lineLen = 4;
         for (int i = 0; i < 4; i++) g.line[i] = uint8_t(i);
         g.used = 15;
+        face->shotHand.copying = scene == "copy";
+        face->shotHand.of = 0;
+        face->shotHand.again = 1;
         face->shotSounds = 1 << 0 | 1 << 2;
         face->haveShot = true;
     }
