@@ -262,6 +262,8 @@ const SCENES = [
     ],
   ],
   [
+    // Whole, not `…`: D222 shortens the label only "where both do not fit". The longest here is 37 characters, and
+    // this tablet's line holds 71 (D222 has no figure for a tablet: measured, 690 px).
     "adding: sixteen is full, and does not end it",
     { chain: ones(15) },
     [
@@ -489,6 +491,8 @@ const PHONE_KEYS = [
     [["tap key 5", key(4), "looping 2 to 3"]],
   ],
   [
+    // D222: the label is shortened only where it does not fit, and 32 characters fit at 390 px. `chain 1 2 … 12`
+    // written out is 32, so whole; with 13 it is 35, so cut.
     "a phone's keys view: sixteen",
     {},
     [
