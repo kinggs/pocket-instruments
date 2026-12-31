@@ -530,6 +530,18 @@ engine ABI 19).
 |---|---|---|
 | R184 | **An interview with Teenage Engineering's founder reports a plan to stop making synthesizers.** Highsnobiety, "Teenage Engineering Is Going to Stop Making Synths", says of Jesper Kouthoofd that, in a reorganization last autumn, "he announced to his team he is planning to stop making synthesizers altogether". That sentence is the writer's, not a quotation; quoted from Kouthoofd is "for us, the products aren't the business". No date for the end is given, and the pocket operators are not named. Their own product page lists nine pocket operators, each with "add to cart". ⚠ The date, 7 October 2026, and that the company shared the interview on its Instagram, are Gearnews' report. ⚠ No statement on the company's own site was found | <https://www.highsnobiety.com/p/teenage-engineering-interview/> · <https://www.gearnews.com/teenage-engineering-wants-to-stop-making-synths/> · <https://teenage.engineering/products/po>, read 2026-12-30 |
 
+## What a phone's browser says its height is, read 2026-12-31 (issue 306)
+
+Read, not tried: no run here had a phone. `web/measure.html` measures one.
+
+| # | Fact | Source |
+|---|---|---|
+| R186 | **The four viewport heights, as the specification has them.** The small viewport (`svh`) is "the viewport sized assuming any UA interfaces that are dynamically expanded and retracted to be expanded"; the large (`lvh`) assumes them retracted; the dynamic (`dvh`) follows them. `vh` is the large one's. So `100svh` should be what is visible with the toolbar showing | <https://drafts.csswg.org/css-values-4/#viewport-variants> |
+| R187 | **`dvh` does not follow a toolbar smoothly:** "The values for the dynamic viewport do not update at 60fps", and MDN warns that sizing by it can make a page's content resize while it is scrolled | <https://web.dev/blog/viewport-units>, <https://developer.mozilla.org/en-US/docs/Web/CSS/length> |
+| R188 | **Chrome for Android, since 135 (rolled out by a Chrome Variation, so not at one version), draws a page behind the phone's gesture bar.** By default a "chin" covers that strip and slides away on scrolling. A page with `viewport-fit=cover`, as `web/rhythm.html` has, reaches the screen's bottom edge from the start, and is to keep clear by `env(safe-area-inset-bottom)`. Phones only when written (2025-02-28) | <https://developer.chrome.com/docs/css-ui/edge-to-edge> |
+| R189 | **Firefox for Android reports a wrong bottom inset with its toolbar at the top** (reported from Firefox 150 on; unconfirmed in the tracker's own status, though a Mozilla developer explains it there and others reproduce it, on 158 too): `env(safe-area-inset-bottom)` is a value large enough for the phone's own bar, 24 to 48 px on a Pixel 8a, where that bar is not over the page. It goes when the toolbar is at the bottom, or is set not to hide | <https://bugzilla.mozilla.org/show_bug.cgi?id=2057232>, <https://bugzilla.mozilla.org/show_bug.cgi?id=2073972> |
+| R190 | **Firefox for Android with its toolbar at the bottom lays the toolbar over the page's foot** until a scroll hides it: "As long as the bottom toolbar is visible, the bottom of the website is always covered by it." Open since 2024-09-26. `100svh` is meant to leave the toolbar out (comment 3 of the second bug) | <https://bugzilla.mozilla.org/show_bug.cgi?id=1921339>, <https://bugzilla.mozilla.org/show_bug.cgi?id=1915424> |
+
 ## Not yet checked
 
 - EUIPO and UK registered designs and trade marks for Teenage Engineering AB.
