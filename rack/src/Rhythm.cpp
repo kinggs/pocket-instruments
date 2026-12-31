@@ -1530,7 +1530,8 @@ struct Rhythm : Module, Beside {
     //        went down: a pattern was pressed under it, so it lets go; pattern 5 chosen.
     //  24-26 Shift+click fx; click pattern; key 1 down: fx is not brought down while patterns are chosen
     //        (held: pattern and key 1 alone), the chain 1.
-    //  26-27 key 1 up; sound held: pattern lets go first (held: sound alone; fx's latch stays).
+    //  26-27 key 1 up; function and key 5 down together: pattern comes up before both, so key 5 is no pattern
+    //        (held: function and key 5; the chain still 1; fx's latch stays).
     // "reset": RESET restarts the chain (§21, "A reset restarts the chain"). The module's own
     // TRIGGERS go into its own RESET (selftest.sh), so its bass drum is the reset. Pattern 2 (four
     // steps, a snare) then pattern 3 (four steps, the bass drum on step 3) in a chain, playing on
@@ -1625,7 +1626,7 @@ struct Rhythm : Module, Beside {
             if (boundary)
                 for (unsigned i = 0; i < v[PI_VIEW_CHAIN_LEN] && i < 16; i++)
                     chain[i] = "0123456789abcdef"[v[PI_VIEW_CHAIN + i / 2] >> (4 * (i & 1)) & 15];
-            const int PAT = int(PI_KEY_PATTERN), SOUND = int(PI_KEY_SOUND);
+            const int PAT = int(PI_KEY_PATTERN), FUNCTION = int(PI_KEY_FUNCTION);
             auto click = [&](int k, uint8_t who) {
                 hold(k, who, true);
                 hold(k, who, false);
@@ -1696,10 +1697,12 @@ struct Rhythm : Module, Beside {
                         break;
                     case 26:
                         hold(0, MOUSE, false);
-                        hold(SOUND, MOUSE, true);
+                        hold(FUNCTION, MOUSE, true);
+                        hold(4, MOUSE, true);
                         break;
                     case 27:
-                        hold(SOUND, MOUSE, false);
+                        hold(4, MOUSE, false);
+                        hold(FUNCTION, MOUSE, false);
                         toggleLatch(PI_KEY_FX);
                         break;
                 }
@@ -1771,8 +1774,9 @@ struct Rhythm : Module, Beside {
                             "a latched fx was brought down by a pattern's key (D222)");
                         break;
                     case 27:
-                        loopExpect(held == 1u << SOUND && latched == FX && !gestured,
-                                   "sound did not finish pattern first (D222)");
+                        loopExpect(held == (1u << FUNCTION | 1u << 4) && latched == FX &&
+                                       !gestured && !std::strcmp(chain, "0"),
+                                   "function did not finish pattern first (D222)");
                         break;
                 }
         } else if (loop == LOOP_DRAG) {

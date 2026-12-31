@@ -389,7 +389,10 @@ struct Pattern : Module {
 
         // D222's contract, on the module as a hand has it. `+`: a key on Rhythm, or a number on the line.
         uint32_t before = sent.load();
-        auto mode = [&] { return beside()->takingShown().mode; };
+        auto mode = [&] {  // on a slow run Rhythm may have gone first
+            Beside* b = beside();
+            return b ? int(b->takingShown().mode) : -1;
+        };
         auto place = [&](int i) { return pi::patternPlace(g, hand, i, true); };
         click(pi::PATTERN_PLACE, 9);
         hold(sent.load() == before && !hand.adding, "past +: nothing");
