@@ -1258,7 +1258,7 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
         vec![
             ("?", "help"),
             (":", "command"),
-            ("esc", "let go"),
+            ("esc", if s.host.at_rest() { "menu" } else { "let go" }),
             ("^q", "quit"),
         ]
     } else if list == Some(PI_KEY_PATTERN) {
