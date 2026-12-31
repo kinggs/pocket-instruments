@@ -217,7 +217,9 @@
 <text x="20" y="115" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">s</text>
 <text x="50" y="115" fill="#f2e8d0" textLength="60" lengthAdjust="spacingAndGlyphs">sounds</text>
 <text x="20" y="135" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">t</text>
-<text x="50" y="135" fill="#f2e8d0" textLength="80" lengthAdjust="spacingAndGlyphs">settings</text>
+<text x="50" y="135" fill="#f2e8d0" textLength="90" lengthAdjust="spacingAndGlyphs">settings,</text>
+<text x="150" y="135" fill="#f2e8d0" textLength="30" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="190" y="135" fill="#f2e8d0" textLength="50" lengthAdjust="spacingAndGlyphs">scale</text>
 <text x="20" y="155" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">l</text>
 <text x="50" y="155" fill="#f2e8d0" textLength="40" lengthAdjust="spacingAndGlyphs">copy</text>
 <text x="100" y="155" fill="#f2e8d0" textLength="40" lengthAdjust="spacingAndGlyphs">this</text>

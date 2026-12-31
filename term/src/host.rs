@@ -11,6 +11,7 @@
 //! SPDX-License-Identifier: MIT
 use crate::ffi::*;
 use crate::input::{Key, KeyEvent, Kind, Way};
+use crate::scale::{Go, Scale};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -135,7 +136,7 @@ pub const MENU_ROWS: [(char, &str); 8] = [
     ('k', "keys"),
     ('b', "beat"),
     ('s', "sounds"),
-    ('t', "settings"),
+    ('t', "settings, the scale"),
     ('l', "copy this beat's link"),
     ('v', "two videos of a PO-12"),
     ('q', "back to the instruments"),
@@ -700,6 +701,8 @@ pub struct Host {
     glide: [Option<Glide>; 2],
     /// `tick`'s last time, in milliseconds.
     now: u64,
+    /// What slider A of the two tones is held to (D227): the config file's, then the settings row's.
+    pub scale: Scale,
     pub view: [u8; PI_VIEW_SIZE],
     pub overlay: Overlay,
     /// What the terminal has room for now; main.rs sets it.
@@ -731,6 +734,7 @@ impl Host {
             loose: [0; 2],
             glide: [None; 2],
             now: 0,
+            scale: Scale::default(),
             view: [0; PI_VIEW_SIZE],
             overlay: Overlay::None,
             room: Room::Main,
@@ -1268,18 +1272,51 @@ impl Host {
     }
 
     /// A slider set to `value`, as a drag would (the page's `slide`). The fixtures use it for
-    /// `param`; the keys for `t g y h`.
+    /// `param`; the keys for `t g y h`. With a scale chosen it goes to the nearest note (D227).
     pub fn slide(&mut self, which: usize, value: i32) {
         let v = value.clamp(0, 65535) as u16;
+        let v = self.in_scale(which, v, Go::Nearest).unwrap_or(v);
         if self.holders[PI_KEY_BPM as usize] == 0 {
             self.hand[which] = Some(v);
         }
         self.send(Cmd::new(PI_CMD_PARAM, which as u8, 0, v as u32));
     }
 
+    /// A key's step: `d`, or with a scale chosen the next note that way (D227 item 5).
     fn nudge(&mut self, which: usize, d: i32) {
-        let from = self.cap(which) as i32;
-        self.slide(which, from + d);
+        let from = self.cap(which);
+        let way = if d > 0 { Go::Up } else { Go::Down };
+        let to = self.in_scale(which, from, way).map(i32::from);
+        self.slide(which, to.unwrap_or(from as i32 + d));
+    }
+
+    /// Where the scale puts slider `which` (D227); None where it has no say: no scale, slider B, a
+    /// sound that is no tone, or bpm held, when the slider is the swing.
+    fn in_scale(&self, which: usize, value: u16, way: Go) -> Option<u16> {
+        if which != 0 || self.holders[PI_KEY_BPM as usize] != 0 || self.held_in_view(PI_KEY_BPM) {
+            return None;
+        }
+        let sound = self.view[PI_VIEW_SEL];
+        let sampled = u16_at(&self.view, PI_VIEW_SAMPLED) >> (sound & 15) & 1 != 0;
+        self.scale.snap(sound, sampled, value, way)
+    }
+
+    /// The settings row's arrows: left and right the root, up and down the scale (D227 item 8). True if
+    /// it was one.
+    fn scale_key(&mut self, e: &KeyEvent) -> bool {
+        let Key::Arrow(way) = e.key else { return false };
+        if self.shown() != Some(Shown::Row('t')) {
+            return false;
+        }
+        if e.kind != Kind::Release {
+            match way {
+                Way::Left => self.scale.turn(-1, 0),
+                Way::Right => self.scale.turn(1, 0),
+                Way::Up => self.scale.turn(0, -1),
+                Way::Down => self.scale.turn(0, 1),
+            }
+        }
+        true
     }
 
     /// With bpm held a slider is the swing (A) or the tempo (B), and one press is one step of
@@ -1336,6 +1373,8 @@ impl Host {
             }
             let moved = (65536 * held.min(SLIDER_TRAVEL_MS) / SLIDER_TRAVEL_MS) as i32;
             let to = (g.from + if g.up { moved } else { -moved }).clamp(0, 65535);
+            let held_to = self.in_scale(which, to as u16, Go::Nearest);
+            let to = held_to.map_or(to, i32::from);
             if to != self.cap(which) as i32 {
                 self.slide(which, to);
             }
@@ -1415,6 +1454,9 @@ impl Host {
             return;
         }
         if e.alt {
+            return;
+        }
+        if self.scale_key(&e) {
             return;
         }
         match self.overlay.clone() {
