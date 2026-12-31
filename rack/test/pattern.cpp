@@ -467,6 +467,15 @@ static void rest() {
     s.run({cmd(28, 0, 0, 4), cmd(28, 0, 0, 2)});
     same(s.click(REMOVE), "38 0 0 0", "with none looped");
     same(cat({line(s.g), s.words()}), "1 5/took out 3. Pattern 3 is kept", "the last");
+    // It names the pattern, not the place: 1 5 9, and place 2 looped.
+    s.run({cmd(28, 0, 0, 8)});
+    s.place(1);
+    s.click(REMOVE);
+    same(cat({line(s.g), s.words()}), "1 9/took out 5. Pattern 5 is kept",
+         "place 2 held pattern 5");
+    s.click(REMOVE);
+    same(s.words(), "/took out 9. Pattern 9 is kept", "and the last, place 2 now");
+    s.run({cmd(28, 0, 0, 4)});
     // Held.
     s.push(REMOVE);
     s.wait(0.24);
@@ -476,7 +485,12 @@ static void rest() {
     same(cat({s.wait(0.49), s.up(0)}), "", "let go at 0.74 s: nothing");
     same(cat({line(s.g), s.words()}), "1 5/", "and nothing went");
     s.push(REMOVE);
-    same(s.wait(0.75), "27 0 0 0", "0.75 s: PATTERN, the one playing");
+    s.t += 0.75;
+    s.see();
+    pi::PatternSent once = s.h.follow(s.g, s.t);
+    same(said(once), "27 0 0 0", "0.75 s: PATTERN, the one playing");
+    same(said(s.h.follow(s.g, s.t)), "", "once, before the view shows it too");
+    s.act(once);
     same(cat({line(s.g), s.words()}), "1/cleared to pattern 1", "one place");
     same(cat({s.wait(3), s.up()}), "", "once, and lifting does nothing");
     same(s.words(), "/cleared to pattern 1", "the answer stands");
@@ -576,6 +590,7 @@ static void adding() {
     s.click(pi::PATTERN_CELL, 1, 1);
     same(s.state(), "adding", "a step leaves it");
     same(s.click(REMOVE), "38 0 0 0", "remove takes the last");
+    hold(s.answer.empty(), "and leaves no answer behind the words");
     same(cat({line(s.g), ", ", s.words()}),
          "1 2 3 5 5 16, chain 1 2 3 5 5 16/press to add, then done", "and says nothing of its own");
     s.run({cmd(37, 1, 1, 1)});
