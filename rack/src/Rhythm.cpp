@@ -1438,16 +1438,22 @@ struct Rhythm : Module, Beside {
     // "latch" does), on the table clock at 120 bpm, stopped, so every choice lands at once (§21).
     // Patterns 1, 2 and 3 are given a step each by edits. A gesture is made a frame after a step's
     // boundary; the view is held at the next boundaries:
-    //   1-3  Shift+click pattern, click key 2: pattern 2 chosen, the latch let go. At 2, pattern
-    //        latched: the grid is the patterns (field 1 2 3 used, stitch and bar on pattern 1).
-    //   4-8  Shift+click pattern, Shift+click key 3, Shift+r (key 4 by the keys): the latch kept
-    //        both times; the chain 3 4.
-    //   9-10 a plain click on key 1: the chain 3 4 1, the latch let go.
-    //  11-14 Shift+click write (write mode on), Shift+click pattern, click key 6: pattern 3
-    //        copied to 6, write mode back off, both latches let go.
-    //  15-17 Shift+click function, click pattern: pattern 3 (the active one) cleared, 6 kept.
-    //  18-19 Shift+click pattern, esc: every latch let go.
-    //  20-23 hold 8 (pattern) by the keys, press and let go q (key 5): pattern 5 chosen.
+    // Since D222 `pattern` stays on after a plain press of under half a second, and a pattern pressed no
+    // longer lets it go. The time is the test's own (testClock), a number that moves when a step says so:
+    //   1-3  click pattern (no time passes), click key 2. At 2 pattern is on: the grid is the patterns
+    //        (field 1 2 3 used, stitch and bar on pattern 1). At 4 it is still on; pattern 2 chosen.
+    //   4-6  click key 3, plain: the chain 2 3, pattern still on.
+    //   7    click pattern again: off, the chain 2 3 as it was.
+    //   9-10 hold pattern half a second with nothing pressed: its coming up lets go; the chain is the same.
+    //  11-14 Shift+click write (write mode on), Shift+click pattern, click key 6: the chord, as it was before
+    //        D222: pattern 2, the one that would play, copied to 6, write mode back off, both latches let go.
+    //  15-17 Shift+click function, click pattern: pattern 2 cleared, 6 kept; used 1 3 6.
+    //  18-19 click pattern, esc: every latch let go.
+    //  20-23 hold 8 (pattern) by the keys, press and let go q (key 5), let 8 go a tenth of a second after it
+    //        went down: a pattern was pressed under it, so it lets go; pattern 5 chosen.
+    //  24-26 Shift+click fx; click pattern; key 1 down: fx is not brought down while patterns are chosen
+    //        (held: pattern and key 1 alone), the chain 1.
+    //  26-27 key 1 up; sound held: pattern lets go first (held: sound alone; fx's latch stays).
     // "reset": RESET restarts the chain (§21, "A reset restarts the chain"). The module's own
     // TRIGGERS go into its own RESET (selftest.sh), so its bass drum is the reset. Pattern 2 (four
     // steps, a snare) then pattern 3 (four steps, the bass drum on step 3) in a chain, playing on
