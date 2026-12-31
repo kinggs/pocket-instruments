@@ -60,6 +60,45 @@ inline void sliderIn(float* io, uint32_t first, const float* volts, uint32_t mas
         if (mask >> t & 1) io[first + t] = volts[t] / 10.f;
 }
 
+// The scale slider A of the two tones is held to (D227), in one number: the core's PI_SCALE_* and its
+// root, 0 to 11 from C. 0 is off, on C.
+inline uint32_t scaleOf(uint32_t kind, uint32_t root) { return kind | root << 4; }
+inline uint32_t scaleKind(uint32_t scale) { return scale & 15; }
+inline uint32_t scaleRoot(uint32_t scale) { return scale >> 4 & 15; }
+
+// A IN's two tones held to the scale, after sliderIn (D227 item 10). The core reads a slider only as its
+// sound is hit, but a module cannot know when, so it is asked on every frame. The core's search is made
+// again only when the voltage leaves the values its last answer holds for, `lo` to `hi`, or the scale or the
+// sound's sample switch has changed: a search a frame cost several times this module's own work.
+struct ScaleIn {
+    static const uint32_t FIRST = PI_TRACKS - 2;  // the others' slider A is no note (pi_snap)
+    float note[2] = {};
+    uint32_t asked[2] = {~0u, ~0u}, lo[2] = {}, hi[2] = {};
+    void hold(float* io, uint32_t mask, uint32_t sampled, uint32_t scale) {
+        if (!scaleKind(scale)) return;
+        for (uint32_t i = 0; i < 2; i++) {
+            uint32_t t = FIRST + i, on = sampled >> t & 1, ask = scale | on << 8;
+            if (!(mask >> t & 1)) continue;
+            float x = io[PI_LOOP_A + t];
+            float h = x > 0.f ? (x < 1.f ? x : 1.f) : 0.f;  // as the core reads it (section 19)
+            uint32_t v = uint32_t(h * 65535.f + 0.5f);
+            if (ask != asked[i] || v < lo[i] || v > hi[i]) {
+                auto snap = [&](uint32_t from, uint32_t way) {
+                    return pi_snap(t, on, from, scaleRoot(scale), scaleKind(scale), way);
+                };
+                uint32_t to = snap(v, PI_SNAP_NEAREST);
+                if (to == PI_SNAP_NONE) return;
+                uint32_t under = snap(to, PI_SNAP_DOWN), over = snap(to, PI_SNAP_UP);
+                asked[i] = ask;
+                note[i] = float(to) / 65535.f;
+                lo[i] = under == to ? 0 : (under + to) / 2 + 1;  // midway is the lower's
+                hi[i] = over == to ? 65535 : (to + over) / 2;
+            }
+            io[PI_LOOP_A + t] = note[i];
+        }
+    }
+};
+
 // Which of a sixteen-channel input's channels are taken (D62 item 3; A IN and B IN the same,
 // D76 item 4). `chosen` is the menu's ticks, or negative for "As the cable carries": channel 1
 // up to the cable's count.

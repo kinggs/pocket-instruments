@@ -212,7 +212,7 @@ back 4096, with a pace of the host's own while the key is held.
 | `` ` `` | the pattern or the cloth (D206); on a wide terminal, where the pattern is always there, to the steps and back to the keys (D217). ⚠ The key is O60 (7) |
 | `↑` `↓` `←` `→` | a cursor in the pattern, bringing the pattern up if it is away; then a sound or a step that way, and past sound 16 the chain line; with Shift there, a range of places (D217). A held key repeats (D211) |
 | `?` | the keys helper |
-| `esc` | finishes `pattern` or `+`, or cancels `copy` (D222), or drops a range not sent (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet |
+| `esc` | finishes `pattern` or `+`, or cancels `copy` (D222), or drops a range not sent (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet. With nothing to let go of, it opens the list `:` opens, and closes it again (D227) |
 | `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
 
@@ -243,7 +243,8 @@ Board: ["the terminal's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK
 A letter shows its row only as the line's first and only character; typed on, the line is
 a command as before and the display goes back to the list. Every command above (`w`,
 `save`, `wq`, `x`, `e`, `open`, `bank`, `new`, `link`, `q`, `quit`) keeps its meaning.
-`esc` shuts the list, the row and the line. The keys stay lit under it and the beat keeps
+`esc` shuts the list, the row and the line, and with nothing to let go of it opens the list, as `:` does
+(D227; what counts as nothing is `Host::at_rest`, and ⚠ D225 item 10). The keys stay lit under it and the beat keeps
 playing; while the line is open the keys go to the line, as today. In the pocket size the
 list has the eight display rows and the line the last.
 
@@ -858,3 +859,11 @@ A number on the line, with the arrows and space, is the same press as its key.
 | Eighteen planted faults | Each built. Seventeen failed a named test; the eighteenth, a held place still down after its half second, failed none, so two checks were added and it was planted again, two ways: `a_place_held_half_a_second_is_ready_to_copy_and_does_not_loop` failed for both. Restored |
 | The program in tmux 3.8 (`--audio none`, a scratch beat) | Tap mode at 80 columns and on the pocket size; `--keys hold` with the bytes foot sends at 150. A chain by a tapped and by a held `8`, a place looped and copied, a place held 0.6 s, `remove` held 0.4 s, tapped, and held 0.9 s while playing, `+` and `esc`. ⚠ Not tried by hand in a terminal that reports key-up |
 | The kept pictures | `design/term/term-chain-*-{add,copy,range,loop}*.ans` and `term-pattern-held*.ans` redrawn, `term-chain-adding.svg` new, and every picture with a chain of one place, whose `remove` is dim |
+
+`esc` at rest opens the list (D227, Kenny 2026-12-31; ⚠ D225 item 10), the same day:
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/esc.rs`, 6 tests, each state worked by hand and committed before the code | In hold and tap: how many presses of `esc` let something go before the one that opens the list, from every latch, the cursor, a held place, a range, choosing, and an open sheet; a key under a finger keeps it away; `esc` held does one thing |
+| Five planted faults | Each built, and a named test failed: the list opened while something is held, `esc` doing nothing at rest, a held slider key not counted, a latch not counted, `esc` held shutting what it opened. Restored |
+| The program in tmux (`--audio none`, a scratch beat) | Tap at 80 and on the pocket size, `--keys hold` with the bytes foot sends at 150: `esc`, `t`, the arrows, `esc`; after a latch, the cursor and a held `q`. ⚠ Not tried by hand in a terminal that reports key-up |

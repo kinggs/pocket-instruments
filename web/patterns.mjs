@@ -19,6 +19,7 @@ const AT_VERSION = 4,
   AT_CHAIN = 96,
   AT_BLOCKS = 272,
   BLOCK = 1364,
+  B_LANE = 288,
   B_LENGTH = 1360;
 export function patternIn(snapshot, p) {
   const cleared = { rows: new Array(16).fill(0), length: 16 };
@@ -86,22 +87,90 @@ export function patternReader() {
   };
 }
 
-// The chain line (D213, D214, D216): what each of the sixteen places says and its lights. The chain, or one
-// that waits; dark outside the places asked to loop, or, while a finger drags, outside its range (`drag`,
-// first and last). The place that plays next is lit and dark in turn (`flicker`) while anything waits.
-// `+` follows the last place, lit while the keys add to the chain (`adding`), and goes when all are full.
-export function chainLine(g, { adding, flicker, drag }) {
-  const list = g.next.length ? g.next : g.chain,
+// The chain on show (D214 item 4): the one that waits, else the chain.
+export const onShow = (g) => (g.next.length ? g.next : g.chain);
+
+// The chain line (D213, D214, D216, D222): what each of the sixteen places says and its lights.
+// While a pattern is chosen (`pat.state` not "rest") it is the patterns 1 to 16, with the keys' marks: used, in
+// the chain (`inn`), playing (`now`, but not while copying), and of a copy its source, the free one and the
+// used one that asks, each with its word. Otherwise the chain, or one that waits; dark outside the places asked
+// to loop, or, while a finger drags, outside its range (`drag`, first and last). The place that plays next is
+// lit and dark in turn (`flicker`) while anything waits. `+` follows the last place, and goes when all are full.
+export function chainLine(g, pat, { flicker, drag }) {
+  if (pat.state !== "rest") {
+    const copying = pat.state === "copying";
+    return Array.from({ length: 16 }, (_, n) => {
+      const looks = ["slot"],
+        said = copying ? copyWord(g, pat, n) : "";
+      if ((g.used >> n) & 1) looks.push("used");
+      if ((g.chained >> n) & 1) looks.push("inn");
+      if (n === g.active && !copying) looks.push("now");
+      if (said) looks.push({ copy: "src" }[said] ?? said);
+      return { word: String(n + 1), look: looks.join(" "), said };
+    });
+  }
+  const list = onShow(g),
     range = drag ?? g.ask;
   return Array.from({ length: 16 }, (_, i) => {
-    if (i > list.length) return { word: "", look: "" };
-    if (i === list.length) return { word: "+", look: adding ? "plus lit" : "plus" };
+    if (i > list.length) return { word: "", look: "", said: "" };
+    if (i === list.length) return { word: "+", look: "plus", said: "" };
     const looks = [];
     if (range && (i < range[0] || i > range[1])) looks.push("dark");
     else if (i !== g.waits || flicker) looks.push("in");
     if (i === g.place) looks.push("now");
-    return { word: String(list[i] + 1), look: looks.join(" ") };
+    return { word: String(list[i] + 1), look: looks.join(" "), said: "" };
   });
+}
+
+// What pattern n says while a copy waits (D222): its source, the used one that asks, or the free one: the
+// first unused after the source, 1 following 16.
+export function copyWord(g, pat, n) {
+  if (n === pat.from) return "copy";
+  if (n === pat.again) return "again";
+  const free = Array.from({ length: 15 }, (_, i) => (pat.from + 1 + i) % 16).find(
+    (p) => !((g.used >> p) & 1),
+  );
+  return n === free ? "free" : "";
+}
+
+// The words (D222, "The words"): a label over one sentence, the first row that holds, made here and nowhere
+// else. `warned`: `remove` is held, past its quarter second; `drag`: the range of a drag that has left its first
+// place, or null; `line`: the chain line is on show. Where it is not, no word names a key that is not there (D228 ⚠).
+export function words(g, pat, { warned, drag, line = true }) {
+  const list = onShow(g),
+    n = list.length;
+  const label = {
+    rest: "",
+    new: "new chain",
+    adding: `chain ${list.map((p) => p + 1).join(" ")}`,
+    copying: `copy pattern ${pat.from + 1} to`,
+  }[pat.state];
+  const say = (sentence, over = label) => ({ label: over, sentence });
+  if (warned) return say("keep holding to clear");
+  if (drag) {
+    const [a, b] = drag;
+    if ((a === 0 && b === n - 1) || (g.ask && g.ask[0] === a && g.ask[1] === b))
+      return say("let go for the whole chain", "");
+    return say(
+      a === b ? `let go to loop place ${a + 1}` : `let go to loop places ${a + 1} to ${b + 1}`,
+      "",
+    );
+  }
+  if (pat.state === "copying")
+    return say(
+      pat.again === null ? "press where the copy goes" : `${pat.again + 1} is used. Press it again`,
+    );
+  if (pat.state === "new") return say("press patterns in order");
+  if (pat.state === "adding")
+    return say(
+      `${n > 15 ? "the chain is full. Press" : "press to add, then"} ${line ? "done" : "pattern"}`,
+    );
+  if (pat.answer) return say(pat.answer);
+  if (g.playing && g.waits !== null) return say("Lands at the end of the bar");
+  if (!g.ask) return say("");
+  const [a, b] = g.ask;
+  const looping = `looping ${a === b ? `place ${a + 1}` : `${a + 1} to ${b + 1}`}`;
+  return say(line ? `${looping}. Again for all` : looping);
 }
 
 // The same picture of a snapshot the engine has not loaded yet, stopped at its chain's first place
@@ -111,9 +180,22 @@ export function atRest(snapshot) {
   if (!snapshot || snapshot.length < AT_BLOCKS || u16(snapshot, AT_VERSION) !== 5) return null;
   const chain = [...snapshot.subarray(AT_CHAIN, AT_CHAIN + snapshot[AT_CHAIN_LEN])],
     p = chain[0] ?? 0;
+  // Used (§21): a step on or a lane entry.
+  let used = 0;
+  for (let q = 0, at = AT_BLOCKS; q < 16; q++)
+    if ((u16(snapshot, AT_WRITTEN) >> q) & 1) {
+      const lane = snapshot.subarray(at + B_LANE, at + B_LANE + 16);
+      if (patternIn(snapshot, q).rows.some(Boolean) || lane.some(Boolean)) used |= 1 << q;
+      at += BLOCK;
+    }
   return {
     ...patternIn(snapshot, p),
     p,
+    active: p,
+    source: p,
+    used,
+    chained: chain.reduce((m, n) => m | (1 << n), 0),
+    playing: false,
     chosen: snapshot[AT_CHOSEN],
     step: null,
     chain,

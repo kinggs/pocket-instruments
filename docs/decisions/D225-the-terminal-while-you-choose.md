@@ -23,9 +23,17 @@ are ⚠, for Kenny to rule by trying them; none is a ruling.
    that changes the words takes it back.
 9. **A range being picked** has the drag's three sentences, though nothing is dragged: `let go` is Shift
    coming up, or space where a terminal does not report that.
+10. **`esc` with nothing to let go of opens the list `:` opens** (D227; Kenny, 2026-12-31: "yes, make esc open
+   the terminal's options list"). Read here: write mode on, a loop, the beat playing, an answer standing or a
+   message on the bottom line are not things `esc` let go before, so the list opens over them and leaves them as
+   they are. A key under the finger, a slider's too, keeps the list away until it comes up. It is so at every
+   size, as `:` is, and the pocket's bottom line says `esc menu` at rest and `esc let go` otherwise. Held down,
+   `esc` does one thing where the terminal reports a repeat; elsewhere each repeat is a press, and the list
+   opens and shuts.
 
 ## Open
 
 | ID | Question | Needs |
 |---|---|---|
-| O225 | The nine readings above ⚠ | Kenny, by trying the terminal. Recommended: all nine as built |
+| O225 | Readings 1 to 9 above ⚠ | Kenny, by trying the terminal. Recommended: all nine as built |
+| O225b | Item 10's readings of `esc` at rest ⚠ | Kenny, by trying the terminal. Recommended: as built |

@@ -23,6 +23,7 @@
   --sky: #8faaf7;
   --lilac: #c9c2dd;
   --thread: #6e6a92;
+  --slot: #3b3858; /* an empty pattern on the chain line while one is chosen (D222; the board PatPlaces ⚠) */
   --fern: #6fd6a0; /* the effects (D112 item 3; a proposed value ⚠) */
   --frame: 7px; /* the playhead band: about an eighth of an 88 px key */
 }
@@ -52,14 +53,14 @@ button {
 }
 
 /* The instrument fills the screen, and nothing is under it: what was is in the menu (D155
-     item 3, D157 items 1 and 5). The page scrolls only where a window is under 600 px tall (560 until D216).
+     item 3, D157 items 1 and 5). The page scrolls only where a window is under 560 px tall, or 600 with the chain line (D216, D228).
      D139 item 7: the edge is 8 px a side (table 2, hem 2, padding 4; 16 until then: 6, 2 and 8). */
 .table {
   position: relative;
   width: min(100vw, 430px);
   margin: 0 auto;
   height: 100svh;
-  min-height: 600px;
+  min-height: 560px;
   padding: 2px;
   padding-top: max(2px, env(safe-area-inset-top));
   padding-bottom: max(2px, env(safe-area-inset-bottom));
@@ -143,6 +144,40 @@ button {
   font-size: 16px;
   line-height: 22px;
   text-align: center;
+}
+/* The words (D222, "Where the words go"; the board PatPlaces ⚠): over the weave, up to `menu`, a line of 22 px
+     each; at rest the lower one alone. Narrow: the weave's width, where `fx 2` or `write` stands beside it;
+     narrower: short of the chosen row's number too. */
+.words {
+  position: absolute;
+  left: 10px;
+  right: 48px;
+  top: 7px;
+  height: 45px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-size: 16px;
+  line-height: 22px;
+  pointer-events: none;
+}
+.words.narrow {
+  right: 126px;
+}
+.words.narrower {
+  right: 140px;
+}
+.words[hidden],
+.words [hidden] {
+  display: none;
+}
+.words span {
+  background: var(--display);
+}
+#wordsLabel {
+  padding-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 /* D155 item 3, D157 item 1 (issue 178; the board "the phone's menu", option A): one `menu`
      target, 48 by 48 px, in the display's top right corner, in place of D119 item 6's ? and D145's
@@ -287,8 +322,8 @@ button {
 
 /* Grid keys: square (a column's width) while the screen is tall enough, shorter when it is
      not, never under 60 px. Not aspect-ratio: with a max-height it narrows the key instead.
-     22 px is the edge and the three gaps across (38 until D139); 416 px what is not keys down
-     the screen, the chain line and controls of 160 px in it (374 until D216). 92 px at 390 by 844 (88 until D139). */
+     22 px is the edge and the three gaps across (38 until D139); 374 px what is not keys down
+     the screen, and 416 with the chain line and controls of 160 px in it (D216, D228). 92 px at 390 by 844 (88 until D139). */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -297,7 +332,7 @@ button {
   position: relative;
 }
 .k {
-  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 416px) / 4), 200px);
+  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 374px) / 4), 200px);
   position: relative;
   isolation: isolate;
   --face: var(--tile);
@@ -421,7 +456,7 @@ button {
   box-shadow: inset 0 0 0 4px var(--ecru);
 }
 .k.again {
-  box-shadow: inset 0 0 0 4px var(--madder);
+  --face: var(--madder);
 }
 .k .kw {
   position: absolute;
@@ -436,6 +471,8 @@ button {
   top: -7px; /* clear of it on a key of 60 px */
 }
 .k.on .kw,
+.k.again .kw,
+.k.again .n,
 .k.press .kw {
   color: var(--ground);
 }
@@ -451,9 +488,25 @@ button {
 /* The bottom block: both sliders on the left, the function keys on the right. */
 .bottom {
   flex: 1;
-  min-height: 0;
+  min-height: 204px;
   display: flex;
   gap: 10px;
+}
+/* The sizes with the chain line there: html[data-line], which showLine() sets (D228). */
+html[data-line] .table {
+  min-height: 600px;
+}
+html[data-line] .k {
+  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 416px) / 4), 200px);
+}
+html[data-line] .bottom,
+html[data-line] .fkeys .row,
+html[data-layout="side"] .bottom,
+html[data-layout="side"] .fkeys .row {
+  min-height: 0;
+}
+html:not([data-line]) .chain {
+  display: none;
 }
 /* The chain line (D213, D216; the boards PatChain and PatPhone): `copy` over `remove`, then two rows of
      eight places. Under the 48 px floor, as a step is. */
@@ -487,6 +540,10 @@ button {
 #chainRemove:disabled {
   color: var(--thread);
 }
+#chainRemove.held {
+  background: var(--madder);
+  color: var(--ground);
+}
 /* A place: empty, in the chain, the one playing, and `+`. */
 .chain .place {
   background: none;
@@ -504,16 +561,54 @@ button {
 .chain .place.dark {
   color: var(--thread);
 }
-.chain .place:not(.in):not(.plus):not(:empty) {
+.chain .place:not(.in):not(.plus):not(.slot):not(:empty) {
   background: var(--tile);
 }
 .chain .place.plus {
   font-size: 20px;
   box-shadow: inset 0 0 0 2px var(--ecru);
 }
-.chain .place.plus.lit {
-  background: var(--white);
+/* While a pattern is chosen (D222; the board PatPlaces): the patterns, with the keys' marks. A word at
+     its foot where the place is wide enough, 11 px as the board has it ⚠. */
+.chain .place.slot {
+  position: relative;
+  background: var(--slot);
+  color: var(--lilac);
+  box-shadow: none;
+}
+.chain .place.slot.used {
+  background: var(--ecru);
   color: var(--ground);
+}
+.chain .place.slot.now {
+  box-shadow: inset 0 0 0 4px var(--ochre);
+}
+.chain .place.slot.free {
+  box-shadow: inset 0 0 0 3px var(--ecru);
+}
+.chain .place.slot.again {
+  background: var(--madder);
+  color: var(--ground);
+}
+.chain .place.slot.inn::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+}
+.chain .place[data-said]:not([data-said=""]) {
+  padding-bottom: 10px;
+}
+.chain .place[data-said]:not([data-said=""])::after {
+  content: attr(data-said);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  font-size: 11px;
 }
 /* D139 item 7: a slider's column 48 px and its cap 48 by 44 (44, and 44 by 26, until then);
      the slot across the cap keeps its share, as in Rack (⚠ the build's reading). */
@@ -567,7 +662,7 @@ button {
 }
 .fkeys .row {
   flex: 1;
-  min-height: 0;
+  min-height: 96px;
   display: grid;
   grid-template-rows: minmax(0, 1fr); /* a word never makes its key taller */
   gap: 4px;
@@ -1082,13 +1177,19 @@ html[data-layout="side"] .body {
   display: grid;
   gap: 12px;
   grid-template-columns: calc(4 * var(--k) + 6px) var(--right);
+  grid-template-rows: 124px minmax(0, 1fr);
+}
+html[data-layout="side"][data-line]:not([data-pair]) .body {
   grid-template-rows: 124px 78px minmax(0, 1fr);
 }
 html[data-layout="side"] .grid {
   grid-column: 1;
-  grid-row: 1 / 4;
+  grid-row: 1 / 3;
   grid-template-columns: repeat(4, var(--k));
   align-content: start;
+}
+html[data-layout="side"][data-line]:not([data-pair]) .grid {
+  grid-row: 1 / 4;
 }
 html[data-layout="side"] .k,
 html[data-layout="tablet"] .k {
@@ -1106,6 +1207,9 @@ html[data-layout="side"] .chain {
 }
 html[data-layout="side"] .bottom {
   grid-column: 2;
+  grid-row: 2;
+}
+html[data-layout="side"][data-line]:not([data-pair]) .bottom {
   grid-row: 3;
 }
 html[data-layout="side"] .swap b,
@@ -1300,6 +1404,12 @@ html[data-pair] .chain .now {
 }
 html[data-pair] .chain .place {
   position: relative;
+}
+html[data-pair] .chain .place.slot.inn::before {
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
 }
 html[data-pair] .chain .place:nth-child(n + 7) {
   left: 4px; /* the steps' gap after every fourth */

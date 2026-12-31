@@ -3,10 +3,9 @@
 - On the page, see every sound's steps at once, sixteen rows of sixteen. On a tablet, and in a window
   1280 pixels wide or more, they stand beside the keys, always. On a phone the two take turns: tap the
   words `keys` and `steps` in the display, or press the backquote key (D190, D212, D213, D216; #321).
-- On the page, the chain is always in sight, a place for each pattern in it. Tap a place to loop it, or
-  drag across several; `+` and then keys adds patterns to the end; `remove` takes a place out; `copy` and
-  then a key copies the pattern of the place you looped, or the one playing. Or hold a place and press a
-  key (D213 to D216; #321).
+- On the page, the chain is in sight beside the steps, a place for each pattern in it. Tap a place to loop it, or
+  drag across several; `+` adds patterns to the end; `remove` takes a place out; `copy` copies the pattern
+  of the place you looped, or the one playing. Or hold a place to copy it (D213 to D216, D222, D228; #321).
 - On the page, a step that fires lights as its key does, and its sound's name lights with it
   (D213, D216; #321).
 - On the page, a tablet has a layout of its own, either way up (D213, D216; #321).
@@ -20,8 +19,3 @@
   pattern, and brings the pattern up if the weave is there; space turns the step under it on or off,
   and is stop and start again after `esc`. The bottom line names the key that swaps the pattern and the
   weave, the backquote (D211; #321).
-
-### Changed
-
-- On the page, a phone's sliders and function keys are shorter, to make room for the chain, and on a
-  short phone the sixteen keys are a little shorter too (D216; #321).

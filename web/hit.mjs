@@ -60,8 +60,12 @@
 //       F 1100 by 600, screen 1920 by 1080, no touch, too short for a tablet's layout (D216): sideways;
 //         key 102 (upright's on that screen: (430 - 22) / 4); the table 884 by 430 at (108, 85),
 //         centred, not grown, its first key at (116, 93);
-//     (D216) the right column under the display is 12 px, the chain line of 78, 12 px, the controls: at A
-//     the controls are 374 - 124 - 12 - 78 - 12 = 148, so a function key 72 tall (117 until then);
+//       G 740 by 335, screen 740 by 360: sideways; key 78.25 (the ask from D216 until D228 item 7);
+//     (D216) with the steps, the right column under the display is 12 px, the chain line of 78, 12 px, the
+//     controls: at A 374 - 124 - 12 - 78 - 12 = 148, a function key 72 tall; with the keys 117, as before the line;
+//   - (D228; Kenny's ruling) the keys view of a phone has no chain line, and every key, the display and the
+//     controls where they were before it: KEYS_VIEW, below, is what origin/main's page measured on 2026-12-31. With
+//     the steps up the line is there and the display has not moved; back with the keys, everything is as at first;
 //     and at each: every grid key, function key, slider cap and the menu target answers at its
 //     centre and 2 px inside its corners; every target the page shows, shut, on the list and on
 //     every sheet, is at least 48 by 48 and no menu word is cut; nothing scrolls; no text under
@@ -104,7 +108,7 @@
 //     shared, and the top margin is the left one or half of what is left down, the smaller:
 //       390 by 844, 374 by 374 at (8, 144): pitch 23 and 23; the first cell 21 by 21 at (10, 146),
 //         the board's; the last at (358, 491)
-//       360 by 640, 344 by 246 at (8, 144), keys of 60 (D216): pitch 21 and 15; the first cell 19 by 13
+//       360 by 640, 344 by 246 at (8, 144), the steps' keys of 60 (D216): pitch 21 and 15; the first cell 19 by 13
 //         at (11, 147)
 //       A, 374 by 374 at (8, 8): the first cell 21 by 21 at (10, 10)
 //       C, the notch, 355 by 355 at (53, 8): pitch 21; the first cell 19 by 19 at (62, 17)
@@ -157,6 +161,7 @@ import {
   ISSUES,
   chromiumIssue,
 } from "./browsers.mjs"; // closes them on every way out (issue 211); reads the console (D185)
+import { chainChecks } from "./chain-checks.mjs";
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -266,6 +271,47 @@ await cdp("Page.enable");
 await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/web/rhythm.html` });
 await new Promise((r) => setTimeout(r, 1500));
 
+// The keys view as it was before the chain line (D228): [x, y, w, h] of the first key, slider A, the first and the
+// last function key, and the display, on origin/main's page, measured by this same browser on 2026-12-31.
+const KEYS_VIEW = {
+  "390 by 844": [
+    [8, 144, 92, 92],
+    [8, 530, 48, 306],
+    [122, 530, 84, 151],
+    [320, 685, 62, 151],
+  ],
+  "360 by 640": [
+    [8, 144, 84.5, 66.5],
+    [8, 428, 48, 204],
+    [122, 428, 74, 100],
+    [297.5, 532, 54.5, 100],
+  ],
+  "412 by 915": [
+    [8, 144, 97.5, 97.5],
+    [8, 552, 48, 355],
+    [122, 552, 91.33, 175.5],
+    [336.5, 731.5, 67.5, 175.5],
+  ],
+  "844 by 390": [
+    [8, 8, 92, 92],
+    [394, 144, 48, 238],
+    [508, 144, 106.66, 117],
+    [757, 265, 79, 117],
+  ],
+};
+const keysView = async (name) => {
+  const g = await run(`
+    const box = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }, f = [...document.querySelectorAll(".fkeys .f")];
+    return { at: [box(document.querySelector("#grid .k")), box(document.getElementById("slA")), box(f[0]), box(f[6])], line: document.querySelectorAll("#chain, #chain button").length && [...document.querySelectorAll("#chain, #chain button")].filter((el) => el.getClientRects().length).length };`);
+  KEYS_VIEW[name].forEach((want, i) => {
+    const what = ["a key", "slider A", "a top function key", "a lower function key"][i];
+    hold(
+      `the keys view at ${name}: ${what} is ${g.at[i]}, not ${want} as before the chain line`,
+      g.at[i].every((v, q) => Math.abs(v - want[q]) < 0.02),
+    );
+  });
+  hold(`the keys view at ${name}: ${g.line} parts of the chain line show`, g.line === 0);
+};
 // Everything is measured inside the page and sent back; the bar is held here.
 const m = await run(`
   await document.fonts.ready;
@@ -928,9 +974,20 @@ const squareCase = async (
   const up = await swap();
   await cellsCase(name, "#square", touch ? "touch" : "mouse");
   const back = await swap();
-  const same = (g) =>
-    g.rest.length === before.rest.length &&
-    g.rest.every((b, i) => ["x", "y", "w", "h"].every((q) => near(b[q], before.rest[i][q])));
+  const same = (g, as = before, n = as.rest.length) =>
+    g.rest.length === as.rest.length &&
+    g.rest
+      .slice(0, n)
+      .every((b, i) => ["x", "y", "w", "h"].every((q) => near(b[q], as.rest[i][q])));
+  // D228: the line is there with the steps and not with the keys; the display, `menu` and the swap stay.
+  for (const [g, when] of [
+    [before, "the keys up"],
+    [back, "swapped back"],
+  ])
+    hold(
+      `${name}, ${when}: the chain line shows with the keys`,
+      g.chain.every((b) => b.w === 0) && !g.copy,
+    );
   const lit = (g) =>
     g.words
       .filter((w) => w.lit)
@@ -981,10 +1038,13 @@ const squareCase = async (
     [up, "the pattern up"],
     [back, "swapped back"],
   ]) {
-    hold(`${name}, ${when}: something of the instrument moved`, same(g));
+    hold(
+      `${name}, ${when}: something of the instrument moved`,
+      g === up ? same(g, before, 3) : same(g),
+    );
     hold(`${name}, ${when}: ${g.fkeys} function keys answer, not 7`, g.fkeys === 7);
     hold(`${name}, ${when}: ${g.caps} sliders answer, not 2`, g.caps === 2);
-    hold(`${name}, ${when}: menu or copy does not answer`, g.menu && g.copy);
+    hold(`${name}, ${when}: menu or copy does not answer`, g.menu && g.copy === (g === up));
     hold(
       `${name}, ${when}: the words say ${JSON.stringify(g.words)}`,
       lit(g) === (g === up ? "steps" : "keys"),
@@ -995,19 +1055,22 @@ const squareCase = async (
   hold(`${name}: a second press leaves ${back.place}`, back.place === false);
   hold(`${name}: swapped back, ${back.keys} keys answer, not 16`, back.keys === 16);
   if (!slot) return;
-  // The gestures (D213, D216), by real fingers, with the steps up.
+  // The gestures (D213, D216, and D222, which changed what `pattern`, `+` and a held place do here: `pattern`
+  // is held past half a second to let go, adding ends by `done`, and a held place waits for a pattern), by real
+  // fingers, with the steps up. Every press in every state is web/chain-checks.mjs's.
   await swap();
   const mid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
   const touches = async (type, ...at) => {
+    const ms = Array.isArray(at.at(-1)) || !at.length ? 300 : (at.pop() ?? 300);
     await cdp("Input.dispatchTouchEvent", {
       type,
       touchPoints: at.map(([id, b]) => ({ id, ...mid(b) })),
     });
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, ms));
   };
   // `write` under one finger and a cell under a second (D198): sound 7's step 6, then again.
   if (fingers) {
-    const writeKey = before.rest.slice(5, 12)[6],
+    const writeKey = up.rest.slice(5, 12)[6],
       cell = up.cells[16 * 6 + 5];
     await touches("touchStart", [1, writeKey]);
     const cellViews = [];
@@ -1025,8 +1088,8 @@ const squareCase = async (
         (cellViews[0].field ^ cellViews[1].field) === 1 << 5,
     );
   }
-  const fn = before.rest.slice(5, 12)[1], // the function keys follow the display's and the sliders' five
-    gridKeys = before.rest.slice(12, 28),
+  const fn = up.rest.slice(5, 12)[1], // the function keys follow the display's and the sliders' five
+    gridKeys = up.rest.slice(12, 28),
     [copyKey, , ...places] = up.chain;
   await touches("touchStart", [1, fn]);
   const h = await run(LOOK);
@@ -1034,15 +1097,16 @@ const squareCase = async (
     `${name}, pattern held: ${h.keys} keys answer, not 16; the words say ${lit(h)}`,
     h.keys === 16 && lit(h) === "keys",
   );
-  hold(`${name}, pattern held: something of the instrument moved`, same(h) && h.menu && h.copy);
+  hold(`${name}, pattern held: something of the instrument moved`, same(h, up) && h.menu && h.copy);
+  await new Promise((r) => setTimeout(r, 300));
   await touches("touchEnd");
   const let1 = await run(LOOK);
   hold(
     `${name}, pattern let go: ${let1.cells.length} cells, ${lit(let1)}`,
     let1.cells.length === 256 && lit(let1) === "steps",
   );
-  const tapped = async (b) => {
-    await touches("touchStart", [3, b]);
+  const tapped = async (b, ms) => {
+    await touches("touchStart", [3, b], ms);
     await touches("touchEnd");
   };
   const SENT = `const s = window.sentHere; window.sentHere = []; return s;`;
@@ -1058,9 +1122,9 @@ const squareCase = async (
   const adding = await run(LOOK);
   await tapped(gridKeys[2]);
   await tapped(gridKeys[4]);
-  const two = await run(CHAIN_SAID);
-  await tapped(places[3]);
-  const done = await run(LOOK),
+  await tapped(copyKey); // it reads `done`
+  const two = await run(CHAIN_SAID),
+    done = await run(LOOK),
     sentAdding = await run(SENT);
   hold(
     `${name}: +, keys 3 and 5, +: ${JSON.stringify([adding.keys, lit(adding), sentAdding, two, done.cells.length])}`,
@@ -1079,7 +1143,7 @@ const squareCase = async (
   hold(
     `${name}: copy, key ${slot}: ${JSON.stringify([copying.keys, sentCopy, used, copied.cells.length])}`,
     copying.keys === 16 &&
-      JSON.stringify(sentCopy) === `["39 0 0 ${slot - 1}"]` &&
+      JSON.stringify(sentCopy) === `["39 0 0 ${slot - 1}","28 0 0 ${slot - 1}"]` &&
       used === 1 &&
       copied.cells.length === 256,
   );
@@ -1105,7 +1169,7 @@ const squareCase = async (
   is("dragged to the fourth, not lifted", await line4(), ["1214", "0", ""]);
   await touches("touchEnd");
   is("and lifted", await line4(), ["1214", "0", "37 1 3 1"]);
-  await tapped(up.chain[1]);
+  await tapped(up.chain[1], 0); // a quarter second would warn (D222)
   is("remove", await line4(), ["1", "", "38 0 0 0"]);
   await run(
     `window.rhythm.send([28, 0, 0, 1]); await new Promise((r) => setTimeout(r, 200)); window.sentHere = [];`,
@@ -1113,20 +1177,20 @@ const squareCase = async (
   await touches("touchStart", [4, places[1]]);
   await new Promise((r) => setTimeout(r, 300));
   const heldPlace = await run(LOOK);
-  const freeKey = gridKeys[slot - 4];
-  await touches("touchStart", [4, places[1]], [5, freeKey]);
-  await touches("touchEnd", [4, places[1]]); // the key's finger lifts
   await touches("touchEnd");
+  await tapped(gridKeys[slot - 4]);
   const after = await run(LOOK);
   is(
-    "the second place held, a key pressed",
+    "the second place held and lifted, then a key",
     [heldPlace.keys, ...(await line4()), after.cells.length],
-    [16, "12", "", `39 1 0 ${slot - 4}`, 256],
+    [16, `12${slot - 3}`, "", `39 1 0 ${slot - 4},28 0 0 ${slot - 4}`, 256],
   );
-  await touches("touchStart", [4, places[1]]);
-  await new Promise((r) => setTimeout(r, 300));
-  await touches("touchEnd");
-  is("held and let go", [...(await line4()), (await run(LOOK)).cells.length], ["12", "", "", 256]);
+  await tapped(places[1]);
+  is(
+    "tapped, a third of a second",
+    [...(await line4()), (await run(LOOK)).cells.length],
+    [`12${slot - 3}`, "02", "37 1 1 1", 256],
+  );
   await run(`window.rhythm.onPost = null; window.rhythm.send([27, 0, 0, 0]);`);
   // The line's looks: what is in it, the place now, and a chain that waits.
   const span = (n, from = 0) => Array.from({ length: n }, (_, i) => from + i);
@@ -1163,13 +1227,17 @@ const squareCase = async (
   }
   await swap();
 };
+await reload(412, 915);
+await keysView("412 by 915");
 await reload(360, 640);
+await keysView("360 by 640");
 await squareCase("the pattern at 360 by 640", {
   first: [11, 147, 19, 13],
   pitch: [21, 15],
   line: [8, 398, 344, 82],
 });
 await reload(390, 844);
+await keysView("390 by 844");
 await squareCase("the pattern at 390 by 844", {
   first: [10, 146, 21, 21],
   pitch: [23, 23],
@@ -1355,7 +1423,7 @@ const sideCase = async (name, opts, want) => {
   for (const t of s.small) hold(`${name}: under 48 by 48, or a word too wide: ${t}`, false);
   for (const t of s.scrolls) hold(`${name}: ${t}`, false);
   n++;
-  if (want.mode !== "ask") await beatSheet(name);
+  if (want.mode !== "ask" && want.beats !== false) await beatSheet(name);
   return { g, s };
 };
 const A = await sideCase(
@@ -1368,7 +1436,7 @@ const A = await sideCase(
     y0: 8,
     display: [394, 8, 442, 124],
     mark: [786, 10],
-    upper: [106.67, 72],
+    upper: [106.67, 117],
     lower: 79,
   },
 );
@@ -1409,6 +1477,7 @@ mPts.forEach(([x, y], i) => {
 });
 sidePresses += mPts.length;
 await run(`document.getElementById("menuClose").click();`);
+await keysView("844 by 390");
 await squareCase("A: the pattern", {
   first: [10, 10, 21, 21],
   pitch: [23, 23],
@@ -1475,6 +1544,12 @@ await sideCase(
   { w: 800, h: 360, full: true },
   { mode: "side", key: 84.5, x0: 8, y0: 8 },
 );
+await sideCase(
+  "G 740 by 335, a short tab",
+  { w: 740, h: 335, sw: 740, sh: 360 },
+  { mode: "side", key: 78.25, x0: 8, y0: 8, upper: [90.33, 89.5], beats: false }, // 335 px leave the Beat sheet's list 115, as before the line
+);
+await side({ w: 800, h: 360, full: true });
 await squareCase("D: the pattern", {
   first: [11, 11, 19, 19],
   pitch: [21, 21],
@@ -1621,17 +1696,18 @@ for (const [t, s] of [
   await run(
     `window.rhythm.send([27, 0, 0, 0]); for (let i = 0; i < 200 && window.rhythm.latest.view[66] !== 1; i++) await new Promise((r) => setTimeout(r, 10));`,
   ); // one place: the beat kept has a chain of sixteen, and no `+`
-  // Pattern held by the mouse: the keys are patterns, the steps stay, and `+` waits for the next key.
+  // Pattern held by the mouse: the keys are patterns, and the line (D222), and the steps stay.
   const key = await run(
     `const b = document.querySelectorAll(".fkeys .f")[1].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };`,
   );
   await mouse("mousePressed", key.x, key.y);
   await new Promise((r) => setTimeout(r, 200));
   const g = await run(
-    `return { up: !document.getElementById("patterns").hidden, plus: document.querySelector("#chain .plus")?.classList.contains("lit"), slots: document.querySelectorAll("#grid .k.ochre").length };`,
+    `return { up: !document.getElementById("patterns").hidden, line: document.querySelectorAll("#chain .slot").length, slots: document.querySelectorAll("#grid .k.ochre").length };`,
   );
   await mouse("mouseReleased", key.x, key.y);
-  hold(`in the row, pattern held: ${JSON.stringify(g)}`, g.up && g.plus && g.slots === 16);
+  await run(`dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));`); // it stays on
+  hold(`in the row, pattern held: ${JSON.stringify(g)}`, g.up && g.line === 16 && g.slots === 16);
 }
 // Nothing shuts it (D213): a press on the display, the backquote, esc; the menu does not offer it; and a
 // word an older page kept is not read.
@@ -1727,6 +1803,23 @@ hold(
   );
   await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
 }
+// The chain line and choosing a pattern (D222): every press in every state (web/chain-checks.mjs).
+const chainBegan = Date.now();
+const chainPresses = await chainChecks({
+  cdp,
+  run,
+  hold,
+  upright: async (w, h) => {
+    await cdp("Emulation.setSafeAreaInsetsOverride", {
+      insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await reload(w, h);
+  },
+  tablet: () => side({ w: 768, h: 1024 }),
+  wide: (w, h) => wide({ w, h }, false),
+});
+const chainTook = ((Date.now() - chainBegan) / 1000).toFixed(1);
 // Back upright: the screenshot, if asked, is the phone's as before.
 await cdp("Emulation.setSafeAreaInsetsOverride", {
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -1751,6 +1844,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1100 by 600, with a notch, and ${TABLETS.length} tablets' windows: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the pattern in the instrument's row at ${IN_ROW.length} sizes: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1100 by 600, with a notch, and ${TABLETS.length} tablets' windows: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the pattern in the instrument's row at ${IN_ROW.length} sizes: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; the chain line by D222's table, ${chainPresses} presses in ${chainTook} s; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);

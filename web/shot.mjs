@@ -173,7 +173,7 @@ await run(
 );
 await shoot("page-helper.png");
 // 4. Patterns (issue 141, ENGINE.md §21): patterns 1 to 3 hold steps, the chain 1 2 plays and
-// pattern 2 is playing; pattern held, key 3 pressed and let go: the next chain, pattern 3
+// pattern 2 is playing; pattern held, key 3 pressed and let go, by the page's own finger (D222): the next chain, pattern 3
 // alone, waits. The grid is the patterns: fields the used ones, the bar on the active one, the
 // stitch on the next chain, no frame, core or twill; key 2 flickers, caught lit and then dark.
 // The display: `pattern 2 2/2 → 3`.
@@ -188,7 +188,8 @@ await run(`${prelude}
   cmds.push([16, 2, 2, 1], [16, 2, 10, 1], [23, 4, 0, 6], [27, 0, 0, 2], [16, 1, 4, 1], [16, 1, 12, 1], [27, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
   r.send(...cmds);
   await until((v) => v[24] & 1 && v[64] === 1 && v[25] === 3);
-  r.send([32, 17, 0, 0], [32, 2, 0, 0], [33, 2, 0, 0]);
+  window.finger = (type, el, id = 7) => el.dispatchEvent(new PointerEvent("pointer" + type, { pointerId: id, button: 0, bubbles: true }));
+  finger("down", r.fkeys[1]); finger("down", r.keys[2], 8); finger("up", r.keys[2], 8);
   await until((v) => v[67] === 1 && (v[8] | v[9] << 8 | v[10] << 16) === 1 << 17);
   await sleep(40);
   await r.ctx.suspend();
@@ -208,7 +209,7 @@ await shoot("page-pattern-held-dark-grey.png", true);
 // window of 1280 by 800 on a 1920 by 1080 screen, at one pixel a CSS pixel.
 await run(`${prelude}
   delete performance.now; await r.ctx.resume();
-  r.send([33, 17, 0, 0]);
+  finger("up", r.fkeys[1]);
   await until((v) => v[24] & 1 && v[25] === 6);
   await sleep(25);
   await r.ctx.suspend();
@@ -340,12 +341,11 @@ await turn(1920, 1080, 1920, 1080, undefined, 1);
 await shoot("page-patterns-1920.png");
 await turn(2560, 1400, 2560, 1440, undefined, 1);
 await shoot("page-patterns-2560.png");
-// Pattern held by the page's own finger (D200), one waiting; then pattern let go, `copy` (D216) and a used
+// Pattern held by the page's own finger (D200) with the steps up, so with the chain line (D228), one waiting; then pattern let go, `copy` (D216) and a used
 // key pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
 await turn(390, 844, 390, 844);
 await run(`${prelude}
   delete performance.now; delete r.ctx.resume; await r.ctx.resume();
-  dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
   r.send([5, 0, 0, 0], [27, 0, 0, 0], [28, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
   await until((v) => v[64] === 1 && v[25] === 1);
   window.finger = (type, el, id = 7) => el.dispatchEvent(new PointerEvent("pointer" + type, { pointerId: id, button: 0, bubbles: true }));
@@ -357,8 +357,14 @@ await run(`${prelude}
   r.ctx.resume = async () => {};
   await sleep(200);`);
 await shoot("page-patterns-held.png");
-await run(`finger("up", rhythm.fkeys[1]); finger("down", document.getElementById("chainCopy"), 8);
-  finger("down", rhythm.keys[0], 9);`);
+await run(`${prelude}
+  delete r.ctx.resume; await r.ctx.resume();
+  finger("up", r.fkeys[1]);
+  await until((v) => !(v[10] & 2) && v[24] & 8);
+  finger("down", document.getElementById("chainCopy"), 8);
+  finger("down", r.keys[0], 9);
+  await r.ctx.suspend();
+  await sleep(200);`);
 await shoot("page-patterns-copy-keys.png");
 ws.close();
 chrome.kill();
