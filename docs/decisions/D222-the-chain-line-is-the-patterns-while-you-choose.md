@@ -1,5 +1,5 @@
 # D222 — The chain line is the patterns while you choose, a copy joins the chain, holding `remove` clears it, and every host says what to do next
-**2026-12-31 · decided (Kenny: four points on 2026-12-30, prototype 4 as a whole on 2026-12-31); what is marked ⚠ is not ruled · amends D213 (c, f, rule 4), D214 (items 5, 8), D216 (items 5, 9, 11), D217 (items 8, 9, 14, 15), D218 (items 4 to 6, 11), and D60 and D135 for `pattern`'s latch · issues 5 and 322 · to be built**
+**2026-12-31 · decided (Kenny: four points on 2026-12-30, prototype 4 as a whole on 2026-12-31); what is marked ⚠ is not ruled · amends D213 (c, f, rule 4), D214 (items 5, 8), D216 (items 5, 9, 11), D217 (items 8, 9, 14, 15), D218 (items 4 to 6, 11), and D60 and D135 for `pattern`'s latch · issues 5 and 322 · the engine's half built 2026-12-31**
 
 Kenny tried the chain line as built and found it unlike the prototype Kenny had praised. The builds
 followed prototype 3, which Kenny had not tried, and lost things that prototypes 2 and 3 both had. Kenny then
@@ -231,7 +231,7 @@ loop of every place, which nothing on screen shows, is what makes added places s
 "designed 2026-12-31 (D222)".
 
 **No new ABI number** ⚠. No command, layout or field moves (the reading of D191 item 8), and ABI 22 is not on `main`, which is
-at 21. If ABI 22 ships first, this takes 23. Two fixtures wait in `fixtures/designed/`: `patterns-loop`, three views changed, and
+at 21. If ABI 22 ships first, this takes 23. Two fixtures hold it: `patterns-loop`, three views changed, and
 `patterns-loop-ends`, new.
 
 **What changes in D214:** item 5, "`CHAIN` does not", becomes "`CHAIN` does". Item 8's "with every place picked, the first"

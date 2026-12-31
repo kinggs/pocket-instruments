@@ -199,16 +199,16 @@ extern "C" {
                                keeps the sound's own A and B; off, it forgets. Stopped, the sound then
                                plays once, on or off. Whatever keys are held, and not a key itself. A
                                pattern that is not the active one, or an index past 15: ignored */
-/* The chain's places (ABI 22; ENGINE.md section 21, designed 2026-12-30; D214). A place is counted
+/* The chain's places (ABI 22; ENGINE.md section 21, designed 2026-12-30 and 2026-12-31; D214, D222). A place is counted
  * from 0 in the chain on show: the next chain while one waits, else the chain. A loop is the
  * moment's: in no snapshot, and PI_CMD_LOOP moves no generation. pi_load ends it. */
 #define PI_CMD_LOOP 37u /* a: a first place, b: a last (either order), value: not 0. Those places
-                               alone repeat; the range already asked for again, and the whole chain
-                               plays. value 0: the whole chain, a and b not read. The chain is kept
+                               alone repeat; the range already asked for again, or every place of the
+                               chain, and the whole chain plays. value 0: the whole chain, a and b not read. The chain is kept
                                whole. Playing, it lands where the playing pattern wraps, going on from
                                the next place if that is in the range; stopped, at once. A first place
                                past the chain's end: ignored; a last one is held to it. PI_CMD_PATTERN
-                               ends a loop, PI_CMD_CHAIN does not */
+                               ends a loop, and so does a PI_CMD_CHAIN that adds a place */
 #define PI_CMD_REMOVE 38u /* The places of the loop asked for leave the chain, or its last place if
                                there is none. The patterns are kept, and one place always stays. Playing,
                                the shorter chain is the next chain and goes on with what followed, with
