@@ -341,6 +341,20 @@ pub unsafe extern "C" fn pi_view(engine: *const Engine, buf: *mut u8, cap: u32) 
     keys::VIEW_SIZE as u32
 }
 
+/// §23 (D227): the position of slider A that a host with a scale chosen sends in place of
+/// `value`, or `SNAP_NONE`. Pure: no engine, any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn pi_snap(
+    sound: u32,
+    sampled: u32,
+    value: u32,
+    root: u32,
+    scale: u32,
+    way: u32,
+) -> u32 {
+    crate::scale::snap(sound, sampled != 0, value, root, scale, way)
+}
+
 /// D50: track `track`'s sample, `frames` 16-bit mono frames at 44.1 kHz. Null or 0 frames
 /// clears it. Returns 1 if the sample was taken, 0 if cleared or refused (a track past 15,
 /// or data not aligned to 2 bytes). A sample that was sounding stops.
