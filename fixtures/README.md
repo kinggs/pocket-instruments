@@ -1431,3 +1431,9 @@ range as its first and last place, a hex digit each, or `-` for none; a place as
 It waited in `designed/` for the build and moved up unchanged. Rack's self-test of
 Rhythm takes it (`rack/rhythm.jq`); the Probe's (`rack/fixtures.jq`) leaves it out, as the Probe plays
 format 1 alone.
+
+## `snap.txt` (2026-12-31: a scale for slider A, `ENGINE.md` §23, D227)
+
+`pi_snap`'s answers, a row each, worked by hand from §23's rules before the core had the function; the
+file's head has the notes' positions and says why each group of rows is there. The native build is held to
+it by `core/src/tests/scale.rs`, the WebAssembly by `harness/snap.test.mjs`.
