@@ -1,5 +1,6 @@
-//! §21, designed 2026-12-30 (ABI 22; D214, D215): `LOOP`, `REMOVE` and `COPY_FROM`. A test for each
-//! bullet and row of that part. `fixtures/patterns-loop.json` walks them through every harness.
+//! §21, designed 2026-12-30 (ABI 22; D214, D215): `LOOP`, `REMOVE` and `COPY_FROM`, and what D222
+//! changed in them (designed 2026-12-31). A test for each bullet and row of both parts.
+//! `fixtures/patterns-loop.json` and `patterns-loop-ends.json` walk them through every harness.
 
 use super::*;
 
@@ -142,10 +143,10 @@ fn a_place_past_the_end_is_ignored_and_a_last_one_held_to_it() {
     // Held to the same places, it is the same range, so it lets go.
     h.block(1, &[drag(1, 2)]);
     assert_eq!(looped(&h).1, NONE);
-    // Every place of a full chain.
+    // All but the first of a full chain: every place is no loop (D222).
     let mut h = with(&[0; 16]);
-    h.block(1, &[drag(0, 255)]);
-    assert_eq!(looped(&h).1, (0, 16));
+    h.block(1, &[drag(1, 255)]);
+    assert_eq!(looped(&h).1, (1, 15));
 }
 
 #[test]
@@ -199,13 +200,10 @@ fn stop_and_play_and_a_reset_keep_the_loop_and_begin_at_its_first() {
 }
 
 #[test]
-fn a_new_chain_ends_the_loop_where_it_lands_and_a_place_added_does_not() {
+fn a_new_chain_ends_the_loop_where_it_lands() {
     let mut h = at_bar(&[0, 1, 2], 1);
     h.block(1, &[tap(1)]);
     assert_eq!(bars(&mut h, 1), [1]);
-    h.block(1, &[chain(6)]);
-    assert_eq!(bars(&mut h, 2), [1, 1], "the loop goes on");
-    assert_eq!(line(&h).2, [0, 1, 2, 6]);
     h.block(1, &[pattern(4), chain(5)]);
     assert_eq!(looped(&h), ((1, 1), NONE, 0), "until the new chain lands");
     assert_eq!(bars(&mut h, 3), [4, 5, 4]);
@@ -214,6 +212,110 @@ fn a_new_chain_ends_the_loop_where_it_lands_and_a_place_added_does_not() {
     let mut h = with(&[0, 1, 2]);
     h.block(1, &[tap(2), pattern(7)]);
     assert_eq!(looped(&h), (NONE, NONE, 0));
+}
+
+// D222: before it, a place added left the loop (D214 item 5), and was not heard.
+#[test]
+fn a_place_added_ends_the_loop_whose_bar_plays_out() {
+    let mut h = at_bar(&[0, 1, 2], 1);
+    h.block(1, &[tap(1)]);
+    assert_eq!(bars(&mut h, 1), [1]);
+    h.block(1, &[chain(6)]);
+    assert_eq!(looped(&h), ((1, 1), NONE, 2));
+    assert_eq!(bars(&mut h, 4), [2, 6, 0, 1], "on from the place after");
+    assert_eq!(looped(&h).0, NONE);
+    // Asked for and not yet playing, it never begins; in a next chain too.
+    h.block(1, &[tap(3), chain(7)]);
+    assert_eq!(looped(&h), (NONE, NONE, 2));
+    h.block(1, &[pattern(4), chain(5), tap(1), chain(3)]);
+    assert_eq!(looped(&h), (NONE, NONE, 0));
+    assert_eq!(bars(&mut h, 3), [4, 5, 3]);
+    // By the keys: pattern held, the first chooses and the next adds.
+    let mut h = at_bar(&[0, 1, 2], 1);
+    h.block(
+        1,
+        &[
+            cmd(CMD_KEY_DOWN, 17, 0, 0),
+            cmd(CMD_KEY_DOWN, 4, 0, 0),
+            cmd(CMD_KEY_DOWN, 5, 0, 0),
+            tap(1),
+        ],
+    );
+    assert_eq!(looped(&h).1, (1, 1));
+    h.block(1, &[cmd(CMD_KEY_DOWN, 6, 0, 0)]);
+    assert_eq!(looped(&h).1, NONE);
+    assert_eq!(line(&h).3, [4, 5, 6]);
+}
+
+#[test]
+fn stopped_a_place_added_ends_the_loop_at_once_and_with_none_moves_nothing() {
+    let mut h = with(&[4, 5, 6]);
+    h.block(1, &[tap(2), chain(7)]);
+    assert_eq!(line(&h), (4, 0, vec![4, 5, 6, 7], vec![]));
+    assert_eq!(looped(&h), (NONE, NONE, 0));
+    // A next chain left waiting by a stop lands with it, but only where a loop was asked for.
+    for (c, want) in [
+        (tap(1), (2, 0, vec![2, 3, 1], vec![])),
+        (whole(), (2, 0, vec![2, 3, 1], vec![])),
+        (chain(6), (0, 0, vec![0, 1], vec![2, 3, 6, 1])),
+    ] {
+        let mut h = at_bar(&[0, 1], 1);
+        h.block(1, &[pattern(2), chain(3), play(0)]);
+        h.block(1, &[c, chain(1)]);
+        assert_eq!(line(&h), want);
+    }
+    // A loop asked for before the stop, not yet begun, is ended too.
+    let mut h = at_bar(&[0, 1, 2], 2);
+    h.block(1, &[tap(2), play(0)]);
+    h.block(1, &[chain(3)]);
+    assert_eq!(line(&h), (0, 0, vec![0, 1, 2, 3], vec![]));
+    assert_eq!(looped(&h), (NONE, NONE, 0));
+}
+
+#[test]
+fn a_seventeenth_is_ignored_and_ends_nothing() {
+    for playing in [0, 1] {
+        let mut h = with(&[0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]);
+        h.block(2, &[cmd(CMD_RESET, 0, 0, 0), play(playing)]);
+        h.block(1, &[tap(9)]);
+        let (seen, g) = (h.view(), h.generation());
+        h.block(1, &[chain(3)]);
+        assert_eq!((looped(&h).1, h.generation()), ((9, 1), g));
+        assert_eq!(seen[64..96], h.view()[64..96]);
+    }
+}
+
+#[test]
+fn every_place_is_no_loop_and_one_place_cannot_loop() {
+    // Playing: it lets go of the loop there is, and begins none.
+    let mut h = at_bar(&[0, 1, 2], 1);
+    for c in [drag(0, 2), drag(2, 0), drag(0, 200)] {
+        h.block(1, &[c]);
+        assert_eq!(looped(&h), (NONE, NONE, 1));
+        h.block(1, &[tap(2), c]);
+        assert_eq!(looped(&h), (NONE, NONE, 1));
+    }
+    h.block(1, &[drag(0, 1)]);
+    assert_eq!(looped(&h).1, (0, 2), "all but one is a loop");
+    // Every place is the chain on show's: the next chain's, while one waits.
+    h.block(1, &[pattern(4), chain(5), drag(0, 1)]);
+    assert_eq!(looped(&h).1, NONE);
+    h.block(1, &[chain(6), drag(0, 1)]);
+    assert_eq!(looped(&h).1, (0, 2));
+    // Stopped, at once.
+    let mut h = with(&[4, 5, 6]);
+    h.block(1, &[tap(2), drag(0, 2)]);
+    assert_eq!(looped(&h), (NONE, NONE, 0));
+    assert_eq!(line(&h).0, 4);
+    // One place, playing and stopped, and a new chain of one that waits.
+    for playing in [0, 1] {
+        let mut h = with(&[3]);
+        h.block(2, &[cmd(CMD_RESET, 0, 0, 0), play(playing)]);
+        h.block(1, &[tap(0)]);
+        assert_eq!(looped(&h), (NONE, NONE, 0));
+        h.block(1, &[pattern(5), tap(0)]);
+        assert_eq!(looped(&h), (NONE, NONE, 0));
+    }
 }
 
 #[test]
@@ -361,16 +463,15 @@ fn removals_in_one_bar_add_up_and_a_place_added_or_looped_after_joins_them() {
 #[test]
 fn one_place_always_stays_and_the_pattern_is_kept() {
     let mut h = with(&[3]);
-    h.block(1, &[tap(0)]);
     let (snap, g) = (h.snap(), h.generation());
     h.block(1, &[remove(), remove()]);
     assert_eq!((h.snap(), h.generation()), (snap, g), "nothing at all");
-    assert_eq!(looped(&h).1, (0, 1), "not even the loop");
     for playing in [0, 1] {
         let mut h = with(&[2, 3, 4]);
         let used = h.view()[68];
         h.block(2, &[cmd(CMD_RESET, 0, 0, 0), play(playing)]);
-        h.block(1, &[drag(0, 2), remove()]);
+        // Every place is no loop (D222), so each takes the last.
+        h.block(1, &[drag(0, 2), remove(), remove(), remove()]);
         assert_eq!(bars(&mut h, 1).len(), playing as usize);
         assert_eq!(line(&h), (2, 0, vec![2], vec![]), "the first");
         assert_eq!(h.view()[68], used, "every pattern is kept");
@@ -407,6 +508,40 @@ fn a_full_chain_loops_and_loses_its_places_to_the_last() {
         assert_eq!(line(&h).3.len(), n);
     }
     assert_eq!(bars(&mut h, 2), [0, 0]);
+}
+
+// D222: a removal remembers one past the end, so what is added before the bar ends is next.
+#[test]
+fn a_place_added_after_the_last_was_removed_plays_next() {
+    let mut h = at_bar(&[0, 1, 2], 3);
+    h.block(1, &[remove()]);
+    assert_eq!(looped(&h).2, 0, "until then the chain starts over");
+    h.block(1, &[chain(5)]);
+    assert_eq!(looped(&h).2, 2);
+    assert_eq!(bars(&mut h, 3), [5, 0, 1]);
+    // Two places added: the first of them. And two removed, then one added.
+    for (bar, cmds, want) in [
+        (3, vec![remove(), chain(5), chain(6)], [5, 6, 0]),
+        (3, vec![remove(), remove(), chain(5)], [5, 0, 5]),
+        (3, vec![drag(1, 2), remove(), chain(5)], [5, 0, 5]),
+        (3, vec![remove(), tap(0), remove(), chain(5)], [5, 1, 5]),
+        // The one after was the last, and went: the added one stands in its place.
+        (2, vec![remove(), chain(5)], [5, 0, 1]),
+        (1, vec![remove(), chain(5)], [1, 5, 0]),
+        // A loop asked for in between and let go changes nothing of it.
+        (3, vec![remove(), tap(0), tap(0), chain(5)], [5, 0, 1]),
+    ] {
+        let mut h = at_bar(&[0, 1, 2], bar);
+        h.block(1, &cmds);
+        assert_eq!(bars(&mut h, 3), want, "bar {bar}");
+    }
+    // Nothing added, the chain starts over, and a stop forgets it: play begins at the first.
+    let mut h = at_bar(&[0, 1, 2], 3);
+    h.block(1, &[remove()]);
+    assert_eq!(bars(&mut h, 2), [0, 1]);
+    h.block(1, &[remove(), chain(5), play(0)]);
+    start(&mut h);
+    assert_eq!(line(&h), (0, 0, vec![0, 5], vec![]));
 }
 
 // ---- COPY_FROM ----

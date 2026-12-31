@@ -188,6 +188,26 @@ swing and tempo; and after a beat is loaded, when it shows what the beat holds.
 On the page and in Rack, double-click a slider to put it back to the middle. With `bpm` held, a
 double-click sets swing to 0 (slider A) or the tempo to 120 (slider B).
 
+### Playing in a scale
+
+Slider A of the tone (15) and the bass (16) is a note. Choose a scale and, as you move it, it stops only
+on the notes of that scale: E minor, say, or C major pentatonic. The cap stands on the note.
+
+| Where | How |
+|---|---|
+| The page | `menu`, `Settings`, `Scale`: the root in the first list, the scale in the second. It is kept in this browser |
+| A terminal | `:` then `t`. Up and down choose the scale, left and right its root. `esc` closes. It lasts until you leave Rhythm |
+
+The scales are major, minor, major pentatonic, minor pentatonic, and semitones, which is every note. Off is
+how Rhythm starts. In a terminal, a line such as `scale = "E minor"` in the settings file starts it in
+that scale; `pocket-instruments --help` says where the file is.
+
+- With a scale chosen, one press of `t` or `g` is one note up or down, with Shift too.
+- Steps already written keep their notes. Choosing a scale moves nothing until you move the slider.
+- What you record or write is the notes themselves, so a beat plays the same with the scale off, and for
+  anyone you send it to. The scale is not saved in the beat.
+- The other fourteen sounds, and slider B, move as they always do.
+
 ### Tempo, swing and volume
 
 | To set | Do | Range |
@@ -289,7 +309,8 @@ key: `keyboard: q` on key 5, `keyboard: o or space` on `play`. A finger brings u
 One press of `t`, `g`, `y` or `h` moves a slider by a sixteenth of its travel. Hold the key and it
 repeats. In a terminal that reports keys coming up, a held key moves the slider smoothly instead, from one
 end to the other in a second, until you let go. In any terminal, Shift with the key moves it by a
-sixty-fourth, to set a sound finely.
+sixty-fourth, to set a sound finely. [In a scale](#playing-in-a-scale), slider A of sounds 15 and 16
+moves a note a press instead.
 
 ## Every key combination
 
@@ -355,7 +376,8 @@ to die away.
 
 **The tones play in tune.** Slider A moves keys 15 and 16 in semitones, 25 notes from the
 bottom to the top. Because a step keeps its sliders, each step of a tone can be its own note.
-That is how a bass line or a melody is written.
+That is how a bass line or a melody is written. To keep it to a scale, see
+[Playing in a scale](#playing-in-a-scale).
 
 **There is no velocity.** A quieter hit is a shorter one: write that step with slider B lower.
 
@@ -964,7 +986,7 @@ Press `menu` at the corner of the display.
 | `Beat` | `Open a beat`, `Save the beat`, the bank, `Empty`, and `Your last beat` |
 | `Patterns` | Every sound's steps in the keys' place, or the keys again: [below](#the-pattern-every-sound-at-once). In a window that shows both, the row is not there |
 | `Sounds` | For each sound: tap its name to hear it, its switch to change between code and sample, and `through fx` to switch it in or out of the effects. `m` opens it at once |
-| `Settings` | Reduced motion: as the system asks, on, or off |
+| `Settings` | Reduced motion: as the system asks, on, or off. [The scale](#playing-in-a-scale) slider A of sounds 15 and 16 keeps to |
 | `Share` | Shares the whole beat as a link, at once |
 | `Watch a PO-12 played` | Links to two videos by other people |
 | `Credits` | What this is, and what it is not |
@@ -1107,18 +1129,19 @@ A terminal may or may not tell a program when a key comes up. Rhythm works eithe
 chooses by itself.
 
 **Hold mode** is used where the terminal reports key-up: foot, kitty, Ghostty and WezTerm among
-them. Keys are held as on the other hosts. Shift and a function key latches it.
+them. Keys are held as on the other hosts. Shift and a function key latches it. `8` needs no Shift: tap it
+and `pattern` stays on until you press `8` again.
 
 **Tap mode** is used everywhere else, tmux included. The footer shows `tap`. In tap mode:
 
 | Tap | Does |
 |---|---|
 | A grid key | A press and release at once |
-| `7` `8` `9` `u` `i` | Latches `sound`, `pattern`, `bpm`, `function` or `fx`. Tap it again to let go |
+| `7` `9` `u` `i` | Latches `sound`, `bpm`, `function` or `fx`. Tap it again to let go |
 | A grid key, with `fx` latched | Starts that effect. Tap it again to stop it. Tap another key to switch to that effect |
-| `8`, then a grid key | Chooses a pattern |
-| `8`, then Shift with each grid key but the last | Chains patterns |
-| `8`, then `p`, then a grid key | Copies the pattern |
+| `8`, a grid key, `8` | Chooses a pattern |
+| `8`, the grid keys in order, `8` | Makes a chain of those patterns |
+| `8`, `p`, a grid key, `8` | Copies the pattern playing, and leaves the chain as it is |
 | `u`, then `8` | Clears the pattern |
 | `p`, then `t` `g` `y` `h`, while playing | Records each move into the next step that arrives. `p` again turns write mode off |
 | Shift+`p`, then `t` `g` `y` `h`, while playing | Records the slider into every step that arrives. Shift+`p` again, or `esc`, ends it |
@@ -1127,15 +1150,13 @@ them. Keys are held as on the other hosts. Shift and a function key latches it.
 `--keys hold` and `--keys tap` force either mode.
 
 In a terminal that does not report key places, Shift with a number key is read as on a US
-keyboard layout. On another layout, chain with the letter keys or use `--keys hold` in a
-terminal that supports it.
+keyboard layout.
 
 ### The display
 
-While a function key is held or latched, the display lists what each grid key now means: the
-sixteen sounds, the sixteen effects, the volume levels, or the sixteen patterns. The pattern
-list marks each one `used`, `chain` or `next`. The chain line stays under the list,
-so you see a new chain grow.
+While `sound`, `bpm` or `fx` is held or latched, the display lists what each grid key now means: the
+sixteen sounds, the volume levels, or the sixteen effects. `pattern` covers nothing: the grid keys and
+[the chain line](#the-chain-line) show the sixteen patterns.
 
 The status line shows the pattern playing, the chain's place, the pattern that waits, the step
 and the tempo.
@@ -1182,7 +1203,7 @@ The cursor is the two red marks either side of the cell. Every other key does wh
 with a key chooses a sound, and with write mode on a grid key writes a step of the chosen sound,
 wherever the cursor is.
 
-Hold or latch `sound`, `pattern`, `bpm`, `function` or `fx` and the display lists what the keys now
+Hold or latch `sound`, `bpm`, `function` or `fx` and the display lists what the keys now
 mean; let go and the pattern returns. While the list covers the cursor, the arrows do nothing and space
 plays and stops.
 
@@ -1200,22 +1221,30 @@ Move the cursor down past sound 16 to reach it, along it with `←` and `→`, a
 | Space on | Does |
 |---|---|
 | A place | Loops it, and the others go dark. Space on it again plays the whole chain |
-| `+` | Lights it. Each grid key you press now adds its pattern to the end of the chain, up to sixteen places. Space again finishes |
-| `copy` | The next free pattern's key gets a frame. The grid key you press is where the looped place's pattern is copied to, or the one playing if none is looped. A used one asks first: press the same key again to replace it. So does the one playing |
+| `+` | The keys add to the chain: see below |
+| `copy` | The next key is where a copy goes: see below |
 | `remove` | Takes the looped places out of the chain, or the last place if none is looped. The patterns are kept, and one place always stays |
 
-**To loop several places,** hold Shift and press `←` or `→` from one to the other. Let go of Shift and they
-loop. In a terminal that does not report keys coming up (the bottom line says `tap`), press space. `esc`
-drops them. To hear the whole chain again, press space twice on one of the places: the first loops that place
-alone, the second lets it go.
+While you choose patterns, the line and the grid keys are both patterns 1 to 16, and pressing them makes no sound. A
+lit one has steps in it, a small square marks one that is in the chain, and an ochre frame the one playing. Press a grid
+key, or move the cursor to a number and press space. Words on the screen say what to do next: on the bottom line, or
+at 150 columns beside `copy` and `remove`.
 
-**To copy from any place,** hold space on it and press the grid key to copy to. This needs a terminal that
-reports keys coming up; elsewhere, loop the place and use `copy`.
+![Adding to the chain: the line shows the sixteen patterns, and the word copy reads done](../design/term-chain-adding.svg)
+
+| To | Press |
+|---|---|
+| Make a new chain | `8`, the patterns in order, then `8`. Or hold `8` meanwhile, in hold mode |
+| Add to the chain | Space on `+`, the patterns, then space. The cursor is on `done` for you. A loop ends when you add |
+| Copy a pattern | Space on `copy`, then where it goes. It copies the looped place's pattern, or the one playing, and adds the copy to the end of the chain. The next empty pattern has a light frame. A used one asks first: press it again to replace it |
+| Copy any place | In hold mode, hold space on it for half a second, let go, and press where it goes. In tap mode, loop the place and use `copy` |
+| Loop several places | Hold Shift and press `←` or `→` from one to the other. Let go of Shift and they loop; in tap mode, press space. The whole chain, or the places that loop already, plays the whole chain |
+| Clear the chain | In hold mode, hold space on `remove` until it clears. The chain is then the pattern playing, and every pattern is kept. In tap mode, press `8`, the key of the pattern playing, and `8` |
+
+`esc`, or `8` again, finishes a new chain or an addition, and `esc` cancels a copy. So does pressing the pattern
+being copied. Moving the cursor, playing, stopping and writing steps end none of them.
 
 A loop is not saved with the beat. It goes on through stop and play, and a new chain ends it.
-
-`esc` or moving off also ends either one, as do `` ` `` and a function key that shows a list. To start a
-new chain, hold or latch `pattern` and press its patterns in order, as always.
 
 **In a terminal 150 columns wide or more,** and 24 rows or more, the pattern stands beside the
 instrument, a line for each sound, and the weave stays. It is always there; `` ` `` puts
@@ -1224,7 +1253,8 @@ further down, beside words that say where the cursor is.
 
 ![The instrument with the pattern beside it](../design/term-pattern-beside.svg)
 
-The pocket screen has no room for the pattern, and says so when you press `` ` `` or an arrow.
+The pocket screen has no room for the pattern or the chain line, and says so when you press `` ` `` or an arrow.
+There `8` and the grid keys make a chain: it is spelled in the second row, and the words are at the bottom.
 
 ### Commands
 
@@ -1244,7 +1274,7 @@ Press `:` and type a command, then enter. `esc` closes the line.
 | `:q` or `:quit` | Leaves |
 
 A single letter on the command line shows one row of the list: `p` playing it, `k` the keys,
-`b` the bank, `s` the sounds, `t` the settings, `l` the link, `v` two videos, `q` leaving.
+`b` the bank, `s` the sounds, `t` the settings and the scale, `l` the link, `v` two videos, `q` leaving.
 
 **The sounds sheet** opens with `m`. A grid key switches its sound between code and sample and
 plays it. Shift and a grid key switches the sound in or out of the effects. `esc` or `m`

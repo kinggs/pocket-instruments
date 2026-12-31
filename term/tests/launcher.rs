@@ -68,7 +68,8 @@ fn the_config_file_reads_each_key_and_value() {
             keys: Some(Some(Mode::Hold)),
             colour: Some(false),
             audio: Some(Backend::PipeWire),
-            reduced: Some(true)
+            reduced: Some(true),
+            ..Default::default()
         }
     );
     assert_eq!(
@@ -80,6 +81,15 @@ fn the_config_file_reads_each_key_and_value() {
         parse_config("keys = \"auto\"", "c").unwrap().keys,
         Some(None)
     );
+    assert_eq!(
+        parse_config("scale = \"e minor\"", "c")
+            .unwrap()
+            .scale
+            .map(|s| s.to_string()),
+        Some("E minor".to_string())
+    );
+    assert!(parse_config("scale = \"E\"", "c").is_err());
+    assert!(parse_config("scale = \"H minor\"", "c").is_err());
     assert_eq!(
         parse_config("keys=\"tap\"", "c").unwrap().keys,
         Some(Some(Mode::Tap)),
@@ -126,7 +136,7 @@ fn the_config_file_refuses_what_it_does_not_read_with_the_line() {
     );
     assert_eq!(
         e("volume = 3"),
-        "config.toml:1: unknown key volume (keys, colour, audio, reduced_motion)"
+        "config.toml:1: unknown key volume (keys, colour, audio, reduced_motion, scale)"
     );
     assert_eq!(
         e("[rhythm]"),
@@ -164,6 +174,7 @@ fn an_option_wins_over_the_file_and_the_file_over_no_color() {
         colour: Some(true),
         audio: Some(Backend::None),
         reduced: Some(true),
+        ..Default::default()
     };
     let s = resolve(&none, &file, &no_color());
     assert_eq!(

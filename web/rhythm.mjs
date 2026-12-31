@@ -490,9 +490,10 @@ function letLooseGo(v) {
 // The slider from where the hand is (§20), as a drag would move it.
 function nudge(which, d) {
   const from = latest.view ? capOf(latest.view, which) : 32768;
-  slide(which, from + d);
+  // With a scale chosen a press is the next note that way (D227 item 5).
+  const v = slide(which, inScale(which, from, d > 0 ? 1 : 2) ?? from + d);
   loose[which] = finger[which] ? null : { after: sent, step: null };
-  placeCap(which, Math.max(0, Math.min(65535, from + d)));
+  placeCap(which, v);
 }
 // The volume has no edit of its own: it is bpm held and a key (ENGINE.md §13), and that use of
 // bpm keeps its release from stepping the tempo. Not while bpm is already down.
@@ -580,7 +581,7 @@ function closeMenu() {
 }
 // Tab and Shift+Tab go round what the menu holds, and never out under it (aria-modal).
 function trapFocus(e) {
-  const can = [...$("menu").querySelectorAll("button, a[href], input, textarea")].filter(
+  const can = [...$("menu").querySelectorAll("button, a[href], input, select, textarea")].filter(
     (el) => !el.disabled && el.getClientRects().length,
   );
   if (!can.length) return;
@@ -819,11 +820,23 @@ const CAP_H = 44; // the cap's height in px, as .sl .cap draws it (D139; 26 unti
 const finger = [null, null]; // { id, y, from, value } while a finger is on it
 const bpmHeld = (v) => !!v && !!((u32(v, 8) >> KEY.bpm) & 1);
 const capOf = (v, which) => (bpmHeld(v) || hand[which] === null ? shown(v, which) : hand[which]);
+// Returns where the slider went: with a scale chosen, the nearest note (D227).
 function slide(which, value) {
-  const v = Math.max(0, Math.min(65535, Math.round(value)));
+  let v = Math.max(0, Math.min(65535, Math.round(value)));
+  v = inScale(which, v) ?? v;
   // With bpm held (as far as this page has pressed it) a slider is swing or tempo: not the hand.
   if (!holders[KEY.bpm].size) hand[which] = v;
   send([CMD.param, which, 0, v]);
+  return v;
+}
+// Where the scale puts slider `which` (D227; pi_snap, ENGINE.md §23), or null where it has no say: off,
+// slider B, a sound that is no tone, or bpm held, when the slider is the swing. `way`: 0 the nearest
+// note, 1 the next up, 2 the next down.
+function inScale(which, value, way = 0) {
+  const v = latest.view;
+  if (which || !tuning.kind || !v || !loom || holders[KEY.bpm].size || bpmHeld(v)) return null;
+  const at = loom.snap(v[26], (u16(v, 18) >> v[26]) & 1, value, tuning.root, tuning.kind, way);
+  return at < 0 ? null : at; // PI_SNAP_NONE, as the .wasm gives it
 }
 // D63: a double-click (or double-tap) puts a slider back to its starting value, as a Rack
 // knob does: a sound's middle (pi_init's 32768), or with bpm held, swing 0 and 120 bpm
@@ -846,8 +859,7 @@ sliders.forEach((el, which) => {
     let from = latest.view ? capOf(latest.view, which) : 32768;
     const now = performance.now();
     if (now - lastDown[which] < DOUBLE_MS) {
-      from = home(which);
-      slide(which, from);
+      from = slide(which, home(which));
       placeCap(which, from);
       lastDown[which] = -Infinity; // a third press starts again
     } else lastDown[which] = now;
@@ -863,8 +875,7 @@ sliders.forEach((el, which) => {
     );
     if (v === f.value) return;
     f.value = v;
-    slide(which, v);
-    placeCap(which, v);
+    placeCap(which, slide(which, v));
   });
   const up = (e) => {
     if (!finger[which] || finger[which].id !== e.pointerId) return;
@@ -951,6 +962,7 @@ async function weaver(wasm) {
   return {
     colours,
     fern,
+    snap: pi.pi_snap,
     weave(view, flags) {
       const mem = new Uint8Array(pi.memory.buffer);
       mem.set(view.subarray(0, VIEW_LEN), base);
@@ -1078,6 +1090,31 @@ function setMotion(m) {
 for (const b of document.querySelectorAll("#sheetSettings [data-motion]"))
   b.addEventListener("click", () => setMotion(b.dataset.motion));
 still.addEventListener("change", showMotion);
+
+// --- Settings: the scale slider A of the two tones is held to (D227): a root, 0 to 11 from C, and the
+// core's PI_SCALE_*, in the lists' order. Kept beside reduced motion, never in the beat. ---
+const SCALE = "pocket-instruments/rhythm/scale";
+const scaleKept = !auto || auto === "scale" || auto === "scalekept";
+const tuning = { root: 0, kind: 0 };
+const lists = [$("scaleRoot"), $("scaleKind")];
+function setScale(root, kind) {
+  if (!lists[0].options[root] || !lists[1].options[kind]) return;
+  Object.assign(tuning, { root, kind });
+  lists[0].selectedIndex = root;
+  lists[1].selectedIndex = kind;
+  lists[0].disabled = kind === 0 || kind === 5; // off and semitones have no root
+}
+try {
+  const kept = scaleKept && /^(\d+) (\d+)$/.exec(localStorage.getItem(SCALE) || "");
+  if (kept) setScale(+kept[1], +kept[2]);
+} catch {}
+for (const el of lists)
+  el.addEventListener("change", () => {
+    setScale(lists[0].selectedIndex, lists[1].selectedIndex);
+    try {
+      if (scaleKept) localStorage.setItem(SCALE, `${tuning.root} ${tuning.kind}`);
+    } catch {}
+  });
 
 // --- Drawing: from the latest view only (§14, "What a host does with it"). ---
 const u16 = (v, i) => v[i] | (v[i + 1] << 8);
@@ -2206,6 +2243,7 @@ const rhythm = {
   shared: null, // issue 7: the fragment the page last read as a link; the link Share last made
   previous: () => previous(),
   reduced: () => stillNow(), // Settings' reduced motion; a check may also ask for it without either
+  tuning, // Settings' scale: root and kind
   motion: () => motion, // Settings' choice: "system", "on" or "off"
   menuSheet: () => menuSheet, // the menu's sheet shown, or null
   patternsAt: null, // a check may ask for one of its places in any window

@@ -5011,6 +5011,9 @@ save wait on the `beat/` crate (issue 140). Since built on the page too, the sam
 
 ### §21, designed 2026-12-30: a loop inside the chain, a place taken out, a copy that names its source (ABI 22; D213, D214, D215; built in the core the same day, "Built" at the end)
 
+*(Three rules changed on 2026-12-31, D222, in the part after this one: a place added ends a loop, every place is no loop, and
+a place added after the last was removed is next.)*
+
 D213 rules the gestures. No snapshot, beat file or link changes: a loop is the moment's.
 
 | Type | Name | Arguments |
@@ -5185,7 +5188,7 @@ the model's. `pi_size` 24 768 to 24 776; the `.wasm` 59 804 to 61 167 bytes (P1'
 frame: none the bench can see (`make pairs`, ten rounds: `beat` 15.6 and 15.6 ns, `rack` 27.9 and 28.0,
 every case within the rounds' spread).
 
-### §21, designed 2026-12-31 (D222): what ends a loop, what never begins one, and a place added after a removal (not built yet)
+### §21, designed 2026-12-31 (D222): what ends a loop, what never begins one, and a place added after a removal (D222; built in the core the same day, "Built" at the end)
 
 Three rules of the part above change. Nothing else in it does: no command, view byte, snapshot or event is new.
 
@@ -5240,6 +5243,20 @@ one added at 33 is heard at 34, where the first place would have been.
 **Proven when built by:** both files moved into place unchanged and run by every harness; a rule test for each
 sentence above, and the rule tests of the part above that say otherwise changed by this decision; the other traces, views
 and renders unmoved; planted faults caught by name.
+
+**Built in the core (2026-12-31; ABI 22 still).** `ask_loop`, `add` and `remove` in `core/src/seq.rs`. Both files moved into
+place first, and the core as it was failed `patterns-loop-ends` at its second view, the first new rule; with the rules it passed as
+worked at its first run. In the report nothing but `patterns-loop`'s `ask=00` lines moved. Against the library from before:
+- `make fuzz` built with `-DFUZZ_BEFORE_D222`, which sends no `LOOP` and no `REMOVE`: 2 000 seeds, the same bytes. With them, 219 of
+  the 2 000 differ, as they should.
+- **That they differ only here:** a throwaway harness sent one command a call, 20 000 seeds and 2.3 million calls, and gave the old
+  library rules 1 and 2 as the commands they equal (`LOOP` 0 for a `LOOP` of every place, 233 000 times; `LOOP` 0 before a `CHAIN` or a
+  key that adds, 76 000 times). Every byte of the sound, the events, the view, the snapshot and the generation was the same up to
+  each seed's first place added past a removed end (18 781 seeds), where a seed stopped: there the old core's next place
+  was 0 and the new one's was the place added, or, in one seed, the bar ended on that very frame and each played its own.
+
+Nine faults planted, the unplanted copy passing first, all caught by name. `pi_size` is 24 776 as before; the `.wasm` 61 167 to
+61 364 bytes (the bar is 64 KB).
 
 ## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
@@ -5445,3 +5462,27 @@ one command, `CELL` (D198, §13).
 E1 (another pattern is shown, not edited), E5 (chains append only) and the Rack read (D187) do not
 change. The ruling alone moves no command, view byte, snapshot byte, call, trace or fixture; §13's
 rule moves three fixtures when it is built.
+
+## 23. The scale: slider A held to a scale's notes, by the hosts (`pi_snap`; designed 2026-12-31; D227 ⚠; in ABI 22)
+
+A host with a scale chosen asks the core which position of slider A to send in place of the hand's. The engine
+itself does not know a scale: no command, no view byte, no snapshot byte, and no sound changes.
+
+`pi_snap(sound, sampled, value, root, scale, way)`: pure, takes no engine, any thread. `sound` 0 to 15;
+`sampled` not 0 when that sound plays its sample (the view's bytes 18 and 19); `root` 0 to 11, C to B; `way` 0
+the nearest, 1 the next note up, 2 the next down.
+
+- **The positions.** Slider A of sounds 15 and 16 is a note n, 0 to 24, n = floor(value × 24 / 65535) (D49; a
+  sample's 25 semitones by the same rule, D50). Note n's position is the lowest value that plays it,
+  p(n) = ceil(65535 n / 24). p(12) is 32768, the slider's middle, and p(24) is 65535, the only value that plays 24.
+- **The names.** Note 0 is an A on both (A2 and A0), and on 15's sample. On 16's sample it is a C.
+- **The scales,** in semitones above the root: 1 major 0 2 4 5 7 9 11; 2 minor 0 2 3 5 7 8 10; 3 major
+  pentatonic 0 2 4 7 9; 4 minor pentatonic 0 3 5 7 10; 5 semitones, all twelve.
+- **The nearest** is the p(n) in the scale closest to `value`; between two as close, the lower.
+- **The next** is counted from the note `value` plays: the first in the scale above it, or below it. With none
+  left that way, the last one in the scale that way.
+- **`PI_SNAP_NONE`, 0xFFFFFFFF,** for any other sound, `scale` 0 or past 5, `root` past 11 or `way` past 2: the
+  host does what it does with no scale.
+
+Two octaves hold at least 10 notes of every scale here. `fixtures/snap.txt` has positions worked by hand from
+these rules, and the native and WebAssembly builds are both held to it.
