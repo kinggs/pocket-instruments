@@ -431,8 +431,8 @@ pub const SHORTCUTS: &[Shortcut] = &[
     Shortcut {
         hits: &[(Hit::Esc, Does::LetGo)],
         map: "`esc`",
-        help: Some(("esc", "lets go")),
-        helper: Some((5, "esc", "leave the pattern; let every latch go")),
+        help: Some(("esc", "back, menu")),
+        helper: Some((5, "esc", "leave the pattern; latches go; or the menu")),
     },
     Shortcut {
         hits: &[(Hit::Shifted(';'), Does::Line)],
@@ -1268,6 +1268,18 @@ impl Host {
         }
     }
 
+    /// Nothing for `esc` to let go of, so it opens the list `:` opens (D227, Kenny 2026-12-31): no
+    /// key or slider held, no latch, nothing being chosen, no cursor in sight. What `esc` never let go
+    /// (write mode, a loop, an answer) does not count (⚠ D225 item 10).
+    pub fn at_rest(&self) -> bool {
+        self.down_mask() | self.latched == 0
+            && self.glide.iter().all(Option::is_none)
+            && self.pick.is_none()
+            && self.range.is_none()
+            && self.held.is_none()
+            && self.spot().is_none()
+    }
+
     pub fn is_latched(&self, k: u8) -> bool {
         self.latched >> k & 1 != 0
     }
@@ -1807,6 +1819,7 @@ impl Host {
             Does::Cursor(way) => self.move_cursor(way, e.kind == Kind::Repeat, e.shift),
             Does::LetGo if self.pick.is_some() => self.finish(),
             Does::LetGo if self.spot().is_some() => self.lose_cursor(),
+            Does::LetGo if self.at_rest() => self.overlay = Overlay::Command(String::new()),
             Does::LetGo => self.let_go(),
             Does::QuitAll => self.actions.push(Action::QuitAll),
         }
@@ -1860,6 +1873,8 @@ impl Host {
             return;
         }
         match e.key {
+            // Not its repeat: the press that opened the list may still be down.
+            Key::Esc if e.kind == Kind::Repeat => {}
             Key::Esc => self.overlay = Overlay::None,
             Key::Enter => {
                 self.overlay = Overlay::None;

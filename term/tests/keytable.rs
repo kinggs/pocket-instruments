@@ -164,7 +164,10 @@ fn the_helpers_shortcut_lines() {
                 "`  arrows  space",
                 "the pattern, and back; move in it; step on, off"
             ),
-            ("esc  ^q", "leave the pattern; let every latch go; quit"),
+            (
+                "esc  ^q",
+                "leave the pattern; latches go; or the menu; quit"
+            ),
             (":", "a command line: w e link bank new q"),
         ]
     );
