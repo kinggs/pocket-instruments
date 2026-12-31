@@ -712,7 +712,7 @@ export async function chainChecks({ cdp, run, hold, upright, wide }) {
     );
   // With every pattern used, none is framed (a copy waits still).
   await run(
-    `const r = window.rhythm; r.send(...Array.from({ length: 12 }, (_, i) => [29, 0, 0, i + 4]));`,
+    `const r = window.rhythm; r.send([27, 0, 0, 0], ...Array.from({ length: 12 }, (_, i) => [29, 0, 0, i + 4]));`,
   );
   same(
     "every pattern used: none is free",
