@@ -53,14 +53,14 @@ button {
 }
 
 /* The instrument fills the screen, and nothing is under it: what was is in the menu (D155
-     item 3, D157 items 1 and 5). The page scrolls only where a window is under 600 px tall (560 until D216).
+     item 3, D157 items 1 and 5). The page scrolls only where a window is under 560 px tall, or 600 with the chain line (D216, D228).
      D139 item 7: the edge is 8 px a side (table 2, hem 2, padding 4; 16 until then: 6, 2 and 8). */
 .table {
   position: relative;
   width: min(100vw, 430px);
   margin: 0 auto;
   height: 100svh;
-  min-height: 600px;
+  min-height: 560px;
   padding: 2px;
   padding-top: max(2px, env(safe-area-inset-top));
   padding-bottom: max(2px, env(safe-area-inset-bottom));
@@ -322,8 +322,8 @@ button {
 
 /* Grid keys: square (a column's width) while the screen is tall enough, shorter when it is
      not, never under 60 px. Not aspect-ratio: with a max-height it narrows the key instead.
-     22 px is the edge and the three gaps across (38 until D139); 416 px what is not keys down
-     the screen, the chain line and controls of 160 px in it (374 until D216). 92 px at 390 by 844 (88 until D139). */
+     22 px is the edge and the three gaps across (38 until D139); 374 px what is not keys down
+     the screen, and 416 with the chain line and controls of 160 px in it (D216, D228). 92 px at 390 by 844 (88 until D139). */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -332,7 +332,7 @@ button {
   position: relative;
 }
 .k {
-  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 416px) / 4), 200px);
+  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 374px) / 4), 200px);
   position: relative;
   isolation: isolate;
   --face: var(--tile);
@@ -488,9 +488,25 @@ button {
 /* The bottom block: both sliders on the left, the function keys on the right. */
 .bottom {
   flex: 1;
-  min-height: 0;
+  min-height: 204px;
   display: flex;
   gap: 10px;
+}
+/* The sizes with the chain line there: html[data-line], which showLine() sets (D228). */
+html[data-line] .table {
+  min-height: 600px;
+}
+html[data-line] .k {
+  height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 416px) / 4), 200px);
+}
+html[data-line] .bottom,
+html[data-line] .fkeys .row,
+html[data-layout="side"] .bottom,
+html[data-layout="side"] .fkeys .row {
+  min-height: 0;
+}
+html:not([data-line]) .chain {
+  display: none;
 }
 /* The chain line (D213, D216; the boards PatChain and PatPhone): `copy` over `remove`, then two rows of
      eight places. Under the 48 px floor, as a step is. */
@@ -646,7 +662,7 @@ button {
 }
 .fkeys .row {
   flex: 1;
-  min-height: 0;
+  min-height: 96px;
   display: grid;
   grid-template-rows: minmax(0, 1fr); /* a word never makes its key taller */
   gap: 4px;
@@ -1161,13 +1177,19 @@ html[data-layout="side"] .body {
   display: grid;
   gap: 12px;
   grid-template-columns: calc(4 * var(--k) + 6px) var(--right);
+  grid-template-rows: 124px minmax(0, 1fr);
+}
+html[data-layout="side"][data-line]:not([data-pair]) .body {
   grid-template-rows: 124px 78px minmax(0, 1fr);
 }
 html[data-layout="side"] .grid {
   grid-column: 1;
-  grid-row: 1 / 4;
+  grid-row: 1 / 3;
   grid-template-columns: repeat(4, var(--k));
   align-content: start;
+}
+html[data-layout="side"][data-line]:not([data-pair]) .grid {
+  grid-row: 1 / 4;
 }
 html[data-layout="side"] .k,
 html[data-layout="tablet"] .k {
@@ -1185,6 +1207,9 @@ html[data-layout="side"] .chain {
 }
 html[data-layout="side"] .bottom {
   grid-column: 2;
+  grid-row: 2;
+}
+html[data-layout="side"][data-line]:not([data-pair]) .bottom {
   grid-row: 3;
 }
 html[data-layout="side"] .swap b,

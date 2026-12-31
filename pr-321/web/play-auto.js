@@ -1916,8 +1916,8 @@ async function playFixture(name) {
       hold(keyEl(c.key), ids[c.key]);
     } else if (c.cmd === "key_up") {
       lift(keyEl(c.key), ids[c.key]);
-      // Down for under half a second with no key pressed, `pattern` stays on: `done` lets it go (D222).
-      if (c.key === 17 && asking()) byId("chainCopy").click();
+      // Down for under half a second with no key pressed, `pattern` stays on: again lets it go (D222).
+      if (c.key === 17 && asking()) tap(keyEl(17), pid++);
     } else if (c.cmd === "param") r.slide(c.slider, c.value);
     else {
       const e = pedit(c);
@@ -2064,9 +2064,8 @@ async function phaseShift() {
   const chainOf = (v) => nibbles(v, 72, v[66]);
   let v = await settle();
   take();
-  // 1. Chain by a mouse (D222): click pattern, which stays on; click keys 2, 3 and 1; click `done`: the
+  // 1. Chain by a mouse (D222): click pattern, which stays on; click keys 2, 3 and 1; click it again: the
   // chain 2 3 1 (stopped, it is the chain at once).
-  const done = byId("chainCopy");
   click(r.fkeys[1]);
   v = await settle((x) => u32(x, 8) === 1 << 17, "pattern stays on");
   click(r.keys[1]);
@@ -2079,8 +2078,8 @@ async function phaseShift() {
   v = await settle((x) => chainOf(x) === "120", "a click on key 1 chained pattern 1");
   await frames2();
   D.mouse.afterThird = { held: u32(v, 8), lit: lit(1) };
-  done.click();
-  v = await settle((x) => u32(x, 8) === 0, "done let pattern go");
+  click(r.fkeys[1]);
+  v = await settle((x) => u32(x, 8) === 0, "pattern again let it go");
   await frames2();
   D.mouse.end = {
     chain: chainOf(v),

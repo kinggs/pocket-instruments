@@ -1,6 +1,7 @@
 // The chain line and choosing a pattern, held to D222's contract: every press in every state, what it
 // sends and the words it leaves, worked by hand from docs/decisions/D222, not read off the page. Run by web/hit.mjs,
-// in Chromium, by real touches at 390 by 844 and by a real mouse and computer keys at 1280 by 800.
+// in Chromium: the whole table by real touches on a tablet, where the keys and the line are both there; a phone's
+// two views, the steps with the line and the keys without it (D228); a real mouse and computer keys at 1280 by 800.
 //
 // A scenario is a beat and steps; a step is [what is pressed, what was sent, the words after it]. Pressed: "tap",
 // "down", "move" (the finger that is down), "up", "hold <ms>" (down, a wait, and no lift), "cancel", of a target:
@@ -18,7 +19,8 @@ const NEW = "new chain / press patterns in order",
   DOWN = "32 17 0 0",
   UP = "33 17 0 0",
   key = (k) => `32 ${k} 0 0 | 33 ${k} 0 0`,
-  ones = (n) => Array(n).fill(0);
+  ones = (n) => Array(n).fill(0),
+  ONES = Array(15).fill(1).join(" ");
 
 // Patterns 1 to 4 are used in every one of them; the chain is 1 1 1 2 where none is given.
 const SCENES = [
@@ -263,9 +265,9 @@ const SCENES = [
     "adding: sixteen is full, and does not end it",
     { chain: ones(15) },
     [
-      ["tap place 16", "", "chain … 1 / press to add, then done"],
-      ["tap key 3", "28 0 0 2", "chain … 3 / the chain is full. Press done"],
-      ["tap key 4", "28 0 0 3", "chain … 3 / the chain is full. Press done"],
+      ["tap place 16", "", ADD(ONES)],
+      ["tap key 3", "28 0 0 2", `chain ${ONES} 3 / the chain is full. Press done`],
+      ["tap key 4", "28 0 0 3", `chain ${ONES} 3 / the chain is full. Press done`],
       ["tap copy", "", ""],
     ],
   ],
@@ -434,6 +436,74 @@ const WIDE = [
   ],
 ];
 
+// A phone with the steps up: the line and its gestures, and the keys come back while choosing, the line kept.
+const PHONE_STEPS = [
+  [
+    "a phone's steps view: loop, drag, hold, add, clear",
+    {},
+    [
+      ["tap place 2", "37 1 1 1", "looping place 2. Again for all"],
+      ["down place 1", "", "looping place 2. Again for all"],
+      ["move place 3", "", "let go to loop places 1 to 3"],
+      ["up", "37 0 2 1", "looping 1 to 3. Again for all"],
+      ["hold 600 place 4", "", COPY(2)],
+      ["up", "", COPY(2)],
+      ["tap key 7", "39 1 0 6; 28 0 0 6", "copied 2 to 7 and added it"],
+      ["tap place 6", "", ADD("1 1 1 2 7")],
+      ["tap place 9", "28 0 0 8", ADD("1 1 1 2 7 9")],
+      ["tap key 3", "28 0 0 2", ADD("1 1 1 2 7 9 3")],
+      ["tap copy", "", ""],
+      ["tap pattern", DOWN, NEW],
+      ["tap key 3", key(2), ADD("3")],
+      ["tap place 4", "32 3 0 0; 33 3 0 0", ADD("3 4")],
+      ["tap copy", UP, ""],
+      ["hold 950 remove", "27 0 0 2", "cleared to pattern 3"],
+      ["up", "", "cleared to pattern 3"],
+    ],
+  ],
+];
+// A phone with the keys up (D228): `pattern` and the keys, no line, and no word names a key that is not there.
+const PHONE_KEYS = [
+  [
+    "a phone's keys view: pattern, the keys, pattern",
+    {},
+    [
+      ["tap key 5", key(4), ""],
+      ["tap pattern", DOWN, NEW],
+      ["tap key 3", key(2), "chain 3 / press to add, then pattern"],
+      ["tap key 1", key(0), "chain 3 1 / press to add, then pattern"],
+      ["tap pattern", UP, ""],
+      ["down pattern", DOWN, NEW],
+      ["tap key 2", key(1), "chain 2 / press to add, then pattern"],
+      ["up", UP, ""],
+    ],
+  ],
+  [
+    "a phone's keys view: a loop left on, one place",
+    { loop: [1, 1] },
+    [["tap key 5", key(4), "looping place 2"]],
+  ],
+  [
+    "a phone's keys view: a loop left on, a range",
+    { loop: [1, 2] },
+    [["tap key 5", key(4), "looping 2 to 3"]],
+  ],
+  [
+    "a phone's keys view: sixteen",
+    {},
+    [
+      ["tap pattern", DOWN, NEW],
+      ...Array.from({ length: 15 }, (_, i) => [
+        `tap key ${i + 1}`,
+        key(i),
+        `chain ${i < 12 ? Array.from({ length: i + 1 }, (_, q) => q + 1).join(" ") : `… ${i + 1}`} / press to add, then pattern`,
+      ]),
+      ["tap key 16", key(15), "chain … 16 / the chain is full. Press pattern"],
+      ["strike Escape", UP, ""],
+    ],
+  ],
+];
+
 // Every sentence, at its longest, for the fit.
 const LONGEST = [
   "keep holding to clear",
@@ -455,7 +525,9 @@ const CHOOSING = [
   "16 is used. Press it again",
   "press patterns in order",
   "the chain is full. Press done",
+  "the chain is full. Press pattern",
   "press to add, then done",
+  "press to add, then pattern",
 ];
 
 const HELP = `
@@ -488,7 +560,8 @@ const HELP = `
   // The beat of a scenario: nothing chosen, stopped, the base loaded, then its chain and its loop.
   T.beat = async ({ chain = [0, 0, 0, 1], loop, play }) => {
     r.onPost = null;
-    for (let i = 0; i < 3; i++) T.strike("Escape");
+    for (let i = 0; i < 3; i++) T.strike("Escape"); // and the keys are up
+    if (T.steps && r.patterns().place === "square") $("swap").click();
     r.send([5, 0, 0, 0]);
     r.post({ load: T.base.slice(0) });
     r.send([27, 0, 0, chain[0]], ...chain.slice(1).map((p) => [28, 0, 0, p]), [4, 0, 0, 240000]);
@@ -515,7 +588,7 @@ const HELP = `
   };
 `;
 
-export async function chainChecks({ cdp, run, hold, upright, wide }) {
+export async function chainChecks({ cdp, run, hold, upright, tablet, wide }) {
   const nap = (ms) => new Promise((r) => setTimeout(r, ms));
   let presses = 0;
   const same = (what, got, want) =>
@@ -626,11 +699,36 @@ export async function chainChecks({ cdp, run, hold, upright, wide }) {
       T.base = r.latest.snapshot.slice(0);
       return ok;`);
 
-  // By touch, upright.
-  await upright(390, 844);
+  // By touch, on a tablet, then on a phone: the keys view, and from there on the steps.
+  await tablet();
   if (!(await install()))
     return hold("the chain line: no beat of four patterns to begin from", false);
   await scenes(byTouch, SCENES);
+  await upright(390, 844);
+  await install();
+  const lineBoxes = () =>
+    run(`return document.querySelectorAll("#chain")[0].getClientRects().length;`);
+  await scenes(byTouch, PHONE_KEYS);
+  await act(byTouch, "tap pattern");
+  same("a phone's keys view, choosing: no line", await lineBoxes(), 0);
+  await act(byTouch, "tap pattern");
+  // At rest beside `write`: the weave's width alone, and the mark in sight. While choosing: over it.
+  await run(`return window.__chain.beat({ loop: [1, 1] });`);
+  await act(byTouch, "tap write");
+  await look();
+  const BESIDE = `const b = (id) => document.getElementById(id).getBoundingClientRect(), w = b("words"), m = b("write"), e = document.getElementById("weave").getBoundingClientRect();
+    return [window.__chain.words(), w.right <= m.left, Math.abs(w.right - e.right) < 1];`;
+  same("the words beside write, at rest", await run(BESIDE), ["looping place 2", true, true]);
+  await act(byTouch, "tap pattern");
+  await look();
+  same("and over it while choosing", (await run(BESIDE)).slice(0, 2), [NEW, false]);
+  await act(byTouch, "tap pattern");
+  await act(byTouch, "tap write");
+  await run("window.__chain.steps = true;");
+  await scenes(byTouch, PHONE_STEPS);
+  await act(byTouch, "tap pattern");
+  same("a phone's steps view, choosing: the line stays", await lineBoxes(), 1);
+  await act(byTouch, "tap copy");
 
   // The last place taken out while it plays, then a pattern added: that one plays next (the engine's, by the page).
   await run(`return window.__chain.beat({ chain: [0, 1], play: true });`);
@@ -766,25 +864,9 @@ export async function chainChecks({ cdp, run, hold, upright, wide }) {
       return [stale, now !== was, whole, T.words() === was];`),
     [true, true, true, true],
   );
-  // At rest beside `write`: the weave's width alone, and the mark in sight. While choosing: over it.
-  await run(`return window.__chain.beat({ loop: [1, 1] });`);
-  await act(byTouch, "tap write");
-  await look();
-  const BESIDE = `const b = (id) => document.getElementById(id).getBoundingClientRect(), w = b("words"), m = b("write"), e = document.getElementById("weave").getBoundingClientRect();
-    return [window.__chain.words(), w.right <= m.left, Math.abs(w.right - e.right) < 1];`;
-  same("the words beside write, at rest", await run(BESIDE), [
-    "looping place 2. Again for all",
-    true,
-    true,
-  ]);
-  await act(byTouch, "tap copy");
-  await look();
-  same("and over it while choosing", (await run(BESIDE)).slice(0, 2), [COPY(1), false]);
-  await act(byTouch, "tap copy");
-  await act(byTouch, "tap write");
-
   await upright(360, 640);
   await install();
+  await run("window.__chain.steps = true;");
   await fits("360 by 640");
   same("a place under 33 px says no word", await lit(["tap copy"]), { ...COPYING, said: "" });
 
