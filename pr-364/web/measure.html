@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- A measuring page for one question (issue 306): why the instrument is cut off at the bottom in a
+     phone's browser tab. One file: nothing is fetched, kept or sent, and the policy below holds it to
+     that. No part of the instrument, and nothing links here. Checked by web/measure.mjs.
+     SPDX-License-Identifier: MIT -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'">
+<!-- The instrument's own viewport line, word for word: it decides what the insets say. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060C">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Measure</title>
+<style>
+* { box-sizing: border-box; }
+html { background: #07060c; }
+/* Longer than any screen with its toolbar gone, so that scrolling can hide the toolbar. */
+body { margin: 0; min-height: calc(100lvh + 800px); color: #f4ecd8; font: 700 18px/1.25 system-ui, sans-serif; }
+main { padding: max(8px, env(safe-area-inset-top)) 68px 40px 10px; }
+p { margin: 0 0 8px; }
+#says { font-size: 24px; padding: 6px 8px; background: #1d3a2c; }
+#says.cut { background: #7a1f1f; }
+button { font: inherit; min-height: 48px; padding: 0 16px; margin: 0 8px 8px 0; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { padding: 3px 0; border-top: 1px solid #6e6a92; overflow-wrap: anywhere; }
+li b { font-size: 24px; margin-left: 6px; }
+li small { font-size: 16px; font-weight: 400; margin-left: 8px; }
+/* The ruler: px from the top of the page, where the instrument's own top is. */
+#ruler { position: absolute; top: 0; right: 0; width: 58px; height: 1400px; overflow: hidden; background: #f4ecd8; color: #07060c; }
+#ruler i { position: absolute; right: 0; width: 100%; border-bottom: 2px solid; font: 700 17px/18px system-ui, sans-serif; text-align: center; }
+#foot { position: absolute; left: 0; width: 100%; border-top: 4px solid #ff9d2e; pointer-events: none; }
+#foot span { position: absolute; bottom: 4px; background: #ff9d2e; color: #07060c; padding: 0 8px 2px; font-size: 16px; }
+
+/* What is measured. Nobody sees it. */
+.probe { position: absolute; top: 0; left: 0; width: 1px; visibility: hidden; pointer-events: none; }
+#inset { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); width: auto; }
+/* The instrument's own column, its rules copied from web/rhythm.css: .table, .body, .display, .grid,
+   .k, .bottom, in the keys view. */
+.table { width: min(100vw, 430px); height: 100svh; min-height: 560px; padding: 2px; padding-top: max(2px, env(safe-area-inset-top)); padding-bottom: max(2px, env(safe-area-inset-bottom)); }
+.body { height: 100%; padding: 4px; border: 2px dashed; display: flex; flex-direction: column; gap: 12px; }
+.display { height: 124px; flex: none; }
+.grid { display: grid; gap: 2px; flex: none; }
+.k { height: clamp(60px, min((min(100vw, 430px) - 22px) / 4, (100svh - 374px) / 4), 200px); }
+.bottom { flex: 1; min-height: 204px; }
+</style>
+</head>
+<body>
+<div class="probe" id="inset"></div>
+<div class="probe" id="vh" style="height: 100vh"></div>
+<div class="probe" id="svh" style="height: 100svh"></div>
+<div class="probe" id="dvh" style="height: 100dvh"></div>
+<div class="probe" id="lvh" style="height: 100lvh"></div>
+<div class="probe table"><div class="body"><div class="display"></div>
+<div class="grid"><div class="k"></div><div class="k"></div><div class="k"></div><div class="k"></div></div>
+<div class="bottom"></div></div></div>
+
+<main>
+<p>Read the lowest ruler number you see. Scroll down, then back up.</p>
+<p id="says"></p>
+<button id="share" hidden>Share</button><button id="again">Start again</button>
+<ol id="list"></ol>
+</main>
+<div id="ruler" aria-hidden="true"></div>
+<div id="foot"><span>the keys end here</span></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const box = (s) => document.querySelector(s).getBoundingClientRect();
+const px = (n) => Math.round(n * 10) / 10;
+const mode = () =>
+  ["fullscreen", "standalone", "minimal-ui"].find((m) => matchMedia(`(display-mode: ${m})`).matches) || "browser tab";
+let browser = navigator.userAgent;
+
+// Heights and widths in CSS px. `foot` is where the instrument's sliders and function keys end.
+function read() {
+  const vv = visualViewport, inset = getComputedStyle($("inset")), top = box(".table").top;
+  const n = {
+    visible: vv.height, inner: innerHeight, client: document.documentElement.clientHeight,
+    table: box(".table").height, foot: box(".bottom").bottom - top, key: box(".k").height,
+    top: parseFloat(inset.paddingTop), bottom: parseFloat(inset.paddingBottom),
+    left: parseFloat(inset.paddingLeft), right: parseFloat(inset.paddingRight),
+    visibleW: vv.width, offsetTop: vv.offsetTop, offsetLeft: vv.offsetLeft, innerW: innerWidth,
+    screenW: screen.width, screenH: screen.height, ratio: devicePixelRatio, zoom: vv.scale,
+  };
+  for (const u of ["vh", "svh", "dvh", "lvh"]) n[u] = box(`#${u}`).height;
+  n.cut = n.foot - n.visible;
+  n.over = n.table - n.visible;
+  n.covered = n.foot - (n.visible - n.bottom);
+  for (const k in n) n[k] = k === "ratio" || k === "zoom" ? Math.round(n[k] * 1000) / 1000 : px(n[k]);
+  return n;
+}
+// The order they are read aloud in: the first nine are the answer. A number once given stays.
+const ROWS = [
+  ["cut", "Keys end below what is visible by"],
+  ["foot", "Keys end at"],
+  ["visible", "Visible height"],
+  ["svh", "100svh"],
+  ["dvh", "100dvh"],
+  ["lvh", "100lvh"],
+  ["top", "Inset, top"],
+  ["bottom", "Inset, bottom"],
+  ["inner", "innerHeight"],
+  ["vh", "100vh"],
+  ["client", "clientHeight"],
+  ["table", "Instrument's table"],
+  ["over", "Table taller than visible by"],
+  ["covered", "Keys end below the bottom inset by"],
+  ["key", "One key's height"],
+  ["left", "Inset, left"],
+  ["right", "Inset, right"],
+  ["innerW", "innerWidth"],
+  ["visibleW", "Visible width"],
+  ["offsetTop", "Visible offset, top"],
+  ["offsetLeft", "Visible offset, left"],
+  ["screenW", "Screen width"],
+  ["screenH", "Screen height"],
+  ["ratio", "devicePixelRatio"],
+  ["zoom", "Zoom"],
+];
+const cells = ROWS.map(([key, name], i) => {
+  const li = document.createElement("li"), now = document.createElement("b"), kept = document.createElement("small");
+  li.append(`${i + 1}. ${name}`, now, kept);
+  $("list").append(li);
+  return { key, now, kept };
+});
+const words = ["Shown as", "Browser"].map((name, i) => {
+  const li = document.createElement("li"), said = document.createElement("span");
+  li.append(`${ROWS.length + i + 1}. ${name}: `, said);
+  $("list").append(li);
+  return said;
+});
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+let least, most;
+function tick() {
+  const n = read();
+  // Turned on its side, everything is another measurement: start again. Pinched, nothing is kept.
+  if (least && n.innerW !== least.innerW) least = most = null;
+  if (!least) { least = { ...n }; most = { ...n }; }
+  else if (n.zoom === 1) for (const k in n) { least[k] = Math.min(least[k], n[k]); most[k] = Math.max(most[k], n[k]); }
+  for (const { key, now, kept } of cells) {
+    put(now, String(n[key]));
+    put(kept, least[key] === most[key] ? "" : `smallest ${least[key]}, largest ${most[key]}`);
+  }
+  put(words[0], `${mode()}, ${innerWidth > innerHeight ? "on its side" : "upright"}`);
+  put(words[1], browser);
+  put($("says"), n.cut > 0 ? `CUT OFF: ends ${n.cut} px below what is visible.` : `Fits: ends ${-n.cut} px above the edge.`);
+  $("says").className = n.cut > 0 ? "cut" : "";
+  $("foot").style.top = `${n.foot}px`;
+  window.measured = { now: n, least, most }; // for web/measure.mjs
+}
+for (let y = 20; y <= 1400; y += 20) {
+  const i = document.createElement("i");
+  i.style.top = `${y - 20}px`;
+  i.textContent = y;
+  $("ruler").append(i);
+}
+history.scrollRestoration = "manual";
+$("again").addEventListener("click", () => { least = most = null; tick(); });
+if (navigator.share) {
+  $("share").hidden = false;
+  $("share").addEventListener("click", () => {
+    const text = [...$("list").children].map((li) => [...li.childNodes].map((c) => c.textContent).join(" ")).join("\n");
+    navigator.share({ text }).catch(() => {});
+  });
+}
+// Chrome's user agent hides its full version; this asks the browser itself, not the network.
+navigator.userAgentData?.getHighEntropyValues?.(["fullVersionList"])
+  .then((d) => { browser = `${d.fullVersionList.map((b) => `${b.brand} ${b.version}`).join(", ")}; ${navigator.userAgent}`; })
+  .catch(() => {});
+tick();
+for (const [on, what] of [[window, "resize"], [window, "scroll"], [visualViewport, "resize"], [visualViewport, "scroll"]])
+  on.addEventListener(what, tick, { passive: true });
+setInterval(tick, 200); // an inset or a unit can change with no event
+</script>
+</body>
+</html>
