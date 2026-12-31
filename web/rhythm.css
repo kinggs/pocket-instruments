@@ -296,6 +296,9 @@ button {
 .fxmark {
   font-size: 16px;
 }
+.stepno {
+  white-space: nowrap; /* `place 12/16` is 2 px wider than the column (D228) */
+}
 .tempo span {
   color: var(--lilac);
 }
