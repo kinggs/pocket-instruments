@@ -3,7 +3,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 
-pub const PI_ABI_VERSION: u32 = 21;
+pub const PI_ABI_VERSION: u32 = 22;
 pub const PI_TRACKS: usize = 16;
 pub const PI_STEPS: usize = 16;
 /// ABI 18 (ENGINE.md §16, D167): 360 bytes, the weave's cloth from byte 96 (96 in ABI 17, 88 in
@@ -48,6 +48,14 @@ pub const PI_CMD_PARAM: u8 = 34;
 pub const PI_CMD_PARAM_END: u8 = 35;
 /// A cell of the pattern (`ENGINE.md` §13, D198). Not sent yet: the cells are the editor's build.
 pub const PI_CMD_CELL: u8 = 36;
+/// ABI 22 (`ENGINE.md` §21, D214, D215): a loop inside the chain, places taken out, a copy that names
+/// its source.
+pub const PI_CMD_LOOP: u8 = 37;
+pub const PI_CMD_REMOVE: u8 = 38;
+pub const PI_CMD_COPY_FROM: u8 = 39;
+
+/// ABI 22 (`ENGINE.md` §23, D227): `pi_snap`'s answer where the value stands.
+pub const PI_SNAP_NONE: u32 = u32::MAX;
 
 pub const PI_KEY_SOUND: u8 = 16;
 pub const PI_KEY_PATTERN: u8 = 17;
@@ -88,6 +96,12 @@ pub const PI_VIEW_NEXT_LEN: usize = 67;
 pub const PI_VIEW_USED: usize = 68;
 pub const PI_VIEW_CHAIN: usize = 72;
 pub const PI_VIEW_NEXT: usize = 80;
+/// ABI 22 (§21, D214): the loop playing, the loop asked for, and the place that plays next.
+pub const PI_VIEW_LOOP: usize = 88;
+pub const PI_VIEW_LOOP_LEN: usize = 89;
+pub const PI_VIEW_ASK: usize = 90;
+pub const PI_VIEW_ASK_LEN: usize = 91;
+pub const PI_VIEW_THEN: usize = 92;
 /// ABI 18 (§16, D167): steps woven, the next step's set tracks and the cloth, 65 entries of 4
 /// bytes; read by the core's weave and by the fixtures' text, not by the host.
 pub const PI_VIEW_WOVEN: usize = 48;
@@ -177,6 +191,7 @@ unsafe extern "C" {
     pub fn pi_view(engine: *const RawEngine, buf: *mut u8, cap: u32) -> u32;
     pub fn pi_weave(view: *const u8, len: u32, flags: u32, out: *mut u8, cap: u32) -> u32;
     pub fn pi_weave_rgb(cell: u32) -> u32;
+    pub fn pi_snap(sound: u32, sampled: u32, value: u32, root: u32, scale: u32, way: u32) -> u32;
     pub fn pi_set_sample(engine: *mut RawEngine, track: u32, data: *const i16, frames: u32) -> u32;
     pub fn pi_delay_frames(sample_rate: u32) -> u32;
     pub fn pi_set_delay(engine: *mut RawEngine, line: *mut f32, frames: u32) -> u32;

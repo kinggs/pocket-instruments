@@ -1409,3 +1409,40 @@ steps, 8 hits), 11 views.
 
 It waited in `designed/` for D194's build (pull request 336): a slider moved for sound 3 must leave
 sound 1 where it was. Then it moved up, unchanged, and every harness runs it, Rack's self-test too.
+
+## Format 10, and `patterns-loop` (2026-12-30: a loop inside the chain, `ENGINE.md` §21, D214, D215)
+
+Format 9, and three commands that land where a key does, a frame after their step's boundary: `loop`
+(`first`, `last`, `value`), `remove`, and `copy_from` (`from`, the pattern copied, and `value`, the slot).
+The view's line is format 5's with ` loop=<range> ask=<range> then=<place>` on its end: bytes 88 to 92, a
+range as its first and last place, a hex digit each, or `-` for none; a place as one hex digit.
+
+**Written by hand before any core had the commands,** from the table in §21, "Worked by hand:
+`patterns-loop`", laid out by a throwaway script with every value typed in. 33 run steps, 34 trace lines
+(27 steps, 7 hits), 20 views. What the table does not say:
+
+- **`step`** is the run step less 2, by 4, while playing.
+- **The lights:** sound 1 is chosen throughout, so `field` is `0001` where pattern 1 or its copy, 6, is
+  active and `stitch` is `0001` for the other three.
+- **`used`** goes from `000f` to `002f` at 24, the copy.
+- **`chain`, `pattern` and `play` are edits,** so they land on the boundary itself: the `pattern` at 25 is
+  in place before the wrap at 26, and the stop at 29 before a step 29 could arrive.
+
+It waited in `designed/` for the build and moved up unchanged. Rack's self-test of
+Rhythm takes it (`rack/rhythm.jq`); the Probe's (`rack/fixtures.jq`) leaves it out, as the Probe plays
+format 1 alone.
+
+**Views at 28, 29 and 30 changed by D222** (2026-12-31): the loop asked for in a chain of one place is now none, so
+`ask=00` is `ask=-`. No trace line moved. Worked by hand and committed before the core had the rule.
+
+**`patterns-loop-ends`** (D222): 40 run steps, 42 trace lines (33 steps, 9 hits), 33 views, from the table in §21, "designed
+2026-12-31 (D222)": a place added ends a loop, every place is no loop, a seventeenth ends nothing, and a place added after the last
+was removed is next. Its setup is `patterns-loop`'s without the fourth place. `step` is the run step less 6, by 4, while it
+first plays, and less 38 after. A throwaway model of the designed rules, not the core, gave the same table, and the file
+waited in `designed/` for the build and moved up unchanged.
+
+## `snap.txt` (2026-12-31: a scale for slider A, `ENGINE.md` §23, D227)
+
+`pi_snap`'s answers, a row each, worked by hand from §23's rules before the core had the function; the
+file's head has the notes' positions and says why each group of rows is there. The native build is held to
+it by `core/src/tests/scale.rs`, the WebAssembly by `harness/snap.test.mjs`.

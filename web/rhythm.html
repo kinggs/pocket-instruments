@@ -61,9 +61,19 @@
         <div class="tempo"><b id="tempo">120</b><span>bpm</span></div>
         <span class="stepno" id="stepno">step --</span>
       </div>
+      <!-- The keys and the steps (D213, D216): the chosen row's number while the steps have the keys'
+           place, and the swap, a target over all of the display but `menu`: its two words, the one in
+           sight lit, and the key that swaps them where a keyboard is likely. -->
+      <!-- What to press next, and what a press did (D222): over the weave, under no other target. -->
+      <div class="words" id="words" role="status" hidden><span id="wordsLabel"></span><span id="wordsSay"></span></div>
+      <span class="soundno" id="soundno">sound 1</span>
+      <button class="swap" id="swap" aria-label="every sound's steps, in the keys' place" aria-pressed="false"><i id="swapKey" hidden>`</i><b id="wordKeys" class="lit">keys</b><b id="wordSteps">steps</b></button>
       <button class="menumark" id="menumark" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="grid" id="grid"><div class="square" id="square" role="img" hidden></div></div>
+    <!-- The chain line (D213, D216): there with the steps, not in a phone's keys view (D228). rhythm.mjs adds the sixteen places; what each says is
+         web/patterns.mjs's. -->
+    <div class="chain" id="chain" role="group" aria-label="the chain"><button id="chainCopy" aria-pressed="false">copy</button><button id="chainRemove" disabled>remove</button></div>
     <div class="bottom">
       <div class="sliders">
         <div class="sl" id="slA" role="slider" aria-label="Slider A" aria-valuemin="0" aria-valuemax="65535"><div class="tr"><span class="cap"></span><span class="hit"></span></div><span>A</span></div>
@@ -74,6 +84,12 @@
         <div class="row four" id="fkeys2"></div>
       </div>
     </div>
+    <!-- The steps beside the keys (issue 322; D212, D216), where the window has room: sixteen named
+         sounds of sixteen steps. In a smaller window they take the keys' place instead (#square,
+         above). rhythm.mjs fills both; web/patterns.mjs reads what they show. -->
+    <section class="patterns" id="patterns" role="region" aria-label="every sound's steps" hidden>
+      <div class="pmap" id="patMap"></div>
+    </section>
   </div>
   <!-- The ask (D155 item 4, D158 items 5 and 6; issue 205): shown in place of the instrument when
        the window is wider than tall and the keys have no room. Its words by where the page is:
@@ -88,10 +104,11 @@
     <p>A beat that was playing plays on.</p>
   </section>
   <!-- The menu (D155 item 3, D157 items 1 to 6; issue 178): a dialog over the keys, opened by
-       the menu target. Eight rows, Playing it first; a row opens its sheet here, but Share,
-       which shares at once. ? opens Keys and m opens Sounds at once; esc shuts it all. The
-       ids inside Beat and Sounds are those they had below the instrument. ⚠ Every word in the
-       rows and the five lines of Playing it is a stand-in. -->
+       the menu target. Nine rows, Playing it first (eight until D177 put Patterns after Beat); a
+       row opens its sheet here, but Share, which shares at once, and Patterns, which swaps the
+       keys and the steps. ? opens Keys and m opens Sounds at once; esc shuts it all. The ids inside Beat and
+       Sounds are those they had below the instrument. ⚠ Every word in the rows and the five lines
+       of Playing it is a stand-in. -->
   <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuHead" hidden>
     <div class="mhead"><b id="menuHead">menu</b><span><button id="menuBack" aria-label="Back to the menu" hidden>menu</button><button id="menuClose" aria-label="Close the menu">esc</button></span></div>
     <div class="mbody" id="menuBody">
@@ -99,8 +116,9 @@
         <button class="mrow" id="rowPlaying" data-sheet="sheetPlaying"><span>Playing it</span><i>the short way in, five lines</i></button>
         <button class="mrow" id="rowKeys" data-sheet="helper"><span>Keys</span><i>every key, and the latch</i></button>
         <button class="mrow" id="rowBeat" data-sheet="sheetBeat"><span>Beat</span><i>the bank, open, save, empty</i></button>
+        <button class="mrow" id="rowPatterns"><span>Patterns</span><i>every sound's steps at once</i></button>
         <button class="mrow" id="rowSounds" data-sheet="sheetSounds"><span>Sounds</span><i>a sample or ours; through fx</i></button>
-        <button class="mrow" id="rowSettings" data-sheet="sheetSettings"><span>Settings</span><i>reduced motion</i></button>
+        <button class="mrow" id="rowSettings" data-sheet="sheetSettings"><span>Settings</span><i>reduced motion, the scale</i></button>
         <button class="mrow" id="rowShare"><span>Share</span><i>this whole beat, as a link</i></button>
         <button class="mrow" id="rowWatch" data-sheet="sheetWatch"><span>Watch a PO-12 played</span><i>two videos, by their makers</i></button>
         <button class="mrow" id="rowCredits" data-sheet="sheetCredits"><span>Credits</span><i>and what this is not</i></button>
@@ -128,20 +146,23 @@
         <p>While it plays, hold <b>fx</b> and a key for an effect: it is heard at once, the display says
         <b>fx</b> and its number, and the steps it plays over keep it (a small mark above each). Hold
         <b>fx</b> alone to take the effects off the steps it passes.</p>
-        <p>Sixteen patterns: hold <b>pattern</b> and tap a key to choose one; keep holding and tap more
-        keys to chain them, in order, up to sixteen. While it plays, the change waits for the end of
-        the bar. Hold <b>write</b> and <b>pattern</b> and tap a key to copy the pattern playing there.
-        <b>function</b> and <b>pattern</b> clear the pattern playing, and only it. While pattern is
-        held the keys are the patterns: lit ones hold something, the one playing flickers, the corner
-        square marks the chain. The display says which pattern plays, where the chain is (<b>2/4</b>)
-        and what waits (<b>→ 5</b>).</p>
-        <p>With a mouse or one hand: <b>Shift+click</b> or <b>Shift+key</b> sound, pattern, bpm or
+        <p>Sixteen patterns: hold <b>pattern</b> and tap a key to choose one; tap more keys to chain them, in
+        order, up to sixteen. Or tap <b>pattern</b> and it stays on until you tap it, or <b>done</b>. While it
+        plays, the change waits for the end of the bar. Hold <b>write</b>, then <b>pattern</b>, and tap a key to
+        copy the pattern playing there. Hold <b>function</b>, then press <b>pattern</b>, to clear the pattern
+        playing, and only it. While you choose, the keys and the chain line are both the patterns: lit ones hold
+        something, the ochre one plays, the corner square marks the chain. The display says what to press next.</p>
+        <p>The chain has a line of its own. Tap a place and it loops; tap it again for the whole chain;
+        drag for several. <b>+</b>, then patterns, adds to the end, and <b>done</b> finishes. <b>remove</b> takes
+        a place out; hold it to clear the chain. <b>copy</b>, or a place held, then a pattern, copies there, and
+        the copy joins the end of the chain. On a phone the words <b>keys</b> and <b>steps</b>
+        swap the keys for every sound's steps.</p>
+        <p>With a mouse or one hand: <b>Shift+click</b> or <b>Shift+key</b> sound, bpm or
         function to hold it down; the next key lets it go (so Shift+click sound, click 16), or
         Shift it again. <b>Shift+fx</b> stays on until you Shift it again: each key then plays that
         effect for as long as you hold it, and while it is on the keys show where each effect comes
-        from. To chain with a mouse, Shift+click <b>pattern</b>, Shift+click each key but the last,
-        then click the last. To copy, Shift+click <b>write</b> and <b>pattern</b>, then click the key.
-        The same with the computer keys: Shift+<b>8</b>, Shift+<b>p</b>. <b>esc</b> lets every latch go.
+        from. To chain with a mouse, click <b>pattern</b>, click the patterns, then <b>done</b>.
+        The same with the computer keys: Shift+<b>7</b>, Shift+<b>i</b>. <b>esc</b> lets go.
         <b>?</b>, or <b>Keys</b> in the menu, shows every key: <b>space</b> plays, <b>, .</b> tempo,
         <b>&lt; &gt;</b> swing, <b>- =</b> volume, <b>t g y h</b> the sliders, <b>m</b> the sounds.</p>
         <p>On a key: the ochre frame is the step playing; the hatched band, the effect heard; a lit
@@ -162,7 +183,7 @@
         <div class="hfn four"><b><i>u</i>function</b><b class="band-fern"><i>i</i>fx</b><b><i>o</i>play</b><b><i>p</i>write</b></div>
         <h3>Two keys at once</h3>
         <p>Hold the first, press the second: <b>7 q</b> chooses sound 5.</p>
-        <p><b>Shift + key</b> or <b>Shift + click</b> latches it, so one hand or a mouse can do it. fx stays latched until you do it again; the others let go after the next key.</p>
+        <p><b>Shift + key</b> or <b>Shift + click</b> latches it, so one hand or a mouse can do it. fx stays latched until you do it again; the others let go after the next key. <b>8</b> needs no Shift: it stays on until you press it again.</p>
         <p><b>esc</b> lets everything go.</p>
         <dl>
           <dt>space</dt><dd>play, stop</dd>
@@ -172,6 +193,7 @@
           <dt>t g</dt><dd>slider A up, down</dd>
           <dt>y h</dt><dd>slider B up, down</dd>
           <dt>m</dt><dd>the sounds</dd>
+          <dt>`</dt><dd>the steps or the keys, where they take turns</dd>
           <dt>?</dt><dd>this helper, on every host</dd>
         </dl>
       </section>
@@ -221,6 +243,13 @@
           <button role="radio" id="motionOff" data-motion="off" aria-checked="false">off</button>
         </div>
         <p id="motionSaid" role="status"></p>
+        <!-- The scale (D227, a stand-in look): the browser's own lists, which a phone can reach. -->
+        <p><b>Scale.</b> Holds slider A of sounds 15 and 16, the tone and the bass, to the notes of a scale
+        as you move it. Steps already written stay as they are.</p>
+        <div class="scale">
+          <select id="scaleRoot" aria-label="The scale's root" disabled><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select>
+          <select id="scaleKind" aria-label="The scale"><option>off</option><option>major</option><option>minor</option><option>major pentatonic</option><option>minor pentatonic</option><option>semitones</option></select>
+        </div>
       </section>
 
       <!-- The two videos (D157 item 4; R53): links out, each named by its maker and its year, opened

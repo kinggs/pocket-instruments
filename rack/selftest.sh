@@ -39,8 +39,8 @@
 # Since issue 142 (ABI 16; ENGINE.md §21, D133, D135): the four patterns-* fixtures on both clocks
 # (choose, chain, copy and clear by keys, a change and a chain landing at the end of the bar),
 # their views holding the view's new bytes; three more modules: "patterns" plays D135's gestures
-# with a mouse and the keys (Shift keeps a latched pattern for a chain, Shift latches write for a
-# copy, function and pattern clears); "reset" has its own TRIGGERS patched into its own RESET, so
+# with a mouse and the keys, as D222 has them (a tap on pattern stays on until it is finished, by itself, esc
+# or sound; held it finishes as it comes up; Shift latches write for a copy, function and pattern clears); "reset" has its own TRIGGERS patched into its own RESET, so
 # its bass drum restarts its chain; "save" drags a slider over sixteen patterns: no save not asked
 # for comes within a quarter second of the one before, and every patch save a second thread makes
 # through dataToJson holds the last move. And the instrument given an old patch's version 4
@@ -76,6 +76,10 @@
 # the chosen sound's; and "drag" goes on to choose a sound and write a slider back to its old value.
 # Since issue 322 (D198, ABI 21): cells-choose-and-write on both clocks: CELL as an expander will send
 # it, the module's own caps following the row chosen.
+# Since D214 and D215 (ABI 22): patterns-loop on both clocks: LOOP, REMOVE and COPY_FROM as the pattern
+# module sends them.
+# Since D227: "scale", a module whose patch says E minor, with B OUT in its own A IN: slider A of sound 15 by a
+# drag, a controller and a computer key, and by the cable, on the scale's notes; sound 1's as it was given.
 #
 #   selftest.sh [seconds] [sample rate]
 #
@@ -110,7 +114,8 @@ mkdir -p "$user/plugins-$platform" "$user/autosave"
 if [ -n "$package" ]; then
     cp "$package" "$user/plugins-$platform/" # Rack unpacks it, as it does a player's download
 else
-    make --no-print-directory -C "$here" install RACK_USER_DIR="$user" >/dev/null
+    # AS_RELEASED: the form a player gets, its unpublished modules hidden (D223). A patch still loads them.
+    make --no-print-directory -C "$here" install AS_RELEASED=1 RACK_USER_DIR="$user" >/dev/null
 fi
 printf '{"sampleRate": %s.0, "autoCheckUpdates": false}\n' "$rate" > "$user/settings.json"
 # The third argument is the Sounds menu's mask: 65535 puts every track on its sample (D50).
@@ -189,10 +194,11 @@ pagelink=$(node "$here/../harness/links.mjs" | sed -n 's/^bank amen-break\.beat 
 cat > "$user/patch-b.json" <<JSON
 {"version":"2.6.6","modules":[
  {"id":6,"plugin":"Fundamental","model":"LFO","version":"2.6.4","params":[{"id":2,"value":3.0}],"pos":[0,2]},
+ $(rhythm 78 '"fixture":"patterns-loop"'),$(rhythm 79 '"fixture":"patterns-loop"'),
  $(rhythm 76 '"fixture":"cells-choose-and-write"'),$(rhythm 77 '"fixture":"cells-choose-and-write"'),
  $(rhythm 74 '"fixture":"records-with-write-on"'),$(rhythm 75 '"fixture":"records-with-write-on"'),
  $(rhythm 72 '"fixture":"each-sound-its-own-sliders"'),$(rhythm 73 '"fixture":"each-sound-its-own-sliders"'),
- $(rhythm 68 '"fixture":"records-while-dragged"'),$(rhythm 69 '"fixture":"records-while-dragged"'),$(rhythm 71 '"loop":"drag"'),
+ $(rhythm 68 '"fixture":"records-while-dragged"'),$(rhythm 69 '"fixture":"records-while-dragged"'),$(rhythm 71 '"loop":"drag"'),$(rhythm 80 '"loop":"scale","scale":2,"scaleRoot":4'),
  $(rhythm 62 '"fixture":"records-a-slider"'),$(rhythm 61 '"fixture":"records-a-slider"'),
  $(rhythm 64 '"fixture":"writes-are-heard-stopped"'),$(rhythm 63 '"fixture":"writes-are-heard-stopped"'),
  $(rhythm 53 '"fixture":"beat-four-and-a-fill"'),$(rhythm 54 '"fixture":"beat-four-and-a-fill"'),
@@ -204,7 +210,7 @@ cat > "$user/patch-b.json" <<JSON
  $(rhythm 49 '"loop":"patterns"'),$(rhythm 50 '"loop":"reset"'),$(rhythm 51 '"loop":"save"'),$(rhythm 65 '"loop":"written"'),
  $(rhythm 52 "\"snapshot\":\"$old4\""),
  $(fresh 57),$(fresh 58),$(rhythm 59 '"bankTest":true'),$(rhythm 60 "\"linkTest\":$linkdata")],
- "cables":[$(edge 49 45),$(edge 50 46),$(edge 51 47),$(edge 52 48),$(self 53 50 0 1),$(edge 60 54),$(edge 61 56),$(edge 62 62),$(edge 63 64),$(edge 66 68),$(edge 67 72),$(edge 68 74),$(edge 69 76),$(self 64 65 5 5),$(self 65 65 6 4)]}
+ "cables":[$(edge 49 45),$(edge 50 46),$(edge 51 47),$(edge 52 48),$(self 53 50 0 1),$(edge 60 54),$(edge 61 56),$(edge 62 62),$(edge 63 64),$(edge 66 68),$(edge 67 72),$(edge 68 74),$(edge 69 76),$(edge 70 78),$(self 64 65 5 5),$(self 65 65 6 4),$(self 71 80 6 4)]}
 JSON
 # Issue 164: a broken bank, for a module with no data in a third, short patch.
 mkdir -p "$user/broken-bank"
@@ -212,6 +218,41 @@ printf 'amen-break.beat\n' > "$user/broken-bank/bank.txt"
 printf 'pocket-instruments beat 1\ntempo 999\n' > "$user/broken-bank/amen-break.beat"
 cat > "$user/patch-c.json" <<JSON
 {"version":"2.6.6","modules":[$(fresh 70)],"cables":[]}
+JSON
+# Issue 5 (D177, D187, D190): the pattern module, in a fourth short patch with a log of its own, so the
+# counts above and below stay as they are. Rack's expanders are the patch's leftModuleId and
+# rightModuleId. Pattern modules: 1, on the left of a new Rhythm (2), so on the bank's first beat;
+# 3, on the left of a Rhythm (4) whose fixture's cells are pressed here and nowhere else; and three
+# that touch no Rhythm: 5 alone, 6 on another pattern module's right (11), 7 on an LFO's left (8).
+# Since D220 (issue 361): 9, on the right of a new Rhythm (10), the same test as 1; and 12 and 11 on the
+# left and the right of one Rhythm (13), 12 with another (14) on its own left. Since D221 (issue 362): the
+# jacks of those two, driven by the bass drums of Rhythms 14 (NEXT BAR), 15 (NEXT NOW) and 16 (RESET). Those three come after 12:
+# Rack removes modules in the patch's order, and 12's test must have ended before what it presses goes.
+# The rows of the Amen, by hand from beats/amen-break.beat's grids, bit s for step s + 1: kick
+# x.x.......ax.... is steps 1 3 11 12, 1 + 4 + 1024 + 2048 = 3077, and so on.
+amen='[[3077,37520,21845,4369],[3077,37520,21845,4369],[1029,17040,21845,4369],[1036,17042,20821,4369,0,0,1024]]'
+pattern() { # id, x, y, its data, its neighbours
+    printf '{"id":%s,"plugin":"pocket-instruments","model":"RhythmPattern","version":"2.0.0","params":[],"pos":[%s,%s],"data":{"patternTest":{%s}}%s}' "$1" "$2" "$3" "$4" "$5"
+}
+cat > "$user/patch-d.json" <<JSON
+{"version":"2.6.6","modules":[
+ $(pattern 1 0 0 "\"kind\":\"grid\",\"rows\":$amen" ',"rightModuleId":2'),
+ {"id":2,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[20,0],"leftModuleId":1},
+ {"id":10,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,4],"rightModuleId":9},
+ $(pattern 9 27 4 "\"kind\":\"grid\",\"rows\":$amen" ',"leftModuleId":10'),
+ $(pattern 12 27 5 "\"kind\":\"both\",\"drivers\":[14,15,16],\"rows\":$amen" ',"leftModuleId":14,"rightModuleId":13'),
+ {"id":13,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[47,5],"leftModuleId":12,"rightModuleId":11},
+ {"id":11,"plugin":"pocket-instruments","model":"RhythmPattern","version":"2.0.0","params":[],"pos":[74,5],"leftModuleId":13,"rightModuleId":6},
+ $(pattern 6 94 5 '"kind":"alone"' ',"leftModuleId":11'),
+ {"id":14,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,5],"rightModuleId":12},
+ {"id":15,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[0,6]},
+ {"id":16,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[30,6]},
+ $(pattern 3 0 1 '"kind":"cells"' ',"rightModuleId":4'),
+ {"id":4,"plugin":"pocket-instruments","model":"Rhythm","version":"2.0.0","params":[],"pos":[20,1],"leftModuleId":3,"data":{"fixture":"cells-choose-and-write","cellsBeside":true}},
+ $(pattern 5 0 2 '"kind":"alone"' ''),
+ $(pattern 7 0 3 '"kind":"alone"' ',"rightModuleId":8'),
+ {"id":8,"plugin":"Fundamental","model":"LFO","version":"2.6.4","params":[],"pos":[20,3],"leftModuleId":7}],
+"cables":[$(wire 1 14 0 12 0),$(wire 2 15 0 12 1),$(wire 3 16 0 11 2)]}
 JSON
 : > "$user/all.txt"
 runrack() { # one patch, its log added to all.txt; a second argument: seconds, in place of $secs
@@ -222,6 +263,25 @@ runrack() { # one patch, its log added to all.txt; a second argument: seconds, i
 runrack "$user/autosave/patch.json"
 runrack "$user/patch-b.json"
 (export PI_RHYTHM_BANK="$user/broken-bank"; runrack "$user/patch-c.json" 5) # set -e stops the script if it fails
+mv "$user/all.txt" "$user/abc.txt"
+# Its modules wait for the engine and not by the clock, so where the engine is slow they need the longer time
+# such a runner is given ($secs, 60 on a Mac).
+runrack "$user/patch-d.json" "$([ "$secs" -gt 30 ] && echo "$secs" || echo 30)"
+mv "$user/all.txt" "$user/d.txt"
+cat "$user/abc.txt" "$user/d.txt" > "$user/all.txt" # what a failure keeps
+pt=$(grep -E 'Pocket Instruments (pattern|rhythm)' "$user/d.txt" || true)
+echo "$pt" | sed 's/^.*report\] //; s/^.*~Pattern\] //'
+for m in "1: grid: 78" "9: grid: 78" "12: both: 36" "3: cells: 1" "5: alone: 2" "6: alone: 2" "7: alone: 2"; do
+    echo "$pt" | grep -qE "pattern \(removed\): module $m checks held, 0 not;" || { echo "selftest: FAILED (the pattern module $m checks at $rate Hz)"; exit 1; }
+done
+for m in 5 6 7; do
+    echo "$pt" | grep -qE "pattern \(removed\): module $m: .*; 0 commands sent" || { echo "selftest: FAILED (pattern module $m touches no Rhythm and sent something at $rate Hz)"; exit 1; }
+done
+# The fixture's nine cells a pass, eight of them the pattern module's presses: its trace and every view. The
+# ninth names a pattern that is not playing, which no press here can (D218): its command is sent as it is.
+echo "$pt" | grep -qE 'pattern \(removed\): module 3: .*; 24 commands sent' || { echo "selftest: FAILED (24 of the 27 cells asked for in three passes are the pattern playing's, and as many commands were not sent, at $rate Hz)"; exit 1; }
+echo "$pt" | grep -qE "\(removed\): fixture cells-choose-and-write on the table: 3 passes matched, 0 did not, .* 33 views held, 0 not; rate $rate Hz, 0 events dropped" || { echo "selftest: FAILED (cells-choose-and-write pressed on the pattern module at $rate Hz)"; exit 1; }
+cp "$user/abc.txt" "$user/all.txt" # the rest reads the first three patches alone
 lines=$(grep 'Pocket Instruments probe' "$user/all.txt" || true)
 echo "$lines" | sed 's/^.*report\] //'
 n=$(echo "$lines" | grep -c '(removed)' || true)
@@ -241,7 +301,7 @@ rgood() { # fixture, where: one clean module
     echo "$rl" | grep -E "\(removed\): fixture $1 $2: [1-9][0-9]* passes matched, 0 did not, [0-9]+ cut short, [1-9][0-9]* views held, 0 not; rate $rate Hz, 0 events dropped, .* 0 samples not finite, .* 16 of 16 samples found" | grep -c . || true
 }
 for f in keys-bpm-family keys-tap-and-choose keys-write-a-beat keeps-what-it-was-written-with fx-repeat-punch fx-repeat-swing fx-repeat-holds fx-shuffle records-a-slider writes-are-heard-stopped records-while-dragged each-sound-its-own-sliders records-with-write-on cells-choose-and-write \
-         patterns-choose-and-play patterns-chain patterns-copy-and-clear patterns-change-playing beat-four-and-a-fill beat-amen-break; do
+         patterns-choose-and-play patterns-chain patterns-copy-and-clear patterns-change-playing patterns-loop beat-four-and-a-fill beat-amen-break; do
     for w in "on the table" "on edges"; do
         [ "$(rgood $f "$w")" = 1 ] || { echo "selftest: FAILED (Rhythm on $f $w at $rate Hz)"; exit 1; }
     done
@@ -256,7 +316,7 @@ echo "$rl" | grep 'fixture keys-write-a-beat on the table' | grep -qE ' [1-9][0-
 echo "$rl" | grep -E '\(removed\): fixture none: .* 1 loaded, 0 refused; .* 0 samples not finite, .* [1-9][0-9]* frames with RETURN' | grep -q . || { echo "selftest: FAILED (the Rhythm instrument did not load the version 1 snapshot, or RETURN was not taken)"; exit 1; }
 # Session 18. FX GATES held to every view that says fx= (the format 3 and 4 fixtures), none not.
 for f in keeps-what-it-was-written-with fx-repeat-punch fx-repeat-swing fx-repeat-holds fx-shuffle records-a-slider writes-are-heard-stopped records-while-dragged each-sound-its-own-sliders records-with-write-on cells-choose-and-write \
-         patterns-choose-and-play patterns-chain patterns-copy-and-clear patterns-change-playing; do
+         patterns-choose-and-play patterns-chain patterns-copy-and-clear patterns-change-playing patterns-loop; do
     [ "$(echo "$rl" | grep "fixture $f " | grep -cE ' [1-9][0-9]* gates held, 0 not;')" = 2 ] || { echo "selftest: FAILED (FX GATES on $f at $rate Hz)"; exit 1; }
 done
 [ "$(echo "$rl" | grep -c ' gates held, [1-9]')" = 0 ] || { echo "selftest: FAILED (FX GATES were not a view's fx)"; exit 1; }
@@ -283,7 +343,7 @@ for pair in "31 32 3 one LFO's edges, Push's gate into both PLAY ins" "39 40 3 o
     [ "$1" -ge "$least" ] && [ "$2" -gt 0 ] || { echo "selftest: FAILED (PLAY: modules $x and $y started $1 times, $2 steps, at $rate Hz; at least $least starts wanted)"; exit 1; }
 done
 # Issue 142 (ABI 16, §21). D135's gestures and RESET restarting a chain, every pass; and D191's written steps (issue 322).
-for l in patterns reset written drag; do
+for l in patterns reset written drag scale; do
     echo "$rl" | grep -E "loop $l: [1-9][0-9]* passes held to the core, 0 not, [1-9][0-9]* frames the same, 0 not" | grep -q . || { echo "selftest: FAILED (the $l loop at $rate Hz)"; exit 1; }
 done
 # Both old patches' beats (version 1 and version 4) load into pattern 1, the chain pattern 1 alone.
@@ -327,10 +387,11 @@ if [ -n "$el" ]; then
 else
     echo "selftest: Rack's engine ran no Rhythm module after removing a cable of its own (issue 59)."
 fi
+echo "selftest: the pattern module (issue 5): beside a Rhythm, the bank's first beat's rows and chain read, its cells, row numbers, + and copy pressed and Rhythm's own keys completing them, a chain that waits and lands, a step lit as it fires, a place and a range looped, removed and copied from, D222's states and holds by a stopped clock, and the sentence Rhythm's display has for each; cells-choose-and-write three times over with every cell of the pattern playing pressed on it, the fixture's trace and views; the same on Rhythm's right (D220); one on each side, both live, the words of the one that began last, and NEXT BAR, NEXT NOW and RESET by cables (D221); alone, beside another pattern module and beside an LFO, it says so and sends nothing."
 echo "selftest: the beat link (issue 7): the fixture's and the page's Amen links pasted as the bank's file, each undone and copied back as the page's link byte for byte ($(printf %s "$pagelink" | wc -c) characters); 8 designed refusals changed nothing; key 9's own sample named."
 echo "selftest: saves at $rate Hz while a slider is dragged over sixteen patterns: $1 in $2 frames, closest $3 frames apart (a quarter second is $((rate / 4))); $4 of $4 patch saves held the last move."
 echo "selftest: 4 probes clean in Rack at $rate Hz, each sounding; one on the sixteen samples, from a version 1 snapshot."
-echo "selftest: 36 Rhythm modules held to the three format 2 fixtures, the four format 3, the four format 4 (a slider recorded, D188, a step written while stopped, D191, and each sound its own sliders, D194, among them), the two format 8 (a slider let go, D193, and one recorded with write mode on, D199), the format 9 (cells pressed, D198) and the four format 5 (patterns) on both clocks at $rate Hz, by their own parameters, FX GATES to each view's fx; one through RETURN; the instrument loaded a version 1 snapshot and a version 4 one, each into pattern 1."
+echo "selftest: 38 Rhythm modules held to the three format 2 fixtures, the four format 3, the four format 4 (a slider recorded, D188, a step written while stopped, D191, and each sound its own sliders, D194, among them), the two format 8 (a slider let go, D193, and one recorded with write mode on, D199), the format 9 (cells pressed, D198), the format 10 (a loop, remove and a copy from a place, D214, D215) and the four format 5 (patterns) on both clocks at $rate Hz, by their own parameters, FX GATES to each view's fx; one through RETURN; the instrument loaded a version 1 snapshot and a version 4 one, each into pattern 1."
 echo "selftest: 8 Rhythm modules by PLAY in pairs (D138), each pair every step on the same frame: Push's gate into both, on one LFO's edges and on its beats; one gate and Push's trigger into both, on their table clocks."
 echo "selftest: the bank (issue 164): beat-amen-break from the plugin's res/beats on both clocks; 2 modules with no data opened on the bank's first beat, byte for byte, and no module with data did; every bank beat loaded and undone; a broken bank refused, and a new module on it empty; Initialize empty."
-echo "selftest: 6 Rhythm modules through their own cables (VOICES to RETURN with effect 2 punched; FX SEND's sixteen channels to FX RETURN with effect 4 Ours, effect 2 beside the dry and effect 2 in place of the dry, FX SEND held to jacks.hpp; A OUT and B OUT to A IN and B IN), each frame the core's own; the fx latch (D78); D135's pattern gestures; two drags under one latched write (D193), and a slider put back to its old value once another sound is chosen (D194); RESET restarting a chain from the module's own TRIGGERS; a step turned on or off while stopped heard once on TRIGGERS at A IN and B IN, and not while play is on (D191, D195); saves four a second, the last move in every patch save."
+echo "selftest: 6 Rhythm modules through their own cables (VOICES to RETURN with effect 2 punched; FX SEND's sixteen channels to FX RETURN with effect 4 Ours, effect 2 beside the dry and effect 2 in place of the dry, FX SEND held to jacks.hpp; A OUT and B OUT to A IN and B IN), each frame the core's own; the fx latch (D78); D135's pattern gestures; two drags under one latched write (D193), and a slider put back to its old value once another sound is chosen (D194); E minor by the hand and by A IN (D227); RESET restarting a chain from the module's own TRIGGERS; a step turned on or off while stopped heard once on TRIGGERS at A IN and B IN, and not while play is on (D191, D195); saves four a second, the last move in every patch save."

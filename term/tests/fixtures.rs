@@ -9,7 +9,7 @@
 //!
 //! SPDX-License-Identifier: MIT
 use pi_term::ffi::*;
-use pi_term::host::{Host, Mode, char_of};
+use pi_term::host::{Host, Mode, Spot, char_of};
 use pi_term::input::{Input, Kind, Reader, kitty_bytes};
 
 // The beat file's reader (beat/include/pi_beat.h; issue 140), from the static library build.rs
@@ -203,14 +203,19 @@ fn fixtures() -> Vec<(String, Json)> {
             let fx = Parser { s: &text, i: 0 }.value();
             let format = fx.n("format");
             // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
-            assert!(matches!(format, 1..=5 | 7..=9) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP);
+            assert!(
+                matches!(format, 1..=5 | 7..=10) && fx.n("ticks_per_step") == PI_TICKS_PER_STEP
+            );
             (p.file_stem().unwrap().to_string_lossy().into_owned(), fx)
         })
         .collect()
 }
 
 fn is_key(name: &str) -> bool {
-    matches!(name, "key_down" | "key_up" | "param" | "param_end" | "cell")
+    matches!(
+        name,
+        "key_down" | "key_up" | "param" | "param_end" | "cell" | "loop" | "remove" | "copy_from"
+    )
 }
 
 fn is_edit(name: &str) -> bool {
@@ -259,16 +264,121 @@ fn to_cmd(c: &Json) -> Cmd {
     }
 }
 
+fn feed(host: &mut Host, reader: &mut Reader, bytes: &[u8]) {
+    for i in reader.feed(bytes) {
+        if let Input::Key(e) = i {
+            host.key(e);
+        }
+    }
+}
+
+/// The cursor walked to `to` on a chain line of sixteen places, all of them pattern `from`, which
+/// plays; what `press` does there; and the cursor away again.
+fn on_the_line(
+    host: &mut Host,
+    reader: &mut Reader,
+    to: Spot,
+    from: u8,
+    press: impl Fn(&mut Host, &mut Reader),
+) {
+    let before = host.view;
+    host.view = [0; PI_VIEW_SIZE];
+    host.view[PI_VIEW_LENGTH] = 16;
+    host.view[PI_VIEW_PATTERN] = from;
+    host.view[PI_VIEW_CHAIN_LEN] = 16;
+    host.view[PI_VIEW_CHAIN..PI_VIEW_CHAIN + 8].fill(from << 4 | from);
+    let place = |s: Spot| match s {
+        Spot::Copy => 0,
+        Spot::Remove => 1,
+        Spot::Place(i) => 2 + i,
+        s => panic!("{s:?}"),
+    };
+    for _ in 0..60 {
+        let arrow = match host.spot() {
+            None | Some(Spot::Cell(..)) => b"\x1b[B",
+            Some(s) if s == to => break,
+            Some(s) if place(s) < place(to) => b"\x1b[C",
+            Some(_) => b"\x1b[D",
+        };
+        feed(host, reader, arrow);
+    }
+    assert_eq!(host.spot(), Some(to), "the arrows reached it");
+    press(host, reader);
+    feed(host, reader, b"\x1b");
+    host.view = before;
+}
+
 /// A finger, through the terminal: the bytes foot sends, read and mapped by this host.
 fn through_host(host: &mut Host, reader: &mut Reader, c: &Json) -> Vec<Cmd> {
     match c.s("cmd") {
         // This host sends none (D193: only a drag ends, and here only keys move a slider), so the
         // engine is given it directly.
         "param_end" => return vec![Cmd::new(PI_CMD_PARAM_END, c.n("slider") as u8, 0, 0)],
-        // This host has no cells yet, so the engine is given the press directly (§13, D198).
+        // Format 10's three (D214, D215), by the chain line (D217). This host is given no view here,
+        // so it is told of a chain of sixteen places, whose first is the pattern copied.
+        "loop" => {
+            assert_eq!(c.n("value"), 1, "value 0 is no gesture of this host's");
+            let (first, last) = (c.n("first") as u8, c.n("last") as u8);
+            on_the_line(host, reader, Spot::Place(first), 0, |host, reader| {
+                let shifted: &[u8] = if last < first {
+                    b"\x1b[1;2D"
+                } else {
+                    b"\x1b[1;2C"
+                };
+                for _ in 0..first.abs_diff(last) {
+                    feed(host, reader, shifted);
+                }
+                if first == last {
+                    feed(host, reader, &kitty_bytes(' ', false, Kind::Press));
+                    feed(host, reader, &kitty_bytes(' ', false, Kind::Release));
+                }
+                feed(host, reader, b"\x1b[57441;1:3u"); // Shift comes up
+            });
+        }
+        "remove" => on_the_line(host, reader, Spot::Remove, 0, |host, reader| {
+            feed(host, reader, &kitty_bytes(' ', false, Kind::Press));
+            feed(host, reader, &kitty_bytes(' ', false, Kind::Release));
+        }),
+        "copy_from" => {
+            let to = char_of(c.n("value") as u8);
+            on_the_line(
+                host,
+                reader,
+                Spot::Copy,
+                c.n("from") as u8,
+                |host, reader| {
+                    feed(host, reader, b" ");
+                    feed(host, reader, &kitty_bytes(to, false, Kind::Press));
+                    feed(host, reader, &kitty_bytes(to, false, Kind::Release));
+                },
+            );
+        }
+        // The cursor walked there by the arrows, then space (D211). The screen shows the fixture's
+        // pattern: this host is given no view here, so it is told that and a length of sixteen.
         "cell" => {
-            let (track, step) = (c.n("track") as u8, c.n("step") as u8);
-            return vec![Cmd::new(PI_CMD_CELL, track, step, c.n("pattern") as u32)];
+            host.view[PI_VIEW_PATTERN] = c.n("pattern") as u8;
+            host.view[PI_VIEW_LENGTH] = 16;
+            let to = (c.n("track") as u8, c.n("step") as u8);
+            let mut send = |host: &mut Host, bytes: &[u8]| {
+                for i in reader.feed(bytes) {
+                    if let Input::Key(e) = i {
+                        host.key(e);
+                    }
+                }
+            };
+            for _ in 0..40 {
+                let arrow = match host.cursor() {
+                    Some((t, _)) if t < to.0 => b"\x1b[B",
+                    Some((t, _)) if t > to.0 => b"\x1b[A",
+                    Some((_, s)) if s < to.1 => b"\x1b[C",
+                    Some((_, s)) if s > to.1 => b"\x1b[D",
+                    Some(_) => break,
+                    None => b"\x1b[B",
+                };
+                send(host, arrow);
+            }
+            assert_eq!(host.cursor(), Some(to), "the arrows reached the cell");
+            send(host, b" ");
         }
         "param" => host.slide(c.n("slider") as usize, c.n_or("value", 0) as i32),
         name => {
@@ -306,6 +416,7 @@ fn schedule(
     let mut step_frames = Vec::new();
     let mut host = Host::new(Mode::Hold);
     let mut reader = Reader::new();
+    let mut clock = 0;
     if !from_snapshot {
         cmds.push((0, Cmd::new(PI_CMD_TEMPO, 0, 0, mbpm as u32)));
     }
@@ -331,6 +442,10 @@ fn schedule(
         }
         for c in fx.arr("commands") {
             if c.n("at") == m && is_key(c.s("cmd")) {
+                // A second between one and the next: a fixture's `pattern` is held, never the tap
+                // that this host would keep down (D222).
+                clock += 1000;
+                host.tick(clock);
                 for k in through_host(&mut host, &mut reader, c) {
                     cmds.push((at + 1, k));
                 }
@@ -429,7 +544,7 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
             u16_at(b, PI_VIEW_USED)
         );
     }
-    if format >= 7 {
+    if format == 7 {
         // §16 (ABI 18; D167): the shed, then the cloth newest first, each entry
         // <fired>.<effect>.<density>; "-" before any step is woven.
         let woven = u32::from_le_bytes(b[PI_VIEW_WOVEN..PI_VIEW_WOVEN + 4].try_into().unwrap());
@@ -447,6 +562,20 @@ fn view_text(b: &[u8; PI_VIEW_SIZE], format: u64) -> String {
             } else {
                 cloth.join(",")
             }
+        );
+    }
+    if format == 10 {
+        // §21 (ABI 22; D214): the loop playing and the loop asked for, first and last place, a hex
+        // digit each, or "-"; then the place that plays next.
+        let range = |at: usize| match b[at + 1] {
+            0 => "-".to_string(),
+            n => format!("{:x}{:x}", b[at], b[at] + n - 1),
+        };
+        s += &format!(
+            " loop={} ask={} then={:x}",
+            range(PI_VIEW_LOOP),
+            range(PI_VIEW_ASK),
+            b[PI_VIEW_THEN]
         );
     }
     s

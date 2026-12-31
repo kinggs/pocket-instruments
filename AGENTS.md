@@ -56,7 +56,7 @@ Not affiliated with Teenage Engineering; their names are used only to describe.
 |---|---|
 | `core/` | The engine: one Rust crate, `no_std`, no allocator, no dependencies. Tests in `core/src/tests/`. The C contract is `core/include/pi_engine.h` |
 | `beat/` | The beat file's reader and writer (`docs/BEAT.md`): its own `no_std` crate beside the core, no dependency between them; the snapshot's offsets from `core/src/snapshot_layout.rs` by `include!`. The C contract is `beat/include/pi_beat.h`; `web/pi_beat.wasm` is committed. `beat/beat.mjs` is the agent's command ("Playing the instrument", below; D140, accepted in D147), tested by `beat/beat.test.mjs` |
-| `rack/` | One VCV Rack plugin, slug `pocket-instruments`. A module an instrument: `src/Rhythm.cpp`. `src/Probe.cpp` is a test module, not an instrument |
+| `rack/` | One VCV Rack plugin, slug `pocket-instruments`. A module an instrument: `src/Rhythm.cpp`. `src/Pattern.cpp` is the pattern beside it (`docs/EXPANDERS.md`, issue 5). `src/Probe.cpp` is a test module, not an instrument |
 | `web/` | One site, a page an instrument: `rhythm.html`, its script `rhythm.mjs` and its style `rhythm.css` (issue 221). `worklet.js` runs the engine; `pi_core.wasm` is committed so GitHub Pages can serve it |
 | `term/` | The terminal host (`docs/TERMINAL.md`): its own crate and Cargo workspace, one command, `pocket-instruments`, with a menu of instruments (D125), on the core's static library through the C ABI. Tests in `term/tests/` |
 | `harness/` | The same fixtures through the `.wasm` in Node and through C++ on the static library; the bench, the fuzz, the race harness |
@@ -84,7 +84,7 @@ only when it was opened in this folder, and reads the other with read-only comma
 | `docs/BEAT.md` | The beat file: a beat as text, one to one with the snapshot (D134, accepted in D136; built) | By a decision, with its own version number |
 | `docs/BANK.md` | The bank of beats, and the beat a new player opens on (D141, D142, accepted in D147; built; nine beats since D189) | By a decision |
 | `docs/LINK.md` | The link that carries a beat, sharing on each host, and issue 22's carriers (D143 to D146, accepted in D147; built) | By a decision |
-| `docs/EXPANDERS.md` | The modules beside Rhythm in Rack: the ruled arrangement, how the editor talks to Rhythm, Rack 2's expander mechanics, what Rack 3 changes and how sure we are, and the `expanders` branch the builds live on (D176 to D180, D187) | With the decisions it points to |
+| `docs/EXPANDERS.md` | The modules beside Rhythm in Rack: the ruled arrangement, how the editor talks to Rhythm, Rack 2's expander mechanics, what Rack 3 changes and how sure we are, and where the builds live: on `main`, hidden until published (D176 to D180, D187, D223) | With the decisions it points to |
 | `docs/TERMINAL-HOMEWORK.md` | The terminal host compared with Scarlett TUI, six questions (issue 217; D164, ruled as proposed in D165) | Homework, kept as written; the builds are their own issues |
 | `docs/OUTPUT-CAP.md` | Whether the core should cap its own output, four options measured (issue 235; D169, ruled: no cap in the core). `node harness/cap-compare.mjs` writes the files to hear | A proposal, kept as written; a build is its own issue |
 | `docs/RELEASING.md`, `CHANGELOG.md`, `changes/` | How a release is cut (D150, D152; only the maintainer pushes a tag), and what the version means and when it moves (D182), and every change a player would notice | A pull request a player would notice adds a file to `changes/` (`changes/README.md`), never a line to `CHANGELOG.md` |
@@ -235,9 +235,9 @@ and pass `--manifest-path` and `CARGO_TARGET_DIR`.
 | `make third-party` | `target/THIRD-PARTY-LICENSES.txt`, the release tarball's third-party licence file, written by cargo-about from `term/Cargo.lock` (`docs/RELEASING.md`). Never edit it by hand |
 | `sh harness/msrv.sh` | Each crate built and tested on its own `rust-version` (`.github/workflows/msrv.yml` runs it); downloads those toolchains |
 | `make term-pictures` | Writes the terminal's kept pictures, `design/term/*.ans` and the README's `design/term-*.svg`: each scene played from fixed inputs on the real engine and painted from the grid (`term/tests/pictures.rs`). `cat` an `.ans` in a truecolour terminal |
-| `make -C rack install` | Builds the plugin and installs it in Rack's user folder. Needs the Rack SDK (`RACK_DIR=<path>`) and `jq` |
+| `make -C rack install` | Builds the plugin and installs it in Rack's user folder, the modules not published yet shown in the module browser; `AS_RELEASED=1` hides them, as a release does (D223). Needs the Rack SDK (`RACK_DIR=<path>`) and `jq` |
 | `make -C rack selftest` | Rack headless, in a throwaway user folder, at three sample rates. Needs Rack (`RACK_APP=<path>`) |
-| `make -C rack dist` | The `.vcvplugin` |
+| `make -C rack dist` | The `.vcvplugin`, as a release holds it: the modules in `rack/unpublished/` hidden (D223) |
 | `sh rack/ci-load.sh <platform> <.vcvplugin> <Rack app folder>` | What CI's four Rack jobs run after `check-dist.sh` (issue 247): the finished package loaded in a headless Rack Free, three rungs (it loads; its modules are made and the engine runs; the self-test). Status 1: it did not load or run. Status 3: only the self-test failed, which CI reports and does not gate on |
 | `node beat/beat.mjs check\|render\|pack <file.beat>` | The agent's command: needs Node only ("Playing the instrument", below) |
 
@@ -246,6 +246,9 @@ Three things that hold on any machine:
 - **Rack only gets a build from `make -C rack install`.** `selftest` installs into a
   throwaway folder. Restart Rack after an install. A module's right-click menu starts with
   `Build <commit>`: compare it with `git log -1`.
+- **Start a headless Rack only through `rack/headless.sh`** (`rack_headless`; `RACK_RUN` puts `perf` in
+  front). A hand-made `./Rack -h` ended by a signal makes the next one ask "Rack crashed" on the desktop
+  of whoever is sitting there (2026-12-30).
 - **A headless Rack (`./Rack -h`) exits at once if its stdin is at end of file.** Hold
   stdin open. It also draws nothing: a face is seen in Rack's screenshot mode.
 - **The default `RACK_DIR` and `RACK_APP` are one laptop's paths.** Set your own.

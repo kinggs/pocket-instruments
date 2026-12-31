@@ -409,7 +409,7 @@ cloth, and so does a reset while playing.
 #### Ruled 2026-12-01: a family's colour in the diamond, and the weave is decoration (D155 items 1 and 2; D156, accepted in D160; built 2026-12-01, issue 175, pull request 209)
 
 The board: ["C, the diamond takes the colour"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-WeaveColourC)
-on the design canvas. ⚠ Its cells are the board's own drawing; the cells to build are
+on the design canvas, page "The weave", drawn on the first weave, which D167 replaced. ⚠ Its cells are the board's own drawing; the cells to build are
 `docs/ENGINE.md` §16, "proposed 2026-12-01" (D156).
 
 - **A diamond's outer ring takes the colour of the family of the sound that fired on its
@@ -579,7 +579,8 @@ already needs. **The picture of it** is on [the design canvas](https://claude.ai
 page "Rhythm": ["Ruled: larger keys at 27 HP, today beside it"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Rack),
 with ["lit and playing"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Lit) and
 [every size](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Sizes) beside it.
-The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once also `tui/Panel.dc.html`, D160) shows layout B as first drawn: the
+The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once also `tui/Panel.dc.html`, D160; now on
+["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive)) shows layout B as first drawn: the
 jack row and the side jacks still stand, the rest is superseded as a picture.
 
 ```
@@ -668,7 +669,7 @@ arithmetic below, measured by `--check` and put to Kenny:
 - The names in code, the tooltips and the menu were not changed (not ruled ⚠).
 
 Kenny ruled the layout (D114), then the width, 27 HP, and the labels (D119 items 1 and
-2). ~~The width is not ruled (O34) and the labels are not (O35).~~ The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once `tui/Panel.dc.html`, D160) now
+2). ~~The width is not ruled (O34) and the labels are not (O35).~~ The canvas's [`Panel`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Panel) board (once `tui/Panel.dc.html`, D160; archived, replaced by `P150Rack`)
 draws 27 HP only, with the `?`; the 24 HP column below is kept as what was not chosen. ⚠ Every number here is the design session's
 arithmetic from `make_panel.py`'s own clearances. **None of it has been through
 `make_panel.py --check`,** and the board was not seen rendered.
@@ -782,7 +783,7 @@ the function keys side by side.
   display stays 124 px. The page already used its width: keys and gaps were 358 of 390 px.
   The picture: ["Ruled: larger keys on the phone"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-P150Phone)
   on the design canvas. For the build, in `web/rhythm.html`: the table's padding 6 to 2 px
-  and the body's 8 to 4; in the key's height, 38 px becomes 22 and 390 px becomes 374; the
+  and the body's 8 to 4; in the key's height, 38 px becomes 22 and 390 px becomes 374 (416 since D216); the
   sliders' block 96 to 104 px. ⚠ Not tried on a phone. ⚠ Built where D139 is silent: the
   cap's slot keeps its share of the cap (17, 10 and 17 px of 44; it was 10, 6 and 10 of 26),
   the second mark stays 36 by 2 px, the frame and the other lights keep their pixel sizes, and
@@ -826,13 +827,13 @@ the function keys side by side.
 
     | Window | Layout | Key | Function keys (top, lower) |
     |---|---|---|---|
-    | 390 by 844 | upright, unchanged | 92 | 84 and 62 by 151 |
-    | 844 by 390, full screen | sideways | 92 | 106.67 and 79 by 117 |
-    | 844 by 390, insets 47 a side and 21 below | sideways | 87.25 | 83 and 61.25 by 107.5 |
+    | 390 by 844 | upright | 92 | 84 and 62 by 108 (151 until D216) |
+    | 844 by 390, full screen | sideways | 92 | 106.67 and 79 by 72 (117 until D216) |
+    | 844 by 390, insets 47 a side and 21 below | sideways | 87.25 | 83 and 61.25 by 62.5 (107.5 until D216) |
     | 800 by 360, full screen | sideways | 84.5 | |
     | 844 by 340, a tab | the ask: install, or turn it upright | | |
     | 667 by 375 | the ask: turn it upright | | |
-    | 1280 by 800, a desktop window | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 137 |
+    | 1100 by 600, a desktop window too short for a tablet's layout (D216) | sideways, centred, 884 by 430 | 102 (upright's there) | 106.67 and 79 by 92 |
 
     The display is 124 px, as wide as the column (442 at 844). A function key's word is 20 px
     in the top row and 16 below, across the key where it fits and up it where it does not
@@ -849,7 +850,8 @@ the function keys side by side.
     for a computer's window on the ask where the pointer is not a finger's; the menu's two
     columns, not drawn. Tried on no phone, no real notch, nothing on iOS.
 
-- **Ruled 2026-12-29 (D190); not built: the pattern in the keys' place.** The board:
+- **Ruled 2026-12-29 (D190, D200); built on `expanders`: the
+  pattern in the keys' place.** The board:
   [`PropEdE`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1. It is the
   pattern or the keys, never both.
   - **The square.** The pattern takes the sixteen keys' square, at (8, 144), 374 by 374. The
@@ -862,8 +864,46 @@ the function keys side by side.
   - **The swap** is one tap on the display, either way, accepted as a first answer.
   - **The fallback, not built:** layout 2, 8 sounds by 8 steps at 45 px, the whole pattern small
     in the display, if thumbs miss too often. Layout 3, on its side, is not chosen.
-  - Not designed (O60): where duplicate, copy to, the chain and the slots go, and what the square
-    shows while pattern is held. ⚠ Every size is arithmetic; nothing was tried on a phone.
+  - **A held key** (D200; board
+    [`PropEdHeld`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdHeld)): `sound`,
+    `pattern`, `bpm` or `fx`, held or latched, brings the sixteen keys back, lit as it lights them,
+    and the pattern returns when it is let go. `write`, `function` and `play` leave the pattern up.
+  - ~~**Under a held `pattern`**~~ (D200): the display showed the chain, `duplicate` and `copy to`. The chain
+    line, below, replaced it (D213).
+
+- **Ruled 2026-12-30 (D213); built on `expanders` (D216): the chain line, and a layout for a tablet.** The
+  boards are on ["The pattern on every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern): PatRule, PatChain, PatPhone,
+  PatSide, PatWide. `web/hit.mjs` holds every size below in Chromium.
+  - **The words** `keys` (46 by 22) and `steps` (56 by 22) end the display's pattern line where the two take
+    turns; the one in sight is ecru, the other tile. The backquote stands before them, in lilac, where a
+    keyboard is likely.
+  - **The chain line,** where nothing else is. On a phone it is there with the steps and not with the keys, whose view
+    has the sizes it had before the line (D228, Kenny's ruling):
+
+    | | Where | `copy` and `remove` | A place |
+    |---|---|---|---|
+    | 390 by 844 | under the keys, y 526, 82 tall | 76 by 40, one over the other | 35 by 40, two rows of eight |
+    | 844 by 390 | under the display, y 144, 78 tall | 76 by 38 | 44 by 38, two rows of eight |
+    | A tablet | under the keys and the steps, 46 tall | 78 by 46, side by side | sixteen in a row, 35 to 61 wide |
+    | A wide window | under the steps, 27 tall, scaled with the rest | 68 by 27, under the names | a step's width, in its column |
+
+  - **While a pattern is chosen (D222):** the line is the patterns 1 to 16 with the keys' marks, `copy` reads `done`
+    while adding, and the display's words stand over the weave. ⚠ The board is
+    [`PatPlaces`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PatPlaces); the readings are D224's.
+  - **A place's lights** at rest: ecru, it plays; an ochre frame, now; tile with thread lettering, outside the loop;
+    lit and dark in turn, it plays next, at the end of the bar; an outline of tile, empty. `+` is an ecru
+    outline. `copy` is white while it waits.
+  - **On the keys while `copy` waits:** `copy` at the foot of the one copied, an ecru frame and `free` on the
+    next free one, `again` on a used one pressed once, its key madder.
+  - **A step that fires** has the key's core, fern through the effect heard, and its name or number is ecru.
+  - **A tablet,** from 768 by 682: the display across the top, the keys, the steps 10 px beside them and as
+    tall, the chain line, the controls. A key is 91, 98, 90 and 103 px and a step 18 by 21, 20 by 23, 28 by 21
+    and 34 by 24 at 768 by 1024, 820 by 1180, 1024 by 768 and 1180 by 820.
+  - **What moves to make room,** on a phone with the steps up. Upright, the controls are 220 px tall at 844 (306 until then), so a function
+    key is 108, and a key is 60 px on a phone 640 tall (66.5). On its side the controls are 148 (238). ⚠ Where
+    a function key no longer holds its word at 16 px it is set closer, and at last 14 px.
+  - Pictures: `page-patterns-phone.png`, `-side`, `-768`, `-1024`, `-beside`, `-held` and `-copy-keys`, by
+    `web/shot.mjs`. ⚠ Tried on no phone and no tablet.
 
 ## The keys and the helper (D113 and D119 decided; D116's terminal keys proposed; 2026-11-26; built on the page and in Rack (issue 101))
 
@@ -931,7 +971,8 @@ section and that document differ, that document is the later reading.
 
 A terminal host is part of the showpiece (D111 item 3, ruled by D118 item 3; issue 8) and
 is not designed or built. These are its
-first drawings, on the canvas (once in `tui/`, D160): [`Main`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Main), [`Sound`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Sound), [`Pocket`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Pocket) and [`States`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-States). The colours are the
+first drawings, on the canvas (once in `tui/`, D160): [`Main`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Main), [`Sound`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Sound), [`Pocket`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Pocket) and [`States`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-States). They are archived
+now, on ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); pictures of the build are on `BuiltTerminal` and `BuiltPatTerm`. The colours are the
 tokens above, as truecolour.
 
 **The screen, 80 by 24, fits exactly:**
@@ -1021,12 +1062,16 @@ weave, no lettering, no Teenage Engineering shape.
 ## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; nothing built on main)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
-["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders); the editor's are on a page of
-their own since 2026-12-29, ["The editor: every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor). The index board,
+["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The pattern on every host is
+built from a page of its own, ["The pattern on every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern) (D213), whose
+board [`PatAnswers`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PatAnswers) lists each older question and what
+holds now; the editor's earlier boards are on ["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor),
+and what else was not chosen is on ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); neither page is for building. The index board,
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
 recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
-built on main (the page's panel is on the `expanders` branch, D180).
+built on main (the page's panel is on the `expanders` branch, D180). *(Since 2026-12-31 a build lands
+on `main`, a Rack module hidden until it is published: D223.)*
 
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
 2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
@@ -1037,7 +1082,8 @@ built on main (the page's panel is on the `expanders` branch, D180).
   interview's "none built" meant only that nothing should start by itself.)
 - **The editor on Rhythm's left edge (G), consistently;** the right edge kept for the sends.
   EdRack, drawn on the right, is being redrawn to the left (2026-12-07). Direction A and the
-  designer's recommendations in O54, as written below.
+  designer's recommendations in O54, as written below. *(Since 2026-12-30 the editor works on either
+  side of Rhythm and the right edge is no longer kept: D220.)*
 - **The breakout, C as recommended:** a cabled splitter, 11 HP, outs only; a plain mirror with
   REST cabled back as the opt-in; numbers at 3.2 mm on every extension face; POLY; no triggers
   kind for now. Two kinds (the editor, one breakout) and cabled first, confirmed in the third
@@ -1046,7 +1092,7 @@ built on main (the page's panel is on the `expanders` branch, D180).
   outside Rack's documented API; a ninth menu row "Patterns" opens it on the page (O54 (11)); the
   smaller states the build proposes and Kenny rules on its preview.
 - **Built on one branch, `expanders`,** merged into main only after Rhythm is in the VCV Library
-  (D180; `docs/EXPANDERS.md`). The designs stay on main.
+  (D180; `docs/EXPANDERS.md`). The designs stay on main. *(Superseded 2026-12-31: D223.)*
 - **The sends** stay a parked idea until Rack 3's expander API is known (R60).
 
 **Ruled 2026-12-29** (D190; boards [`RuledEd`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd)
@@ -1057,10 +1103,11 @@ instrument and both are used at once; where there is not, it is the pattern or t
 | Host | Where the pattern is | A cell |
 |---|---|---|
 | Rack | beside, the expander on Rhythm's left, as ruled 2026-12-07 | a click |
-| The page, 1280 px wide or more | beside, the panel, as ruled 2026-12-07 | a mouse click |
+| The page, 1280 by 418 px or more | in the instrument's row, always (D212, D213) | a mouse click or a tap |
+| A tablet, 768 by 682 px or more | beside the keys, always (D213, D216) | the same |
 | A phone | in the sixteen keys' square ("The phone", above) | a tap |
-| A terminal large enough | beside; the size is O60 | no pointer: the keys set steps |
-| A smaller terminal | in place of the keys or of the display's rows: O60 | the same |
+| A terminal of 150 by 24 or more | beside (D206) | no pointer: the keys set steps |
+| A terminal of 80 by 24 or more | in the display's place, the keys kept (D206) | the same |
 
 Its name is **pattern**. A cell sets or clears its step and its row becomes the chosen sound. The
 sliders are in reach wherever a step is written, and in Rack they are Rhythm's own. Stopped, a step
@@ -1083,7 +1130,8 @@ A sound's sixteen steps are a **row** here, because "the lane" is the effect lan
   does the sends idea (SdRack). The editor's UI path passes no message on, so behind it the sends
   get nothing. The arrangement puts the editor on the left (Ar2 D, G), and both stand. The editor
   and breakout sets lean right (ARCHITECTURE.md:102); the arrangement leans left. **Ruled
-  2026-12-07: the editor on the left (G), consistently** (D176).
+  2026-12-07: the editor on the left (G), consistently** (D176). *(Since 2026-12-30, either side: D220,
+  whose item 7 says what the sends would need to stand beyond the editor. That is not built.)*
 - **Expander or cabled module; one kind or fixed faces; D33 on a cable; the numerals.** Ruled
   2026-12-07 by the breakout's ruling (D178): the breakout cabled, 11 HP, outs only, a plain
   mirror with REST as the opt-in, numbers at 3.2 mm; two kinds ⚠ (inferred). The four bullets
@@ -1102,7 +1150,8 @@ A sound's sixteen steps are a **row** here, because "the lane" is the effect lan
 
 Boards: [`Ar1`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar1) (A, B, C),
 [`Ar2`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar2) (D to G at 100%),
-[`Ar3`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar3) (the faces at 200%). A to E
+[`Ar3`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Ar3) (the faces at 200%). Ar1 and Ar3 are archived, on
+["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); Ar2 is on the Expanders page and says what was ruled. A to E
 draw older stand-ins, labelled so; F and G the proposed faces. Rack only: the page and the terminal
 have no expanders and no jacks to break out.
 
@@ -1123,18 +1172,22 @@ SOUNDS IN's menu at "As the cable carries" each routed channel replaces its soun
 Patching FX SEND alone routes nothing: Initialize sets every effect to Ours (D87). The other two
 sets' faces make three kinds (F, G). Kenny rules the count, the side and cabled or not. **Ruled
 2026-12-07:** the editor on the left; two kinds and cabled first ⚠ (inferred from the breakout's
-ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP.
+ruling, for Kenny to confirm), the breakout D178's 11 HP outs-only face, not E's 13 HP. *(Since
+2026-12-30 the editor works on either side: D220.)*
 
 ### The row and chain editor (D177, O54; issue 5)
 
 Boards: [`EdRack`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdRack),
 [`EdPage`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPage),
 [`EdPhone`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdPhone),
-[`EdStates`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdStates). Recommended:
+[`EdStates`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdStates), all archived, on
+["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor). Recommended:
 **A, the grid is for seeing** (amended 2026-12-29: its cells are pressed on the phone and the page as
 in Rack, D190). Every host shows the whole pattern, 16 rows of 16 steps, with the
 chain, the next chain and the sixteen slots. A row tab chooses that sound, and the instrument's keys
-light that row at once. The keys stay the lamps and do the editing; only in Rack, with a pointer,
+light that row at once. **Changed 2026-12-30 (D213; D216, D217 and D218 a host each):** on every host the
+chain is one line, a waiting chain takes its place, and the slots, the strip of the next chain, `duplicate` and
+`copy to` are gone. What follows of them is the record of the first design. The keys stay the lamps and do the editing; only in Rack, with a pointer,
 does a cell click also set a step. 256 cells seen on every host; pressable 256 in Rack, 0 elsewhere.
 
 **A cell's lights, outside in:** ochre frame, the playhead column; ecru field, set; white core with a
@@ -1147,24 +1200,28 @@ pattern shown that is not active), and **copy target**, a hollow corner on every
 one while `copy to` is armed. The chain strip: up to 16 tile places, the one playing framed in ochre;
 the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
 
-**Rack: a 20 HP expander touching Rhythm's left edge** (101.6 × 128.5 mm; D176, ruled
-2026-12-07). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
+**Rack: a 20 HP expander touching Rhythm, on either side** (D220; until 2026-12-30 its left edge only;
+101.6 × 128.5 mm; D176, ruled 2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
+`rack-pattern-200.png`). At its foot on the right are three trigger inputs, `NEXT BAR`, `NEXT NOW` and
+`RESET`, also a stand-in (D221, whose item 13 has their places). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
 numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
 
 | What | mm |
 |---|---|
 | Cells | 4.58 square at a 5.08 (1 HP) pitch, 0.5 apart; 13.5 px at 100%, 27.1 at 200% |
 | Grid; number column | x 15.32 to 96.6; x 5.0 to 14.8 |
-| Head | y 7.0 to 12.0: "pattern 6 · 16 steps" left; `duplicate` (21.0 wide) and `copy to` (17.0) right, as keys |
+| Head | y 7.0 to 12.0: "pattern 6 · 16 steps" (D218: `duplicate` and `copy to` left it) |
 | Ruler | 1 5 9 13 at y 13.0 (2.6 mm numerals), ticks at 16.0 |
-| Rows; chain; next; slots | y 17.85 to 98.63; 100.0; 105.08; 110.16 to 114.74 |
-| Below 116 | nothing to click: cables from Rhythm's jack row (y 116.3) hang there ⚠ |
+| Rows; the chain line (D218) | y 17.85 to 98.63; sixteen places at y 100.0 to 104.58, on the cells' x and size |
+| `copy`; `remove` (D218) | y 106.7 to 112.46; x 15.57 and 35.89, each 19.82 wide |
+| The line while patterns are chosen (D222) | 1 to 16 in the sixteen places. Used: ecru. Empty: `#3b3858`, a tile lighter than the outlines. In the chain: a 0.8 square in the corner. Playing: an ochre frame, still. Of a copy: the next free one an ecru frame, one that asks madder; no words, a place is too narrow ⚠ |
+| The words (D222; O222 (8)) | on Rhythm's display, over the weave: a label on its rows 9 to 12, lilac, the sentence on rows 13 to 16, ecru; 2.67 mm type, on the display's black. With nothing to say, all of the weave. `rack-pattern-copy-200.png`, `rack-pattern-loop-200.png` |
+| The three inputs (D221) | sockets as Rhythm's, on its jack row: y 116.3, x 68.95, 80.65 and 92.35; their words at y 106.8 and 109.8, 2.6 mm |
+| Below 112.46, left of the inputs | nothing to click: cables from Rhythm's jack row hang there ⚠ |
 
-- Clicks: a row number sends the finger sound + key n; a cell sets or clears its step; a slot shows
-  that pattern; `duplicate` copies the active pattern to the lowest unused slot; `copy to` then a
-  slot copies it there ("copy 6 to: choose a slot"; esc or a second click lets go).
-- Alone: "no Rhythm beside me", every key dark. Shown, not active: "showing 5 · 2 plays", no ochre
-  column, a dashed frame round the rows. Shorter than 16: ruler and ticks stop; past it, hollow.
+- Clicks (D218): a row number sends the finger sound + key n; a cell sets or clears its step; a place loops, a
+  drag a range; `remove` takes them out; `+` or `copy`, then a key on Rhythm, adds or copies.
+- Alone: "no Rhythm beside me", every key dark. It shows the pattern playing, never another (D218). Shorter than 16: ruler and ticks stop; past it, hollow.
 - **The read is unsafe as first drawn (a fact).** `viewOut` and `saved` are `pi::Latest`
   (`rack/src/handoff.hpp:18-48`), one reader by design; a second can read a buffer the audio thread
   is writing (P6's class of fault, D43). Options, none chosen: (a) a second `Latest`, its cost
@@ -1173,6 +1230,14 @@ numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
   voltages, not edits, so a cabled editor would not do.
 - An edit lands at the next block. The chosen row and the playhead are live each frame; the other
   fifteen rows lag up to 250 ms (the snapshot, D133 item 9) ⚠.
+
+**The page, since 2026-12-30 (D212): a block of the instrument's own row.** The instrument on its side,
+then the pattern, inside one hem: the keys' square, 12, the display over the sliders and the function keys
+(318 to 442), 12, the pattern, 536. The pattern is as tall as the keys: sixteen rows, a 136 px name (number
+and word, 16 px) and sixteen cells of 22 in a pitch of 24, 4 px more after every fourth, then the chain line
+of 27 (D213, D216; a line of 30 over the rows until then). In the smallest window, 1280 by 418, the keys are
+98 and the cells 21. The whole is scaled with the window, to twice at most: at 1920 by 1080, 1.4; at 2560 by
+1400, 1.9 and cells of 42. It is always open. Ruled on the board PatWide (D213). The paragraph below is the panel it replaced.
 
 **The page: a panel beside the instrument,** in a window 1280 px wide or more: 8 + 884 + 6 + 374 + 8.
 The instrument, never grown, moves to the left edge while the panel is open, against D158 item 8's
@@ -1198,7 +1263,8 @@ pressed; "The phone", above)*. No cell is a target: 16 × 48 + 15 × 2 = 798 px 
   notch insets (47/47/21) the keys are 60 × 48, 2 apart, cells 19 × 17 ⚠.
 
 **The terminal** ⚠ *(amended 2026-12-29, D190: beside the instrument where the terminal is large
-enough; at 80 × 24 the place is O60)*: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
+enough. Replaced 2026-12-30 by D206: beside from 150 × 24, in the display's rows at 80 × 24, one key and no
+colon row; the 68 columns below are the wide one's)*: a full overlay at 80 × 24, as the `k` helper is. 68 columns (a 4-column number,
 16 steps at a pitch of 4), 21 rows (head, ruler, 16 rows, slots, footer). Opened by a new colon row,
 `: r` (free in `MENU_ROWS`); the pocket screen has no row to spare. No key changes meaning inside:
 `7` + a grid key chooses the sound; with write on a grid key sets a step. `duplicate` has no key.
@@ -1300,12 +1366,15 @@ only, never an effect's name. Mono jacks, no stitches. Ecru and ground only.
 
 ### Not chosen, kept on the canvas
 
+The editor's two are on ["Archive: the pattern editor"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-editor), the others on
+["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive).
+
 - [`EdNotB`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdNotB): swatches, each row a 4 × 4, 16 HP; time no longer runs left to right.
 - [`EdNotC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-EdNotC): every cell a 48 px key in a moving window, 29 HP; 32 of 256 cells upright, and a missed thumb is an edit.
 - [`BrNotA`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrNotA): one mirroring expander with a menu (D86 item 4), 32 jacks and a lit kind word, a lamp off a key.
 - [`BrNotB`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-BrNotB): a fixed 7 HP SOUNDS expander where plugging jack n takes sound n out, so D33 is decided on the face.
 - [`SdNotChosenA`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenA): one neutral kind whose window reads FX or SOUNDS; it cannot print SEND and RETURN.
-- [`SdNotChosenC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenC): sends outputs only, no editor (not Ar1's C). The arrangement's A to D and F are on Ar1 and Ar2.
+- [`SdNotChosenC`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-SdNotChosenC): sends outputs only, no editor (not Ar1's C). The arrangement's A to D and F are on Ar1 (archived) and Ar2.
 
 ### What each constrains later
 

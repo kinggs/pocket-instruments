@@ -465,9 +465,30 @@ impl Engine {
                 self.bank.choose(v as u8, playing)
             }
             // §21: added to the next chain if one waits, else to the chain; ignored at sixteen.
-            CMD_CHAIN if v < PATTERNS as u32 => self.bank.add(v as u8),
+            // Added, it ends a loop (D222).
+            CMD_CHAIN if v < PATTERNS as u32 => {
+                let playing = self.seq.playing();
+                self.bank.add(v as u8, playing)
+            }
             // §21: the active pattern copied, whole and with its lane, to slot `v`.
-            CMD_COPY if v < PATTERNS as u32 => self.copy_to(v as usize),
+            CMD_COPY if v < PATTERNS as u32 => {
+                self.copy_pattern(self.bank.active as usize, v as usize)
+            }
+            // §21 (D215): the same, from the pattern named.
+            CMD_COPY_FROM if a < PATTERNS && v < PATTERNS as u32 => {
+                self.copy_pattern(a, v as usize)
+            }
+            // §21 (D214): a loop inside the chain. No edit: a snapshot holds the same.
+            CMD_LOOP => {
+                let playing = self.seq.playing();
+                self.bank.ask_loop(c.a, c.b, v != 0, playing);
+                false
+            }
+            // §21 (D214): the places picked, or the last, leave the chain.
+            CMD_REMOVE => {
+                let playing = self.seq.playing();
+                self.bank.remove(playing)
+            }
             // §13: what a finger did. Each becomes edits through this same function, which
             // count their own changes, so nothing is counted here.
             CMD_KEY_DOWN => {
@@ -502,12 +523,12 @@ impl Engine {
 }
 
 impl Engine {
-    /// §21's `COPY`: everything the active pattern holds, its lane too (R90), into slot `n`.
-    /// The active pattern stays active. Says whether the slot's bytes changed. Out of line: a
+    /// §21's `COPY` and `COPY_FROM`: everything pattern `from` holds, its lane too (R90), into slot
+    /// `n`. The active pattern stays active. Says whether the slot's bytes changed. Out of line: a
     /// copy is cold, and 1.3 KB moves.
     #[inline(never)]
-    fn copy_to(&mut self, n: usize) -> bool {
-        let src = *self.bank.pat();
+    fn copy_pattern(&mut self, from: usize, n: usize) -> bool {
+        let src = self.bank.pats[from & 15];
         let old = core::mem::replace(&mut self.bank.pats[n & 15], src);
         old != src
     }

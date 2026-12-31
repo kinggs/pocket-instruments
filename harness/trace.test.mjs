@@ -103,7 +103,7 @@ const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
 test("the module imports nothing and its memory grows by a page for the host", { skip }, () => {
   const m = load();
   assert.deepEqual(m.imports, [], "no imports: no glue to write");
-  assert.equal(m.pi.pi_abi_version(), 21); // ABI 21: CELL (§13, D198). 20: PARAM_END (§20, D193). 19: effects 15 and 16 sound (§17, §18, D172). 18: the view at 360, the weave the record (§16, D167). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
+  assert.equal(m.pi.pi_abi_version(), 22); // ABI 22: LOOP, REMOVE and COPY_FROM (§21, D214, D215). ABI 21: CELL (§13, D198). 20: PARAM_END (§20, D193). 19: effects 15 and 16 sound (§17, §18, D172). 18: the view at 360, the weave the record (§16, D167). 17: the view at 96, the weave's colour (§16). 16: sixteen patterns, snapshot version 5 (§21)
   assert.equal(m.pi.memory.buffer.byteLength, m.base + HOST);
   // Memory the module was not given is refused, not written.
   assert.equal(m.pi.pi_init(0, m.pi.pi_size(), 48000, 1), 0, "null");
@@ -126,8 +126,8 @@ test("every fixture gives its trace on both sources, at every rate and block siz
     const fx = JSON.parse(readFileSync(FIXTURES + file, "utf8"));
     const name = file.replace(/\.json$/, "");
     // Format 6 (ABI 17's colour) is retired with its fields since ABI 18 (§16, D167).
-    assert.ok([1, 2, 3, 4, 5, 7, 8, 9].includes(fx.format));
-    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 9's");
+    assert.ok([1, 2, 3, 4, 5, 7, 8, 9, 10].includes(fx.format));
+    assert.ok(fx.format >= 2 || !fx.views, "views are format 2's to 10's");
     const format = fx.format; // format 3's views carry §17's fields, format 4's §20's too, format 5's §21's
     assert.equal(fx.ticks_per_step, 96);
     // A run's text is its trace, then its views: run() holds each view to its own line.

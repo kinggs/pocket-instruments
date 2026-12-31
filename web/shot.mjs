@@ -143,7 +143,7 @@ await run(`${prelude}
 await shoot("page-lights-playing.png");
 await shoot("page-lights-playing-grey.png", true);
 // The menu (issue 178): shut (the frame above, the target in the display's corner), open on its
-// eight rows, and on Settings' sheet.
+// nine rows, and on Settings' sheet.
 await shoot("page-menu-shut.png");
 await shoot("page-menu-shut-grey.png", true);
 await run(`document.getElementById("menumark").click();`);
@@ -173,7 +173,7 @@ await run(
 );
 await shoot("page-helper.png");
 // 4. Patterns (issue 141, ENGINE.md §21): patterns 1 to 3 hold steps, the chain 1 2 plays and
-// pattern 2 is playing; pattern held, key 3 pressed and let go: the next chain, pattern 3
+// pattern 2 is playing; pattern held, key 3 pressed and let go, by the page's own finger (D222): the next chain, pattern 3
 // alone, waits. The grid is the patterns: fields the used ones, the bar on the active one, the
 // stitch on the next chain, no frame, core or twill; key 2 flickers, caught lit and then dark.
 // The display: `pattern 2 2/2 → 3`.
@@ -188,7 +188,8 @@ await run(`${prelude}
   cmds.push([16, 2, 2, 1], [16, 2, 10, 1], [23, 4, 0, 6], [27, 0, 0, 2], [16, 1, 4, 1], [16, 1, 12, 1], [27, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
   r.send(...cmds);
   await until((v) => v[24] & 1 && v[64] === 1 && v[25] === 3);
-  r.send([32, 17, 0, 0], [32, 2, 0, 0], [33, 2, 0, 0]);
+  window.finger = (type, el, id = 7) => el.dispatchEvent(new PointerEvent("pointer" + type, { pointerId: id, button: 0, bubbles: true }));
+  finger("down", r.fkeys[1]); finger("down", r.keys[2], 8); finger("up", r.keys[2], 8);
   await until((v) => v[67] === 1 && (v[8] | v[9] << 8 | v[10] << 16) === 1 << 17);
   await sleep(40);
   await r.ctx.suspend();
@@ -208,7 +209,7 @@ await shoot("page-pattern-held-dark-grey.png", true);
 // window of 1280 by 800 on a 1920 by 1080 screen, at one pixel a CSS pixel.
 await run(`${prelude}
   delete performance.now; await r.ctx.resume();
-  r.send([33, 17, 0, 0]);
+  finger("up", r.fkeys[1]);
   await until((v) => v[24] & 1 && v[25] === 6);
   await sleep(25);
   await r.ctx.suspend();
@@ -298,6 +299,73 @@ await turn(844, 390, 844, 390);
 await shoot("page-weave-side.png");
 await shoot("page-weave-side-grey.png", true);
 await display("page-weave-side-display.png");
+// 7. The pattern (issues 5 and 322; D177, D190): a beat of our own on patterns 1 and 2, pattern 3 of
+// twelve steps with one kept past them, the chain 1 1 2 playing its third place and pattern 3 waiting,
+// caught just after a step fires. In the keys' place on a phone, on its side; beside the keys on a
+// tablet (D216) of 768 by 1024 and of 1024 by 768; then in the instrument's row (D212) at 1280 by 800, 1920 by 1080 and 2560 by 1400.
+await turn(390, 844, 390, 844);
+await run(`${prelude}
+  delete performance.now; await r.ctx.resume();
+  r.send([5, 0, 0, 0], [27, 0, 0, 5], [32, 19, 0, 0], [32, 17, 0, 0], [33, 17, 0, 0], [33, 19, 0, 0], [27, 0, 0, 0]);
+  const cmds = [], on = (t, ...steps) => { for (const s of steps) cmds.push([16, t, s, 1]); };
+  on(0, 0, 4, 8, 12); on(2, 2, 6, 10, 14);
+  cmds.push([27, 0, 0, 1]);
+  on(0, 0, 6, 8); on(1, 4, 12, 15); on(2, 0, 2, 4, 6, 8, 10, 12); on(3, 14); on(5, 3, 10); on(8, 12); on(10, 10, 12); on(15, 0, 3, 8, 11);
+  cmds.push([27, 0, 0, 2]);
+  on(0, 0, 3, 6, 13); on(2, 0, 1, 2, 3, 4, 5); on(6, 0);
+  cmds.push([19, 0, 0, 12], [27, 0, 0, 0], [28, 0, 0, 0], [28, 0, 0, 1], [4, 0, 0, 240000], [5, 0, 0, 1]);
+  r.send(...cmds);
+  document.getElementById("menumark").click();
+  document.getElementById("rowPatterns").click();
+  r.send([32, 16, 0, 0], [32, 1, 0, 0], [33, 1, 0, 0], [33, 16, 0, 0]);
+  await until((v) => v[64] === 1 && v[25] === 1);
+  r.send([27, 0, 0, 2]);
+  await until((v) => v[64] === 1 && v[25] === 6);
+  await sleep(20);
+  await r.ctx.suspend();
+  r.ctx.resume = async () => {}; // a press would start the sound again
+  const t = performance.now(); performance.now = () => t;
+  await sleep(200);`);
+await shoot("page-patterns-phone.png");
+await shoot("page-patterns-phone-grey.png", true);
+await turn(844, 390, 844, 390);
+await shoot("page-patterns-side.png");
+await turn(768, 1024, 768, 1024);
+await shoot("page-patterns-768.png");
+await turn(1024, 768, 1024, 768);
+await shoot("page-patterns-1024.png");
+await turn(1280, 800, 1920, 1080, undefined, 1);
+await shoot("page-patterns-beside.png");
+await shoot("page-patterns-beside-grey.png", true);
+await turn(1920, 1080, 1920, 1080, undefined, 1);
+await shoot("page-patterns-1920.png");
+await turn(2560, 1400, 2560, 1440, undefined, 1);
+await shoot("page-patterns-2560.png");
+// Pattern held by the page's own finger (D200) with the steps up, so with the chain line (D228), one waiting; then pattern let go, `copy` (D216) and a used
+// key pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
+await turn(390, 844, 390, 844);
+await run(`${prelude}
+  delete performance.now; delete r.ctx.resume; await r.ctx.resume();
+  r.send([5, 0, 0, 0], [27, 0, 0, 0], [28, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
+  await until((v) => v[64] === 1 && v[25] === 1);
+  window.finger = (type, el, id = 7) => el.dispatchEvent(new PointerEvent("pointer" + type, { pointerId: id, button: 0, bubbles: true }));
+  finger("down", r.fkeys[1]);
+  r.send([27, 0, 0, 2]);
+  await until((v) => v[67] === 1 && v[10] & 2 && v[25] === 6);
+  await sleep(20);
+  await r.ctx.suspend();
+  r.ctx.resume = async () => {};
+  await sleep(200);`);
+await shoot("page-patterns-held.png");
+await run(`${prelude}
+  delete r.ctx.resume; await r.ctx.resume();
+  finger("up", r.fkeys[1]);
+  await until((v) => !(v[10] & 2) && v[24] & 8);
+  finger("down", document.getElementById("chainCopy"), 8);
+  finger("down", r.keys[0], 9);
+  await r.ctx.suspend();
+  await sleep(200);`);
+await shoot("page-patterns-copy-keys.png");
 ws.close();
 chrome.kill();
 server.close();

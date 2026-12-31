@@ -47,7 +47,7 @@ OBJECTS += $(PI_LIB) $(PI_BEAT_LIB)
 # copied in at build time so the repo holds one copy.
 PACK := $(patsubst ../samples/raw/%,res/samples/%,$(wildcard ../samples/raw/*.s16)) res/samples/tracks.txt
 # The Rhythm module's panel (design/make_panel.py draws it) and its typeface with the licence.
-PACK += res/panel.svg res/fonts/JetBrainsMono-ExtraBold.ttf res/fonts/OFL.txt
+PACK += res/panel.svg res/panel-pattern.svg res/fonts/JetBrainsMono-ExtraBold.ttf res/fonts/OFL.txt
 # D77 item 5: the MIT notice of the stmlib and Plaits code the effects port, beside the OFL.
 PACK += res/stmlib-plaits-MIT.txt
 # The bank (docs/BANK.md; D141 item 5, proposed; issue 164): beats/ copied in as the files are,
@@ -59,6 +59,22 @@ DISTRIBUTABLES += res LICENSE
 
 include $(RACK_DIR)/plugin.mk
 
+# D223: the modules not published yet are hidden in plugin.json, so `make dist` and everything CI
+# builds hide them. `make install` is for trying things, so it shows them: the flag is set to false
+# in the package it installs, not in the repository. `make install AS_RELEASED=1` installs what a
+# release holds. The package it leaves in dist/ is not one to hand out: check-dist.sh refuses it.
+UNPUBLISHED := $(basename $(notdir $(wildcard unpublished/*.md)))
+ifeq ($(AS_RELEASED),)
+ifneq ($(UNPUBLISHED),)
+install: show-unpublished
+.PHONY: show-unpublished
+show-unpublished: dist
+	jq --arg show '$(UNPUBLISHED)' '($$show | split(" ")) as $$s | (.modules[] | select(.slug | IN($$s[])) | .hidden) = false' plugin.json > dist/$(SLUG)/plugin.json
+	cd dist && tar --no-xattrs -c $(SLUG) | zstd -f -$(ZSTD_COMPRESSION_LEVEL) -o "$(SLUG)"-"$(VERSION)"-$(ARCH_NAME).vcvplugin
+	@echo "D223: shown for testing, hidden in a release: $(UNPUBLISHED)"
+endif
+endif
+
 all: $(PACK)
 dist: $(PACK)
 res/samples/%: ../samples/raw/%
@@ -67,7 +83,7 @@ res/samples/%: ../samples/raw/%
 res/samples/tracks.txt: ../samples/tracks.txt
 	@mkdir -p res/samples
 	cp $< $@
-res/panel.svg: ../design/panel.svg
+res/panel.svg res/panel-pattern.svg: res/%: ../design/%
 	@mkdir -p res
 	cp $< $@
 res/fonts/%: ../design/fonts/%

@@ -4,6 +4,7 @@
 //! SPDX-License-Identifier: MIT
 use crate::audio::Backend;
 use crate::host::Mode;
+use crate::scale::Scale;
 use std::path::{Path, PathBuf};
 
 /// The instruments the menu lists, in its order (D125 item 4): a name and a few words.
@@ -100,6 +101,7 @@ pub struct Config {
     pub colour: Option<bool>,
     pub audio: Option<Backend>,
     pub reduced: Option<bool>,
+    pub scale: Option<Scale>,
 }
 
 /// `$XDG_CONFIG_HOME/pocket-instruments/config.toml`, or `~/.config/…` (D125 item 5).
@@ -178,9 +180,18 @@ pub fn parse_config(text: &str, file: &str) -> Result<Config, String> {
                 })?);
             }
             "reduced_motion" => c.reduced = Some(boolean()?),
+            "scale" => {
+                let v = string()?;
+                c.scale = Some(Scale::parse(v).ok_or_else(|| {
+                    at(format!(
+                        "scale = \"{v}\": \"off\", \"semitones\", or a root and major, minor, \
+                         major pentatonic or minor pentatonic, as \"E minor\""
+                    ))
+                })?);
+            }
             other => {
                 return Err(at(format!(
-                    "unknown key {other} (keys, colour, audio, reduced_motion)"
+                    "unknown key {other} (keys, colour, audio, reduced_motion, scale)"
                 )));
             }
         }
@@ -189,7 +200,11 @@ pub fn parse_config(text: &str, file: &str) -> Result<Config, String> {
 }
 
 fn example(key: &str) -> &'static str {
-    if key == "audio" { "default" } else { "auto" }
+    match key {
+        "audio" => "default",
+        "scale" => "E minor",
+        _ => "auto",
+    }
 }
 
 /// A `#` outside a string starts a comment.
@@ -244,6 +259,8 @@ pub struct Settings {
     pub mono: (bool, From),
     pub audio: (Backend, From),
     pub reduced: (bool, From),
+    /// What an instrument starts with; the settings row changes it from there (D227).
+    pub scale: Scale,
     pub pocket: bool,
     pub beat: Option<PathBuf>,
 }
@@ -318,6 +335,7 @@ pub fn resolve(a: &Args, c: &Config, env: &Env) -> Settings {
         mono,
         audio: pick(a.audio, c.audio, Backend::Default),
         reduced: pick(a.reduced.then_some(true), c.reduced, false),
+        scale: c.scale.unwrap_or_default(),
         pocket: a.pocket,
         beat: a.beat.clone(),
     }

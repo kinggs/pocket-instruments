@@ -41,6 +41,7 @@ fn draw_at(v: &[u8; PI_VIEW_SIZE], cores: u16, host: &Host, flicker: bool) -> Dr
         flicker,
         host,
         message: None,
+        pattern: None,
     };
     Drawn {
         main: main_screen(&s),
@@ -890,8 +891,8 @@ fn pattern_latched_by_this_host_shows_the_patterns_as_held_does() {
         "the flicker's dark half"
     );
     assert!(
-        d.main.plain().contains("pattern 16"),
-        "the display lists the patterns"
+        !d.main.plain().contains("pattern 16"),
+        "no list over the steps (D222)"
     );
 }
 
@@ -959,25 +960,45 @@ fn the_status_line_says_the_pattern_its_place_in_the_chain_and_the_one_waiting()
     );
 }
 
+/// Write down, then pattern: the copy as it always was, which begins no state (D222). Pattern by itself
+/// lists nothing: the line and the keys are the patterns, and the step marks stay in sight.
+fn chord(mode: Mode, v: [u8; PI_VIEW_SIZE]) -> Host {
+    let mut h = Host::new(mode);
+    h.view = v;
+    let bytes: &[u8] = match mode {
+        Mode::Hold => b"\x1b[112u\x1b[56u",
+        Mode::Tap => b"P8",
+    };
+    for i in pi_term::input::Reader::new().feed(bytes) {
+        if let pi_term::input::Input::Key(e) = i {
+            h.key(e);
+        }
+    }
+    assert_eq!(h.picking(), None);
+    h
+}
+
 #[test]
-fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
+fn while_pattern_is_held_with_write_the_display_lists_the_sixteen_by_their_keys() {
     let v = patterns_view(true);
-    let d = draw(&v, 0, &host());
+    let d = draw(&v, 0, &chord(Mode::Hold, v));
     let text = d.main.plain();
     for n in 1..=16 {
         assert!(text.contains(&format!("pattern {n}")), "pattern {n}");
     }
-    assert!(text.contains("chain 1 3, playing 2 of 2; next 5"), "{text}");
-    // Each by its key, the marks as words under the name: in the display's rows 3 to 10.
+    // The chain that waits is the chain line's, not spelled a second time (D217).
+    let line: String = (13..24).map(|x| d.main.at(x, 10).ch()).collect();
+    assert_eq!(line, " 5   +   · ");
+    // Each by its key, the marks as words under the name: in the display's rows 2 to 9.
     let row = |y: usize| -> String { (0..80).map(|x| d.main.at(x, y).ch()).collect() };
     assert!(
-        row(3).contains("1 pattern 1")
-            && row(3).contains("3 pattern 3")
-            && row(3).contains("4 pattern 4"),
+        row(2).contains("1 pattern 1")
+            && row(2).contains("3 pattern 3")
+            && row(2).contains("4 pattern 4"),
         "{}",
-        row(3)
+        row(2)
     );
-    let marks = row(4);
+    let marks = row(3);
     assert!(
         marks.contains("used chain"),
         "pattern 1: used and in the chain: {marks}"
@@ -992,15 +1013,15 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
         "{marks}"
     );
     assert!(
-        row(6).contains("next") && row(6).contains("used"),
+        row(5).contains("next") && row(5).contains("used"),
         "pattern 5 waits, 6 is used: {}",
-        row(6)
+        row(5)
     );
     // The playing one: its key lit in ochre (reverse and bold with no colour), its name underlined.
     let x = 1 + 2 * 19 + 1; // the third column's cap: pattern 3, on key 3
-    assert_eq!(d.main.at(x, 3), Cell::text('3', Tok::Ground, Tok::Ochre));
+    assert_eq!(d.main.at(x, 2), Cell::text('3', Tok::Ground, Tok::Ochre));
     assert_eq!(
-        d.main.at(x, 3).mono().1,
+        d.main.at(x, 2).mono().1,
         Attr {
             reverse: true,
             bold: true,
@@ -1008,17 +1029,17 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
         }
     );
     assert!(matches!(
-        d.main.at(x + 2, 3),
+        d.main.at(x + 2, 2),
         Cell::Text {
             ch: 'p',
             under: Some(Tok::Ochre),
             ..
         }
     ));
-    assert!(d.main.at(x + 2, 3).mono().1.underline);
-    let y = (0..80).find(|&x| d.main.at(x, 3).ch() == '1').unwrap();
+    assert!(d.main.at(x + 2, 2).mono().1.underline);
+    let y = (0..80).find(|&x| d.main.at(x, 2).ch() == '1').unwrap();
     assert_eq!(
-        d.main.at(y, 3).mono().1,
+        d.main.at(y, 2).mono().1,
         Attr::default(),
         "another key's cap is plain"
     );
@@ -1040,31 +1061,17 @@ fn while_pattern_is_held_the_display_lists_the_sixteen_by_their_keys() {
 }
 
 #[test]
-fn the_pattern_footer_says_how_to_choose_chain_and_copy_in_each_mode() {
+fn the_footer_says_where_the_copy_of_write_and_pattern_goes() {
     let v = patterns_view(true);
-    let foot = |mode: Mode| -> String {
-        let mut h = Host::new(mode);
-        h.view = v;
-        draw(&v, 0, &h)
-            .main
-            .plain()
-            .lines()
-            .nth(23)
-            .unwrap()
-            .to_string()
-    };
-    let hold = foot(Mode::Hold);
-    assert!(
-        hold.contains("choose, then chain") && hold.contains("p+key copy"),
-        "{hold}"
-    );
-    let tap = foot(Mode::Tap);
-    assert!(
-        tap.contains("shift+key chain")
-            && tap.contains("p, key copy")
-            && tap.trim_end().ends_with("tap"),
-        "{tap}"
-    );
+    for mode in [Mode::Hold, Mode::Tap] {
+        let g = draw(&v, 0, &chord(mode, v)).main.plain();
+        let foot = g.lines().nth(23).unwrap();
+        assert!(
+            foot.contains("  1…v copy there  esc let go  ? help"),
+            "{foot}"
+        );
+        assert_eq!(foot.trim_end().ends_with("tap"), mode == Mode::Tap);
+    }
 }
 
 // ---- the colon's list: D155 item 3, D157 items 7 to 13 (issue 204; D157 proposed, O45) ----
@@ -1168,7 +1175,7 @@ fn each_letter_shows_its_row_at_both_sizes() {
         ('k', &["the keys", "1234 qwer asdf zxcv", "esc or ? closes"]),
         ('b', &["beat", ":w", ":e <file>", ":new"]),
         ('s', &["the sounds", "bass drum"]),
-        ('t', &["settings", "keys", "colour", "config"]),
+        ('t', &["settings", "off (C)", "keys", "colour", "config"]),
         ('l', &["copy this beat's link", "enter"]),
         ('v', &["two videos of a PO-12", "Ricky Tinez", "XNB"]),
         ('q', &["back to the instruments", "enter"]),
@@ -1439,6 +1446,7 @@ fn draw_weave(cells: &[(usize, usize, u8)]) -> Grid {
         flicker: true,
         host: &h,
         message: None,
+        pattern: None,
     })
 }
 

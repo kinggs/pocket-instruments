@@ -79,7 +79,7 @@ fn the_kitty_protocol_reads_press_repeat_release_shift_and_the_key_s_place() {
     assert_eq!(keys[0], (Key::Char('q'), false, Kind::Press, Some('q')));
     assert_eq!(keys[1], (Key::Char('q'), false, Kind::Release, Some('q')));
     assert_eq!(keys[2], (Key::Char('7'), true, Kind::Press, Some('&')));
-    assert_eq!(keys[3].0, Key::Other); // left Shift on its own
+    assert_eq!(keys[3].0, Key::Shift); // left Shift on its own
     assert_eq!(keys[4].2, Kind::Repeat);
     // The base layout key wins: Cyrillic й on the key where q is on a US layout.
     let got = r.feed(b"\x1b[1081::113;1:1u");
@@ -143,6 +143,7 @@ fn hold_every_key_of_the_map_goes_down_and_comes_up() {
     let mut t = T::new(Mode::Hold);
     for (k, c) in KEYMAP.chars().enumerate() {
         assert_eq!(t.press(c), vec![down(k as u8)], "{c}");
+        t.host.tick(500 * (k as u64 + 1)); // held: a tap on `pattern` keeps it down (D222)
         assert_eq!(t.release(c), vec![up(k as u8)], "{c}");
     }
 }
@@ -159,11 +160,10 @@ fn hold_a_held_function_key_and_a_grid_key_are_two_keys_down() {
 }
 
 #[test]
-fn hold_shift_latches_the_five_and_a_latch_lets_go_after_the_next_key() {
+fn hold_shift_latches_the_functions_and_a_latch_lets_go_after_the_next_key() {
     let mut t = T::new(Mode::Hold);
     for (c, k) in [
         ('7', PI_KEY_SOUND),
-        ('8', PI_KEY_PATTERN),
         ('9', PI_KEY_BPM),
         ('u', PI_KEY_FUNCTION),
     ] {
@@ -223,26 +223,220 @@ fn hold_esc_lets_every_latch_go_and_focus_lost_lets_every_key_go() {
 
 // ---- the one-key shortcuts (D119 item 3, D122 item 2) ----
 
+fn param(which: u8, value: u32) -> Vec<Cmd> {
+    vec![Cmd::new(PI_CMD_PARAM, which, 0, value)]
+}
+
+const MID: u32 = 32768;
+
 #[test]
-fn the_sliders_move_1024_from_where_the_hand_left_them() {
-    // D126: a 64th of the travel a press (D122's was 4096, a 16th); a held key repeats.
-    let mut t = T::new(Mode::Hold);
-    let a = u16_at(&t.host.view, PI_VIEW_A) as u32;
-    assert_eq!(t.press('t'), vec![Cmd::new(PI_CMD_PARAM, 0, 0, a + 1024)]);
-    assert_eq!(
-        t.bytes(&kitty_bytes('t', false, Kind::Repeat)),
-        vec![Cmd::new(PI_CMD_PARAM, 0, 0, a + 2048)],
-        "a held key repeats"
-    );
-    assert_eq!(t.release('t'), vec![]);
-    assert_eq!(t.press('g'), vec![Cmd::new(PI_CMD_PARAM, 0, 0, a + 1024)]);
-    let b = u16_at(&t.host.view, PI_VIEW_B) as u32;
-    assert_eq!(t.press('y'), vec![Cmd::new(PI_CMD_PARAM, 1, 0, b + 1024)]);
-    assert_eq!(t.press('h'), vec![Cmd::new(PI_CMD_PARAM, 1, 0, b)]);
-    for _ in 0..70 {
-        t.press('t');
+fn a_slider_key_is_a_sixteenth_from_where_the_hand_left_it_and_with_shift_a_64th() {
+    // D219 items 1 and 5: D122's 4096, and D126's 1024.
+    for mode in [Mode::Hold, Mode::Tap] {
+        let mut t = T::new(mode);
+        assert_eq!(u16_at(&t.host.view, PI_VIEW_A) as u32, MID);
+        assert_eq!(t.press('t'), param(0, MID + 4096));
+        t.release('t');
+        assert_eq!(t.press('g'), param(0, MID));
+        t.release('g');
+        assert_eq!(t.press('y'), param(1, MID + 4096));
+        t.release('y');
+        assert_eq!(t.press('h'), param(1, MID));
+        t.release('h');
+        let fine = |t: &mut T, c, kind| t.bytes(&kitty_bytes(c, true, kind));
+        assert_eq!(fine(&mut t, 't', Kind::Press), param(0, MID + 1024));
+        assert_eq!(
+            fine(&mut t, 't', Kind::Repeat),
+            param(0, MID + 2048),
+            "as the terminal repeats"
+        );
+        fine(&mut t, 't', Kind::Release);
+        assert_eq!(fine(&mut t, 'h', Kind::Press), param(1, MID - 1024));
+        fine(&mut t, 'h', Kind::Release);
+        assert_eq!(t.bytes(b"T"), param(0, MID + 3072), "a capital is Shift");
+        for _ in 0..20 {
+            t.press('t');
+            t.release('t');
+        }
+        assert_eq!(t.host.hand[0], Some(65535), "held to the travel");
     }
-    assert_eq!(t.host.hand[0], Some(65535), "held to the travel");
+}
+
+/// D227: E minor on the tone, by the hand-worked positions of `fixtures/snap.txt`.
+#[test]
+fn in_a_scale_a_slider_key_is_one_note_and_a_held_one_goes_from_note_to_note() {
+    use pi_term::scale::Scale;
+    let tone = |mode, sound: u8| {
+        let mut t = T::new(mode);
+        t.host.view[PI_VIEW_SEL] = sound;
+        t.host.scale = Scale::parse("E minor").unwrap();
+        t
+    };
+    for mode in [Mode::Hold, Mode::Tap] {
+        for sound in [14, 15] {
+            let mut t = tone(mode, sound);
+            for at in [38229, 40960, 46421, 51882, 57344, 60074, 65535, 65535] {
+                assert_eq!(t.press('t'), param(0, at));
+                t.release('t');
+            }
+            assert_eq!(t.press('g'), param(0, 60074));
+            t.release('g');
+            let shift = kitty_bytes('g', true, Kind::Press);
+            assert_eq!(t.bytes(&shift), param(0, 57344), "Shift is a note too");
+            assert_eq!(t.press('y'), param(1, MID + 4096), "B is a length");
+            t.release('y');
+        }
+        // Another sound's slider A is no note, and bpm held makes it the swing.
+        assert_eq!(tone(mode, 0).press('t'), param(0, MID + 4096));
+        let mut t = tone(mode, 14);
+        t.host.view[PI_VIEW_HELD + 2] |= 1 << (PI_KEY_BPM - 16);
+        assert_eq!(t.press('t'), param(0, 1365), "swing 1");
+    }
+    // Held: D219's pace, 65536 x ms / 1000 from the middle, and the note nearest to it.
+    let mut t = tone(Mode::Hold, 14);
+    t.host.tick(5000);
+    assert_eq!(t.press('t'), param(0, 38229));
+    let mut at = |ms: u64| {
+        t.host.tick(5000 + ms);
+        t.host.take_cmds()
+    };
+    assert_eq!(at(120), param(0, 40960)); // 40632
+    assert_eq!(at(125), vec![], "the same note: nothing to say"); // 40960
+    assert_eq!(at(250), param(0, 51882)); // 49152, between D and E: 2731 and 2730
+    assert_eq!(at(500), param(0, 65535));
+    assert_eq!(t.host.cap(0), 65535);
+    // A drag, as the fixtures move a slider.
+    t.host.slide(0, 35000);
+    assert_eq!(t.host.take_cmds(), param(0, 32768));
+    assert_eq!(t.host.cap(0), 32768, "the cap stands on the note");
+}
+
+/// D227 item 8: `:`, `t`, then the arrows.
+#[test]
+fn the_settings_row_s_arrows_choose_the_scale_and_send_nothing() {
+    let mut t = T::new(Mode::Hold);
+    let mut chosen = |bytes: &[u8]| {
+        assert_eq!(t.bytes(bytes), vec![]);
+        t.host.scale.to_string()
+    };
+    assert_eq!(chosen(b":"), "off (C)");
+    assert_eq!(
+        chosen(b"\x1b[B"),
+        "off (C)",
+        "the list's arrows are nothing"
+    );
+    assert_eq!(chosen(b"t"), "off (C)");
+    assert_eq!(chosen(b"\x1b[B"), "C major");
+    assert_eq!(chosen(b"\x1b[B"), "C minor");
+    assert_eq!(chosen(b"\x1b[C\x1b[C\x1b[C\x1b[C"), "E minor");
+    assert_eq!(chosen(b"\r"), "E minor");
+    assert_eq!(
+        chosen(b"\x1b[D"),
+        "D# minor",
+        "the row kept after enter too"
+    );
+    assert_eq!(chosen(b"\x1b[A\x1b[A\x1b[A"), "D# semitones", "round again");
+    assert_eq!(chosen(b"\x1b"), "D# semitones");
+}
+
+#[test]
+fn with_no_key_up_each_repeat_is_another_sixteenth_and_nothing_moves_by_itself() {
+    let mut t = T::new(Mode::Tap);
+    t.host.tick(0);
+    assert_eq!(t.bytes(b"t"), param(0, MID + 4096));
+    t.host.tick(900);
+    assert_eq!(t.host.take_cmds(), vec![]);
+    assert_eq!(t.bytes(b"t"), param(0, MID + 2 * 4096));
+    let repeat = kitty_bytes('t', false, Kind::Repeat);
+    assert_eq!(t.bytes(&repeat), param(0, MID + 3 * 4096));
+}
+
+#[test]
+fn held_a_slider_crosses_in_a_second_from_the_moment_the_key_goes_down_and_stops_as_it_comes_up() {
+    // D219's table, by hand: 65536 x ms / 1000 from the middle, and a tap is a sixteenth.
+    let mut t = T::new(Mode::Hold);
+    t.host.tick(5000);
+    assert_eq!(t.press('t'), param(0, 36864));
+    let mut at = |ms: u64| {
+        t.host.tick(5000 + ms);
+        t.bytes(&kitty_bytes('t', false, Kind::Repeat)) // the terminal's own are not counted
+    };
+    assert_eq!(at(100), vec![]);
+    assert_eq!(at(119), vec![]);
+    assert_eq!(at(120), param(0, 40632));
+    assert_eq!(at(125), param(0, 40960));
+    assert_eq!(at(250), param(0, 49152));
+    assert_eq!(at(375), param(0, 57344));
+    assert_eq!(at(500), param(0, 65535));
+    assert_eq!(at(625), vec![], "at the end there is nothing more to say");
+    t.release('t');
+    // Down the whole way is a second, and it stops where the key came up.
+    t.host.tick(9000);
+    assert_eq!(t.press('g'), param(0, 65535 - 4096));
+    t.host.tick(9750);
+    assert_eq!(t.host.take_cmds(), param(0, 65535 - 49152));
+    t.release('g');
+    t.host.tick(9900);
+    assert_eq!(t.host.take_cmds(), vec![]);
+}
+
+#[test]
+fn the_key_pressed_last_has_the_slider_and_each_slider_its_own() {
+    let mut t = T::new(Mode::Hold);
+    t.press('t');
+    t.press('y');
+    t.host.tick(250);
+    let both = [param(0, 49152), param(1, 49152)].concat();
+    assert_eq!(t.host.take_cmds(), both);
+    assert_eq!(t.press('g'), param(0, 49152 - 4096), "turned round");
+    t.release('t');
+    t.release('y');
+    t.host.tick(500);
+    assert_eq!(
+        t.host.take_cmds(),
+        param(0, 49152 - 16384),
+        "g has it still"
+    );
+    // Shift with the key takes it over too, and stops it.
+    t.bytes(&kitty_bytes('g', true, Kind::Press));
+    t.host.tick(750);
+    assert_eq!(t.host.take_cmds(), vec![]);
+}
+
+#[test]
+fn a_held_slider_key_is_stopped_by_whatever_takes_the_keys_or_the_sliders() {
+    let b = |c, shift| kitty_bytes(c, shift, Kind::Press);
+    let ways: [(&str, Vec<u8>); 4] = [
+        ("another window", b"\x1b[O".to_vec()),
+        ("the helper", b('/', true)),
+        ("the command line", b(';', true)),
+        ("the sounds sheet", b('m', false)),
+    ];
+    for (way, bytes) in ways {
+        let mut t = T::new(Mode::Hold);
+        t.press('t');
+        t.bytes(&bytes);
+        t.host.tick(500);
+        assert_eq!(t.host.take_cmds(), vec![], "{way}");
+    }
+    // Its key coming up is seen whatever else is down.
+    let mut t = T::new(Mode::Hold);
+    t.press('t');
+    t.bytes(b"\x1b[116;5:3u"); // with Ctrl
+    t.host.tick(500);
+    assert_eq!(t.host.take_cmds(), vec![], "Ctrl went down first");
+    // bpm, whose own the sliders then are; and another sound, whose slider the key was not moving.
+    let mut b = Band::new(Mode::Hold);
+    b.press('t');
+    b.press('9');
+    b.t.host.tick(500);
+    assert_eq!(b.t.host.take_cmds(), vec![], "bpm");
+    let mut b = Band::new(Mode::Hold);
+    b.press('t');
+    b.press('7');
+    b.press('3');
+    b.t.host.tick(500);
+    assert_eq!(b.t.host.take_cmds(), vec![], "another sound");
 }
 
 /// The host and a real engine: what the keys send is played, and the view comes back.
@@ -289,14 +483,14 @@ fn choosing_a_sound_moves_the_caps_to_its_own_and_its_keys_go_from_there() {
     for _ in 0..3 {
         l.send(b"t");
     }
-    assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1, three steps up");
+    assert_eq!(l.t.host.cap(0), mid + 3 * 4096, "sound 1, three steps up");
     choose(&mut l, third);
     assert_eq!(l.t.host.view[PI_VIEW_SEL], 2);
     assert_eq!(l.t.host.cap(0), mid, "sound 3 is where it was");
     l.send(b"g");
-    assert_eq!(l.t.host.cap(0), mid - 1024, "and its key goes from there");
+    assert_eq!(l.t.host.cap(0), mid - 4096, "and its key goes from there");
     choose(&mut l, first);
-    assert_eq!(l.t.host.cap(0), mid + 3072, "sound 1 as it was left");
+    assert_eq!(l.t.host.cap(0), mid + 3 * 4096, "sound 1 as it was left");
     // Two presses quick on the heels of a choice: the first view back holds the choice and not the
     // presses. The hand is not dropped until a view holds everything, so the second goes on from
     // the first.
@@ -308,7 +502,7 @@ fn choosing_a_sound_moves_the_caps_to_its_own_and_its_keys_go_from_there() {
     l.t.host.see(l.e.view(), false);
     assert_eq!(l.t.host.view[PI_VIEW_SEL], 2);
     let second = l.t.bytes(b"t");
-    assert_eq!(second[0].value, first[0].value + 1024, "they add up");
+    assert_eq!(second[0].value, first[0].value + 4096, "they add up");
 }
 
 #[test]
@@ -482,7 +676,6 @@ fn tap_a_function_key_latches_and_lets_go_after_the_next_key_or_a_second_tap() {
     let mut t = T::new(Mode::Tap);
     for (c, k) in [
         ('7', PI_KEY_SOUND),
-        ('8', PI_KEY_PATTERN),
         ('9', PI_KEY_BPM),
         ('u', PI_KEY_FUNCTION),
     ] {
@@ -719,29 +912,25 @@ fn hold_choose_chain_copy_and_clear_are_the_core_s_gestures() {
 }
 
 #[test]
-fn hold_shift_with_a_grid_key_keeps_a_latched_pattern_in_the_protocol() {
-    // D135 item 1: Shift+8, Shift+1, Shift+2, then 3 plain: a chain of three, then the latch goes.
+fn hold_with_pattern_on_plain_keys_chain_and_shift_changes_nothing() {
+    // D222: a tap on 8 stays until it is finished; Shift, on it or on a key, is the plain press.
+    for shift in [false, true] {
+        let mut b = Band::new(Mode::Hold);
+        let press = |b: &mut Band, c| b.send(&kitty_bytes(c, shift, Kind::Press));
+        let release = |b: &mut Band, c| b.send(&kitty_bytes(c, shift, Kind::Release));
+        assert_eq!(press(&mut b, '8'), vec![down(PI_KEY_PATTERN)]);
+        assert_eq!(release(&mut b, '8'), vec![]);
+        for (c, k) in [('1', 0), ('2', 1), ('3', 2)] {
+            assert_eq!(press(&mut b, c), vec![down(k)]);
+            assert_eq!(release(&mut b, c), vec![up(k)]);
+            assert!(b.t.host.is_latched(PI_KEY_PATTERN));
+        }
+        assert_eq!(press(&mut b, '8'), vec![up(PI_KEY_PATTERN)]);
+        assert_eq!(release(&mut b, '8'), vec![]);
+        assert_eq!(b.chain(), vec![0, 1, 2]);
+    }
     let mut b = Band::new(Mode::Hold);
-    assert_eq!(b.shift_press('8'), vec![down(PI_KEY_PATTERN)]);
-    b.shift_release('8');
-    assert_eq!(b.shift_press('1'), vec![down(0)]);
-    assert_eq!(
-        b.shift_release('1'),
-        vec![up(0)],
-        "Shift on the key: pattern stays latched"
-    );
-    assert!(b.t.host.is_latched(PI_KEY_PATTERN));
-    assert_eq!(b.shift_press('2'), vec![down(1)]);
-    assert_eq!(b.shift_release('2'), vec![up(1)]);
-    assert_eq!(b.press('3'), vec![down(2)]);
-    assert_eq!(
-        b.release('3'),
-        vec![up(2), up(PI_KEY_PATTERN)],
-        "a plain key lets it go"
-    );
-    assert!(!b.t.host.is_latched(PI_KEY_PATTERN));
-    assert_eq!(b.chain(), vec![0, 1, 2]);
-    // Shift on a grid key keeps pattern only: a latched sound still lets go (D60).
+    // A latched sound still lets go (D60).
     b.shift_press('7');
     b.shift_press('q');
     assert_eq!(b.shift_release('q'), vec![up(4), up(PI_KEY_SOUND)]);
@@ -752,7 +941,7 @@ fn hold_shift_with_a_grid_key_keeps_a_latched_pattern_in_the_protocol() {
 
 #[test]
 fn hold_shift_latches_write_and_it_lets_go_after_the_next_grid_key() {
-    // D135 item 2: Shift+8, Shift+p, then w: a copy to pattern 6; write mode back; both let go.
+    // D135 item 2: Shift+8, Shift+p, then w: a copy to pattern 6; write mode back; write lets go.
     let mut b = Band::with_a_step(Mode::Hold);
     b.shift_press('8');
     b.shift_release('8');
@@ -765,8 +954,10 @@ fn hold_shift_latches_write_and_it_lets_go_after_the_next_grid_key() {
     assert!(b.t.host.is_latched(PI_KEY_WRITE) && b.write());
     assert_eq!(
         b.key('w'),
-        vec![down(5), up(5), up(PI_KEY_PATTERN), up(PI_KEY_WRITE)]
+        vec![down(5), up(5), up(PI_KEY_WRITE)],
+        "pattern stays, as D222 has it"
     );
+    assert_eq!(b.key('8'), vec![up(PI_KEY_PATTERN)]);
     assert_eq!(b.used(), 0b10_0001);
     assert!(!b.write(), "a copy puts write mode back");
     assert!(!b.t.host.is_latched(PI_KEY_WRITE) && !b.t.host.is_latched(PI_KEY_PATTERN));
@@ -777,27 +968,22 @@ fn hold_shift_latches_write_and_it_lets_go_after_the_next_grid_key() {
 
 #[test]
 fn tap_choose_chain_copy_and_clear_in_plain_bytes() {
-    // Choose: tap 8, then w.
+    // Choose: tap 8, then w, then 8 (D222: a plain key no longer lets pattern go).
     let mut b = Band::new(Mode::Tap);
     assert_eq!(b.send(b"8"), vec![down(PI_KEY_PATTERN)]);
-    assert_eq!(b.send(b"w"), vec![down(5), up(5), up(PI_KEY_PATTERN)]);
+    assert_eq!(b.send(b"w"), vec![down(5), up(5)]);
+    assert_eq!(b.send(b"8"), vec![up(PI_KEY_PATTERN)]);
     assert_eq!((b.pattern(), b.chain()), (5, vec![5]));
-    // Chain: tap 8, then Shift with each key but the last (US layout: ! @ are Shift 1, 2 ⚠).
-    b.send(b"8");
-    assert_eq!(
-        b.send(b"!"),
-        vec![down(0), up(0)],
-        "Shift+1 keeps the latch"
-    );
-    assert_eq!(b.send(b"@"), vec![down(1), up(1)]);
-    assert_eq!(b.send(b"3"), vec![down(2), up(2), up(PI_KEY_PATTERN)]);
-    assert_eq!(b.chain(), vec![0, 1, 2]);
-    // The letters too: Shift is a capital.
-    b.send(b"8");
-    b.send(b"Q");
-    b.send(b"W");
-    b.send(b"e");
-    assert_eq!(b.chain(), vec![4, 5, 6]);
+    // Chain: tap 8, then the keys, with Shift or without, then 8.
+    for keys in [b"123", b"!@3"] {
+        b.send(b"8");
+        for (i, c) in keys.iter().enumerate() {
+            let k = i as u8;
+            assert_eq!(b.send(&[*c]), vec![down(k), up(k)]);
+        }
+        assert_eq!(b.send(b"8"), vec![up(PI_KEY_PATTERN)]);
+        assert_eq!(b.chain(), vec![0, 1, 2]);
+    }
     // Copy: tap 8, tap p (write held down), then 4.
     let mut b = Band::with_a_step(Mode::Tap);
     b.send(b"8");
@@ -809,9 +995,10 @@ fn tap_choose_chain_copy_and_clear_in_plain_bytes() {
     assert!(b.write());
     assert_eq!(
         b.send(b"4"),
-        vec![down(3), up(3), up(PI_KEY_PATTERN), up(PI_KEY_WRITE)],
+        vec![down(3), up(3), up(PI_KEY_WRITE)],
         "until the grid key ends"
     );
+    b.send(b"8");
     assert_eq!(b.used(), 0b1001);
     assert!(!b.write(), "a copy puts write mode back");
     // Without pattern latched a tap on p flips write mode, as before.
@@ -829,21 +1016,21 @@ fn tap_choose_chain_copy_and_clear_in_plain_bytes() {
 }
 
 #[test]
-fn tap_shift_keeps_pattern_in_the_protocol_too_and_a_second_tap_on_p_lets_write_go() {
+fn tap_pattern_stays_in_the_protocol_too_and_a_second_tap_on_p_lets_write_go() {
     // herdr answers the query and its releases are not real (R80): tap mode in the protocol.
     let mut b = Band::new(Mode::Tap);
     b.send(&kitty_bytes('8', false, Kind::Press));
-    assert_eq!(
-        b.send(&kitty_bytes('1', true, Kind::Press)),
-        vec![down(0), up(0)]
-    );
-    b.send(&kitty_bytes('1', true, Kind::Release));
+    b.send(&kitty_bytes('8', false, Kind::Release));
+    for (c, k) in [('1', 0), ('2', 1)] {
+        assert_eq!(
+            b.send(&kitty_bytes(c, false, Kind::Press)),
+            vec![down(k), up(k)]
+        );
+        b.send(&kitty_bytes(c, false, Kind::Release));
+    }
     assert!(b.t.host.is_latched(PI_KEY_PATTERN));
-    assert_eq!(
-        b.send(&kitty_bytes('2', false, Kind::Press)),
-        vec![down(1), up(1), up(PI_KEY_PATTERN)]
-    );
     assert_eq!(b.chain(), vec![0, 1]);
+    b.send(b"8");
     // A tap on p with pattern latched holds write; a second tap lets it go (⚠ ours).
     b.send(b"8");
     assert_eq!(b.send(b"p"), vec![down(PI_KEY_WRITE)]);
@@ -979,6 +1166,81 @@ fn in_write_mode_a_slider_key_is_let_go_after_the_next_step() {
     );
 }
 
+/// D219's table on the real engine, a frame of the program every 16 ms: write mode on, every step on
+/// and keeping 10000, `t` down just after a step and up after 700 ms.
+#[test]
+fn a_held_slider_key_records_a_ramp_and_ends_a_step_after_it_comes_up() {
+    let mut b = Band::new(Mode::Hold);
+    let on: Vec<Cmd> = (0..16)
+        .flat_map(|s| {
+            let kept = 10000 << 16 | 10000;
+            [
+                Cmd::new(PI_CMD_STEP, 0, s, 1),
+                Cmd::new(PI_CMD_KEEP, 0, s, kept),
+            ]
+        })
+        .collect();
+    b.cmds(&on);
+    b.key('p');
+    b.key('o');
+    let mut now = 0;
+    // One frame of the program: the view, the time, and what that sends.
+    let mut frame = |b: &mut Band, bytes: &[u8]| {
+        now += 16;
+        b.t.host.see(b.e.view(), true);
+        b.t.host.tick(now);
+        let mut cmds = b.t.host.take_cmds();
+        cmds.extend(b.t.bytes(bytes));
+        let mut ev = [Event::default(); 256];
+        b.e.process(768, &cmds, &mut ev, None, PI_AUDIO_NONE);
+        cmds
+    };
+    while b.v()[PI_VIEW_STEP] != 3 {
+        frame(&mut b, b"");
+    }
+    let mut sent = frame(&mut b, &kitty_bytes('t', false, Kind::Press));
+    for _ in 0..43 {
+        sent.extend(frame(&mut b, b""));
+    }
+    let end = Cmd::new(PI_CMD_PARAM_END, 0, 0, 0);
+    assert!(
+        !sent.contains(&end),
+        "a hand is on it, at the end of the travel too"
+    );
+    assert!(
+        (20..30).contains(&sent.len()),
+        "one move a frame, till the end"
+    );
+    let mut after = frame(&mut b, &kitty_bytes('t', false, Kind::Release));
+    for _ in 0..16 {
+        after.extend(frame(&mut b, b""));
+    }
+    assert_eq!(after, vec![end], "let go: once, a step later");
+    // Once round, and what each step keeps is what it is hit with.
+    let mut kept = [0; 16];
+    for _ in 0..16 * 8 {
+        frame(&mut b, b"");
+        kept[b.v()[PI_VIEW_STEP] as usize] = u16_at(b.v(), PI_VIEW_HIT_A) as i32;
+    }
+    // Step 4 was playing as it went down. This rig sees the step a frame late, presses a frame after
+    // that, and a step keeps the frame before it: 48 ms at most, 3146.
+    assert_eq!(kept[3], 10000);
+    // The first may come within a tap's wait, and keep the sixteenth.
+    assert!((36864..=40960).contains(&kept[4]), "step 4: {}", kept[4]);
+    for (s, want) in [(5, 49152), (6, 57344), (7, 65535)] {
+        assert!(
+            (want - 3146..=want).contains(&kept[s]),
+            "step {s}: {}",
+            kept[s]
+        );
+    }
+    assert_eq!(
+        kept[8..11],
+        [65535, 65535, 10000],
+        "held at the end; let go; left alone"
+    );
+}
+
 /// §20, D188 (issue 315): with write down while the beat plays, a slider key is recorded into the
 /// steps that arrive. The host sends what it always did; a slider key lets no latch go. Held `p`,
 /// Shift+`p` in hold, and Shift+`p` in tap, which has no key-up: there it stays until Shift+`p`
@@ -1046,7 +1308,7 @@ fn write_held_or_latched_and_a_slider_key_records_into_the_steps_that_arrive() {
         let one = (b.v()[PI_VIEW_STEP], u16_at(b.v(), PI_VIEW_HIT_A));
         b.run(STEP_FRAMES);
         let two = (b.v()[PI_VIEW_STEP], u16_at(b.v(), PI_VIEW_HIT_A));
-        assert_eq!((one, two), ((0, mid + 1024), (1, mid + 2048)), "{way}");
+        assert_eq!((one, two), ((0, mid + 4096), (1, mid + 8192)), "{way}");
     }
 }
 

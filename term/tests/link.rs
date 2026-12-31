@@ -477,6 +477,7 @@ fn a_link_pasted_with_its_line_ends_arrives_whole_on_the_colon_line() {
         flicker: false,
         host: &t.host,
         message: None,
+        pattern: None,
     });
     let row: String = (0..80).map(|x| g.at(x, 23).ch()).collect();
     let tail: String = case("amen")
@@ -517,6 +518,7 @@ fn the_link_is_drawn_whole_for_a_selection_or_said_too_long_for_the_screen() {
         flicker: false,
         host: &h,
         message: None,
+        pattern: None,
     };
     let g = main_screen(&s);
     let text = g.plain();
@@ -560,6 +562,7 @@ fn the_link_is_drawn_whole_for_a_selection_or_said_too_long_for_the_screen() {
         flicker: false,
         host: &h,
         message: None,
+        pattern: None,
     })
     .plain();
     assert!(

@@ -99,7 +99,7 @@
 //   - D116 item 3, D119 item 6: `?` opens the keys helper and esc closes it.
 //   - D192: with a mouse over it, each key's hint names the computer key that sends it (pressed,
 //     that key goes down first), each slider's the two that move it up and down, the menu target's
-//     the two sheets, the Keys row's `?` and the close buttons' esc; no button or slider of the
+//     the two sheets, the Keys row's `?` and the close buttons' esc, and the display's the backquote; no button or slider of the
 //     face is without one; none is there before a mouse comes, nor under a finger.
 // Changed for issue 178 (D155 item 3, D157; written before the page's code ran): `m` opens the
 //   menu on Sounds (it scrolled to the sheet), esc shuts it; `?` opens Keys at once, `?` or esc
@@ -108,7 +108,7 @@
 //   menu is a modal dialog named by its head, Tab goes round inside it both ways and comes in
 //   from outside; back leads to the list with focus on the row it left; while it is open a grid
 //   key's computer key sends nothing. Each row but Share opens its own sheet alone, named in the
-//   head, in the order Playing it, Keys, Beat, Sounds, Settings, Share, Watch a PO-12 played,
+//   head, in the order Playing it, Keys, Beat, (Patterns,) Sounds, Settings, Share, Watch a PO-12 played,
 //   Credits; the ids inside Beat and Sounds (and the build line) are in those sheets; Playing it
 //   starts with five lines; Settings holds three choices; the two videos are links to R53's two
 //   addresses, named "Ricky Tinez, 2018" and "XNB, 2022", in a new tab, rel "noopener
@@ -119,6 +119,91 @@
 //   flag 1 and no white drawn; off, woven with flag 0 and white drawn, whatever the browser asks;
 //   each kept in the page's storage; on is still on after a reload; back to the system's, the
 //   page follows the browser.
+// Added for issue 5 (D177; ENGINE.md §22, "ruled 2026-12-07"; the row order is EdPage's): the menu
+//   has a ninth row, Patterns, after Beat; it opens the patterns panel, not a sheet.
+//   - every drawing of the panel is held to the view and the snapshot: the sixteen rows, the bar on
+//     the chosen one, the playhead's column by its place on the screen, a core only on the
+//     playhead's set cell of a sound sounding, the chain, the next chain, the slots, the head;
+//   - a tab sends sound down, key n down and up, sound up, and nothing else;
+//     straight-sixteenths entered by tabs and keys is what the rows show and its trace is the
+//     fixture's `expect`, line for line;
+//   - duplicate sends COPY into the lowest unused slot alone and shows it; a slot pressed while
+//     playing sends nothing, and shows that pattern; `copy to` sends nothing, nor does the active
+//     slot; an unused slot is one COPY, a used one a COPY on its second press only; with all
+//     sixteen used duplicate sends nothing and the head says why;
+//   - ⚠ (the build's readings, for Kenny) a slot pressed while stopped sends PATTERN and is active
+//     at once; esc lets `copy to` go, then goes back to the active pattern, then shuts the panel;
+//   - beside, space with a tab focused is play.
+// Changed for issue 322 (D190 items 1 to 3 and 8; written before the page's code): the sheet over
+//   the keys is gone, with its modal dialog, its tabs that shut it and `copy to` handed to the keys
+//   (D177's ruling, item 3 (10), which D190 replaced). In its place, under 1280 px, the pattern in
+//   the keys' square:
+//   - every drawing of it is held as the panel's rows are, and the display says `sound n`, the chosen
+//     row, but while an effect is heard, whose word has that place;
+//   - the menu's row, a press on the display and the backquote key each swap it and the keys, either
+//     way, and send nothing; it is no dialog;
+//   - the computer keys and the function keys are themselves while it is up;
+//   - esc lets the latches go, then brings the keys back;
+//   - a window made narrower with `copy to` on or another pattern shown: both are let go.
+// Changed the same day for D200 (Kenny's ruling on issue 322; written before its code). Two bars of the
+//   list above went: "pattern held leaves it as it is" and "a finger on a grid key when the keys go is
+//   let go"; the first is now the opposite, by item 3, and so is the second ("a finger keeps the meaning
+//   it had when it went down"). In a window under 1280 px:
+//   - sound, pattern, bpm and fx, held or latched, bring the keys back, and the pattern returns when
+//     they are let go; function, play and write leave it up;
+//   - a finger on a key when the pattern returns, or when the display swaps, sends its release when it
+//     lifts and not before;
+//   - while pattern is held or latched, the pattern up or not, the display holds the chain, or a
+//     next chain that waits (both, as the board draws them, where they are five places or fewer), and
+//     `duplicate` and `copy to`, which act on the press: a second finger brings no click;
+//   - duplicate is one COPY into the lowest unused slot, on an empty pattern too; after `copy to` the
+//     keys stay slots with pattern let go, lit as pattern keys; an unused one is one COPY and no
+//     finger, a used one wants a second press, its key framed and the display asking; then the keys
+//     or the pattern are as before; esc, a function key or the menu lets it go, and the function key
+//     is itself; a latched pattern lets go after the slot, as after any key.
+// Changed for D198 (D190 item 6; ENGINE.md §13, "The hosts"; written before the page's code). Two bars
+//   above went, "a cell sends nothing", in the panel and in the keys' place. A press of a cell:
+//   - sends one CELL, its row, its step and the pattern on show, as it goes down, and nothing as it
+//     comes up; the engine's view then has that row chosen and that step flipped, and, stopped, one
+//     more firing of it a press; write mode is as it was, and a latched key stays latched;
+//   - beside, a mouse presses; a touch sends nothing (D200 item 5). In the keys' place a touch does;
+//   - with another pattern shown it carries that one's number, and the chosen sound does not change.
+// Changed for D212 (the pattern in the instrument's row; written before the page's code). The panel's
+//   head, slots, copies and esc went, and with them the bars above on a slot, on another pattern shown
+//   and on a touch that sends nothing. Beside: a finger's press of a cell is one CELL, as a mouse's;
+//   `duplicate` and `copy to` are D200's, in the display while pattern is held; the line over the grid
+//   says the pattern, its steps and the chain, in words over twelve places; esc lets `copy to` go, then
+//   shuts it; a window that loses the room lets `copy to` go and shows the keys. Under ?auto it starts
+//   shut. That it starts open, and stays as it was left, is web/hit.mjs's.
+// Changed for D213 and D216 (`edit`, `duplicate`, `copy to`, the line over the grid, the chain in the
+//   display and closing it went, and the bars above on each):
+//   - beside the keys the steps are there from the start, and esc, the backquote and a press on the
+//     display do nothing to them; in the keys' place the keys are up at first, the lit word is what is
+//     in sight, and the display, the menu's row and the backquote swap the two;
+//   - in every drawing of every phase the chain line holds the view's chain, or the one that waits, its
+//     first place lit and dark in turn; the place now framed; `+` after the last while there is room,
+//     lit while pattern is held or `+` is on;
+//   - (step 2; D214, D215, ABI 22) a place tapped is one LOOP; the others dark; one that waits flickers;
+//     `remove` one REMOVE, none with one place left; a place held and a key is one COPY_FROM, no LOOP;
+//   - `copy` then a key is one COPY_FROM, of the picked place's pattern or the one playing, and no finger: the lowest unused key framed and saying free, the
+//     playing one not taken, a used one on its second press; off after the copy;
+//   - `+` then keys is one CHAIN a key and no finger, on until pressed again or sixteen are in; play
+//     leaves either on; esc, the menu and any other function key let it go, and the key is itself; so
+//     does a window that gains the room;
+//   - in the keys' place either brings the keys, and the steps after; a press on the display then shows
+//     the steps and lets go;
+//   - a step's core is fern while its key's is, and beside the keys a name is lit while its key has a core.
+// Changed for D222 (the chain line is the patterns while one is chosen; worked from the decision).
+//   Kenny ruled these bars of the lists above away:
+//   - `pattern` pressed stays on, so Shift+click on it, and "a plain click ends the chain", went: a click, the
+//     keys, then `pattern` again (D135 item 1); Shift+`p` comes before Shift+`8` for a copy (item 2);
+//   - `copy` or `+` twice: `copy` reads `done` and finishes adding, and `+` is not there while the line is the
+//     patterns; the sixteenth place leaves it adding; a copy joins the end of the chain, one CHAIN after
+//     its COPY_FROM; the copy's own source cancels it, and the free one is the first after it;
+//   - a key with a place down is its sound; a place held half a second is ready to copy instead;
+//   - in every drawing while a pattern is chosen, the line's sixteen patterns, used, in the chain, playing, free,
+//     asking and the source, are held to the view; in a copy no key flickers and none has the bar.
+//   Every press in every state, what it sends and says, is web/chain-checks.mjs's, run by web/hit.mjs.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -321,6 +406,7 @@ function judge(phases) {
     "fxlatch",
     "keys",
     "still",
+    "panel",
     "pchoose",
     "pchain",
     "pcopy",
@@ -709,7 +795,25 @@ function judge(phases) {
         HN.keep === "esc",
       [HN.row, HN.close, HN.notice, HN.keep],
     ],
-    "hints: every button and slider of the face has one": [HN.bare?.length === 0, HN.bare],
+    "hints: the pattern in the instrument's row has its sixteen names and no hint": [
+      HN.panel?.place === "beside" &&
+        HN.panel.open &&
+        HN.panel.swap === false &&
+        HN.panel.buttons === 16 &&
+        HN.panel.hinted === 0,
+      HN.panel,
+    ],
+    "hints: the display's key, and the Patterns row's, swaps the keys and the pattern": [
+      HN.swap?.hint === "`" &&
+        HN.swap.spoken === "`" &&
+        HN.swap.row === "`" &&
+        HN.swap.sent === 0 &&
+        HN.swap.opened === "square" &&
+        HN.swap.shut,
+      HN.swap,
+    ],
+    "hints: every button and slider of the face has one, but duplicate and copy to, which no key presses":
+      [HN.bare?.length === 0, HN.bare],
     "hints: none before a mouse comes, none under a finger": [
       HN.before === 0 && HN.touch === 0,
       [HN.before, HN.touch],
@@ -725,6 +829,7 @@ function judge(phases) {
     ["rowPlaying", "Playing it"],
     ["rowKeys", "Keys"],
     ["rowBeat", "Beat"],
+    ["rowPatterns", "Patterns"], // the ninth (D177, "third pass", item 2)
     ["rowSounds", "Sounds"],
     ["rowSettings", "Settings"],
     ["rowShare", "Share"],
@@ -744,11 +849,14 @@ function judge(phases) {
     l.ref === "no-referrer" &&
     l.text === text;
   const menuChecks = {
-    "the menu: eight rows, Playing it first, in the order ruled":
+    "the menu: nine rows, Playing it first, in the order ruled":
       JSON.stringify(MN.rows) === JSON.stringify(ROWS),
-    "the menu: each row but Share opens its own sheet alone, named in the head":
-      ROWS.filter(([id]) => id !== "rowShare").every(([id, head]) => oneSheet(id, head)) &&
-      !MN.sheets?.rowShare,
+    "the menu: each row but Share and Patterns opens its own sheet alone, named in the head":
+      ROWS.filter(([id]) => !["rowShare", "rowPatterns"].includes(id)).every(([id, head]) =>
+        oneSheet(id, head),
+      ) &&
+      !MN.sheets?.rowShare &&
+      !MN.sheets?.rowPatterns,
     "the menu: the ids inside Beat and Sounds, and the build line in Credits":
       MN.beatIds === true && MN.soundIds === true && MN.credits === true,
     "the menu: Playing it starts with five lines; Settings holds three choices":
@@ -795,8 +903,253 @@ function judge(phases) {
       MK.system.reduced === MK.system.prefers &&
       MK.system.prefers === REDUCED,
   };
+  // The scale (D227): E minor on the tone, by fixtures/snap.txt's positions.
+  const SC = p.scale?.scale || {},
+    SK = p.scalekept?.scalekept || {},
+    E_MINOR = [
+      0, 5462, 8192, 13654, 19115, 24576, 27307, 32768, 38229, 40960, 46421, 51882, 57344, 60074,
+      65535,
+    ];
+  const said = (got, want) => JSON.stringify(got) === JSON.stringify(want);
+  const scaleChecks = {
+    "the scale: off at first, and a key a 16th":
+      said(SC.first, { root: 0, kind: 0, stored: null }) &&
+      said(SC.off, {
+        sent: [
+          [0, 36864],
+          [0, 32768],
+        ],
+        caps: [32768, 32768],
+      }),
+    "the scale: chosen and kept, and choosing it moves nothing":
+      said(SC.chosen, { root: 4, kind: 2, stored: "4 2" }) &&
+      said(SC.still, { sent: [], caps: [32768, 32768] }),
+    "the scale: a key is a note, the cap on it, and slider B as ever": said(SC.keys, {
+      sent: [
+        [0, 38229],
+        [0, 40960],
+        [0, 46421],
+        [0, 40960],
+        [1, 36864],
+      ],
+      caps: [40960, 36864],
+    }),
+    "the scale: a finger goes from note to note, up to the top":
+      SC.drag?.sent.length > 5 &&
+      SC.drag.sent.every(
+        ([n, v], i, all) => !n && E_MINOR.includes(v) && v >= (all[i - 1]?.[1] ?? 0),
+      ) &&
+      new Set(SC.drag.sent.map(([, v]) => v)).size > 4 &&
+      SC.drag.caps[0] === 65535,
+    "the scale: a drum's slider A is untouched": said(SC.drum?.sent, [[0, 36864]]),
+    "the scale: there after a reload":
+      said(SK.kept, { root: 4, kind: 2 }) && said(SK.lists, ["E", "minor", false]),
+  };
+  for (const [name, ok] of Object.entries(scaleChecks))
+    if (!ok) bad.push(`${name}: ${JSON.stringify({ SC, SK })}`);
   for (const [name, ok] of Object.entries(menuChecks))
     if (!ok) bad.push(`${name}: ${JSON.stringify({ MN, MO, MK }).slice(0, 1500)}`);
+  // Issues 5 and 322: the pattern (D190, D200, D212; ENGINE.md §22).
+  const PT = p.panel?.pat || {},
+    PD = p.panel?.panel || {};
+  for (const r of phases)
+    for (const d of r.panel?.bad || []) bad.push(`phase ${r.phase}: the panel: ${d}`);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const panelChecks = {
+    "it is beside the keys from the start, and there is nothing to swap": eq(PT.opened, {
+      open: true,
+      role: "region",
+      swap: false,
+    }),
+    "a name sends sound and key n, and chooses that sound":
+      PT.tabs?.length === 3 &&
+      PT.tabs.every(
+        ([t, sel, s]) =>
+          sel === t && eq(s, ["32 16 0 0", `32 ${t} 0 0`, `33 ${t} 0 0`, "33 16 0 0"]),
+      ),
+    "beside, a cell under a mouse is one CELL, and under a finger":
+      eq(PT.cells, ["36 4 6 0", "36 4 6 0", "36 4 9 0"]) &&
+      eq(PT.cellsTouched, ["36 4 6 0", "36 4 6 0"]),
+    "its row is chosen, its step flipped, each press heard once, write mode as it was": eq(
+      PT.cellView,
+      { chosen: 4, field: 1 << 9, fired: 3, write: 2, row: 1 << 9 },
+    ),
+    "its rows are the steps entered, a set cell ecru and an unset one tile":
+      PT.rows?.length === 16 &&
+      eq(PT.rows, PT.wantRows) &&
+      eq(PT.colours, ["rgb(242, 232, 208)", "rgb(43, 41, 66)"]),
+    "the steps entered beside it are the steps the engine plays": eq(PT.trace, sixteenths.expect),
+    "copy takes a key: the free one framed, its own cancels, an unused one is copied and joins": eq(
+      [PT.copy, PT.copyFree, PT.copyActive, PT.copyUnused],
+      [
+        [[], [true, "copying", null]],
+        [2, "free"],
+        [[], [true, "rest", null]],
+        [
+          ["39 0 0 4", "28 0 0 4"],
+          [true, "rest", null],
+        ],
+      ],
+    ),
+    "copy onto a used one wants its second press": eq(
+      [PT.copyOnce, PT.copyTwice],
+      [
+        [[], [true, "copying", 4], "again"],
+        [["39 0 0 4"], [true, "rest", null]],
+      ],
+    ),
+    "+ stays on, and a key is one CHAIN and no finger": eq(
+      [PT.add, PT.added],
+      [
+        [[], [true, "adding", null]],
+        [["28 0 0 4", "28 0 0 0"], "0440", [true, "adding", null]],
+      ],
+    ),
+    "play leaves + on, and copy reads done and finishes": eq(
+      [PT.addPlay, PT.addCopy],
+      [
+        [
+          ["32 21 0 0", "33 21 0 0", "32 21 0 0", "33 21 0 0"],
+          [true, "adding", null],
+        ],
+        ["done", [], [true, "rest", null], "copy"],
+      ],
+    ),
+    "a place tapped loops, copy copies it, the copy joins, and a place taps again": eq(PT.loop, [
+      ["37 2 2 1"],
+      [],
+      ["39 4 0 11", "28 0 0 11"],
+      ["37 2 2 1"],
+    ]),
+    "a place down and a key is the key's sound, and the place loops as it lifts": eq(PT.gripped, [
+      ["32 12 0 0", "33 12 0 0"],
+      ["37 1 1 1"],
+      [true, "rest", null],
+    ]),
+    "remove is one REMOVE, by a keyboard too, and does nothing to the last place": eq(PT.removed, [
+      ["38 0 0 0"],
+      ["38 0 0 0"],
+      ["38 0 0 0"],
+      [],
+      1,
+    ]),
+    "esc finishes it, the menu too, a function key, which is itself, and pattern": eq(
+      PT.gone,
+      [[], [], ["32 19 0 0", "33 19 0 0"], []].map((sent) => [sent, [true, "rest", null]]),
+    ),
+    "neither esc nor the backquote shuts the steps beside the keys": eq(PT.stays, [
+      [true, "rest", null],
+      true,
+    ]),
+    "beside, space with a name focused is play": eq(PT.space, ["32 21 0 0", "33 21 0 0"]),
+    "the sixteenth place leaves it adding, done finishes, and there is no +": eq(PT.full, [
+      ["28 0 0 3"],
+      16,
+      [true, "adding", null],
+      [],
+      false,
+    ]),
+    "in a window without the room the keys are up at first, and their word is lit": eq(
+      PT.squareFirst,
+      [false, true],
+    ),
+    "in the keys' place: from its row, no dialog, the keys gone and the panel shut": eq(PT.square, {
+      open: true,
+      place: "square",
+      menu: false,
+      role: "img",
+      label: "pattern 1: every sound's steps",
+      keys: 0,
+      panel: true,
+      steps: true,
+    }),
+    "the display and the backquote swap them, either way, and send nothing": eq(PT.swaps, [
+      ["swap", false, []],
+      ["swap", true, []],
+      ["Backquote", false, []],
+      ["Backquote", true, []],
+    ]),
+    "in the keys' place a cell under a finger is one CELL, and a latch stays":
+      PT.squareCells?.sent.length === 2 &&
+      eq(PT.squareCells.sent, PT.squareCells.want) &&
+      PT.squareCells.chosen === 5 &&
+      PT.squareCells.latched &&
+      PT.squareCells.up,
+    "in the keys' place the computer keys and the function keys are themselves": eq(PT.squareKeys, [
+      "32 4 0 0",
+      "33 4 0 0",
+      "32 16 0 0",
+      "33 16 0 0",
+    ]),
+    "a finger on a key stays the key's when the pattern returns, and when the display swaps": eq(
+      PT.fingers,
+      [
+        [["32 16 0 0", "32 2 0 0"], false],
+        [["33 16 0 0"], true],
+        [["33 2 0 0"], true],
+        [["32 5 0 0"], false],
+        [[], true],
+        [["33 5 0 0"], true],
+      ],
+    ),
+    "sound, pattern, bpm and fx bring the keys back while held; function, play and write do not":
+      eq(
+        PT.holds,
+        [16, 17, 18, 19, 20, 21, 22].map((k) => {
+          const back = [16, 17, 18, 20].includes(k);
+          return [k, !back, back ? 16 : 0, back, true];
+        }),
+      ),
+    "pattern on keeps them back until it is off": eq(PT.latchedBack, [false, false, true]),
+    "with the steps up, + brings the keys, and done the steps": eq(PT.squareAdd, [
+      [],
+      false,
+      16,
+      ["28 0 0 2"],
+      false,
+      [],
+      true,
+    ]),
+    "and copy brings them for one key": eq(PT.squareCopy, [
+      [],
+      false,
+      ["39 0 0 9", "28 0 0 9"],
+      true,
+    ]),
+    "the display swaps what is in sight, and finishes": eq(PT.squareSwap, [
+      [true, "rest", null],
+      true,
+    ]),
+    "pattern stays on after a key, until done": eq(PT.latched, [
+      ["32 2 0 0", "33 2 0 0"],
+      ["33 17 0 0"],
+      0,
+    ]),
+    "a window that gains the room finishes": eq(PT.widened, [true, "rest", null]),
+    "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
+      [true, 0],
+      [false, 0],
+    ]),
+    "its drawings in the keys' place were held to the view, an effect heard among them":
+      PD.squares > 30 && PD.squareHeads > 10 && PD.quiet > 0 && PD.named > 20,
+    "with all sixteen used, no key is framed as free": eq(PT.noneFree, 0),
+    "the chain line was held to the view, one that waits lit and dark, and a step through an effect":
+      PD.lines > 100 &&
+      PD.choosing > 20 &&
+      PD.waitsLit > 0 &&
+      PD.waitsDark > 0 &&
+      PD.ferns > 0 &&
+      PD.loops > 0 &&
+      PD.loopWaits > 0,
+    "its drawings were held to the view, the playhead and a core among them":
+      PD.checked > 50 && PD.heads > 20 && PD.cores > 5,
+  };
+  // Said without its trace and views, which would push the rest out of the message.
+  const panelSaid = JSON.stringify({ PT, PD }, (k, x) =>
+    k === "trace" || k === "view" ? undefined : x,
+  );
+  for (const [name, ok] of Object.entries(panelChecks))
+    if (!ok) bad.push(`the pattern: ${name}: ${panelSaid}`);
   // Session 14: the weave. Every drawing's cells held to pi_weave; then what moves.
   const woven = phases.reduce((n, r) => n + (r.weave?.checked ?? 0), 0);
   if (woven <= 50) bad.push(`only ${woven} drawings of the weave checked`);
@@ -870,21 +1223,21 @@ function judge(phases) {
     F.active?.length === 1;
   const T = D.throttle || {};
   const shiftChecks = {
-    "D135 item 1: Shift+click on a grid key keeps a latched pattern":
+    "D222: a click leaves pattern on and lit, through three keys":
       D.mouse?.afterFirst?.held === 1 << 17 &&
       D.mouse.afterFirst.lit === true &&
-      same(D.mouse.afterFirst.latched, [17]) &&
-      D.mouse.afterSecond?.held === 1 << 17 &&
-      D.mouse.afterSecond.lit === true,
-    "D135 item 1: a plain click ends the chain, 2 3 1, pattern let go":
+      same(D.mouse.afterFirst.latched, []) &&
+      D.mouse.afterThird?.held === 1 << 17 &&
+      D.mouse.afterThird.lit === true,
+    "D222: pattern again ends the chain, 2 3 1, pattern let go":
       D.mouse?.end?.chain === "120" &&
       D.mouse.end.pat === 1 &&
       D.mouse.end.held === 0 &&
       D.mouse.end.lit === false &&
       same(D.mouse.end.latched, []),
-    "D135 item 1 by the computer keys: Shift+8, Shift+3, 4":
+    "D222 by the computer keys: 8, 3, 4, 8, with Shift or without":
       D.keys?.afterFirst?.held === 1 << 17 &&
-      same(D.keys.afterFirst.latched, [17]) &&
+      same(D.keys.afterFirst.latched, []) &&
       D.keys?.end?.chain === "23" &&
       D.keys.end.held === 0 &&
       same(D.keys.end.latched, []),
@@ -898,14 +1251,14 @@ function judge(phases) {
       D.copy.end.write === 0 &&
       same(D.copy.end.latched, []) &&
       same(D.copy.end.lit, [false, false]),
-    "D135 item 2 by the computer keys: Shift+8, Shift+p, e copies to 7":
+    "D135 item 2 by the computer keys: Shift+p, Shift+8, e copies to 7":
       D.copyKeys?.used === 0x64 &&
       D.copyKeys.pat === 2 &&
       D.copyKeys.write === 0 &&
       same(D.copyKeys.latched, []),
     "clear by a mouse: Shift+click function, click pattern: the active pattern only":
       D.clear?.used === 0x60 && D.clear.pat === 2,
-    "esc lets a latched pattern go": D.esc?.held === 0 && same(D.esc.latched, []),
+    "esc lets pattern go": D.esc?.held === 0 && same(D.esc.latched, []),
     "§21: an empty active pattern flickers, stopped (⚠ open (empty flicker))":
       flickerOk(D.flickerEmpty) &&
       same(D.flickerEmpty.used, [0]) &&
@@ -1094,7 +1447,7 @@ function judge(phases) {
   if (p6.stored !== p6.hex)
     bad.push("P6: what the browser kept is not the snapshot the page was sent");
   const whites = phases.reduce((n, r) => n + (r.core ? 1 : 0), 0);
-  return { bad, drawn, p6, pw, whites, woven, S, D };
+  return { bad, drawn, p6, pw, whites, woven, S, D, PD };
 }
 
 // Three minutes since D210, two until then: it stops a page that hangs, and judges nothing else.
@@ -1248,7 +1601,7 @@ for (const name of browsers) {
   }
   ran++;
   const ok = await runIn(name, url);
-  const { bad, drawn, p6, pw, whites, woven, S, D } = judge(results);
+  const { bad, drawn, p6, pw, whites, woven, S, D, PD } = judge(results);
   if (!ok) bad.unshift("the page did not finish within three minutes");
   // Issue 7: the link Share made, opened in a fresh profile (a new player), then over a beat.
   const main = results;
@@ -1289,6 +1642,7 @@ for (const name of browsers) {
       `the weave held to pi_weave in ${woven} drawings${REDUCED ? " (the browser asking for reduced motion)" : ""}: moving, ${S.moving?.glides} gliding and ${S.moving?.travel} drawings in a step; ` +
       `reduced, ${S.reduced?.glides} and ${S.reduced?.travel}; stopped, ${S.stoppedPaints} paints; ` +
       `patterns: the flicker ${D?.flickerPlaying?.inner?.join("/") ?? "-"} ms, held while playing ${D?.hidden?.framesHidden ?? 0} drawings with no frame; ` +
+      `the patterns panel held to the view and the snapshot in ${PD.checked ?? 0} drawings; ` +
       `a drag of ${D?.throttle?.params ?? 0} changes in ${D?.throttle?.dragMs ?? 0} ms saved ${D?.throttle?.saves ?? 0} times; ` +
       `the Content Security Policy: ${policySeen} reports from the browser`,
   );

@@ -2298,3 +2298,20 @@ Mozilla's hosts), so `play-firefox` is skipped there and the banner says so.
 - **Hold the window open to reproduce a rare race.** One pair in 160 failed. Waiting a bar before
   the save, with nothing else changed, made it 213 entries in 2 000, and made 0 with the fix mean
   something; a plain loop would have needed hundreds of pairs more.
+
+## 2026-12-30 — a self-test that waited by the clock, caught on two platforms in turn (D221, pull request 321)
+
+- **A self-test that waits by the clock fails on a runner whose engine runs slower than real time.** Rhythm
+  Pattern's test held a key for so many milliseconds and looked again after so many more. On Windows, where a
+  sleep may take 15.6 ms, it looked too late. The mend for that, a press of 60 ms, then failed on two of four
+  Mac jobs. Rack with no audio device runs its engine in blocks with a sleep between, and where such a sleep is
+  long a whole press fell between two blocks. The module was right each time.
+- **Slow is not the same as bursty.** An engine at a third to four tenths of the clock passed with a 40 ms stall
+  every block, and failed with 90 or 120 ms every third: the 120 ms stall gave the arm64 Mac's first failed check,
+  and with 90 ms the log named the press the engine never saw. That was the proof; the first mend had none for
+  the Mac.
+- **Wait for what the engine has done.** The test now counts Rack's own frames (`Engine::getFrame`), and holds a
+  key until Rhythm's view says it is down. Mend every such wait at once, not the one the last platform named.
+- **A test that can run long must outlive nothing it uses.** On the slowest engine it was still running as Rack
+  closed, and pressed a module Rack had already deleted: a crash in the test. Rack removes modules in the
+  patch's order, so what a test presses is listed after it.
