@@ -179,7 +179,8 @@ pub struct Bank {
     pub next: [u8; PATTERNS],
     pub next_len: u8,
     /// §21, designed 2026-12-30 (D214): the place the next chain begins at: 0, but after a
-    /// `REMOVE`, which goes on with what followed. 0 while none waits.
+    /// `REMOVE`, which goes on with what followed: one past the end where that was the start over,
+    /// so that a place added before the bar ends is next (D222). 0 while none waits.
     pub from: u8,
     /// The loop playing, places of `chain`; and the loop asked for, places of the chain on show
     /// (`shown`), which becomes the first where the playing pattern wraps. Not saved.
@@ -296,8 +297,8 @@ impl Bank {
     }
 
     /// §21's `LOOP` (D214): places `a` to `b` of the chain on show, in either order, alone
-    /// repeat; that range again, or `on` false, and the whole chain plays. Nothing a snapshot
-    /// holds changes.
+    /// repeat; that range again, every place, or `on` false, and the whole chain plays (D222: every
+    /// place is no loop). Nothing a snapshot holds changes.
     #[inline(never)]
     pub fn ask_loop(&mut self, a: u8, b: u8, on: bool, playing: bool) {
         let len = self.shown().1;
@@ -311,7 +312,7 @@ impl Bank {
                 first,
                 len: last - first + 1,
             };
-            if range != self.ask {
+            if range != self.ask && range.len != len {
                 want = range;
             }
         }
@@ -331,16 +332,14 @@ impl Bank {
             return false;
         }
         let Range { first, len: many } = self.ask;
-        let (mut at, mut end) = if many > 0 {
+        // Never every place: a loop asked for is not (`ask_loop`), and a place added ends it (`add`).
+        let (at, end) = if many > 0 {
             (first, first + many)
         } else {
             (len - 1, len)
         };
-        if at == 0 && end == len {
-            at = 1; // every place picked: the first stays
-        }
-        end = end.min(len);
         let gone = end - at;
+        debug_assert!(gone < len, "one place always stays");
         // Where the chain would have gone, with no loop, in the shorter chain's places.
         let mut n = if self.next_len > 0 {
             self.from
@@ -356,7 +355,7 @@ impl Bank {
         list.copy_within(end as usize..PATTERNS, at as usize);
         list[left as usize..].fill(0);
         (self.next, self.next_len) = (list, left);
-        self.from = if n < left { n } else { 0 };
+        self.from = n;
         self.ask = Range::NONE;
         if !playing {
             self.land(self.next_place(true));
@@ -408,8 +407,9 @@ impl Bank {
     }
 
     /// §21's `CHAIN`: `n` added to the end of the next chain if one waits, else of the chain;
-    /// nothing when that chain already holds sixteen. Says whether anything was added.
-    pub fn add(&mut self, n: u8) -> bool {
+    /// nothing when that chain already holds sixteen. A place added ends a loop (D222): playing, its
+    /// bar plays out; stopped, at once, as `LOOP` lets go. Says whether anything was added.
+    pub fn add(&mut self, n: u8, playing: bool) -> bool {
         let (list, len) = if self.next_len > 0 {
             (&mut self.next, &mut self.next_len)
         } else {
@@ -420,6 +420,12 @@ impl Bank {
         }
         list[*len as usize & 15] = n & 15;
         *len += 1;
+        if self.ask != Range::NONE {
+            self.ask = Range::NONE;
+            if !playing {
+                self.land(self.next_place(true));
+            }
+        }
         true
     }
 

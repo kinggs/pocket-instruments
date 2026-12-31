@@ -735,7 +735,7 @@
 <text x="370" y="195" fill="#6fd6a0" textLength="10" lengthAdjust="spacingAndGlyphs">╱</text>
 <text x="620" y="195" fill="#6fd6a0" textLength="10" lengthAdjust="spacingAndGlyphs">╱</text>
 <text x="10" y="215" fill="#f2e8d0" textLength="40" lengthAdjust="spacingAndGlyphs">copy</text>
-<text x="60" y="215" fill="#f2e8d0" textLength="60" lengthAdjust="spacingAndGlyphs">remove</text>
+<text x="60" y="215" fill="#6e6a92" textLength="60" lengthAdjust="spacingAndGlyphs">remove</text>
 <text x="140" y="215" fill="#14131f" textLength="10" lengthAdjust="spacingAndGlyphs">1</text>
 <text x="180" y="215" fill="#f2e8d0" textLength="10" lengthAdjust="spacingAndGlyphs">+</text>
 <text x="220" y="215" fill="#6e6a92" textLength="10" lengthAdjust="spacingAndGlyphs">·</text>

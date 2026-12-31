@@ -202,9 +202,9 @@ back 4096, with a pace of the host's own while the key is held.
 | `1234` `qwer` `asdf` `zxcv` | the grid, keys 1 to 16 |
 | `7` `8` `9` | sound, pattern, bpm |
 | `u` `i` `o` `p` | function, fx, play, write |
-| Shift + a function key | latch it |
+| Shift + a function key | latch it. A tap on `8` stays on by itself until it is finished: `8`, `esc` or `done` (D222) |
 | `t` `g`, `y` `h` | slider A, B up and down: 4096 (a 16th) from where the hand left it. Held, where key-up is reported, it moves on until the key comes up, the whole travel in a second; elsewhere each repeat is another 16th. With Shift 1024 (a 64th), repeating (D219). With bpm held, one swing step (A) or one bpm (B), still as a slider move, repeating (D126) |
-| `space` | play, stop; while the cursor is up, the step under it on or off (D211), or what it stands on in the chain line (D217) |
+| `space` | play, stop; while the cursor is up, the step under it on or off (D211), or what it stands on in the chain line: a place, `+` and `remove` act as it comes up, or by how long it is held (D217, D222) |
 | `,` `.` | tempo down, up: 1 bpm, 60 to 240 |
 | `<` `>` | swing less, more: 1, 0 to 48 |
 | `-` `=` | volume down, up: 1, 1 to 16 (bpm held and a key, as the page sends it) |
@@ -212,7 +212,7 @@ back 4096, with a pace of the host's own while the key is held.
 | `` ` `` | the pattern or the cloth (D206); on a wide terminal, where the pattern is always there, to the steps and back to the keys (D217). ⚠ The key is O60 (7) |
 | `↑` `↓` `←` `→` | a cursor in the pattern, bringing the pattern up if it is away; then a sound or a step that way, and past sound 16 the chain line; with Shift there, a range of places (D217). A held key repeats (D211) |
 | `?` | the keys helper |
-| `esc` | ends `+` or `copy`, or drops a range not sent (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet |
+| `esc` | finishes `pattern` or `+`, or cancels `copy` (D222), or drops a range not sent (D217); then puts the pattern's cursor away; then lets every latch go; closes a sheet |
 | `:` | a command line: `w` or `save` saves the beat (to a file, given one), `wq` or `x` saves and leaves, `e` or `open` opens a file or a link, `link` shows the beat's link, `bank` or `b` lists the bank (with a number, loads that beat), `new` the empty beat, `q` or `quit` leaves; a row's letter alone (`p` `t` `v` `k` `s` `l`) is its row, below ⚠ |
 | `Ctrl+Q` | quits ⚠ |
 
@@ -523,6 +523,9 @@ the core's ABI 16. The host holds no rule of patterns of its own (D51): the core
 chains, copies and clears from the keys. Where this section and the design above differ (the
 display's line for pattern, "The beat"'s one pattern), this section is what was built.
 
+*(2026-12-31: D222 supersedes what follows on the latch of `pattern`, on Shift with a grid key, and on the list over the
+display: "The terminal while you choose", below.)*
+
 - **The keys** (`src/host.rs`): D135's three rules and nothing else. Shift on a grid key keeps
   a latched pattern latched when that press ends; Shift latches write (its press still flips
   write mode; it lets go after the next grid key like the other latches); in tap mode a tap on
@@ -829,3 +832,29 @@ The second build, the same day:
 | Nine planted faults | Each built, and a named test failed: the pace, the tap's wait, a key at rest, a key up under Ctrl, the other key's release, another sound, a run with no key-up, the terminal's repeats counted, Shift. Restored |
 | Three more, for "Leaving" | The signals not caught, a pop with no push, a screen not set up again: `term/tests/leaving.rs` failed for each. Restored |
 | The program in tmux 3.8 (`--audio none`, a scratch beat, the bytes foot sends) | Held `g`: slider A from the middle to the bottom in half a second. Playing with write mode on, `t` held 0.7 s: the saved beat has 4096, 15794, 24248, 32702, 40108 and 46465 on the steps that arrived. In tap mode, a sixteenth a repeat. After SIGTERM the pane is off the other screen with its cursor |
+
+## Built (D222, 2026-12-31, on `expanders`): the terminal while you choose
+
+D222 is the contract, every press in every state; D225 has this host's readings of it ⚠. `Pick` in
+`term/src/host.rs` is the state (New, Adding, Copying; none is Rest), `term/src/words.rs` the label and the
+sentence, `pattern_line` in `term/src/screen.rs` the line as patterns 1 to 16.
+
+| Do | Hold | Tap |
+|---|---|---|
+| A new chain *a b c* | hold `8`, press *a b c*; or tap `8`, press *a b c*, `8` | `8`, *a b c*, `8` |
+| Add to the chain | space on `+`, the keys, space on `done` | the same |
+| Copy a pattern, and add it to the chain | space on `copy`, then its key | the same |
+| Copy one place's | hold space on it half a second, then the key | space on it, then on `copy`, then the key |
+| Clear the chain | hold space on `remove` | nothing new: `8`, the playing pattern's key, `8` |
+
+A number on the line, with the arrows and space, is the same press as its key.
+
+| Proof | What it showed |
+|---|---|
+| `term/tests/chain-screens.txt`, four screens reworked and three new, by hand from D222 and committed before the code | The line as patterns, `done`, and the words, at 80 and 150 columns |
+| `term/tests/chain.rs`, D222's tables as key paths on the real engine in both modes | Each press in each state and the commands in order; what ends a state and what does not; the holds against a clock the test holds; every sentence and answer; what is lit |
+| `term/tests/keys.rs` and `screens.rs`, changed where D222 changes D60 and D135 | A plain key no longer lets `pattern` go, Shift changes nothing, no list covers the step marks |
+| `term/tests/fixtures.rs` | Every trace and view as before; the harness now lets a second pass between a fixture's keys, since a tap on `pattern` stays |
+| Eighteen planted faults | Each built. Seventeen failed a named test; the eighteenth, a held place still down after its half second, failed none, so two checks were added and it was planted again, two ways: `a_place_held_half_a_second_is_ready_to_copy_and_does_not_loop` failed for both. Restored |
+| The program in tmux 3.8 (`--audio none`, a scratch beat) | Tap mode at 80 columns and on the pocket size; `--keys hold` with the bytes foot sends at 150. A chain by a tapped and by a held `8`, a place looped and copied, a place held 0.6 s, `remove` held 0.4 s, tapped, and held 0.9 s while playing, `+` and `esc`. ⚠ Not tried by hand in a terminal that reports key-up |
+| The kept pictures | `design/term/term-chain-*-{add,copy,range,loop}*.ans` and `term-pattern-held*.ans` redrawn, `term-chain-adding.svg` new, and every picture with a chain of one place, whose `remove` is dim |

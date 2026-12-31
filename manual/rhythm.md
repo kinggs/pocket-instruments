@@ -260,28 +260,31 @@ A phone's touch screen takes two fingers, so hold and press as written.
 
 With a mouse or a computer keyboard, on the page and in Rack, **Shift latches a key**:
 
-- Shift+click (or Shift and the computer key) `sound`, `pattern`, `bpm` or `function`. It
+- Shift+click (or Shift and the computer key) `sound`, `bpm` or `function`. It
   stays down. Press the next key and it lets go by itself. So Shift+click `sound`, then click
   key 16, chooses sound 16.
 - Shift+click `fx` and it stays latched until you Shift+click it again. While it is latched,
   each grid key plays its effect for as long as you hold that key.
 - Shift+click a latched key again to let it go.
 - `esc` lets every latch go.
+- **On the page and in a terminal `pattern` needs no Shift:** tap it, or press `8`, and it stays on until you
+  press it again. In Rack, Shift+click it.
 
-Three gestures need more than one press after the latch:
+Three gestures need more than one press:
 
-- **To chain with one finger:** Shift+click `pattern`. Shift+click each pattern's key but the
-  last: Shift on a grid key keeps `pattern` latched. Then click the last key plainly, and
-  `pattern` lets go.
-- **To copy with one finger:** Shift+click `write` and Shift+click `pattern`, in either order.
-  Then click the key of the slot to copy to.
+- **To chain with one finger:** on the page and in a terminal, press `pattern`, press each pattern's key in
+  order, then press `pattern` again. In Rack, Shift+click `pattern`, Shift+click each pattern's key but the
+  last (Shift on a grid key keeps `pattern` latched), then click the last key plainly.
+- **To copy with one finger:** Shift+click `write`, then Shift+click `pattern`.
+  Then click the key of the slot to copy to. The page has [a `copy` key](#the-chain-line) too, which needs no Shift.
 - **To record a slider with one finger:** while the beat plays, click `write` so that write mode is
   on, then drag the slider. Let the slider go and the recording stops. Drag again to record again, or
   choose another sound and drag for that one. Click `write` again when you are done. Shift+click
   works too: `write` stays latched while you drag and while you choose sounds, and lets go after any
   other key.
 
-The same works with the computer keys: Shift+`8` latches `pattern`, Shift+`p` latches `write`.
+The same works with the computer keys: `8` is `pattern`, and Shift+`p` latches `write`. Only in Rack does
+`pattern` need Shift+`8`.
 
 The computer keys are the same on every host:
 
@@ -299,7 +302,7 @@ The computer keys are the same on every host:
 | `m` | The sounds list (in Rack, the module's menu) |
 | `` ` `` | The pattern, every sound at once: on the page, that or the keys, where they take turns; in a terminal, that or the weave, and at 150 columns or wider, where both show, it moves you between the keys and the steps. It is the key left of `1` |
 | `?` | The keys helper |
-| `esc` | Lets every latch go, and closes a sheet. On the page it then lets `copy` or `+` go, and then brings the keys back. In a terminal the pattern's cursor goes first |
+| `esc` | Lets every latch go, and closes a sheet. On the page it first finishes choosing patterns, or drops a copy, and last brings the keys back. In a terminal the pattern's cursor goes first |
 | Arrow keys | In a terminal, a cursor in the pattern and on the chain. With Shift, several places of the chain |
 
 The keys are read by their place on the keyboard, not by the letter printed on them. So on
@@ -440,7 +443,8 @@ effects switch belong to the whole beat. They do not change with the pattern.
 
 ### Choose a pattern
 
-Hold `pattern` and press a grid key.
+Hold `pattern` and press a grid key. On the page and in a terminal you can tap `pattern` instead: it stays on
+until you press it again.
 
 - Stopped, the pattern changes at once.
 - Playing, the change waits for the end of the bar. The display shows `→` and the number of
@@ -453,7 +457,8 @@ that will play.
 
 Hold `pattern` and press grid keys one after another, then let go. The first key starts a new
 chain. Each further key adds a pattern to it. A chain holds up to sixteen patterns, and the
-same pattern can be in it more than once. A seventeenth key is ignored.
+same pattern can be in it more than once. A seventeenth key is ignored. If part of
+the chain is looping, adding a pattern ends the loop.
 
 The chain plays in order and then starts over. While a chain of more than one pattern plays,
 the display shows its place: `2/4` is the second of four.
@@ -484,7 +489,8 @@ one playing. Write mode goes back to what it was before you pressed `write`.
 off and every recorded effect gone. The other fifteen patterns, the chain, the tempo, the
 swing, the volume and the sliders stay.
 
-The page has [a `copy` key and the chain itself](#the-chain-line) always in sight.
+The page has [a `copy` key and the chain itself](#the-chain-line) always in sight. A copy made with that
+key also joins the end of the chain; one made with `write` and `pattern` does not.
 
 ### Effects and patterns
 
@@ -1019,7 +1025,7 @@ While the steps are up:
   that place.
 - Hold `sound`, `pattern`, `bpm` or `fx` and the sixteen keys come back for as long as you hold it. So
   you can choose a sound, a pattern or a volume, or play an effect. Let go and the steps return. A
-  key latched with Shift keeps the keys until the latch lets go.
+  key latched with Shift keeps the keys until the latch lets go, and so does `pattern` while it is on.
 - `write`, `function` and `play` leave the steps up.
 
 While the page asks you to turn the phone, there are no steps to see.
@@ -1046,27 +1052,52 @@ here starts it over.
 
 | To do this | Press |
 |---|---|
-| Add patterns to the end | `+`. The keys become the patterns: tap each one you want. Tap `+` again to finish. With sixteen in the chain there is no `+` |
+| Add patterns to the end | `+`, then each pattern you want, then `done`. With sixteen in the chain there is no `+` |
 | Loop one place | Tap it. The others go dark. Tap it again and the whole chain plays |
-| Loop several | Drag from the first to the last |
-| Take a place out | `remove`: the looped place or places, or the last one if none is looped. The pattern itself is kept, and one place always stays |
-| Copy a pattern | `copy`, then a key. It copies the looped place's pattern, the first of several, or the one playing if none is looped |
-| Copy from any place | Hold the place, and press a key |
-| Start a new chain | Hold `pattern` and press keys, [as ever](#chain-patterns) |
+| Loop several | Drag from the first to the last. A drag over the whole chain, or over the places that loop already, plays the whole chain |
+| Take a place out | Tap `remove`: the looped place or places, or the last one if none is looped. The pattern itself is kept, and one place always stays |
+| Clear the chain | Hold `remove`. After a quarter of a second it turns red; at three quarters the chain is the pattern playing, alone. Every pattern is kept. Let go while it is red and nothing happens |
+| Copy a pattern | `copy`, then where the copy goes. It copies the looped place's pattern, the first of several, or the one playing if none is looped |
+| Copy from any place | Hold the place for half a second. Lift your finger, and press where the copy goes |
+| Start a new chain | `pattern`, the patterns in order, then `done` |
 
-- **While you copy,** the pattern being copied says `copy` on its key, and the next free key is framed and
-  says `free`. A key already in use says `again` and asks for a second press.
 - **A loop or a new chain waits for the end of the bar.** Until then the place that plays next flickers.
-- A place held for about half a second is ready to be copied. Let go without pressing a key and nothing
-  happens.
-- `esc`, `menu` or a function key lets `copy` or `+` go. `play` does not, so you can start and stop as
-  you add.
+- **A pattern you add ends a loop,** so that you hear it when its turn comes. `+` alone does not.
+- A chain of one place cannot be looped.
 - A loop is not saved with the beat: a beat you open again plays its whole chain.
 
-![Pattern held on a phone: the keys are the patterns, and the chain line takes the next one](../design/page-patterns-held.png)
+##### Choosing on the page
 
-`esc` goes one step back at a time: it lets a latched key go, then `copy` or `+`, then brings the keys back
-where the steps have their place.
+After `pattern`, `+` or `copy`, **the chain line is the patterns 1 to 16, and so are the sixteen keys.** Press a
+number on either: they do the same, and no key makes a sound.
+
+| You see | Means |
+|---|---|
+| A lit number | This pattern has something in it |
+| An ochre frame on the line, a flickering key | The pattern playing |
+| A small square in the corner | This pattern is in the chain |
+| `copy` | The pattern being copied. Press it to cancel |
+| A light frame, and `free` | The next empty pattern |
+| Red, and `again` | This pattern is in use. Press it again to replace it |
+
+- **`pattern` stays on after a tap.** Press the patterns, then `pattern` again or `done`. Or hold it, press them
+  and let go. Held for half a second with nothing pressed, it also lets go.
+- **`done` is the `copy` key** while you add. It finishes, and so does `esc`.
+- **`remove` takes the last place out** while you add, and you go on adding. The sixteenth pattern does not end it.
+- **A copy joins the end of the chain,** if the pattern is not in the chain already and there is a place left.
+- `esc`, or `copy` again, drops a copy.
+- `play` and `write` leave you choosing, so you can start and stop as you add. `sound`, `bpm`, `function`, `fx`,
+  `menu` and a press on the words `keys` and `steps` finish it, or drop a copy.
+- With `function` or `write` already held, `pattern` [clears or copies](#copy-and-clear) as ever.
+
+**The display says what to press next,** over the top of the weave, and what your last press did: `press to add,
+then done`, or `copied 1 to 5 and added it`. The step marks stay in sight, so you see the bar's end coming.
+Where a number has no room for a word, on a narrow phone or in a wide window, the keys have it.
+
+![Pattern held on a phone: the keys and the chain line are both the patterns, and the display says what to press](../design/page-patterns-held.png)
+
+`esc` goes one step back at a time: it finishes choosing, or drops a copy, then lets a latched key go, then
+brings the keys back where the steps have their place.
 
 ### Your beat is kept in the browser
 
@@ -1118,18 +1149,19 @@ A terminal may or may not tell a program when a key comes up. Rhythm works eithe
 chooses by itself.
 
 **Hold mode** is used where the terminal reports key-up: foot, kitty, Ghostty and WezTerm among
-them. Keys are held as on the other hosts. Shift and a function key latches it.
+them. Keys are held as on the other hosts. Shift and a function key latches it. `8` needs no Shift: tap it
+and `pattern` stays on until you press `8` again.
 
 **Tap mode** is used everywhere else, tmux included. The footer shows `tap`. In tap mode:
 
 | Tap | Does |
 |---|---|
 | A grid key | A press and release at once |
-| `7` `8` `9` `u` `i` | Latches `sound`, `pattern`, `bpm`, `function` or `fx`. Tap it again to let go |
+| `7` `9` `u` `i` | Latches `sound`, `bpm`, `function` or `fx`. Tap it again to let go |
 | A grid key, with `fx` latched | Starts that effect. Tap it again to stop it. Tap another key to switch to that effect |
-| `8`, then a grid key | Chooses a pattern |
-| `8`, then Shift with each grid key but the last | Chains patterns |
-| `8`, then `p`, then a grid key | Copies the pattern |
+| `8`, a grid key, `8` | Chooses a pattern |
+| `8`, the grid keys in order, `8` | Makes a chain of those patterns |
+| `8`, `p`, a grid key, `8` | Copies the pattern playing, and leaves the chain as it is |
 | `u`, then `8` | Clears the pattern |
 | `p`, then `t` `g` `y` `h`, while playing | Records each move into the next step that arrives. `p` again turns write mode off |
 | Shift+`p`, then `t` `g` `y` `h`, while playing | Records the slider into every step that arrives. Shift+`p` again, or `esc`, ends it |
@@ -1138,15 +1170,13 @@ them. Keys are held as on the other hosts. Shift and a function key latches it.
 `--keys hold` and `--keys tap` force either mode.
 
 In a terminal that does not report key places, Shift with a number key is read as on a US
-keyboard layout. On another layout, chain with the letter keys or use `--keys hold` in a
-terminal that supports it.
+keyboard layout.
 
 ### The display
 
-While a function key is held or latched, the display lists what each grid key now means: the
-sixteen sounds, the sixteen effects, the volume levels, or the sixteen patterns. The pattern
-list marks each one `used`, `chain` or `next`. The chain line stays under the list,
-so you see a new chain grow.
+While `sound`, `bpm` or `fx` is held or latched, the display lists what each grid key now means: the
+sixteen sounds, the volume levels, or the sixteen effects. `pattern` covers nothing: the grid keys and
+[the chain line](#the-chain-line) show the sixteen patterns.
 
 The status line shows the pattern playing, the chain's place, the pattern that waits, the step
 and the tempo.
@@ -1193,7 +1223,7 @@ The cursor is the two red marks either side of the cell. Every other key does wh
 with a key chooses a sound, and with write mode on a grid key writes a step of the chosen sound,
 wherever the cursor is.
 
-Hold or latch `sound`, `pattern`, `bpm`, `function` or `fx` and the display lists what the keys now
+Hold or latch `sound`, `bpm`, `function` or `fx` and the display lists what the keys now
 mean; let go and the pattern returns. While the list covers the cursor, the arrows do nothing and space
 plays and stops.
 
@@ -1211,22 +1241,30 @@ Move the cursor down past sound 16 to reach it, along it with `←` and `→`, a
 | Space on | Does |
 |---|---|
 | A place | Loops it, and the others go dark. Space on it again plays the whole chain |
-| `+` | Lights it. Each grid key you press now adds its pattern to the end of the chain, up to sixteen places. Space again finishes |
-| `copy` | The next free pattern's key gets a frame. The grid key you press is where the looped place's pattern is copied to, or the one playing if none is looped. A used one asks first: press the same key again to replace it. So does the one playing |
+| `+` | The keys add to the chain: see below |
+| `copy` | The next key is where a copy goes: see below |
 | `remove` | Takes the looped places out of the chain, or the last place if none is looped. The patterns are kept, and one place always stays |
 
-**To loop several places,** hold Shift and press `←` or `→` from one to the other. Let go of Shift and they
-loop. In a terminal that does not report keys coming up (the bottom line says `tap`), press space. `esc`
-drops them. To hear the whole chain again, press space twice on one of the places: the first loops that place
-alone, the second lets it go.
+While you choose patterns, the line and the grid keys are both patterns 1 to 16, and pressing them makes no sound. A
+lit one has steps in it, a small square marks one that is in the chain, and an ochre frame the one playing. Press a grid
+key, or move the cursor to a number and press space. Words on the screen say what to do next: on the bottom line, or
+at 150 columns beside `copy` and `remove`.
 
-**To copy from any place,** hold space on it and press the grid key to copy to. This needs a terminal that
-reports keys coming up; elsewhere, loop the place and use `copy`.
+![Adding to the chain: the line shows the sixteen patterns, and the word copy reads done](../design/term-chain-adding.svg)
+
+| To | Press |
+|---|---|
+| Make a new chain | `8`, the patterns in order, then `8`. Or hold `8` meanwhile, in hold mode |
+| Add to the chain | Space on `+`, the patterns, then space. The cursor is on `done` for you. A loop ends when you add |
+| Copy a pattern | Space on `copy`, then where it goes. It copies the looped place's pattern, or the one playing, and adds the copy to the end of the chain. The next empty pattern has a light frame. A used one asks first: press it again to replace it |
+| Copy any place | In hold mode, hold space on it for half a second, let go, and press where it goes. In tap mode, loop the place and use `copy` |
+| Loop several places | Hold Shift and press `←` or `→` from one to the other. Let go of Shift and they loop; in tap mode, press space. The whole chain, or the places that loop already, plays the whole chain |
+| Clear the chain | In hold mode, hold space on `remove` until it clears. The chain is then the pattern playing, and every pattern is kept. In tap mode, press `8`, the key of the pattern playing, and `8` |
+
+`esc`, or `8` again, finishes a new chain or an addition, and `esc` cancels a copy. So does pressing the pattern
+being copied. Moving the cursor, playing, stopping and writing steps end none of them.
 
 A loop is not saved with the beat. It goes on through stop and play, and a new chain ends it.
-
-`esc` or moving off also ends either one, as do `` ` `` and a function key that shows a list. To start a
-new chain, hold or latch `pattern` and press its patterns in order, as always.
 
 **In a terminal 150 columns wide or more,** and 24 rows or more, the pattern stands beside the
 instrument, a line for each sound, and the weave stays. It is always there; `` ` `` puts
@@ -1235,7 +1273,8 @@ further down, beside words that say where the cursor is.
 
 ![The instrument with the pattern beside it](../design/term-pattern-beside.svg)
 
-The pocket screen has no room for the pattern, and says so when you press `` ` `` or an arrow.
+The pocket screen has no room for the pattern or the chain line, and says so when you press `` ` `` or an arrow.
+There `8` and the grid keys make a chain: it is spelled in the second row, and the words are at the bottom.
 
 ### Commands
 

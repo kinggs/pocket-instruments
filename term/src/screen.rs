@@ -11,6 +11,7 @@ use crate::host::{
     char_of, loop_asked, next_free, pattern_at, waits,
 };
 use crate::pattern::Picture;
+use crate::words::words;
 use std::fmt::Write as _;
 
 /// Loom's tokens (`design/DESIGN.md`, "Tokens").
@@ -510,30 +511,34 @@ pub fn key_lights(
     }
 }
 
-/// Grid key `n` while `+` or `copy` has made the keys the patterns (D217 items 8 and 9): lit,
-/// stitched and barred as while pattern is held, from the view's own bytes, since nothing is held.
-/// For a copy the next free one is framed, and a used one that asks is framed in red with a `?`.
+/// Grid key `n` while the keys choose (D222, "What is lit"), from the view's own bytes: the used lit,
+/// the chain's with a square, the one playing barred in ochre and flickering. In a copy it is neither;
+/// the next free one is framed, and a used one that asks is framed in red with a `?`.
 pub fn pick_lights(v: &[u8; PI_VIEW_SIZE], pick: Pick, flicker: bool, n: usize) -> KeyLights {
-    let active = v[PI_VIEW_PATTERN] as usize == n;
+    let active = v[PI_VIEW_PATTERN] as usize == n && !matches!(pick, Pick::Copy { .. });
     let (at, len, _) = chain_shown(v);
     let lit = if active {
         flicker
     } else {
         u16_at(v, PI_VIEW_USED) >> n & 1 != 0
     };
-    let face = if lit { Tok::Ecru } else { Tok::Tile };
-    let (asked, free) = match pick {
-        Pick::Add => (false, false),
-        Pick::Copy { from, asked } => (asked == Some(n as u8), next_free(v, from) == Some(n as u8)),
+    // Under `pattern` a key is a finger the engine knows of.
+    let pressed = u32_at(v, PI_VIEW_HELD) >> n & 1 != 0;
+    let face = match (pressed, lit) {
+        (true, _) => Tok::White,
+        (_, true) => Tok::Ecru,
+        _ => Tok::Tile,
     };
+    let (asked, free) = asked_free(v, pick, n);
     KeyLights {
         frame: match (asked, free) {
+            _ if pressed => Tok::Ground,
             (true, _) => Tok::Madder,
             (_, true) => Tok::Ecru,
             _ => face,
         },
         face,
-        pressed: false,
+        pressed,
         lit,
         twill: false,
         core: None,
@@ -541,6 +546,22 @@ pub fn pick_lights(v: &[u8; PI_VIEW_SIZE], pick: Pick, flicker: bool, n: usize) 
         bar: active.then_some(Tok::Ochre),
         mark: asked.then_some('?'),
         legend: char_of(n as u8),
+    }
+}
+
+/// Grid key `n` as it is now: a pattern, or a sound.
+fn lights(s: &Scene, n: usize) -> KeyLights {
+    match s.host.picking() {
+        Some(p) => pick_lights(s.view, p, s.flicker, n),
+        None => key_lights(s.view, s.cores, s.host.latched_mask(), s.flicker, n),
+    }
+}
+
+/// Whether pattern `n` is the one that asks, and whether it is where the copy would go.
+fn asked_free(v: &[u8; PI_VIEW_SIZE], pick: Pick, n: usize) -> (bool, bool) {
+    match pick {
+        Pick::New | Pick::Add => (false, false),
+        Pick::Copy { from, asked } => (asked == Some(n as u8), next_free(v, from) == Some(n as u8)),
     }
 }
 
@@ -772,8 +793,7 @@ fn weave_tok(c: u8) -> Tok {
 
 /// The function key whose meaning the display lists (D117 item 2): held or latched; sound,
 /// then bpm, pattern, function, fx.
-pub(crate) fn shown_fn(v: &[u8; PI_VIEW_SIZE], latched: u32) -> Option<u8> {
-    let held = u32_at(v, PI_VIEW_HELD) | latched;
+pub(crate) fn shown_fn(held: u32) -> Option<u8> {
     [
         PI_KEY_SOUND,
         PI_KEY_BPM,
@@ -1101,7 +1121,7 @@ fn meanings(g: &mut Grid, s: &Scene, k: u8, x: usize, y: usize, w: usize, h: usi
     }
 }
 
-/// While pattern is held or latched the display lists the sixteen patterns by their keys, each
+/// While pattern and write are held or latched the display lists the sixteen patterns by their keys, each
 /// marked used, in the chain, playing or waiting (`docs/WORKFLOW.md`; D117 item 2's list). A
 /// stand-in until Kenny rules a look (no board draws it): the playing one as the sound list
 /// marks the chosen sound, its key lit in its key's colour, and its name underlined; the other
@@ -1180,9 +1200,21 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
         return;
     }
     let v = s.view;
+    let tap = s.host.mode == Mode::Tap;
+    let room = if tap && !pocket { w - 5 } else { w };
+    // The words (D222): beside, they have rows of their own; on the pocket size the label has.
+    let mut x = 1;
+    let (label, sentence) = words(v, s.host, usize::MAX);
+    if !pocket && s.host.room != Room::Wide && !label.is_empty() {
+        let label = words(v, s.host, room - 4 - sentence.chars().count()).0;
+        x = g.text(x, y, &label, Tok::Lilac, Tok::Ground) + 2;
+    }
+    let said = (pocket || s.host.room != Room::Wide) && !sentence.is_empty();
+    if said {
+        x = g.text(x, y, &sentence, Tok::Ecru, Tok::Ground) + 2;
+    }
     let write = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_WRITE != 0;
     let playing = v[PI_VIEW_FLAGS] & PI_VIEW_FLAG_PLAYING != 0;
-    let tap = s.host.mode == Mode::Tap;
     let stop = if playing { "stop" } else { "play" };
     // The key that swaps, by its own character, and what it brings (D211).
     let swap = match s.host.room {
@@ -1191,62 +1223,67 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
         Room::Wide => ("`", "steps"),
         _ => ("`", "pattern"),
     };
-    let hints: Vec<(&str, &str)> = if pocket {
+    let list = s.host.listed(v);
+    let on = s.host.spot();
+    let mut hints: Vec<(&str, &str)> = if let Some(p) = s.host.picking() {
+        let end = match p {
+            Pick::Copy { .. } => "cancel",
+            _ => "done",
+        };
+        let key = match p {
+            Pick::Copy { asked: None, .. } => ("1…v", "copy there"),
+            Pick::Copy { asked: Some(n), .. } => {
+                let n = n as usize; // its key, on its own
+                (&KEYMAP[n..n + 1], "again: replace it")
+            }
+            _ => ("1…v", "add a pattern"),
+        };
+        let mut h = vec![(
+            if on == Some(Spot::Copy) {
+                "space"
+            } else {
+                "esc"
+            },
+            end,
+        )];
+        if !said {
+            h.insert(0, key); // the sentence says it
+        }
+        if !pocket {
+            h.push(("o", stop));
+        }
+        h.push(("?", "help"));
+        h
+    } else if pocket {
         vec![
             ("?", "help"),
             (":", "command"),
             ("esc", "let go"),
             ("^q", "quit"),
         ]
-    } else if shown_fn(v, s.host.latched_mask()) == Some(PI_KEY_PATTERN) {
-        // D135: in tap mode 8 is latched; Shift with a key keeps it for a chain; a tap on p
-        // holds write down for a copy. In hold, 8 is held under the keys.
-        if tap {
-            vec![
-                ("key", "choose"),
-                ("shift+key", "chain"),
-                ("p, key", "copy"),
-                ("esc", "let go"),
-                ("?", "help"),
-            ]
-        } else {
-            vec![
-                ("1…v", "choose, then chain"),
-                ("p+key", "copy"),
-                ("esc", "let go"),
-                ("?", "help"),
-            ]
-        }
-    } else if shown_fn(v, s.host.latched_mask()).is_some() {
+    } else if list == Some(PI_KEY_PATTERN) {
+        // With write it copies; with function it cleared, and a key chooses.
+        let writes = (u32_at(v, PI_VIEW_HELD) | s.host.down_mask()) >> PI_KEY_WRITE & 1 != 0;
+        let does = if writes { "copy there" } else { "choose" };
+        vec![("1…v", does), ("esc", "let go"), ("?", "help")]
+    } else if list.is_some() {
         vec![
             ("1…v", "choose"),
             (if tap { "tap" } else { "shift+key" }, "latch"),
             ("esc", "let go"),
             ("?", "help"),
         ]
-    } else if let Some(p) = s.host.picking() {
-        let (key, space) = match p {
-            Pick::Add => (("1…v", "add a pattern"), "finish"),
-            Pick::Copy { asked: None, .. } => (("1…v", "copy there"), "not now"),
-            Pick::Copy { asked: Some(n), .. } => {
-                let n = n as usize; // its key, on its own
-                ((&KEYMAP[n..n + 1], "again: replace it"), "not now")
-            }
-        };
-        let mut h = vec![key, ("space", space), ("o", stop), ("?", "help")];
-        if let Some(Spot::Place(_)) = s.host.spot() {
-            h.remove(1); // space is down
-        }
-        h
-    } else if s.host.range().is_some() {
+    } else if let Some((a, b)) = s.host.range() {
+        let len = chain_shown(v).1;
+        let all = (a, b) == (0, len - 1) || loop_asked(v) == Some((a, b));
         vec![
             ("shift+arrows", "more"),
-            ("space", "loop them"),
+            ("space", if all { "let go" } else { "loop them" }),
             ("esc", "not now"),
             ("o", stop),
             ("?", "help"),
         ]
-    } else if let Some(at) = s.host.spot() {
+    } else if let Some(at) = on {
         let space = match at {
             Spot::Cell(..) => "on, off",
             Spot::Plus => "add",
@@ -1287,10 +1324,18 @@ fn footer(g: &mut Grid, s: &Scene, y: usize, pocket: bool) {
             (":", "command"),
         ]
     };
-    let mut x = 1;
-    let room = if tap && !pocket { w - 5 } else { w };
+    // After a sentence what space does comes first, and `? help` keeps the end (⚠ D225 item 7).
+    let mut kept = 0;
+    if said {
+        hints.retain(|h| !matches!(h.0, "arrows" | "shift" | "shift+arrows"));
+        kept = "? help  ".len();
+    }
     for (k, what) in hints {
-        if x + k.chars().count() + what.len() + 1 >= room {
+        let kept = if k == "?" { 0 } else { kept };
+        if x + k.chars().count() + what.len() + 1 + kept >= room {
+            if said {
+                continue;
+            }
             break;
         }
         x = g.text(x, y, k, Tok::Ecru, Tok::Ground) + 1;
@@ -1831,11 +1876,14 @@ fn cursor_marks(g: &mut Grid, x: usize, y: usize, left: char, right: char) {
 /// waits (D214's view).
 fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
     let v = s.view;
+    let on = s.host.spot();
+    if let Some(pick) = s.host.picking() {
+        return pattern_line(g, s, pick, x, y);
+    }
     let (at, len, waiting) = chain_shown(v);
     let len = len as usize;
     let (first, last) = loop_asked(v).unwrap_or((0, 15));
     let next = waits(v).then_some(v[PI_VIEW_THEN] as usize);
-    let on = s.host.spot();
     // A range not sent yet is marked as the cursor is, bracketed at its two ends.
     let marked = match (s.host.range(), on) {
         (Some((a, b)), _) => a as usize..=b as usize,
@@ -1843,7 +1891,6 @@ fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
         (None, Some(Spot::Plus)) => len..=len,
         _ => 99..=99,
     };
-    let adds = s.host.picking() == Some(Pick::Add) || pattern_shown(v, s.host.latched_mask());
     for i in 0..16 {
         let x = x + 4 * i;
         let (text, face) = if i < len {
@@ -1858,7 +1905,7 @@ fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
             };
             (format!("{:>2} ", entry(v, at, i) + 1), face)
         } else if i == len {
-            (" + ".into(), if adds { Tok::White } else { Tok::Tile })
+            (" + ".into(), Tok::Tile)
         } else {
             g.put(x + 1, y, Cell::text('·', Tok::Thread, Tok::Display));
             continue;
@@ -1868,10 +1915,7 @@ fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
         if marked.contains(&i) {
             // The outer two of the three are red, as a cell's are, and brackets say it with no
             // colour. A second digit stays on the place's own colour.
-            for x in [x, x + 2] {
-                let ch = g.at(x, y).ch();
-                g.put(x, y, Cell::text(ch, Tok::Ground, Tok::Madder));
-            }
+            outer_two(g, x, y, Tok::Madder);
             if i == *marked.start() {
                 g.put(x - 1, y, Cell::text('[', Tok::Madder, Tok::Display));
             }
@@ -1882,15 +1926,69 @@ fn chain_line(g: &mut Grid, s: &Scene, x: usize, y: usize) {
     }
 }
 
-/// `copy` and `remove`, from `x`.
+/// The frame of a place on the line: the outer two of its three cells.
+fn outer_two(g: &mut Grid, x: usize, y: usize, frame: Tok) {
+    for x in [x, x + 2] {
+        let ch = g.at(x, y).ch();
+        g.put(x, y, Cell::text(ch, Tok::Ground, frame));
+    }
+}
+
+/// The line while the keys choose: patterns 1 to 16 in the chain's own places, with the keys' marks
+/// (D222, "What is lit"; ⚠ D225 item 2). Nothing on it flickers.
+fn pattern_line(g: &mut Grid, s: &Scene, pick: Pick, x: usize, y: usize) {
+    let v = s.view;
+    let (at, len, _) = chain_shown(v);
+    let copying = matches!(pick, Pick::Copy { .. });
+    for n in 0..16 {
+        let x = x + 4 * n;
+        let (asked, free) = asked_free(v, pick, n);
+        let face = match u16_at(v, PI_VIEW_USED) >> n & 1 != 0 {
+            _ if asked => Tok::Madder,
+            true => Tok::Ecru,
+            false => Tok::Tile,
+        };
+        let mark = match in_chain(v, at, len, n) {
+            _ if asked => '?',
+            true => '▪',
+            false => ' ',
+        };
+        let fg = if face == Tok::Tile {
+            Tok::Lilac
+        } else {
+            ink(face)
+        };
+        g.text(x, y, &format!("{:>2}{mark}", n + 1), fg, face);
+        if free {
+            outer_two(g, x, y, Tok::Ecru);
+        } else if !copying && v[PI_VIEW_PATTERN] as usize == n {
+            outer_two(g, x, y, Tok::Ochre);
+        }
+        if s.host.spot() == Some(Spot::Place(n as u8)) {
+            outer_two(g, x, y, Tok::Madder);
+            cursor_marks(g, x, y, '[', ']');
+        }
+    }
+}
+
+/// `copy`, which reads `done` while adding, and `remove`, from `x`.
 fn chain_words(g: &mut Grid, s: &Scene, x: usize, y: usize) {
-    let copying = s.host.spot() == Some(Spot::Copy) && s.host.picking().is_some();
-    for (x, word, at, lit) in [
-        (x, "copy", Spot::Copy, copying),
-        (x + 5, "remove", Spot::Remove, false),
+    let (word, lit) = match s.host.picking() {
+        Some(Pick::New | Pick::Add) => ("done", Tok::Tile),
+        Some(Pick::Copy { .. }) => ("copy", Tok::White),
+        None => ("copy", Tok::Tile),
+    };
+    let (dim, warns) = (s.host.remove_dim(), s.host.warns());
+    let remove = match warns {
+        true => (Tok::Ground, Tok::Madder),
+        _ if dim => (Tok::Thread, Tok::Tile),
+        _ => (Tok::Ecru, Tok::Tile),
+    };
+    for (x, word, at, (fg, face)) in [
+        (x, word, Spot::Copy, (ink(lit), lit)),
+        (x + 5, "remove", Spot::Remove, remove),
     ] {
-        let face = if lit { Tok::White } else { Tok::Tile };
-        let end = g.text(x, y, word, ink(face), face);
+        let end = g.text(x, y, word, fg, face);
         if s.host.spot() == Some(at) {
             for (x, ch) in [(x - 1, '['), (end, ']')] {
                 // At 80 by 24 the first column is the red edge: the bracket is on it.
@@ -1913,47 +2011,23 @@ fn edge(g: &mut Grid, x: usize, rows: std::ops::Range<usize>) {
     }
 }
 
-/// Beside `copy` and `remove` on a wide terminal: where the cursor is, and what space does.
+/// Beside `copy` and `remove` on a wide terminal, where D222 has no sentence: where the cursor is, and
+/// what space does.
 fn spot_words(s: &Scene) -> String {
     let v = s.view;
-    let asked = loop_asked(v);
-    let on = match (s.host.picking(), s.host.spot()) {
-        (Some(Pick::Add), _) => return "a key adds its pattern   space finishes".into(),
-        (Some(Pick::Copy { from, asked: None }), _) => {
-            return format!("a key is where pattern {} goes   esc: not now", from + 1);
+    match s.host.spot() {
+        None => "arrows: a cursor, to write".into(),
+        Some(Spot::Cell(t, st)) => {
+            format!("{}, step {}   space on, off", NAMES[t as usize], st + 1)
         }
-        (Some(Pick::Copy { asked: Some(n), .. }), _) => {
-            let playing = n == v[PI_VIEW_PATTERN];
-            let is = if playing { "playing" } else { "used" };
-            return format!("pattern {} is {is}: again replaces it", n + 1);
-        }
-        (_, None) => return "arrows: a cursor, to write".into(),
-        (_, Some(at)) => at,
-    };
-    if let Some((a, b)) = s.host.range()
-        && a != b
-    {
-        return format!("places {} to {}   space loops them", a + 1, b + 1);
-    }
-    match on {
-        Spot::Cell(t, st) => format!("{}, step {}   space on, off", NAMES[t as usize], st + 1),
-        Spot::Place(i) => {
-            let does = if asked == Some((i, i)) {
-                "lets it go"
-            } else {
-                "loops it"
-            };
+        Some(Spot::Place(i)) => {
             let p = pattern_at(v, i) + 1;
-            format!("place {}, pattern {p}   space {does}", i + 1)
+            format!("place {}, pattern {p}   space loops it", i + 1)
         }
-        Spot::Plus => "add to the chain   space, then the keys".into(),
-        Spot::Copy => format!("copy pattern {}   space, then a key", s.host.source() + 1),
-        Spot::Remove => match asked {
-            _ if chain_shown(v).1 == 1 => "the last place always stays".into(),
-            None => "remove the last place   space".into(),
-            Some((a, b)) if a == b => format!("remove place {}   space", a + 1),
-            Some((a, b)) => format!("remove places {} to {}   space", a + 1, b + 1),
-        },
+        Some(Spot::Plus) => "add to the chain   space, then the keys".into(),
+        Some(Spot::Copy) => format!("copy pattern {}   space, then a key", s.host.source() + 1),
+        Some(Spot::Remove) if s.host.remove_dim() => "the last place always stays".into(),
+        Some(Spot::Remove) => "remove the last place   space".into(),
     }
 }
 
@@ -1987,7 +2061,9 @@ pub fn wide_screen(s: &Scene) -> Grid {
         p.length,
         if p.length == 1 { "" } else { "s" }
     );
-    g.text(x, 1, &head, Tok::Ecru, bg);
+    let (label, sentence) = words(s.view, s.host, WIDE - x);
+    let head = if label.is_empty() { &head } else { &label };
+    g.text(x, 1, head, Tok::Ecru, bg);
     let at = |st: usize| x + 3 + st * 4;
     step_letters(&mut g, p, 2, at);
     for t in 0..16 {
@@ -2019,7 +2095,11 @@ pub fn wide_screen(s: &Scene) -> Grid {
     }
     chain_line(&mut g, s, at(0), 20);
     chain_words(&mut g, s, at(0), 21);
-    g.text(x + 17, 21, &spot_words(s), Tok::Lilac, bg);
+    if sentence.is_empty() {
+        g.text(x + 17, 21, &spot_words(s), Tok::Lilac, bg);
+    } else {
+        g.text(x + 17, 21, &sentence, Tok::Ecru, bg);
+    }
     if s.host.spot().is_some() {
         edge(&mut g, PANEL - 1, 1..22);
     }
@@ -2036,7 +2116,6 @@ pub fn main_screen(s: &Scene) -> Grid {
 fn instrument(s: &Scene, chain: bool) -> Grid {
     let mut g = Grid::new(80, 24, Tok::Ground);
     let v = s.view;
-    let latched = s.host.latched_mask();
     status(&mut g, s, false);
     match s.host.overlay {
         Overlay::Helper => helper(&mut g, 1, 22),
@@ -2048,7 +2127,7 @@ fn instrument(s: &Scene, chain: bool) -> Grid {
         _ => {
             g.fill(0, 1, 80, 10, Tok::Ground);
             g.fill(1, 1, 78, 10, Tok::Display);
-            match shown_fn(v, latched) {
+            match s.host.listed(v) {
                 Some(k) => meanings(&mut g, s, k, 1, 1, 78, if chain { 9 } else { 10 }),
                 None if s.pattern.is_some() => pattern_in_display(&mut g, s),
                 None => {
@@ -2075,10 +2154,7 @@ fn instrument(s: &Scene, chain: bool) -> Grid {
                 menu(&mut g, s, m, 1, 1, 78, 10);
             }
             for n in 0..16 {
-                let k = match s.host.picking() {
-                    Some(p) => pick_lights(v, p, s.flicker, n),
-                    None => key_lights(v, s.cores, latched, s.flicker, n),
-                };
+                let k = lights(s, n);
                 draw_key(&mut g, 2 + (n % 4) * 7, 11 + (n / 4) * 3, &k, Tok::Ground);
             }
             g.text(31, 11, "t", Tok::Lilac, Tok::Ground);
@@ -2109,13 +2185,27 @@ fn instrument(s: &Scene, chain: bool) -> Grid {
                 .into_iter()
                 .enumerate()
             {
-                draw_fn_key(&mut g, 39 + i * 14, 11, 11, k, fn_state(v, latched, k));
+                draw_fn_key(
+                    &mut g,
+                    39 + i * 14,
+                    11,
+                    11,
+                    k,
+                    fn_state(v, s.host.lit_mask(), k),
+                );
             }
             for (i, k) in [PI_KEY_FUNCTION, PI_KEY_FX, PI_KEY_PLAY, PI_KEY_WRITE]
                 .into_iter()
                 .enumerate()
             {
-                draw_fn_key(&mut g, 39 + i * 10, 17, 9, k, fn_state(v, latched, k));
+                draw_fn_key(
+                    &mut g,
+                    39 + i * 10,
+                    17,
+                    9,
+                    k,
+                    fn_state(v, s.host.lit_mask(), k),
+                );
             }
         }
     }
@@ -2127,7 +2217,6 @@ fn instrument(s: &Scene, chain: bool) -> Grid {
 pub fn pocket_screen(s: &Scene) -> Grid {
     let mut g = Grid::new(48, 10, Tok::Ground);
     let v = s.view;
-    let latched = s.host.latched_mask();
     status(&mut g, s, true);
     match s.host.overlay {
         Overlay::Helper => helper(&mut g, 1, 8),
@@ -2147,7 +2236,7 @@ pub fn pocket_screen(s: &Scene) -> Grid {
         _ => {
             g.fill(0, 1, 48, 1, Tok::Display);
             marks(&mut g, s, None, 1, 1, 1, 2);
-            match shown_fn(v, latched) {
+            match s.host.listed(v) {
                 Some(k)
                     if k == PI_KEY_SOUND
                         || k == PI_KEY_FX
@@ -2183,8 +2272,13 @@ pub fn pocket_screen(s: &Scene) -> Grid {
                 }
                 _ => {}
             }
+            let label = words(v, s.host, 46).0;
+            if !label.is_empty() {
+                g.fill(0, 1, 48, 1, Tok::Display);
+                g.text(1, 1, &label, Tok::Ecru, Tok::Display);
+            }
             for n in 0..16 {
-                let k = key_lights(v, s.cores, latched, s.flicker, n);
+                let k = lights(s, n);
                 draw_pocket_key(&mut g, 1 + (n % 4) * 7, 2 + (n / 4) * 2, &k);
             }
             slider(
@@ -2208,7 +2302,7 @@ pub fn pocket_screen(s: &Scene) -> Grid {
                 'B',
             );
             for (i, k) in (PI_KEY_SOUND..=PI_KEY_WRITE).enumerate() {
-                draw_pocket_fn(&mut g, 33, 2 + i, 14, k, fn_state(v, latched, k));
+                draw_pocket_fn(&mut g, 33, 2 + i, 14, k, fn_state(v, s.host.lit_mask(), k));
             }
         }
     }
