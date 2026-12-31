@@ -24,14 +24,14 @@ supersedes D180):** a module is built on `main`, on a short branch squashed as a
 publishes it, its entry in `rack/plugin.json` has `"hidden": true` and `rack/unpublished/` has a file
 named for its slug, so a release's player does not see it in Rack's module browser. `make -C rack install`
 shows it, for trying it. The pattern module is the first; the breakout (issue 13) is built the same way.
-The branch `expanders` lands on `main` as one squash, pull request 321, once the chain line's rework is
-on it, with no wait for the VCV Library.
+The branch `expanders` landed on `main` as one squash that day, pull request 321, with no wait for the
+VCV Library, and is deleted.
 
 The order of builds: issue 5, then issue 13, each only when Kenny says go (D176). Issue 18 (a
 right-click that cables Rhythm's audio to other makers' modules) is not part of either and is
 parked again (D187).
 
-### Until then: a branch of their own (D180, superseded by D223)
+### Until 2026-12-31: a branch of their own (D180, superseded by D223)
 
 Kept for its reasons. The branch was meant for one Rack module; it came to hold the pattern on all three
 hosts, and the page's and the terminal's work waited on a Rack store.
@@ -65,14 +65,14 @@ Rack only: the page and the terminal have no expanders and no jacks to break out
 also comes to the page (a panel opened by a ninth menu row, "Patterns") and the terminal (the
 `: r` overlay, replaced by D206), by D177.
 
-**Amended 2026-12-29 (D190; built on `expanders` for the page, the terminal and Rack):** the editor is not only Rack's. Its name is **pattern**, and
+**Amended 2026-12-29 (D190; built for the page, the terminal and Rack):** the editor is not only Rack's. Its name is **pattern**, and
 one rule of room holds on every host. Where there is room it sits beside the whole instrument: in
 Rack, in a desktop page's window, in a terminal large enough. Where there is not, it is the pattern
 or the keys, never both: on a phone it takes the sixteen keys' square. Its cells are pressed on the
 phone and the page too, and a step turned on while stopped is heard once (off too: D195, D198). On the Rack expander's
 face nothing changes. What a cell sends is `docs/ENGINE.md` §13,
-"designed 2026-12-29" (D191): the cells are built here, on `expanders`, and the key's own rule on
-main (built the same day, pull request 338). A cell sends one command, `CELL`, built on main too (D198).
+"designed 2026-12-29" (D191): the cells are built (pull request 321), and so is the key's own rule
+(the same day, pull request 338). A cell sends one command, `CELL`, built too (D198).
 What is left to design is O60.
 
 **The terminal, ruled 2026-12-30 (D206):** at 150 columns by 24 the pattern sits beside the instrument;
@@ -182,8 +182,8 @@ What it means for us:
 - **Rack 3's expander API published, or Rack 3 released:** the sends (D179, O56) come off the
   shelf; re-check the editor's widget path and the breakout's REST loop against it; add the
   facts to `docs/REFERENCES.md` and correct this page's table.
-- **Rhythm listed in the VCV Library:** `expanders` may merge into main (D180), unless Kenny
-  has ruled O57 to add a terminal-store listing. *(2026-12-31: no longer a condition, D223.)*
+- ~~**Rhythm listed in the VCV Library:** `expanders` may merge into main (D180), unless Kenny
+  has ruled O57 to add a terminal-store listing.~~ (Since 2026-12-31 nothing waits for it: D223.)
 - **Issue 259 ruled** (a one-channel cable into Rhythm's own inputs): the breakout's mono rule,
   output 1 only (D178, third pass), was chosen to match Fundamental's Split; re-read it beside
   259's answer.
