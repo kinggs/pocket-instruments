@@ -64,6 +64,8 @@
       <!-- The keys and the steps (D213, D216): the chosen row's number while the steps have the keys'
            place, and the swap, a target over all of the display but `menu`: its two words, the one in
            sight lit, and the key that swaps them where a keyboard is likely. -->
+      <!-- What to press next, and what a press did (D222): over the weave, under no other target. -->
+      <div class="words" id="words" role="status" hidden><span id="wordsLabel"></span><span id="wordsSay"></span></div>
       <span class="soundno" id="soundno">sound 1</span>
       <button class="swap" id="swap" aria-label="every sound's steps, in the keys' place" aria-pressed="false"><i id="swapKey" hidden>`</i><b id="wordKeys" class="lit">keys</b><b id="wordSteps">steps</b></button>
       <button class="menumark" id="menumark" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">menu</button>
@@ -144,24 +146,23 @@
         <p>While it plays, hold <b>fx</b> and a key for an effect: it is heard at once, the display says
         <b>fx</b> and its number, and the steps it plays over keep it (a small mark above each). Hold
         <b>fx</b> alone to take the effects off the steps it passes.</p>
-        <p>Sixteen patterns: hold <b>pattern</b> and tap a key to choose one; keep holding and tap more
-        keys to chain them, in order, up to sixteen. While it plays, the change waits for the end of
-        the bar. Hold <b>write</b> and <b>pattern</b> and tap a key to copy the pattern playing there.
-        <b>function</b> and <b>pattern</b> clear the pattern playing, and only it. While pattern is
-        held the keys are the patterns: lit ones hold something, the one playing flickers, the corner
-        square marks the chain. The display says which pattern plays, where the chain is (<b>2/4</b>)
-        and what waits (<b>→ 5</b>).</p>
+        <p>Sixteen patterns: hold <b>pattern</b> and tap a key to choose one; tap more keys to chain them, in
+        order, up to sixteen. Or tap <b>pattern</b> and it stays on until you tap it, or <b>done</b>. While it
+        plays, the change waits for the end of the bar. Hold <b>write</b>, then <b>pattern</b>, and tap a key to
+        copy the pattern playing there. Hold <b>function</b>, then press <b>pattern</b>, to clear the pattern
+        playing, and only it. While you choose, the keys and the chain line are both the patterns: lit ones hold
+        something, the ochre one plays, the corner square marks the chain. The display says what to press next.</p>
         <p>The chain has a line of its own. Tap a place and it loops; tap it again for the whole chain;
-        drag for several. <b>+</b>, then keys, adds to the end; <b>remove</b> takes a place out;
-        <b>copy</b>, then a key, copies the pattern. On a phone the words <b>keys</b> and <b>steps</b>
+        drag for several. <b>+</b>, then patterns, adds to the end, and <b>done</b> finishes. <b>remove</b> takes
+        a place out; hold it to clear the chain. <b>copy</b>, or a place held, then a pattern, copies there, and
+        the copy joins the end of the chain. On a phone the words <b>keys</b> and <b>steps</b>
         swap the keys for every sound's steps.</p>
-        <p>With a mouse or one hand: <b>Shift+click</b> or <b>Shift+key</b> sound, pattern, bpm or
+        <p>With a mouse or one hand: <b>Shift+click</b> or <b>Shift+key</b> sound, bpm or
         function to hold it down; the next key lets it go (so Shift+click sound, click 16), or
         Shift it again. <b>Shift+fx</b> stays on until you Shift it again: each key then plays that
         effect for as long as you hold it, and while it is on the keys show where each effect comes
-        from. To chain with a mouse, Shift+click <b>pattern</b>, Shift+click each key but the last,
-        then click the last. To copy, Shift+click <b>write</b> and <b>pattern</b>, then click the key.
-        The same with the computer keys: Shift+<b>8</b>, Shift+<b>p</b>. <b>esc</b> lets every latch go.
+        from. To chain with a mouse, click <b>pattern</b>, click the patterns, then <b>done</b>.
+        The same with the computer keys: Shift+<b>7</b>, Shift+<b>i</b>. <b>esc</b> lets go.
         <b>?</b>, or <b>Keys</b> in the menu, shows every key: <b>space</b> plays, <b>, .</b> tempo,
         <b>&lt; &gt;</b> swing, <b>- =</b> volume, <b>t g y h</b> the sliders, <b>m</b> the sounds.</p>
         <p>On a key: the ochre frame is the step playing; the hatched band, the effect heard; a lit
@@ -182,7 +183,7 @@
         <div class="hfn four"><b><i>u</i>function</b><b class="band-fern"><i>i</i>fx</b><b><i>o</i>play</b><b><i>p</i>write</b></div>
         <h3>Two keys at once</h3>
         <p>Hold the first, press the second: <b>7 q</b> chooses sound 5.</p>
-        <p><b>Shift + key</b> or <b>Shift + click</b> latches it, so one hand or a mouse can do it. fx stays latched until you do it again; the others let go after the next key.</p>
+        <p><b>Shift + key</b> or <b>Shift + click</b> latches it, so one hand or a mouse can do it. fx stays latched until you do it again; the others let go after the next key. <b>8</b> needs no Shift: it stays on until you press it again.</p>
         <p><b>esc</b> lets everything go.</p>
         <dl>
           <dt>space</dt><dd>play, stop</dd>
