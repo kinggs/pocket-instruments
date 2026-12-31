@@ -1746,3 +1746,74 @@ fn the_bottom_line_keeps_its_help_on_every_stop_of_the_line_in_tap_mode() {
         }
     }
 }
+
+// ---- the engine's half of D222: a place added ends a loop, and every place is none ----
+
+#[test]
+fn a_place_added_ends_a_loop_and_plus_alone_does_not() {
+    for mode in BOTH {
+        let start = || {
+            let mut r = Rig::new(mode, Room::Wide, &[0, 1, 2]);
+            r.place(1);
+            r.tap(' ');
+            assert_eq!(r.asked(), Some((1, 1)));
+            r.walk(&[RIGHT, RIGHT]);
+            r
+        };
+        let mut r = start();
+        r.tap(' ');
+        assert_eq!(
+            (r.host.picking(), r.asked()),
+            (Some(Pick::Add), Some((1, 1)))
+        );
+        r.send(ESC);
+        assert_eq!(r.asked(), Some((1, 1)), "cancelling costs nothing");
+        let mut r = start();
+        r.tap(' ');
+        assert_eq!(r.tap('4'), chain_cmd(3), "and the host sends no LOOP");
+        assert_eq!((r.asked(), r.chain()), (None, vec![0, 1, 2, 3]));
+        // A copy that joins does too; one that does not leaves it.
+        let mut r = start();
+        r.walk(&[LEFT, LEFT, LEFT, DOWN]);
+        r.tap(' ');
+        r.tap('q');
+        assert_eq!((r.asked(), r.chain()), (None, vec![0, 1, 2, 4]));
+        let mut r = start();
+        r.walk(&[LEFT, LEFT, LEFT, DOWN]);
+        r.tap(' ');
+        r.tap('3');
+        assert_eq!((r.asked(), r.chain()), (Some((1, 1)), vec![0, 1, 2]));
+        assert_eq!(r.says(), "copied 2 to 3");
+    }
+}
+
+#[test]
+fn a_range_of_every_place_plays_the_whole_chain() {
+    let mut r = Rig::new(Mode::Hold, Room::Wide, &[0, 1, 2]);
+    r.place(1);
+    r.tap(' ');
+    r.walk(&[LEFT, SHIFT_RIGHT, SHIFT_RIGHT]);
+    assert_eq!(r.says(), "let go for the whole chain");
+    assert_eq!(r.send(SHIFT_UP), loop_cmd(0, 2));
+    assert_eq!((r.asked(), r.says()), (None, "".into()));
+}
+
+/// The last place removed while it plays, then one added: the added one is next, not the first.
+#[test]
+fn a_place_added_after_the_last_was_removed_plays_next() {
+    let mut r = Rig::new(Mode::Hold, Room::Wide, &[0, 1]);
+    r.tap('o');
+    r.run(6000 * 18, &[]);
+    assert_eq!(r.host.view[PI_VIEW_PATTERN], 1, "the second plays");
+    r.onto(Spot::Copy);
+    r.walk(&[RIGHT]);
+    assert_eq!(r.tap(' '), remove_cmd());
+    r.walk(&[UP, RIGHT, RIGHT, RIGHT]);
+    assert_eq!(r.host.spot(), Some(Spot::Plus));
+    r.tap(' ');
+    assert_eq!(r.tap('4'), chain_cmd(3));
+    r.run(6000 * 16, &[]);
+    assert_eq!(r.host.view[PI_VIEW_PATTERN], 3);
+    r.run(6000 * 16, &[]);
+    assert_eq!(r.host.view[PI_VIEW_PATTERN], 0);
+}
