@@ -486,7 +486,7 @@ one playing. Write mode goes back to what it was before you pressed `write`.
 off and every recorded effect gone. The other fifteen patterns, the chain, the tempo, the
 swing, the volume and the sliders stay.
 
-The page has [a `copy` key and the chain itself](#the-chain-line) always in sight. A copy made with that
+The page has [a `copy` key and the chain itself](#the-chain-line) beside the steps. A copy made with that
 key also joins the end of the chain; one made with `write` and `pattern` does not.
 
 ### Effects and patterns
@@ -1010,8 +1010,8 @@ all do the same, at every size.
 
 The display has two words, **`keys`** and **`steps`**, and the lit one is what you see. **Tap them** and
 the other takes its place. All of the display does it but `menu`, so you need not aim. The `` ` `` key does
-it too, and is drawn beside the words when you have a mouse or have pressed a computer key. Nothing else
-moves: the sliders, the chain line and the seven function keys are there with either.
+it too, and is drawn beside the words when you have a mouse or have pressed a computer key. The steps bring
+[the chain line](#the-chain-line) with them, so the sliders and the seven function keys are smaller while they are up.
 
 ![The steps in the keys' place on a phone, the chain line under them](../design/page-patterns-phone.png)
 
@@ -1042,7 +1042,9 @@ The keys and the steps stand side by side, and there is nothing to open or close
 
 #### The chain line
 
-The chain is always in sight on the page: a place for each pattern in it, up to sixteen, with its number.
+The chain line is a place for each pattern in the chain, up to sixteen, with its number. On a tablet and in a wide
+window it is always in sight. On a phone it is there with the steps, so tap `steps` in the display; with the keys up,
+the display says which place plays (`2/4`, where it has room) and what loops.
 The place playing has an ochre frame. Everything below works while the beat plays, and nothing you do
 here starts it over.
 
@@ -1065,7 +1067,8 @@ here starts it over.
 ##### Choosing on the page
 
 After `pattern`, `+` or `copy`, **the chain line is the patterns 1 to 16, and so are the sixteen keys.** Press a
-number on either: they do the same, and no key makes a sound.
+number on either: they do the same, and no key makes a sound. On a phone with the keys up there is no line: `pattern`
+and the keys do it all, and `pattern` again finishes.
 
 | You see | Means |
 |---|---|

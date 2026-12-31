@@ -29,7 +29,16 @@ phone, 2026-12-31:
 3. **Where both are on show** (a tablet, a wide window) nothing changes.
 4. **Choosing.** `pattern` pressed in the keys view works on the sixteen keys, with the display's words, and shows no line.
 
-What follows, ⚠, not ruled (5 and 6 are the design session's readings, 7 the build's):
+The design session drew this on the board
+[`PatPhone`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PatPhone): the keys at full size, the steps with
+the line, `pattern` in the keys view with `press to add, then pattern`, and a note that choosing begun from the steps keeps
+the line. Kenny, with it on screen, 2026-12-31:
+
+> "I'm happy with this, it looks a lot better. Let's push it everywhere onto the Claude code if it's not already busy."
+
+And after trying the page on a phone upright and on its side: "portrait also looks good, except that it also shouldn't have
+those things on the default view." The design session reads that as approving points 1 to 6 for a phone, either way up. **Not on the board, so still ⚠:**
+the full chain's and the loop's sentences in point 6, and point 7.
 
 5. **The rule is "the line is on show", not "which view".** Choosing begun in the steps view, by `+`, `copy`, a held place or
    `pattern`, keeps the line, `done`, `copy` and `remove` until it ends, though the keys have come back. A held `sound`, `bpm`
@@ -49,4 +58,4 @@ What follows, ⚠, not ruled (5 and 6 are the design session's readings, 7 the b
 
 | ID | Question | Needs |
 |---|---|---|
-| O228 | (1) Choosing begun in the steps view: the sixteen keys come back, small, over the chain line, with `done` and `remove`, and go when it ends; begun in the keys view the same keys are large, with no line and no `done`. A player sees the two; (2) points 5 and 6; (3) point 7; (4) from the keys view the chain can be read in the display (`pattern 1 2/4`, the words) and changed only by `pattern` or from the steps; at 360 px the display has no room for `2/4` | Kenny and the design session. Recommended: (1) to (3) as built; (4) the design session to say what gives way at 360 px |
+| O228 | (1) Choosing begun in the steps view: the sixteen keys come back, small, over the chain line, with `done` and `remove`, and go when it ends; begun in the keys view the same keys are large, with no line and no `done`. A player sees the two (on the board, above); (2) the full chain's and the loop's sentences in the keys view; (3) point 7; (4) from the keys view the chain can be read in the display (`pattern 1 2/4`, the words) and changed only by `pattern` or from the steps; at 360 px the display has no room for `2/4` | Kenny and the design session. Recommended: (1) to (3) as built; (4) the design session's, not built: at 360 px keep `pattern 1`, and `place 2/4` stands where `step 05` does while the chain is longer than one, since the marks show the step |

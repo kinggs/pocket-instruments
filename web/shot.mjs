@@ -341,12 +341,11 @@ await turn(1920, 1080, 1920, 1080, undefined, 1);
 await shoot("page-patterns-1920.png");
 await turn(2560, 1400, 2560, 1440, undefined, 1);
 await shoot("page-patterns-2560.png");
-// Pattern held by the page's own finger (D200), one waiting; then pattern let go, `copy` (D216) and a used
+// Pattern held by the page's own finger (D200) with the steps up, so with the chain line (D228), one waiting; then pattern let go, `copy` (D216) and a used
 // key pressed once. The sound runs on for it: the keys are the slots only once the engine says so.
 await turn(390, 844, 390, 844);
 await run(`${prelude}
   delete performance.now; delete r.ctx.resume; await r.ctx.resume();
-  dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
   r.send([5, 0, 0, 0], [27, 0, 0, 0], [28, 0, 0, 0], [28, 0, 0, 1], [5, 0, 0, 1]);
   await until((v) => v[64] === 1 && v[25] === 1);
   window.finger = (type, el, id = 7) => el.dispatchEvent(new PointerEvent("pointer" + type, { pointerId: id, button: 0, bubbles: true }));

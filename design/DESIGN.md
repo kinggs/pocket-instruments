@@ -877,7 +877,8 @@ the function keys side by side.
   - **The words** `keys` (46 by 22) and `steps` (56 by 22) end the display's pattern line where the two take
     turns; the one in sight is ecru, the other tile. The backquote stands before them, in lilac, where a
     keyboard is likely.
-  - **The chain line,** where nothing else is and at every size:
+  - **The chain line,** where nothing else is. On a phone it is there with the steps and not with the keys, whose view
+    has the sizes it had before the line (D228, Kenny's ruling):
 
     | | Where | `copy` and `remove` | A place |
     |---|---|---|---|
@@ -898,7 +899,7 @@ the function keys side by side.
   - **A tablet,** from 768 by 682: the display across the top, the keys, the steps 10 px beside them and as
     tall, the chain line, the controls. A key is 91, 98, 90 and 103 px and a step 18 by 21, 20 by 23, 28 by 21
     and 34 by 24 at 768 by 1024, 820 by 1180, 1024 by 768 and 1180 by 820.
-  - **What moved to make room.** Upright, the controls are 220 px tall at 844 (306 until then), so a function
+  - **What moves to make room,** on a phone with the steps up. Upright, the controls are 220 px tall at 844 (306 until then), so a function
     key is 108, and a key is 60 px on a phone 640 tall (66.5). On its side the controls are 148 (238). ⚠ Where
     a function key no longer holds its word at 16 px it is set closer, and at last 14 px.
   - Pictures: `page-patterns-phone.png`, `-side`, `-768`, `-1024`, `-beside`, `-held` and `-copy-keys`, by
