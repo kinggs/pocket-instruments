@@ -1656,6 +1656,20 @@ fn a_place_held_half_a_second_is_ready_to_copy_and_does_not_loop() {
         assert_eq!(r.host.picking(), Some(picks(1, None)), "it stays ready");
         assert_eq!(r.tap('q'), [copy_from(1, 4), chain_cmd(4)[0]]);
         assert_eq!((r.host.picking(), r.asked()), (None, None));
+        // Cancelled with space still down, it does not begin again.
+        let mut r = Rig::new(Mode::Hold, room, &[0, 1, 2]);
+        r.place(1);
+        r.send(SPACE_DOWN);
+        r.wait(500);
+        r.send(ESC);
+        r.wait(2000);
+        assert_eq!((r.host.picking(), r.send(SPACE_UP)), (None, vec![]));
+        // The chain made shorter under the finger: the place is gone, and nothing loops.
+        let mut r = Rig::new(Mode::Hold, room, &[0, 1, 2]);
+        r.place(2);
+        r.send(SPACE_DOWN);
+        r.run(1, &remove_cmd());
+        assert_eq!(r.send(SPACE_UP), []);
         // Let go sooner: a tap. And a key meanwhile is a sound's.
         let mut r = Rig::new(Mode::Hold, room, &[0, 1, 2]);
         r.place(1);
