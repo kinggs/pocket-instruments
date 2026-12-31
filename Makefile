@@ -183,11 +183,13 @@ CPP_SOURCES = $(shell git ls-files '*.c' '*.cpp' '*.h' '*.hpp')
 BIOME_UNFORMATTED = biome format --colors=off --reporter=github . 2>/dev/null | sed -n 's|^::error title=format,file=$(CURDIR)/\([^,]*\),.*|\1|p' | sort -u
 CPP_UNFORMATTED = clang-format --dry-run $(CPP_SOURCES) 2>&1 | sed -n 's|^\([^:]*\):[0-9]*:[0-9]*: warning: code should be clang-formatted.*|\1|p' | sort -u
 FIXED = sed 's|^$(CURDIR)/||; s|^|fixed: formatted |; s|$$|: commit it|'
+# Biome failed for another reason than an unformatted file: what the failing run said, and its status.
+BIOME_FAILED = printf '%s\n' "$$said"; echo "$@: biome format failed with exit status $$s and named no unformatted file; what it said is above"; exit 1
 fmt: check-formatters
 	$(STEP) start $@
 	@for m in Cargo.toml term/Cargo.toml; do out=$$(cargo fmt --manifest-path $$m --all -- -l) || exit 1; \
 	  [ -z "$$out" ] || echo "$$out" | $(FIXED); done
-	@out=$$($(BIOME_UNFORMATTED)); biome format --colors=off --write . >/dev/null 2>&1 || { biome format --colors=off .; exit 1; }; \
+	@out=$$($(BIOME_UNFORMATTED)); said=$$(biome format --colors=off --write . 2>&1) || { s=$$?; $(BIOME_FAILED); }; \
 	  [ -z "$$out" ] || echo "$$out" | $(FIXED)
 	@out=$$($(CPP_UNFORMATTED)); [ -z "$$out" ] || { clang-format -i $$out && echo "$$out" | $(FIXED); }
 	$(STEP) done $@
@@ -197,7 +199,8 @@ fmt-check: check-formatters
 	$(STEP) start $@
 	@tool=rustfmt; for m in Cargo.toml term/Cargo.toml; do cargo fmt --manifest-path $$m --all --check >/dev/null || { \
 	  cargo fmt --manifest-path $$m --all -- --check -l | sed 's|^$(CURDIR)/||; s|^|not formatted: |'; $(FMT_FAIL); }; done
-	@tool=Biome; biome format --colors=off . >/dev/null 2>&1 || { $(BIOME_UNFORMATTED) | sed 's|^|not formatted: |'; $(FMT_FAIL); }
+	@tool=Biome; said=$$(biome format --colors=off . 2>&1) || { s=$$?; out=$$($(BIOME_UNFORMATTED)); \
+	  [ -n "$$out" ] || { $(BIOME_FAILED); }; echo "$$out" | sed 's|^|not formatted: |'; $(FMT_FAIL); }
 	@tool=clang-format; clang-format --dry-run -Werror $(CPP_SOURCES) 2>/dev/null || { $(CPP_UNFORMATTED) | sed 's|^|not formatted: |'; $(FMT_FAIL); }
 	$(STEP) done $@
 
