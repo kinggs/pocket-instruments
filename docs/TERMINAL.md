@@ -235,7 +235,7 @@ Board: ["the terminal's menu"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK
 | `k` | keys | the helper, as `?` | the same |
 | `b` | beat: the bank, open, save | the bank's list, and the words `:w`, `:e <file>`, `:new` | `bank`: the list stays; `bank <n>` loads beat *n* |
 | `s` | sounds | the sounds sheet | opens it to switch sounds, as `m` |
-| `t` | settings | what is in force and where each came from; the config file's path | the row stays |
+| `t` | settings | what is in force and where each came from; the config file's path; since D227 the scale first, which the arrows change here ⚠ | the row stays |
 | `l` | copy this beat's link | what `:link` will do | copies it, as `:link` |
 | `v` | two videos of a PO-12 | the two addresses, their makers, and the line that neither is ours (R53) | the row stays |
 | `q` | back to the instruments (or quit, when no menu started it) | the same words | leaves, as `:q` |

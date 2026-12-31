@@ -188,6 +188,26 @@ swing and tempo; and after a beat is loaded, when it shows what the beat holds.
 On the page and in Rack, double-click a slider to put it back to the middle. With `bpm` held, a
 double-click sets swing to 0 (slider A) or the tempo to 120 (slider B).
 
+### Playing in a scale
+
+Slider A of the tone (15) and the bass (16) is a note. Choose a scale and, as you move it, it stops only
+on the notes of that scale: E minor, say, or C major pentatonic. The cap stands on the note.
+
+| Where | How |
+|---|---|
+| The page | `menu`, `Settings`, `Scale`: the root in the first list, the scale in the second. It is kept in this browser |
+| A terminal | `:` then `t`. Up and down choose the scale, left and right its root. `esc` closes. It lasts until you leave Rhythm |
+
+The scales are major, minor, major pentatonic, minor pentatonic, and semitones, which is every note. Off is
+how Rhythm starts. In a terminal, a line such as `scale = "E minor"` in the settings file starts it in
+that scale; `pocket-instruments --help` says where the file is.
+
+- With a scale chosen, one press of `t` or `g` is one note up or down, with Shift too.
+- Steps already written keep their notes. Choosing a scale moves nothing until you move the slider.
+- What you record or write is the notes themselves, so a beat plays the same with the scale off, and for
+  anyone you send it to. The scale is not saved in the beat.
+- The other fourteen sounds, and slider B, move as they always do.
+
 ### Tempo, swing and volume
 
 | To set | Do | Range |
@@ -289,7 +309,8 @@ key: `keyboard: q` on key 5, `keyboard: o or space` on `play`. A finger brings u
 One press of `t`, `g`, `y` or `h` moves a slider by a sixteenth of its travel. Hold the key and it
 repeats. In a terminal that reports keys coming up, a held key moves the slider smoothly instead, from one
 end to the other in a second, until you let go. In any terminal, Shift with the key moves it by a
-sixty-fourth, to set a sound finely.
+sixty-fourth, to set a sound finely. [In a scale](#playing-in-a-scale), slider A of sounds 15 and 16
+moves a note a press instead.
 
 ## Every key combination
 
@@ -355,7 +376,8 @@ to die away.
 
 **The tones play in tune.** Slider A moves keys 15 and 16 in semitones, 25 notes from the
 bottom to the top. Because a step keeps its sliders, each step of a tone can be its own note.
-That is how a bass line or a melody is written.
+That is how a bass line or a melody is written. To keep it to a scale, see
+[Playing in a scale](#playing-in-a-scale).
 
 **There is no velocity.** A quieter hit is a shorter one: write that step with slider B lower.
 
@@ -949,7 +971,7 @@ Press `menu` at the corner of the display.
 | `Beat` | `Open a beat`, `Save the beat`, the bank, `Empty`, and `Your last beat` |
 | `Patterns` | Every sound's steps in the keys' place, or the keys again: [below](#the-pattern-every-sound-at-once). In a window that shows both, the row is not there |
 | `Sounds` | For each sound: tap its name to hear it, its switch to change between code and sample, and `through fx` to switch it in or out of the effects. `m` opens it at once |
-| `Settings` | Reduced motion: as the system asks, on, or off |
+| `Settings` | Reduced motion: as the system asks, on, or off. [The scale](#playing-in-a-scale) slider A of sounds 15 and 16 keeps to |
 | `Share` | Shares the whole beat as a link, at once |
 | `Watch a PO-12 played` | Links to two videos by other people |
 | `Credits` | What this is, and what it is not |
@@ -1229,7 +1251,7 @@ Press `:` and type a command, then enter. `esc` closes the line.
 | `:q` or `:quit` | Leaves |
 
 A single letter on the command line shows one row of the list: `p` playing it, `k` the keys,
-`b` the bank, `s` the sounds, `t` the settings, `l` the link, `v` two videos, `q` leaving.
+`b` the bank, `s` the sounds, `t` the settings and the scale, `l` the link, `v` two videos, `q` leaving.
 
 **The sounds sheet** opens with `m`. A grid key switches its sound between code and sample and
 plays it. Shift and a grid key switches the sound in or out of the effects. `esc` or `m`

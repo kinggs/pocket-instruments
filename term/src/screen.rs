@@ -1642,6 +1642,17 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
             );
         }
         't' => {
+            let arrows = if pocket {
+                "←→ root ↑↓ scale"
+            } else {
+                "← → the root   ↑ ↓ the scale"
+            };
+            let scale = s.host.scale.to_string();
+            let gap = room
+                .saturating_sub(9 + scale.len() + arrows.chars().count())
+                .min(3);
+            let gap = " ".repeat(gap);
+            lines.push((format!(" {:<8}{scale}{gap}{arrows}", "scale"), Tok::Ecru));
             for (name, value, from) in &s.host.menu.settings {
                 let value = if pocket {
                     value.split(" (").next().unwrap_or(value)
@@ -1663,7 +1674,12 @@ fn menu(g: &mut Grid, s: &Scene, shown: Shown, x0: usize, y0: usize, w: usize, h
                 };
                 lines.push((format!(" config {shown} {end}"), Tok::Ecru));
             }
-            lines.extend(wrap("A setting is changed in that file or on the command line (pocket-instruments --help).", room).into_iter().map(|l| (l, Tok::Lilac)));
+            let how = if pocket {
+                "The others: that file, or --help."
+            } else {
+                "Another setting is changed in that file or on the command line (pocket-instruments --help)."
+            };
+            lines.extend(wrap(how, room).into_iter().map(|l| (l, Tok::Lilac)));
         }
         'l' => {
             let t = "Enter copies this beat's link, as :link: it is shown here a row at a time, for the terminal's own selection, and offered to the terminal's clipboard (OSC 52).";

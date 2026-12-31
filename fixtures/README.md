@@ -1440,3 +1440,9 @@ format 1 alone.
 was removed is next. Its setup is `patterns-loop`'s without the fourth place. `step` is the run step less 6, by 4, while it
 first plays, and less 38 after. A throwaway model of the designed rules, not the core, gave the same table, and the file
 waited in `designed/` for the build and moved up unchanged.
+
+## `snap.txt` (2026-12-31: a scale for slider A, `ENGINE.md` §23, D227)
+
+`pi_snap`'s answers, a row each, worked by hand from §23's rules before the core had the function; the
+file's head has the notes' positions and says why each group of rows is there. The native build is held to
+it by `core/src/tests/scale.rs`, the WebAssembly by `harness/snap.test.mjs`.

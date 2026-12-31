@@ -338,6 +338,7 @@ fn rhythm(
     }
 
     let mut host = Host::new(t.mode);
+    host.scale = s.scale;
     // The colon's list (D157 items 8 and 10, proposed): `q`'s words, the bank, what is in force.
     let config = settings::config_path().map(|p| (p.display().to_string(), p.exists()));
     host.menu = host::menu_info(

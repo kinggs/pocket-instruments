@@ -18,6 +18,7 @@ mod record;
 mod route;
 mod rules;
 mod samples;
+mod scale;
 mod snapshot;
 mod sound;
 mod sum;

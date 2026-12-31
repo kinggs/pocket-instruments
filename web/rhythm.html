@@ -116,7 +116,7 @@
         <button class="mrow" id="rowBeat" data-sheet="sheetBeat"><span>Beat</span><i>the bank, open, save, empty</i></button>
         <button class="mrow" id="rowPatterns"><span>Patterns</span><i>every sound's steps at once</i></button>
         <button class="mrow" id="rowSounds" data-sheet="sheetSounds"><span>Sounds</span><i>a sample or ours; through fx</i></button>
-        <button class="mrow" id="rowSettings" data-sheet="sheetSettings"><span>Settings</span><i>reduced motion</i></button>
+        <button class="mrow" id="rowSettings" data-sheet="sheetSettings"><span>Settings</span><i>reduced motion, the scale</i></button>
         <button class="mrow" id="rowShare"><span>Share</span><i>this whole beat, as a link</i></button>
         <button class="mrow" id="rowWatch" data-sheet="sheetWatch"><span>Watch a PO-12 played</span><i>two videos, by their makers</i></button>
         <button class="mrow" id="rowCredits" data-sheet="sheetCredits"><span>Credits</span><i>and what this is not</i></button>
@@ -242,6 +242,13 @@
           <button role="radio" id="motionOff" data-motion="off" aria-checked="false">off</button>
         </div>
         <p id="motionSaid" role="status"></p>
+        <!-- The scale (D227, a stand-in look): the browser's own lists, which a phone can reach. -->
+        <p><b>Scale.</b> Holds slider A of sounds 15 and 16, the tone and the bass, to the notes of a scale
+        as you move it. Steps already written stay as they are.</p>
+        <div class="scale">
+          <select id="scaleRoot" aria-label="The scale's root" disabled><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select>
+          <select id="scaleKind" aria-label="The scale"><option>off</option><option>major</option><option>minor</option><option>major pentatonic</option><option>minor pentatonic</option><option>semitones</option></select>
+        </div>
       </section>
 
       <!-- The two videos (D157 item 4; R53): links out, each named by its maker and its year, opened
