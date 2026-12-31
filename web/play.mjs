@@ -196,7 +196,7 @@
 // Changed for D222 (the chain line is the patterns while one is chosen; worked from the decision).
 //   Kenny ruled these bars of the lists above away:
 //   - `pattern` pressed stays on, so Shift+click on it, and "a plain click ends the chain", went: a click, the
-//     keys, then `done` (D135 item 1); Shift+`p` comes before Shift+`8` for a copy (item 2);
+//     keys, then `pattern` again (D135 item 1); Shift+`p` comes before Shift+`8` for a copy (item 2);
 //   - `copy` or `+` twice: `copy` reads `done` and finishes adding, and `+` is not there while the line is the
 //     patterns; the sixteenth place leaves it adding; a copy joins the end of the chain, one CHAIN after
 //     its COPY_FROM; the copy's own source cancels it, and the free one is the first after it;
@@ -1229,7 +1229,7 @@ function judge(phases) {
       same(D.mouse.afterFirst.latched, []) &&
       D.mouse.afterThird?.held === 1 << 17 &&
       D.mouse.afterThird.lit === true,
-    "D222: done ends the chain, 2 3 1, pattern let go":
+    "D222: pattern again ends the chain, 2 3 1, pattern let go":
       D.mouse?.end?.chain === "120" &&
       D.mouse.end.pat === 1 &&
       D.mouse.end.held === 0 &&
