@@ -3752,9 +3752,10 @@ struct RhythmDisplay : widget::Widget {
 #endif
         const float four = 4 * w / PI_WEAVE_W;
         const char* const lines[2] = {words.label, words.sentence};
-        for (int i = 0; i < 2; i++) {
-            if (!lines[i][0]) continue;
-            fillRect(vg, x, y + (2 + i) * four, w, four, DISPLAY);
+        int first = words.label[0] ? 0 : words.sentence[0] ? 1 : 2;
+        // One rectangle, so that no weave shows between the two lines.
+        if (first < 2) fillRect(vg, x, y + (2 + first) * four, w, (2 - first) * four, DISPLAY);
+        for (int i = first; i < 2; i++) {
             text(vg, x, y + (2.5f + i) * four, 2.67f, i ? ECRU : LILAC,
                  NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE, lines[i]);
         }
