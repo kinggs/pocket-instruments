@@ -1,6 +1,7 @@
 # The reference patch
 
 `make-showcase.mjs` writes `showcase.json`; `make -C rack showcase` checks it against `ported.json` and packs `rack/build/Showcase.vcv`.
+`make check-showcase`, part of `make verify`, fails when the committed `showcase.json` is not what the script writes (issue 357), so change the script, never the patch.
 
 When Kenny tunes the patch in Rack and saves it, port it in three steps:
 

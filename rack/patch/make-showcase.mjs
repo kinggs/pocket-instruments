@@ -2,8 +2,11 @@
 // which ships with Rack). It ships in each pre-release as Showcase.vcv, so it is the first
 // thing many people open: it must sound good on first play and read plainly.
 //
-//   node rack/patch/make-showcase.mjs      writes rack/patch/showcase.json
-//   make -C rack showcase                  packs it as rack/build/Showcase.vcv
+//   node rack/patch/make-showcase.mjs           writes rack/patch/showcase.json
+//   node rack/patch/make-showcase.mjs --check   writes nothing: fails, naming what differs, unless
+//                                               showcase.json is what this script writes
+//                                               (`make check-showcase`, in `make verify`; issue 357)
+//   make -C rack showcase                       packs it as rack/build/Showcase.vcv
 //
 // Never edit showcase.json by hand: change this file and run it again. The words on the
 // patch (the notes) and the steps are near the top, as plain data, for Kenny to edit.
@@ -58,6 +61,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beatRead, loadBeat } from "../../harness/beat.mjs";
+import { diff } from "./diff-showcase.mjs";
 import { allParams, MODULES } from "./modules.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -140,6 +144,13 @@ ADSR, VCA-1: short.`;
 // is 136: that check was not loosened, it guards against the bank's file changing unseen, and it
 // says nothing about the LFO.
 const TEMPO = 136000;
+
+// The volume of both modules, 1 to 16, set here and not left to the core or the bank's file. It is
+// what Kenny's save of 2026-11-30 holds (ported.json). Two days later D168 moved the volume a fresh
+// engine starts at from 16 to 12 and gave the bank's Amen Break `volume 12`, and ruled that a patch
+// keeps the volume it was saved at. This script took its volume from those two, so from then on it
+// would have written 12, unseen until issue 357. How loud the patch is, is Kenny's, by ear.
+const VOLUME = 16;
 
 // DRUMS: the bank's Amen Break, four patterns chained 1 2 3 4, read from its own file
 // (D142 item 6; docs/BANK.md, "The reference patch"). No step
@@ -265,10 +276,23 @@ function core() {
   };
 }
 
+// VOLUME as a player sets it (ENGINE.md §13): bpm held, and the grid key of that number. No command
+// sets it, and nothing sounds. Byte 21 of the snapshot.
+const AT_VOLUME = 21;
+function setVolume(c) {
+  const BPM = 18;
+  c.run([
+    [32, BPM, 0, 0],
+    [32, VOLUME - 1, 0, 0],
+    [33, VOLUME - 1, 0, 0],
+    [33, BPM, 0, 0],
+  ]); // KEY_DOWN, KEY_UP
+}
+
 // DRUMS: pib_read of the bank's file (web/pi_beat.wasm), loaded into the core, DRUMS_FX added by
-// the core's own edits (PATTERN, FX; ENGINE.md §21), the chain put back, and saved. Then read
-// back and held to the file: the saved bytes must be pib_read's but for DRUMS_FX's lane bytes
-// and the CRC, the chain 1 2 3 4, each of the four patterns with steps on, and each lane
+// the core's own edits (PATTERN, FX; ENGINE.md §21), the chain put back, VOLUME set, and saved. Then
+// read back and held to the file: the saved bytes must be pib_read's but for DRUMS_FX's lane bytes,
+// the volume and the CRC, the chain 1 2 3 4, each of the four patterns with steps on, and each lane
 // DRUMS_FX's effects on its steps and nothing elsewhere. Any other difference stops the generator.
 function amen() {
   const fail = (what) => {
@@ -300,6 +324,7 @@ function amen() {
     cmds.push([27, 0, 0, p], ...steps.map((s) => [23, s, 0, fx])); // PATTERN p, FX
   cmds.push([27, 0, 0, first], ...rest.map((p) => [28, 0, 0, p])); // the chain back
   c.run(cmds);
+  setVolume(c);
   const bytes = c.save();
 
   // Read back: a fresh core takes it and saves the same bytes.
@@ -311,6 +336,7 @@ function amen() {
     fail(
       `tempo is ${bytes.readUInt32LE(16) / 1000} bpm, not ${TEMPO / 1000}, the file's tempo when this patch was checked (Rack's speed is the LFO's)`,
     );
+  if (bytes[AT_VOLUME] !== VOLUME) fail(`volume is ${bytes[AT_VOLUME]}, not ${VOLUME}`);
   const chain = chainOf(bytes);
   if (chain.join(" ") !== CHAIN.join(" "))
     fail(`chain is ${chain.map((p) => p + 1).join(" ")}, not ${CHAIN.map((p) => p + 1).join(" ")}`);
@@ -329,11 +355,12 @@ function amen() {
   }
   // The four patterns' steps, keeps, sliders and lengths, the sounds, the tempo: the file's.
   const edited = new Set(DRUMS_FX.flatMap(([, p, steps]) => steps.map((s) => at[p] + 288 + s)));
+  edited.add(AT_VOLUME);
   if (bytes.length !== beat.length)
     fail(`the snapshot is ${bytes.length} bytes, pib_read's ${beat.length}`);
   for (let i = 0; i < bytes.length - 4; i++)
     if (bytes[i] !== beat[i] && !edited.has(i))
-      fail(`byte ${i} is not pib_read's: more than DRUMS_FX changed`);
+      fail(`byte ${i} is not pib_read's: more than DRUMS_FX and VOLUME changed`);
   return bytes.toString("base64");
 }
 
@@ -355,6 +382,7 @@ function snapshot({ sampled, lane, chosen, tracks }) {
     [33, chosen, 0, 0],
     [33, 16, 0, 0],
   ]); // KEY_DOWN, KEY_UP
+  setVolume(c);
   const bytes = c.save(),
     n = bytes.length;
   const fail = (what) => {
@@ -366,6 +394,7 @@ function snapshot({ sampled, lane, chosen, tracks }) {
       `patterns written are ${bytes.readUInt16LE(92)} in ${n} bytes, not pattern 1 alone in 1640`,
     );
   if (bytes.readUInt32LE(16) !== TEMPO) fail(`tempo is ${bytes.readUInt32LE(16)}`);
+  if (bytes[AT_VOLUME] !== VOLUME) fail(`volume is ${bytes[AT_VOLUME]}, not ${VOLUME}`);
   const mask = sampled.reduce((m, t) => m | (1 << t), 0);
   if (bytes.readUInt16LE(88) !== mask)
     fail(`sampled mask is ${bytes.readUInt16LE(88)}, not ${mask}`);
@@ -816,5 +845,23 @@ const patch = {
     color,
   })),
 };
-writeFileSync(`${root}rack/patch/showcase.json`, JSON.stringify(patch, null, 1) + "\n");
-console.log(`wrote rack/patch/showcase.json: ${modules.length} modules, ${cables.length} cables`);
+const PATCH = "rack/patch/showcase.json";
+const text = JSON.stringify(patch, null, 1) + "\n";
+if (process.argv.includes("--check")) {
+  const kept = readFileSync(`${root}${PATCH}`, "utf8");
+  if (kept !== text) {
+    console.error(`check-showcase: ${PATCH} is not what rack/patch/make-showcase.mjs writes:`);
+    const lines = diff(JSON.parse(kept), patch);
+    for (const { line } of lines) console.error(`  ${line}`);
+    if (!lines.length)
+      console.error("  only in what a diff never counts, or in how it is laid out");
+    console.error(
+      "  (→ or +: what the script writes.) If the script is right, run it and commit the patch. If the patch is, change the script. How the patch sounds is the maintainer's.",
+    );
+    process.exit(1);
+  }
+  console.log(`check-showcase: ${PATCH} is what rack/patch/make-showcase.mjs writes`);
+} else {
+  writeFileSync(`${root}${PATCH}`, text);
+  console.log(`wrote ${PATCH}: ${modules.length} modules, ${cables.length} cables`);
+}

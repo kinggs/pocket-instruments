@@ -699,7 +699,7 @@ snare's place. Rhythm's effects still reach it.
    channels and the first is silent.
 5. Right-click Rhythm, open `RETURN`, and untick `Sound 1 from RETURN`. Only the snare is
    taken now. The bass drum comes back, and the snare is filtered.
-6. Turn the VCF's `FREQ`. The snare darkens and brightens. Hold `fx` and a key: the effect
+6. Turn the VCF's `CUTOFF`. The snare darkens and brightens. Hold `fx` and a key: the effect
    reaches the filtered snare as it did the old one.
 
 To filter more drums, patch more Split outputs through more modules into the same Merge, and
@@ -716,8 +716,9 @@ does. Start from the bank's Half Time, which writes notes on sound 16.
    10 V becomes 0 to 2 V: two octaves, as sound 16's own slider spans.
 3. Patch the 8vert into a Quantizer, and the Quantizer into a VCO's `V/OCT`.
 4. Patch the first Split's output 16 into an ADSR's `GATE`. The trigger is 1 ms long, so the
-   envelope rises and falls at once: set `RELEASE` for the length of each note.
-5. Patch the VCO's `SQR` into a VCA-1's `IN`, and the ADSR into the VCA-1's `CV`.
+   envelope rises and falls at once: set `REL` for the length of each note.
+5. Patch the VCO's `SQR` into a VCA-1's `IN`, and the ADSR's `ENV` into the jack above `IN`,
+   which has no word on it: the VCA-1's CV input.
 6. Patch the VCA-1 into input 16 of a Merge, and the Merge into `SOUNDS` `IN`. The Merge
    carries sixteen channels, fifteen of them silent, so every other sound goes quiet.
 7. Open `RETURN` and untick every sound but `Sound 16 from RETURN`. The drums come back.
@@ -750,7 +751,7 @@ Delay:
 5. Hold `fx` and key 4 while the beat plays. You hear the beat with Rack's echoes. Let go and
    the echoes ring on.
 
-To follow the tempo, patch the same clock into the Delay's `CLOCK`.
+To follow the tempo, patch the same clock into the Delay's `CLK`.
 
 To make effect 5 a Rack filter in place of Rhythm's lowpass, do the same with Split output 5
 into a VCF's `IN` and the VCF's `LPF` into `FX` `RETURN`, and choose `Rack's, in place of the

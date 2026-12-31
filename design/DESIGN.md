@@ -850,7 +850,7 @@ the function keys side by side.
     for a computer's window on the ask where the pointer is not a finger's; the menu's two
     columns, not drawn. Tried on no phone, no real notch, nothing on iOS.
 
-- **Ruled 2026-12-29 (D190, D200); built on `expanders`: the
+- **Ruled 2026-12-29 (D190, D200); built: the
   pattern in the keys' place.** The board:
   [`PropEdE`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-PropEdE), layout 1. It is the
   pattern or the keys, never both.
@@ -871,7 +871,7 @@ the function keys side by side.
   - ~~**Under a held `pattern`**~~ (D200): the display showed the chain, `duplicate` and `copy to`. The chain
     line, below, replaced it (D213).
 
-- **Ruled 2026-12-30 (D213); built on `expanders` (D216): the chain line, and a layout for a tablet.** The
+- **Ruled 2026-12-30 (D213); built (D216): the chain line, and a layout for a tablet.** The
   boards are on ["The pattern on every host"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern): PatRule, PatChain, PatPhone,
   PatSide, PatWide. `web/hit.mjs` holds every size below in Chromium.
   - **The words** `keys` (46 by 22) and `steps` (56 by 22) end the display's pattern line where the two take
@@ -1059,7 +1059,7 @@ None has been seen under a real launcher's mask. `--check` decodes every PNG in 
 holds it to the grid. Nothing in it is anyone else's: it is our own
 weave, no lettering, no Teenage Engineering shape.
 
-## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; nothing built on main)
+## Expanders (D176 to D180, D190; proposed 2026-12-04; the editor and the breakout ruled 2026-12-07; the pattern on every host ruled 2026-12-29; the pattern built, the rest not)
 
 Four sets of boards on [the design canvas](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK), page
 ["Expanders"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders). The pattern on every host is
@@ -1069,9 +1069,9 @@ holds now; the editor's earlier boards are on ["Archive: the pattern editor"](ht
 and what else was not chosen is on ["Archive: superseded and not chosen"](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-archive); neither page is for building. The index board,
 [`Expanders`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-Expanders), lists what is
 decided so far, where the sets disagree, and the rulings in the order that unblocks most. Each
-recommendation is its set's designer's, not a decision, unless a ruling below says so. Nothing is
-built on main (the page's panel is on the `expanders` branch, D180). *(Since 2026-12-31 a build lands
-on `main`, a Rack module hidden until it is published: D223.)*
+recommendation is its set's designer's, not a decision, unless a ruling below says so. The
+pattern is built on every host, its Rack module hidden until it is published (D223); the breakout and the
+sends are not built.
 
 **Ruled 2026-12-07** (Kenny, in three interviews the same day; D176, D177 and D178, each "Ruled
 2026-12-07", "Ruled 2026-12-07, later the same day" and "Ruled 2026-12-07, third pass"; D180):
@@ -1091,8 +1091,8 @@ on `main`, a Rack module hidden until it is published: D223.)*
 - **The editor reads Rhythm through Rhythm's widget,** on the drawing thread (O54 (2), (c)) ⚠
   outside Rack's documented API; a ninth menu row "Patterns" opens it on the page (O54 (11)); the
   smaller states the build proposes and Kenny rules on its preview.
-- **Built on one branch, `expanders`,** merged into main only after Rhythm is in the VCV Library
-  (D180; `docs/EXPANDERS.md`). The designs stay on main. *(Superseded 2026-12-31: D223.)*
+- ~~**Built on one branch, `expanders`,** merged into main only after Rhythm is in the VCV Library
+  (D180). The designs stay on main.~~ Built on `main` since 2026-12-31 (D223; `docs/EXPANDERS.md`).
 - **The sends** stay a parked idea until Rack 3's expander API is known (R60).
 
 **Ruled 2026-12-29** (D190; boards [`RuledEd`](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#artboard-RuledEd)
@@ -1113,8 +1113,8 @@ Its name is **pattern**. A cell sets or clears its step and its row becomes the 
 sliders are in reach wherever a step is written, and in Rack they are Rhythm's own. Stopped, a step
 turned on is heard once. A cell's lights do not change.
 
-Still open: the sends (O56), parked until Rack 3; whether a terminal-store listing also gates
-the branch's merge (O57); and what D190 leaves to be designed (O60). O53 to O55 are closed. The boards are on the canvas only: `design/expanders/` was dropped (D160).
+Still open: the sends (O56), parked until Rack 3; and what D190 leaves to be designed (O60). O53 to
+O55 are closed, and O57 is no longer asked (D223). The boards are on the canvas only: `design/expanders/` was dropped (D160).
 
 ⚠ For the whole section: every mm and px is arithmetic, not run through `make_panel.py --check`.
 Nothing was tried in Rack or on a phone. R60 is forum posts. Every latency in samples is Rack 2's
@@ -1201,7 +1201,7 @@ one while `copy to` is armed. The chain strip: up to 16 tile places, the one pla
 the next chain hollow with an ecru outline. Both are for seeing; a chain is built on the face.
 
 **Rack: a 20 HP expander touching Rhythm, on either side** (D220; until 2026-12-30 its left edge only;
-101.6 × 128.5 mm; D176, ruled 2026-12-07; built on `expanders`, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
+101.6 × 128.5 mm; D176, ruled 2026-12-07; built, `rack/src/Pattern.cpp`, its look a stand-in until Kenny rules it:
 `rack-pattern-200.png`). At its foot on the right are three trigger inputs, `NEXT BAR`, `NEXT NOW` and
 `RESET`, also a stand-in (D221, whose item 13 has their places). EdRack was drawn on the right and is being redrawn to the left (2026-12-07). Its
 numerals 10 to 16 at 3.2 mm, not the 2.6 mm the table below gives (O53 (6)).
