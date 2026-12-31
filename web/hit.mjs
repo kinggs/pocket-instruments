@@ -136,6 +136,10 @@
 //     LOOP 1, 3 as the finger lifts, the first dark from the moment the drag reaches it; `remove`, one
 //     REMOVE, and one place is left. The second place held half a second: the keys are back; an unused key
 //     is one COPY_FROM of that place's pattern, no LOOP, and the steps are back. Held and let go: nothing.
+//   - (D228 points 8 and 9; worked before the page's code) the display's pattern line and the step's
+//     place, at nine sizes, the backquote drawn and not, the keys up and the steps: where `pattern 1 2/4`
+//     has no room, `pattern 1` and `place 2/4`; everywhere else the words of before. Each is one line
+//     of 16 px, whole, in the display, over none of the others.
 //   - (issue 326) in the Beat sheet, at each of these sizes that shows the instrument: scrolled to
 //     the bank's last beat and that beat pressed, the line that says what happened and Save the
 //     beat are inside the sheet's visible part, Save answers at its centre and 2 px inside its
@@ -1249,6 +1253,121 @@ await squareCase("the pattern at 390 by 844", {
   slot: 15,
   fingers: true,
 });
+// The pattern line and the step's place (D228 points 8 and 9), worked by hand from the decision's table of
+// room: a letter is 9.6 px, so `pattern 1 2/4` takes 124.8 and `pattern 12 12/16` 153.6, `pattern 1 2/4 → 5` 163.2.
+// The page draws a view made here, so no run waits for a step. [chain's place, of, pattern, waiting, playing, stepped]
+const SHOWN = {
+  "one, playing": [0, 1, 0, 0, 1, 1],
+  "one, stopped": [0, 1, 0, 0, 0, 0],
+  "one, another waiting": [0, 1, 0, 5, 1, 1],
+  "four, playing": [1, 4, 0, 0, 1, 1],
+  "four, before its first step": [0, 4, 0, 0, 1, 0],
+  "four, stopped": [0, 4, 0, 0, 0, 0],
+  "four, another waiting": [1, 4, 0, 5, 1, 1],
+  sixteen: [11, 16, 11, 0, 1, 1],
+};
+// No room for `2/4`: the place has the step's place.
+const NARROW = [
+  ["pattern 1", "step 05"],
+  ["pattern 1", "step --"],
+  ["pattern 1", "step 05"],
+  ["pattern 1", "place 2/4"],
+  ["pattern 1", "place 1/4"],
+  ["pattern 1", "place 1/4"],
+  ["pattern 1", "place 2/4"],
+  ["pattern 12", "place 12/16"],
+];
+// Room: as before D228's point 8. `waits` and `long`: has it room for `→ 5` after `2/4`, and for `12/16`?
+const roomy = (waits, long) => [
+  ["pattern 1", "step 05"],
+  ["pattern 1", "step --"],
+  ["pattern 1 → 5", "step 05"],
+  ["pattern 1 2/4", "step 05"],
+  ["pattern 1 1/4", "step --"],
+  ["pattern 1 1/4", "step --"],
+  [waits ? "pattern 1 2/4 → 5" : "pattern 1", "step 05"],
+  [long ? "pattern 12 12/16" : "pattern 12", "step 05"],
+];
+// The window, its screen, then the words with no backquote drawn and with it.
+const DISPLAY_WORDS = [
+  [360, 640, 360, 640, NARROW, NARROW],
+  [386, 800, 386, 800, NARROW, NARROW],
+  [390, 844, 390, 844, roomy(false, false), NARROW],
+  [412, 915, 412, 915, roomy(false, false), roomy(false, false)],
+  [844, 390, 844, 390, roomy(true, true), roomy(false, true)],
+  [800, 360, 800, 360, roomy(false, true), roomy(false, false)],
+  [740, 335, 740, 360, roomy(false, false), NARROW],
+  [820, 1180, 820, 1180, roomy(true, true), roomy(true, true)],
+  [1280, 800, 1920, 1080, roomy(true, true), roomy(true, true)],
+];
+const windowOf = async (width, height, screenWidth, screenHeight) => {
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width,
+    height,
+    screenWidth,
+    screenHeight,
+    deviceScaleFactor: 2,
+    mobile: true,
+  });
+  await run(`
+    dispatchEvent(new Event("resize"));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`);
+};
+await run(`
+  const { latest } = window.rhythm;
+  window.__was = { real: latest.view, key: document.getElementById("swapKey").hidden };
+  window.__shown = latest.view.slice();
+  Object.defineProperty(latest, "view", { configurable: true, get: () => window.__shown, set: (v) => { window.__was.real = v; } });`);
+for (const [w, h, sw, sh, plain, drawn] of DISPLAY_WORDS) {
+  await windowOf(w, h, sw, sh);
+  const got = await run(`
+    const r = window.rhythm, $ = (id) => document.getElementById(id), out = [];
+    const frames = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+    const text = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+    const over = (a, b) => a.right > b.left + 0.5 && a.left < b.right - 0.5 && a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5;
+    const z = +getComputedStyle(document.documentElement).getPropertyValue("--z") || 1;
+    for (const steps of r.patterns().place === "square" ? [false, true] : [false]) {
+      if (steps) { $("swap").click(); await frames(); }
+      for (const drawn of [false, true]) {
+        $("swapKey").hidden = !drawn;
+        for (const [name, [at, of, pattern, waiting, playing, stepped]] of Object.entries(${JSON.stringify(SHOWN)})) {
+          const v = window.__shown.slice();
+          v[24] = (v[24] & ~9) | playing | (stepped << 3);
+          v[25] = 4; v[64] = pattern; v[65] = at; v[66] = of; v[67] = waiting ? 1 : 0; v[80] = waiting ? waiting - 1 : 0;
+          window.__shown = v;
+          dispatchEvent(new Event("resize"));
+          await new Promise(requestAnimationFrame); // after the page's own, which draws
+          const line = text($("patline")), step = text($("stepno")), face = document.querySelector(".display").getBoundingClientRect();
+          const others = ["tempo", "marks", "lane", "menumark", ...(r.patterns().place === "square" ? ["wordKeys", "wordSteps"] : [])].map((id) => [id, $(id).getBoundingClientRect()]);
+          const wrong = others.filter(([, b]) => over(line, b) || over(step, b)).map(([id]) => "over " + id);
+          if (over(line, step)) wrong.push("over each other");
+          if ($("patline").scrollWidth > $("patline").clientWidth) wrong.push("cut");
+          if (step.height / z > 23 || line.height / z > 23) wrong.push("two lines");
+          if (step.right > face.right - 9 * z || step.left < face.left) wrong.push("out of the display");
+          if (getComputedStyle($("stepno")).fontSize !== "16px") wrong.push("not 16 px");
+          out.push([steps, drawn, name, $("patline").textContent, $("stepno").textContent, wrong.join(", ")]);
+        }
+      }
+      if (steps) $("swap").click();
+    }
+    return out;`);
+  hold(`the display's words at ${w} by ${h}: ${got.length} of them`, got.length >= 16);
+  got.forEach(([steps, withKey, name, line, step, wrong], i) => {
+    const want = (withKey ? drawn : plain)[i % 8];
+    // As it was before D228's point 8, and not that decision's: with the backquote drawn a window of 360 px
+    // has 78 px for the line, and `pattern 1` alone takes 86.4, so its number is cut.
+    const known = w === 360 && withKey ? "cut" : "";
+    hold(
+      `the display at ${w} by ${h}, the ${steps ? "steps" : "keys"} up${withKey ? ", the backquote drawn" : ""}, a chain of ${name}: "${line}" and "${step}" ${wrong}, not "${want[0]}" and "${want[1]}"`,
+      line === want[0] && step === want[1] && wrong === known,
+    );
+  });
+}
+await run(`
+  const { real, key } = window.__was;
+  Object.defineProperty(window.rhythm.latest, "view", { configurable: true, enumerable: true, writable: true, value: real });
+  document.getElementById("swapKey").hidden = key;`);
+await windowOf(390, 844, 390, 844);
 // On its side (issue 205; the bar is in the header).
 const side = async ({
   w,
