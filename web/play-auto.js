@@ -78,8 +78,9 @@ const u16 = (v, i) => v[i] | (v[i + 1] << 8);
 const u32 = (v, i) => (v[i] | (v[i + 1] << 8) | (v[i + 2] << 16) | (v[i + 3] << 24)) >>> 0;
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 // ENGINE.md §21: pattern is down while the view's held bit 17 is set or the page holds it latched.
-// Or `copy` or `+` waits on the keys: they are the patterns, lit as pattern keys (D200, D216).
-const asking = () => !!r.patterns().copying || r.patterns().adding;
+// Or a pattern is being chosen, whatever began it: the keys are the patterns, lit as pattern keys (D222).
+const asking = () => r.patterns().state !== "rest";
+const copying = () => r.patterns().state === "copying";
 const patternDown = (v) => !!((u32(v, 8) >> 17) & 1) || r.latched.has(17) || asking();
 // What every drawing showed while pattern was down: [time, the active key's field drawn, the
 // active pattern, whether it is used]; and how often a frame, a core, a twill would have shown
@@ -263,6 +264,7 @@ out.panel = {
   squareHeads: 0,
   named: 0, // with the chosen row said in the display, and with an effect's word there instead
   quiet: 0,
+  choosing: 0,
   lines: 0, // drawings of the chain line; of those, with a chain waiting, its first place lit and dark,
   waitsLit: 0,
   waitsDark: 0,
@@ -293,13 +295,19 @@ const drawnRows = () => {
   return Array.from({ length: 16 }, (_, t) => has(cells.slice(16 * t, 16 * t + 16), "on"));
 };
 // The chain line (D213, D216), in every drawing: the chain, or the one that waits, a pattern a place, the
-// place now framed; `+` after it while there is room, lit while the keys make or add to a chain.
-// What `copy` copies (D213, D215): the picked place's pattern, the first of a range, or the one playing.
-const sourceOf = (v) =>
-  v[91] ? parseInt(nibbles(v, v[67] ? 80 : 72, v[67] || v[66])[v[90]], 16) : v[64];
+// place now framed; `+` after it while there is room. While a pattern is chosen, the sixteen patterns, with the
+// keys' marks (D222); each state and its words are web/chain-checks.mjs's.
+// The free pattern a copy frames (D222): the first unused after its source, 1 following 16; 0, none.
+const freeOf = (v) => {
+  const { from } = r.patterns(),
+    n = Array.from({ length: 15 }, (_, i) => (from + 1 + i) % 16).find(
+      (q) => !((u16(v, 68) >> q) & 1),
+    );
+  return copying() && n !== undefined ? 1 << n : 0;
+};
+const asksOf = () => (r.patterns().again === null ? 0 : 1 << r.patterns().again);
 function lineDrawn(v) {
   const P = out.panel,
-    { copying, adding } = r.patterns(),
     places = [...document.querySelectorAll("#chain .place")],
     n = v[67] || v[66],
     list = nibbles(v, v[67] ? 80 : 72, n);
@@ -308,6 +316,22 @@ function lineDrawn(v) {
       P.bad.push(`the chain line: ${what} drawn ${got}, not ${want} (${viewText(v, 5)})`);
   };
   P.lines++;
+  bad("remove", byId("chainRemove").disabled, r.patterns().state === "new" || copying() || n === 1);
+  if (asking()) {
+    P.choosing++;
+    bad(
+      "its patterns",
+      places.map((el) => el.textContent).join(),
+      [...Array(16).keys()].map((q) => q + 1).join(),
+    );
+    bad("the used", has(places, "used"), u16(v, 68));
+    bad("the chain's", has(places, "inn"), chainMask(v));
+    bad("the one playing", has(places, "now"), copying() ? 0 : 1 << v[64]);
+    bad("the free one", has(places, "free"), freeOf(v));
+    bad("the one that asks", has(places, "again"), asksOf());
+    bad("a copy's source", has(places, "src"), copying() ? 1 << r.patterns().from : 0);
+    return;
+  }
   const words = [...list].map((c) => String(parseInt(c, 16) + 1));
   if (n < 16) words.push("+");
   bad(
@@ -327,9 +351,6 @@ function lineDrawn(v) {
   if (waits) P[lit & waits ? "waitsLit" : "waitsDark"]++;
   if (v[91]) P[waits && !v[67] ? "loopWaits" : "loops"]++;
   bad("what is lit", lit | waits, (all & picked) | waits);
-  bad("remove", byId("chainRemove").disabled, n === 1);
-  const making = adding || (patternDown(v) && !copying);
-  bad("+ lit", has(places, "lit"), making && n < 16 ? 1 << n : 0);
 }
 function panel(v) {
   const stepsSaid = !(u32(v, 8) & 0x70000); // no sound, pattern or bpm held: field is the row
@@ -428,11 +449,11 @@ r.afterDraw = (v) => {
   });
   const f = v[24];
   // ENGINE.md §21: while pattern is held (bit 17) or latched, no frame; the active pattern's
-  // key (byte 64) flickers, so its field is not held to the view here: it is recorded, and
+  // key (byte 64) flickers (but not in a copy, D222), so its field is not held to the view here: it is recorded, and
   // flicker() judges its rhythm. Every other key's field is the view's.
   const pdown = patternDown(v),
     active = v[64],
-    fieldMask = pdown ? ~(1 << active) & 0xffff : 0xffff;
+    fieldMask = pdown && !copying() ? ~(1 << active) & 0xffff : 0xffff;
   const want = {
     field: u16(v, 12) & fieldMask,
     stitch: u16(v, 14),
@@ -445,20 +466,15 @@ r.afterDraw = (v) => {
   if (asking()) {
     want.field = u16(v, 68) & fieldMask;
     want.stitch = chainMask(v);
-    want.bar = 1 << active;
-    const { copying } = r.patterns(),
-      once = copying?.again ?? null,
-      from = copying?.from ?? sourceOf(v),
-      free = [...Array(16).keys()].find(
-        (n) => n !== active && n !== from && !((u16(v, 68) >> n) & 1),
-      );
-    want.again = once === null ? 0 : 1 << once;
+    want.bar = copying() ? 0 : 1 << active;
+    want.again = asksOf();
     got.again = has(r.keys, "again");
-    want.free = copying && free !== undefined ? 1 << free : 0;
+    want.free = freeOf(v);
     got.free = has(r.keys, "free");
   }
   if (pdown) {
-    flicks.push([performance.now(), (field >> active) & 1, active, (u16(v, 68) >> active) & 1]);
+    if (!copying())
+      flicks.push([performance.now(), (field >> active) & 1, active, (u16(v, 68) >> active) & 1]);
     if (f & 1 && f & 8) out.pheld.framesHidden++;
     if (f & 1) out.pheld.playing++;
   }
@@ -1185,7 +1201,13 @@ function hintsPressed(take) {
     spoken: spoken(el),
     downs: named(el)
       .split(" or ")
-      .map((c) => strike(c)[0]),
+      .map((c) => {
+        const [down] = strike(c);
+        key("keydown", "Escape"); // `pattern` stays on (D222)
+        key("keyup", "Escape");
+        take();
+        return down;
+      }),
   }));
   H.sliders = r.sliders.map((el) => {
     const hint = named(el);
@@ -1231,7 +1253,8 @@ function hintsPressed(take) {
   const row = named(byId("rowPatterns"));
   strike("`");
   H.panel = {
-    ...r.patterns(),
+    open: r.patterns().open,
+    place: r.patterns().place,
     swap: shown(byId("swap")),
     buttons: panelEl("button").length,
     hinted: panelEl("button").filter((b) => over(b, "mouse")).length,
@@ -1891,8 +1914,11 @@ async function playFixture(name) {
     if (c.cmd === "key_down") {
       ids[c.key] = pid++;
       hold(keyEl(c.key), ids[c.key]);
-    } else if (c.cmd === "key_up") lift(keyEl(c.key), ids[c.key]);
-    else if (c.cmd === "param") r.slide(c.slider, c.value);
+    } else if (c.cmd === "key_up") {
+      lift(keyEl(c.key), ids[c.key]);
+      // Down for under half a second with no key pressed, `pattern` stays on: `done` lets it go (D222).
+      if (c.key === 17 && asking()) byId("chainCopy").click();
+    } else if (c.cmd === "param") r.slide(c.slider, c.value);
     else {
       const e = pedit(c);
       if (!e) throw new Error(`a command the page cannot send: ${c.cmd}`);
@@ -2038,23 +2064,23 @@ async function phaseShift() {
   const chainOf = (v) => nibbles(v, 72, v[66]);
   let v = await settle();
   take();
-  // 1. Chain by a mouse: Shift+click pattern; Shift+click key 2 and key 3 keep it latched; a
-  // plain click on key 1 ends it: the chain 2 3 1 (stopped, it is the chain at once).
-  shiftClick(r.fkeys[1]);
-  v = await settle((x) => u32(x, 8) === 1 << 17, "pattern latched");
-  shiftClick(r.keys[1]);
-  v = await settle((x) => chainOf(x) === "1", "Shift+click key 2 chose pattern 2");
+  // 1. Chain by a mouse (D222): click pattern, which stays on; click keys 2, 3 and 1; click `done`: the
+  // chain 2 3 1 (stopped, it is the chain at once).
+  const done = byId("chainCopy");
+  click(r.fkeys[1]);
+  v = await settle((x) => u32(x, 8) === 1 << 17, "pattern stays on");
+  click(r.keys[1]);
+  v = await settle((x) => chainOf(x) === "1", "a click on key 2 chose pattern 2");
   await frames2();
   D.mouse = { afterFirst: { held: u32(v, 8), lit: lit(1), latched: [...r.latched] } };
-  shiftClick(r.keys[2]);
-  v = await settle((x) => chainOf(x) === "12", "Shift+click key 3 chained pattern 3");
-  await frames2();
-  D.mouse.afterSecond = { held: u32(v, 8), lit: lit(1) };
+  click(r.keys[2]);
+  v = await settle((x) => chainOf(x) === "12", "a click on key 3 chained pattern 3");
   click(r.keys[0]);
-  v = await settle(
-    (x) => chainOf(x) === "120" && u32(x, 8) === 0,
-    "a plain click on key 1 ended the chain",
-  );
+  v = await settle((x) => chainOf(x) === "120", "a click on key 1 chained pattern 1");
+  await frames2();
+  D.mouse.afterThird = { held: u32(v, 8), lit: lit(1) };
+  done.click();
+  v = await settle((x) => u32(x, 8) === 0, "done let pattern go");
   await frames2();
   D.mouse.end = {
     chain: chainOf(v),
@@ -2064,20 +2090,20 @@ async function phaseShift() {
     latched: [...r.latched],
     sent: take(),
   };
-  // 2. The same by the computer keys: Shift+8, Shift+3 (key 3), then 4 (key 4) plain.
+  // 2. The same by the computer keys: 8, 3 (key 3), then 4 (key 4), then 8. Shift changes nothing.
   key("keydown", "Digit8", { shiftKey: true });
   key("keyup", "Digit8", { shiftKey: true });
-  await settle((x) => u32(x, 8) === 1 << 17, "Shift+8 latched pattern");
+  await settle((x) => u32(x, 8) === 1 << 17, "8: pattern stays on");
   key("keydown", "Digit3", { shiftKey: true });
   key("keyup", "Digit3", { shiftKey: true });
-  v = await settle((x) => chainOf(x) === "2", "Shift+3 chose pattern 3");
+  v = await settle((x) => chainOf(x) === "2", "3 chose pattern 3");
   D.keys = { afterFirst: { held: u32(v, 8), latched: [...r.latched] } };
   key("keydown", "Digit4");
   key("keyup", "Digit4");
-  v = await settle(
-    (x) => chainOf(x) === "23" && u32(x, 8) === 0,
-    "4 chained pattern 4 and ended it",
-  );
+  await settle((x) => chainOf(x) === "23", "4 chained pattern 4");
+  key("keydown", "Digit8");
+  key("keyup", "Digit8");
+  v = await settle((x) => u32(x, 8) === 0, "8 again let pattern go");
   await frames2();
   D.keys.end = { chain: chainOf(v), held: u32(v, 8), latched: [...r.latched] };
   // 3. Copy by a mouse: a step in the active pattern (3) by an edit, write off. Shift+click
@@ -2103,12 +2129,13 @@ async function phaseShift() {
     lit: [lit(1), lit(6)],
     sent: take(),
   };
-  // 4. Copy by the computer keys, pattern first: Shift+8, Shift+p, e (key 7): slot 7.
-  key("keydown", "Digit8", { shiftKey: true });
-  key("keyup", "Digit8", { shiftKey: true });
+  // 4. Copy by the computer keys: Shift+p, Shift+8, e (key 7): slot 7. `write` first (D222: by itself
+  // `pattern` begins a chain).
   key("keydown", "KeyP", { shiftKey: true });
   key("keyup", "KeyP", { shiftKey: true });
-  await settle((x) => u32(x, 8) === ((1 << 22) | (1 << 17)), "Shift+8 and Shift+p latched");
+  key("keydown", "Digit8", { shiftKey: true });
+  key("keyup", "Digit8", { shiftKey: true });
+  await settle((x) => u32(x, 8) === ((1 << 22) | (1 << 17)), "Shift+p and Shift+8 latched");
   key("keydown", "KeyE");
   key("keyup", "KeyE");
   v = await settle((x) => u32(x, 8) === 0, "e copied and let go");
@@ -2122,19 +2149,19 @@ async function phaseShift() {
     "function and pattern cleared pattern 3",
   );
   D.clear = { used: u16(v, 68), pat: v[64] };
-  // 6. esc lets a latched pattern go.
-  shiftClick(r.fkeys[1]);
-  await settle((x) => u32(x, 8) === 1 << 17, "pattern latched");
+  // 6. esc lets pattern go.
+  click(r.fkeys[1]);
+  await settle((x) => u32(x, 8) === 1 << 17, "pattern stays on");
   key("keydown", "Escape", { key: "Escape" });
   v = await settle((x) => u32(x, 8) === 0, "esc let pattern go");
   await frames2();
   D.esc = { held: u32(v, 8), latched: [...r.latched] };
   // 7. The flicker, stopped: pattern 3 is active and empty (⚠ open (empty flicker): it flickers).
-  // Latched by Shift+click, about 1.4 s, then let go: the field is the view's again.
+  // On by a click, about 1.4 s, then off by another: the field is the view's again.
   let since = performance.now();
-  shiftClick(r.fkeys[1]);
+  click(r.fkeys[1]);
   await sleep(1400);
-  shiftClick(r.fkeys[1]);
+  click(r.fkeys[1]);
   v = await settle((x) => u32(x, 8) === 0, "pattern let go");
   await frames2();
   D.flickerEmpty = flicker(since);
@@ -3144,8 +3171,8 @@ async function phasePanel() {
     return [...log];
   };
   const state = () => {
-    const { open, copying, adding } = r.patterns();
-    return [open, copying?.again === undefined ? null : copying.again, !!copying, adding];
+    const { open, state, again } = r.patterns();
+    return [open, state, again];
   };
   const esc = () => {
     key("keydown", "Escape");
@@ -3208,11 +3235,12 @@ async function phasePanel() {
   await settle((v) => v[24] & 1 && u32(v, 0) >= 32 * 96 + 48, "two bars played", 15000);
   r.post({ trace: true });
   N.trace = traceLines((await next("trace")).trace).filter((l) => +l.split(" ")[0] < 32 * 96);
-  // `copy` and a key: the free one at once, the playing one not at all, a used one on its second press.
+  // `copy` and a key: the free one at once, and it joins the chain; its own cancels; a used one on its second press.
   const copy = byId("chainCopy");
   N.copy = [await act(() => tap(copy, pid++)), state()];
   N.copyFree = [has(r.keys, "free"), r.keys[1].querySelector(".kw").textContent];
   N.copyActive = [await act(() => tap(r.keys[0], pid++)), state()];
+  await act(() => tap(copy, pid++));
   N.copyUnused = [await act(() => tap(r.keys[4], pid++)), state()];
   await act(() => tap(copy, pid++));
   N.copyOnce = [
@@ -3221,7 +3249,7 @@ async function phasePanel() {
     r.keys[4].querySelector(".kw").textContent,
   ];
   N.copyTwice = [await act(() => tap(r.keys[4], pid++)), state()];
-  // `+` and keys, playing: each a CHAIN and no finger; `copy` in its place; play leaves it; the rest let go.
+  // `+` and keys, playing: each a CHAIN and no finger; `copy` reads done; play leaves it; the rest finish.
   N.add = [await act(() => tap(plus(), pid++)), state()];
   N.added = [
     await act(() => {
@@ -3236,7 +3264,7 @@ async function phasePanel() {
     }),
     state(),
   ];
-  N.addCopy = [await act(() => tap(copy, pid++)), state()];
+  N.addCopy = [copy.textContent, await act(() => tap(copy, pid++)), state(), copy.textContent];
   N.gone = [];
   for (const how of [
     esc,
@@ -3245,12 +3273,12 @@ async function phasePanel() {
       byId("menuClose").click();
     },
     () => tap(r.fkeys[3], pid++),
-    () => tap(plus(), pid++),
+    () => tap(r.fkeys[1], pid++),
   ]) {
     await act(() => tap(plus(), pid++));
     N.gone.push([await act(how), state()]);
   }
-  // The places, playing: the third tapped, the bar waited out, and copied; let go; held, a key pressed.
+  // The places, playing: the third tapped, the bar waited out, and copied; tapped; one down, a key pressed.
   r.send([27, 0, 0, 0], [28, 0, 0, 1], [28, 0, 0, 4], [5, 0, 0, 1]);
   await settle(
     (v) => v[24] & 8 && v[25] >= 2 && !v[67] && nibbles(v, 72, v[66]) === "014",
@@ -3271,8 +3299,9 @@ async function phasePanel() {
   ];
   N.removed = [await act(() => tap(byId("chainRemove"), pid++))];
   r.send([5, 0, 0, 0]);
-  await settle((v) => !(v[24] & 1) && (v[67] || v[66]) === 2, "stopped, two places on show");
+  await settle((v) => !(v[24] & 1) && (v[67] || v[66]) === 3, "stopped, three places on show");
   N.removed.push(
+    await act(() => byId("chainRemove").click()),
     await act(() => byId("chainRemove").click()),
     await act(() => byId("chainRemove").click()),
   );
@@ -3294,16 +3323,18 @@ async function phasePanel() {
   await settle((v) => !(v[24] & 1), "stopped by space");
   N.space = [...log];
   // A chain of twelve plays, sixteen wait: `+` goes, and the first place flickers (every drawing is held
-  // to the view). Then fifteen and `+`: the sixteenth lets `+` go.
+  // to the view). Then fifteen and `+`: the sixteenth is the last, and `done` finishes.
   r.send([27, 0, 0, 0], ...Array.from({ length: 11 }, (_, i) => [28, 0, 0, i % 3]), [5, 0, 0, 1]);
   await settle((v) => v[24] & 1 && v[24] & 8 && v[25] >= 2 && v[66] === 12, "the chain plays");
   r.send([27, 0, 0, 4], ...Array.from({ length: 14 }, () => [28, 0, 0, 4]));
   await settle((v) => v[67] === 15, "a next chain of fifteen waits");
+  await frames2();
   await act(() => tap(plus(), pid++));
   N.full = [
     await act(() => tap(r.keys[3], pid++)),
     r.latest.view[67] || r.latest.view[66],
     state(),
+    await act(() => tap(copy, pid++)),
     !!plus(),
   ];
   await sleep(300); // past a turn of the flicker
@@ -3386,6 +3417,7 @@ async function phasePanel() {
     await saved();
     const now = [k, up(), keysShown(), byId("wordKeys").classList.contains("lit")];
     lift(r.fkeys[k - 16], f);
+    if (k === 17) tap(copy, pid++); // up within half a second, pattern stays on: `done`
     N.holds.push([...now, up()]);
     if (k > 20) tap(r.fkeys[k - 16], pid++); // play and write, back as they were
     await saved();
@@ -3430,14 +3462,14 @@ async function phasePanel() {
   finger(() => byId("swap").click());
   finger(() => lift(r.keys[5], f2));
   await saved();
-  // `+` and `copy` with the steps up: the keys come back, and the steps after. A latched pattern lets go.
+  // `+` and `copy` with the steps up: the keys come back, and the steps after. `pattern`, a key and `done`.
   r.send([27, 0, 0, 0]);
   await saved();
   N.squareAdd = [await act(() => tap(plus(), pid++)), up(), keysShown()];
   N.squareAdd.push(
     await act(() => tap(r.keys[2], pid++)),
     up(),
-    await act(() => tap(plus(), pid++)),
+    await act(() => tap(copy, pid++)),
     up(),
   );
   N.squareCopy = [await act(() => tap(copy, pid++)), up()];
@@ -3448,17 +3480,18 @@ async function phasePanel() {
   key("keydown", "Digit8", { shiftKey: true });
   key("keyup", "Digit8", { shiftKey: true });
   N.latched = [
-    await act(() => tap(plus(), pid++)),
     await act(() => tap(r.keys[2], pid++)),
+    await act(() => tap(copy, pid++)),
     r.latched.size,
   ];
+  await act(() => tap(plus(), pid++));
   // The window made wide with it on.
   r.patternsAt = "beside";
   dispatchEvent(new Event("resize"));
   await frames2();
   N.widened = state();
   // Every pattern used: no free one to frame.
-  r.send(...Array.from({ length: 16 }, (_, n) => [29, 0, 0, n]));
+  r.send([27, 0, 0, 0], ...Array.from({ length: 16 }, (_, n) => [29, 0, 0, n]));
   await settle((v) => u16(v, 68) === 0xffff, "sixteen patterns used");
   await act(() => tap(copy, pid++));
   N.noneFree = has(r.keys, "free");
