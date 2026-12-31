@@ -765,7 +765,7 @@ bend, now the terminal's, the same bits).
 after tanh clips all sound better to me" (D169). ⚠ Still not heard played by the program
 itself through a real sound card.
 
-## Built (issue 322, 2026-12-30, on `expanders`): the pattern, all sixteen sounds at once
+## Built (issue 322, 2026-12-30): the pattern, all sixteen sounds at once
 
 D206 as ruled; its O206 has the build's readings ⚠. No cell was pressed: the cursor came after (below).
 
@@ -787,7 +787,7 @@ D206 as ruled; its O206 has the build's readings ⚠. No cell was pressed: the c
 
 ~~⚠ Not looked at in a real terminal by a person.~~ Kenny tried it the same day, and asked for the cursor:
 
-### The cursor (D211, 2026-12-30, on `expanders`)
+### The cursor (D211, 2026-12-30)
 
 D211 as asked for; its O211 has the build's readings ⚠. `Host::cursor` (`term/src/host.rs`) is the one
 place that says whether there is a cursor to use, for the keys and for the screens alike.
@@ -800,7 +800,7 @@ place that says whether there is a cursor to use, for the keys and for the scree
 | The program in tmux, 80 by 24 (`--audio none`) | Arrows from the weave to sound 5's step 3, space: the saved beat has it; `esc`, then space: it plays |
 | The kept pictures | `design/term/term-cursor-display*.ans`, `term-cursor-beside*.ans` and their two SVGs |
 
-### The chain line (D213, D217, 2026-12-30, on `expanders`)
+### The chain line (D213, D217, 2026-12-30)
 
 D213 as ruled, in two builds: what needs no new engine command, then loops, ranges, `remove` and copy from
 a place on ABI 22 (D214, D215). D217 has the build's readings ⚠. `Host::spot` (`term/src/host.rs`) is
@@ -825,7 +825,7 @@ The second build, the same day:
 | The program in tmux 3.8 (`--audio none`, a scratch beat) | In tap mode: a place looped, a range by space, both landing at the end of the bar, `copy` of the looped place at 150 columns. With `--keys hold` and the bytes foot sends (R78): a range finished by Shift coming up, `remove` of it, a held place copied. The saved file has the chain and no loop. ⚠ Not tried by hand in a terminal that reports key-up |
 | The kept pictures | `design/term/term-chain-display-{range,loop}*.ans`, `term-chain-beside-{range,loop}*.ans` |
 
-## Built (D219, 2026-12-30, on `expanders`): a slider key moves as a hand does
+## Built (D219, 2026-12-30): a slider key moves as a hand does
 
 | Proof | What it showed |
 |---|---|
@@ -834,7 +834,7 @@ The second build, the same day:
 | Three more, for "Leaving" | The signals not caught, a pop with no push, a screen not set up again: `term/tests/leaving.rs` failed for each. Restored |
 | The program in tmux 3.8 (`--audio none`, a scratch beat, the bytes foot sends) | Held `g`: slider A from the middle to the bottom in half a second. Playing with write mode on, `t` held 0.7 s: the saved beat has 4096, 15794, 24248, 32702, 40108 and 46465 on the steps that arrived. In tap mode, a sixteenth a repeat. After SIGTERM the pane is off the other screen with its cursor |
 
-## Built (D222, 2026-12-31, on `expanders`): the terminal while you choose
+## Built (D222, 2026-12-31): the terminal while you choose
 
 D222 is the contract, every press in every state; D225 has this host's readings of it ⚠. `Pick` in
 `term/src/host.rs` is the state (New, Adding, Copying; none is Rest), `term/src/words.rs` the label and the

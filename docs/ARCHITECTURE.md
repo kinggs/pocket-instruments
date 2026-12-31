@@ -124,7 +124,7 @@ The root `index.html` is the landing page. It would list each instrument's page.
 - **A module an instrument.** Today: Rhythm, 27 HP (D114, D119), fourteen jacks (PLAY
   in since D138).
 - **Expanders are their own modules,** sitting to the right of their instrument, but for
-  Rhythm's row and chain editor, which sits on its left (D176 and D177, ruled 2026-12-07).
+  Rhythm's pattern module, the row and chain editor, which works touching either side (D176, D220).
   The editor is built, and hidden in releases until it is published (D223, `docs/EXPANDERS.md`); no other is built. Proposed so far: a breakout with a jack a sound (D33, D70), small breakouts for
   the effects (D86, not decided: O20), a lane and chain editor (D110 item 8).
 - **Until an expander exists, the jacks on the panel do the work:** sixteen channels on one

@@ -1092,12 +1092,12 @@ a host's edit, so "as `STEP` would" and "as `FIRE` does" are literally that. Pro
 `fixtures/keys-*.json` (worked by hand before the code; all three passed at the first run,
 on all three harnesses) and `core/src/tests/keys.rs`, a test for each row above.
 
-### §13, designed 2026-12-29: a step written while stopped is heard (D191, D195; issue 322; the key's rule built the same day, the cells not)
+### §13, designed 2026-12-29: a step written while stopped is heard (D191, D195; issue 322; the key's rule built the same day, the cells since)
 
 D190 item 7: with the beat stopped, a step turned on plays its sound once at the sliders'
 positions, by a grid key with write on and by a cell of the pattern. ~~Turning a step off is silent~~ (D195: it
 is heard too), and playing, both are silent. The key's rule is the core's and is built on main; the cells are the hosts'
-and are built on `expanders` (D191 item 3).
+and are built too (issue 322, pull request 321).
 
 #### Amended 2026-12-29 (D195): a step turned off is heard too
 
@@ -1320,10 +1320,10 @@ runner; a rule test for each numbered line and each row of the two tables, among
 the old row left alone after the cell and an armed slider that stays armed for a cell on the same row; the
 same snapshot from a cell as from sound + key, write and the step's key; no existing trace, view or render
 file moving; the race harness with `CELL` among its edits; `make bench` before and after. The
-cells themselves, and each host's press, are built and tested on `expanders`.
+cells themselves, and each host's press, are built and tested with the hosts (pull request 321).
 
 **Built (2026-12-30, issue 322, pull request 344; ABI 21): the command alone.** `cell` in
-`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. The page sends it (on `expanders`). The
+`core/src/keys.rs`; it and a grid key with write on share one function, `flip`. The page sends it. The
 fixture passed as worked, in Rust, C++, Node, the terminal's runner and Rack's self-test, and the rule
 tests are `core/src/tests/cells.rs`. D199 came between: with write mode on, as with write held, a cell on
 another row ends the recording until a slider moves again, and leaves write mode on. The race harness has
@@ -5258,7 +5258,7 @@ worked at its first run. In the report nothing but `patterns-loop`'s `ask=00` li
 Nine faults planted, the unplanted copy passing first, all caught by name. `pi_size` is 24 776 as before; the `.wasm` 61 167 to
 61 364 bytes (the bar is 64 KB).
 
-## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
+## 22. The expanders, as the engine sees them (proposed 2026-12-04; D176 to D179; not ruled; nothing built then, the pattern since, pull request 321. E1 to E3 and E5 to E7 ruled 2026-12-07, the breakout later that day, and the Rack read in a third pass; the pattern on every host ruled 2026-12-29, D190; all below)
 
 Three Rack extensions are drawn on [the design canvas's Expanders page](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-expanders)
 (the pattern's boards are now on [The pattern on every host](https://claude.ai/artifact/Rswd7LH4BPVAPzA5r1AbxK#page-pattern), D213):
@@ -5437,12 +5437,13 @@ No command, view byte, snapshot byte, call, trace or fixture changes.
   breakout's own rules, not the core's.
 - **Two kinds, confirmed** (O53 (2), (3)): the editor the only expander, the breakout cabled;
   the sends a later third kind, parked until Rack 3 (D176, D179).
-- **The builds live on the `expanders` branch** until Rhythm is in the VCV Library (D180); this
-  section stays on main. *(Since 2026-12-31 they are built on `main`, hidden until published: D223.)*
+- ~~**The builds live on the `expanders` branch** until Rhythm is in the VCV Library (D180); this
+  section stays on main.~~ Since 2026-12-31 they are built on `main`, a Rack module hidden until it is
+  published (D223).
 
 No command, view byte, snapshot byte, call, trace or fixture changes.
 
-### §22, ruled 2026-12-29: the pattern on every host, its cells pressed, a written step heard while stopped (D190; the engine's half designed the same day, §13; not built)
+### §22, ruled 2026-12-29: the pattern on every host, its cells pressed, a written step heard while stopped (D190; the engine's half designed the same day, §13; built since, pull request 321)
 
 Kenny ruled the editor for the phone, the page and the terminal as well as Rack (D190; issue 322).
 What it asks of the engine:
