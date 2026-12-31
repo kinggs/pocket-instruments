@@ -465,7 +465,11 @@ impl Engine {
                 self.bank.choose(v as u8, playing)
             }
             // §21: added to the next chain if one waits, else to the chain; ignored at sixteen.
-            CMD_CHAIN if v < PATTERNS as u32 => self.bank.add(v as u8),
+            // Added, it ends a loop (D222).
+            CMD_CHAIN if v < PATTERNS as u32 => {
+                let playing = self.seq.playing();
+                self.bank.add(v as u8, playing)
+            }
             // §21: the active pattern copied, whole and with its lane, to slot `v`.
             CMD_COPY if v < PATTERNS as u32 => {
                 self.copy_pattern(self.bank.active as usize, v as usize)

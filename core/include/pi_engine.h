@@ -199,16 +199,16 @@ extern "C" {
                                keeps the sound's own A and B; off, it forgets. Stopped, the sound then
                                plays once, on or off. Whatever keys are held, and not a key itself. A
                                pattern that is not the active one, or an index past 15: ignored */
-/* The chain's places (ABI 22; ENGINE.md section 21, designed 2026-12-30; D214). A place is counted
+/* The chain's places (ABI 22; ENGINE.md section 21, designed 2026-12-30 and 2026-12-31; D214, D222). A place is counted
  * from 0 in the chain on show: the next chain while one waits, else the chain. A loop is the
  * moment's: in no snapshot, and PI_CMD_LOOP moves no generation. pi_load ends it. */
 #define PI_CMD_LOOP 37u /* a: a first place, b: a last (either order), value: not 0. Those places
-                               alone repeat; the range already asked for again, and the whole chain
-                               plays. value 0: the whole chain, a and b not read. The chain is kept
+                               alone repeat; the range already asked for again, or every place of the
+                               chain, and the whole chain plays. value 0: the whole chain, a and b not read. The chain is kept
                                whole. Playing, it lands where the playing pattern wraps, going on from
                                the next place if that is in the range; stopped, at once. A first place
                                past the chain's end: ignored; a last one is held to it. PI_CMD_PATTERN
-                               ends a loop, PI_CMD_CHAIN does not */
+                               ends a loop, and so does a PI_CMD_CHAIN that adds a place */
 #define PI_CMD_REMOVE 38u /* The places of the loop asked for leave the chain, or its last place if
                                there is none. The patterns are kept, and one place always stays. Playing,
                                the shorter chain is the next chain and goes on with what followed, with
@@ -412,6 +412,27 @@ uint32_t pi_weave(const uint8_t *view, uint32_t len, uint32_t flags, uint8_t *ou
 uint32_t pi_weave_glide(const uint8_t *view, uint32_t len, uint32_t flags);
 /* A cell value's colour, 0xRRGGBB, of bits 0 to 6. No engine. */
 uint32_t pi_weave_rgb(uint32_t cell);
+
+/* Slider A held to a scale's notes (ABI 22; ENGINE.md section 23, designed 2026-12-31; D227). A host
+ * with a scale chosen sends what this returns in place of the hand's `value`; the engine knows no
+ * scale. `sound` 0 to 15; `sampled` not 0 when it plays its sample (PI_VIEW_SAMPLED); `root` 0 to
+ * 11, C to B; `way` the nearest note, or the next up or down from the one `value` plays, or the
+ * last that way. Returns 0 to 65535, or PI_SNAP_NONE, the value stands: a sound whose slider A
+ * is no note (all but the last two), PI_SCALE_OFF, or an argument past its range. Pure: no engine, any
+ * thread. */
+#define PI_SCALE_OFF 0u
+#define PI_SCALE_MAJOR 1u
+#define PI_SCALE_MINOR 2u
+#define PI_SCALE_MAJOR_PENTATONIC 3u
+#define PI_SCALE_MINOR_PENTATONIC 4u
+#define PI_SCALE_SEMITONES 5u
+#define PI_SCALES 6u
+#define PI_SNAP_NEAREST 0u
+#define PI_SNAP_UP 1u
+#define PI_SNAP_DOWN 2u
+#define PI_SNAP_NONE 0xffffffffu
+uint32_t pi_snap(uint32_t sound, uint32_t sampled, uint32_t value, uint32_t root, uint32_t scale,
+                 uint32_t way);
 
 /* D50: track `track`'s sample: `frames` 16-bit mono frames at PI_SAMPLE_RATE, native byte
  * order. `data` must stay readable and unchanged until this track's sample is set again, or

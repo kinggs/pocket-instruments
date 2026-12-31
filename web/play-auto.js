@@ -3589,6 +3589,75 @@ async function phaseMotionKept() {
   await frames2();
   localStorage.removeItem("pocket-instruments/rhythm/motion");
 }
+// Settings' scale (D227): the lists as a player changes them, then slider A of the tone by the computer
+// keys and by a finger, each PARAM on a note of E minor and the cap with it (fixtures/snap.txt); the
+// drum beside it and slider B untouched; off, as before. Left on, for the reload.
+async function phaseScale() {
+  await r.ready;
+  await r.ctx.resume();
+  const S = {};
+  out.scale = S;
+  const said = [];
+  r.onPost = (m) =>
+    said.push(...(m.cmds || []).filter((c) => c[0] === 34).map((c) => [c[1], c[3]]));
+  const cap = (n) => +r.sliders[n].getAttribute("aria-valuenow");
+  const took = () => ({ sent: said.splice(0), caps: [cap(0), cap(1)] });
+  const press = async (code) => {
+    key("keydown", code);
+    key("keyup", code);
+    await settle();
+  };
+  const sound = async (t) => {
+    r.send([32, 16, 0, 0], [32, t, 0, 0], [33, t, 0, 0], [33, 16, 0, 0]);
+    await settle((v) => v[26] === t, `sound ${t + 1}`);
+    await frames2();
+  };
+  const choose = (id, n) => {
+    byId(id).selectedIndex = n;
+    byId(id).dispatchEvent(new Event("change"));
+  };
+  const drag = async (up) => {
+    const el = r.sliders[0],
+      b = el.querySelector(".tr").getBoundingClientRect(),
+      at = (type, y) =>
+        el.dispatchEvent(
+          new PointerEvent(type, { pointerId: 77, clientX: b.x, clientY: y, bubbles: true }),
+        );
+    at("pointerdown", 400);
+    for (let i = 1; i <= 20; i++) at("pointermove", 400 - (up * b.height * i) / 20);
+    at("pointerup", 400 - up * b.height);
+    await settle();
+  };
+  S.first = { ...r.tuning, stored: localStorage.getItem("pocket-instruments/rhythm/scale") };
+  await sound(14);
+  await press("KeyT");
+  await press("KeyG");
+  S.off = took();
+  byId("menumark").click();
+  byId("rowSettings").click();
+  choose("scaleKind", 2);
+  choose("scaleRoot", 4);
+  S.chosen = { ...r.tuning, stored: localStorage.getItem("pocket-instruments/rhythm/scale") };
+  byId("menuClose").click();
+  S.still = took();
+  for (const c of ["KeyT", "KeyT", "KeyT", "KeyG", "KeyY"]) await press(c);
+  S.keys = took();
+  await drag(1);
+  S.drag = took();
+  await sound(0);
+  await press("KeyT");
+  S.drum = took();
+  r.onPost = null;
+}
+async function phaseScaleKept() {
+  await r.ready;
+  await settle();
+  out.scalekept = {
+    kept: { ...r.tuning },
+    lists: [byId("scaleRoot").value, byId("scaleKind").value, byId("scaleRoot").disabled],
+  };
+  localStorage.removeItem("pocket-instruments/rhythm/scale");
+}
 
 const PHASES = {
   1: [phase1, "reload"],
@@ -3606,7 +3675,9 @@ const PHASES = {
   menu: [phaseMenu, "panel"],
   panel: [phasePanel, "motion"],
   motion: [phaseMotion, "motionkept"],
-  motionkept: [phaseMotionKept, "still"],
+  motionkept: [phaseMotionKept, "scale"],
+  scale: [phaseScale, "scalekept"],
+  scalekept: [phaseScaleKept, "still"],
   still: [phaseStill, "pchoose"],
   pchoose: [phasePatterns("patterns-choose-and-play", "pchoose"), "pchain"],
   pchain: [phasePatterns("patterns-chain", "pchain"), "pcopy"],

@@ -858,6 +858,30 @@ button {
   background: var(--ecru);
   color: var(--ground);
 }
+.scale {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+}
+.scale select {
+  min-height: 48px;
+  min-width: 72px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--tile);
+  color: var(--ecru);
+  /* Under 16 px a phone zooms the page to a list it opens. */
+  font:
+    16px "JetBrains Mono",
+    monospace;
+}
+#scaleKind {
+  flex: 1;
+}
+.scale select:disabled {
+  opacity: 0.45;
+}
 /* A row a sound: its name plays it; its switch sets code or sample and plays the result. */
 .sounds {
   display: flex;

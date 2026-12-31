@@ -1,5 +1,5 @@
 # D222 — The chain line is the patterns while you choose, a copy joins the chain, holding `remove` clears it, and every host says what to do next
-**2026-12-31 · decided (Kenny: four points on 2026-12-30, prototype 4 as a whole on 2026-12-31); what is marked ⚠ is not ruled · amends D213 (c, f, rule 4), D214 (items 5, 8), D216 (items 5, 9, 11), D217 (items 8, 9, 14, 15), D218 (items 4 to 6, 11), and D60 and D135 for `pattern`'s latch · issues 5 and 322 · to be built**
+**2026-12-31 · decided (Kenny: four points on 2026-12-30, prototype 4 as a whole on 2026-12-31); what is marked ⚠ is not ruled · amends D213 (c, f, rule 4), D214 (items 5, 8), D216 (items 5, 9, 11), D217 (items 8, 9, 14, 15), D218 (items 4 to 6, 11), and D60 and D135 for `pattern`'s latch · issues 5 and 322 · the engine's half built 2026-12-31**
 
 Kenny tried the chain line as built and found it unlike the prototype Kenny had praised. The builds
 followed prototype 3, which Kenny had not tried, and lost things that prototypes 2 and 3 both had. Kenny then
@@ -143,8 +143,9 @@ A label over one sentence, and never two sentences at once. The first row that h
 | When | Label | Sentence |
 |---|---|---|
 | `remove` held, from 0.25 s until it lifts or clears | as it was | `keep holding to clear` |
-| a drag that has left its first place, over every place | none | `let go for the whole chain` |
-| a drag that has left its first place, else | none | `let go to loop places 1 to 2` |
+| a drag that has left its first place, over every place, or over exactly the loop asked for (one place too, out and back) ⚠ | none | `let go for the whole chain` |
+| such a drag, back over one place ⚠ | none | `let go to loop place 1` |
+| such a drag, else | none | `let go to loop places 1 to 2` |
 | Copying, a used one asking | `copy pattern 1 to` | `2 is used. Press it again` |
 | Copying | `copy pattern 1 to` | `press where the copy goes` |
 | New | `new chain` | `press patterns in order` |
@@ -166,6 +167,9 @@ A label over one sentence, and never two sentences at once. The first row that h
 | `remove` held | `cleared to pattern 1` |
 | a place pressed, and there is only one | `only one place. Press + to add` |
 
+- **Letting go does what the drag's sentence says.** The first two are reworded from the prototype Kenny tried, which said
+  `let go to loop places 1 to 1`, and `let go to loop places 1 to 2` over the range it would let go. The design session agreed and
+  changed the prototype, 2026-12-31. ⚠ Kenny has not ruled the wording.
 - **An answer stands** until the next press of a place, a drag's end, `+`, past `+`, `copy`, `pattern`, `play`, or a `remove`
   that does something. The bar's end, a step pressed, `esc` and time do not take it away. A beat opened does ⚠.
 - **`remove` while Adding** says nothing of its own: the label shows the chain get shorter.
@@ -227,7 +231,7 @@ loop of every place, which nothing on screen shows, is what makes added places s
 "designed 2026-12-31 (D222)".
 
 **No new ABI number** ⚠. No command, layout or field moves (the reading of D191 item 8), and ABI 22 is not on `main`, which is
-at 21. If ABI 22 ships first, this takes 23. Two fixtures wait in `fixtures/designed/`: `patterns-loop`, three views changed, and
+at 21. If ABI 22 ships first, this takes 23. Two fixtures hold it: `patterns-loop`, three views changed, and
 `patterns-loop-ends`, new.
 
 **What changes in D214:** item 5, "`CHAIN` does not", becomes "`CHAIN` does". Item 8's "with every place picked, the first"
@@ -245,6 +249,9 @@ The engine's way is followed in the first two (B8 (b)), and seen, not heard:
 - **Stop, with nothing waiting.** The script goes back to the first place's pattern. The engine shows the one it stopped in, as it always has.
 - **`stopped`** is what the script says at Rest with nothing else to say. Left out: every host says it already.
 
+The design session agreed with all three on 2026-12-31: the engine and the contract win. It will tell Kenny that the first is
+visible.
+
 ## Not chosen
 
 `LOOP` 0 from the host before every `CHAIN` (it also lands a next chain left waiting by a stop, and a view a frame old
@@ -255,7 +262,7 @@ neither a phone nor the wide terminal.
 
 | ID | Question | Needs |
 |---|---|---|
-| O222 | (1) prototype 4 as a whole; (2) B8, no restart; (3) `copy` from the looped place and `remove` of a whole range; (4) the eight readings; (5) two of a drag's sentences: out and back it says `let go to loop places 1 to 1`, and the range that loops already says `let go to loop places 1 to 2` though it lets go; (6) half a second for a hold everywhere; (7) the engine for B4 to B6, with no new ABI number; (8) in Rack the words cover four rows of the weave for as long as a loop is on; (9) an answer stands alone until the next press, so `Lands at the end of the bar` is not said over it; (10) the last place removed while it plays, then one added: the added one plays next; (11) a terminal that reports no key-up cannot hold `remove`; (12) `sound`, `bpm`, `function` and `fx` end choosing, `play` and `write` do not; (13) `pattern`, `write` and a key copies as it always did and does not join the chain; (14) copying onto the pattern playing asks only if it is used (D217 item 15 always asks); (15) the key of the pattern playing keeps its flicker while adding, where the prototype has a still frame; (16) stop while a change waits: the engine's way; (17) the page's words over the weave, and what gives way when `fx` or `write` shows; (18) no words on a narrow place; (19) nothing moves; (20) with a Rhythm Pattern on each side of Rhythm (D220), `+` or `copy` on one leaves the other's line the chain, and `pattern` turns both | Kenny, by trying the builds. Recommended: (2) to (4) as in prototype 4; (5) `let go to loop place 1`, and `let go for the whole chain` for the range that loops already: built as the prototype has them until then; (6) to (10) as written; (11) nothing new: `8`, the playing pattern's key, `8` is the same chain; (12) to (20) as written |
+| O222 | (1) prototype 4 as a whole; (2) B8, no restart; (3) `copy` from the looped place and `remove` of a whole range; (4) the eight readings; (5) two of a drag's sentences, reworded after Kenny tried the prototype: `let go to loop place 1`, and `let go for the whole chain` over the range that loops already; (6) half a second for a hold everywhere; (7) the engine for B4 to B6, with no new ABI number; (8) in Rack the words cover four rows of the weave for as long as a loop is on; (9) an answer stands alone until the next press, so `Lands at the end of the bar` is not said over it; (10) the last place removed while it plays, then one added: the added one plays next; (11) a terminal that reports no key-up cannot hold `remove`; (12) `sound`, `bpm`, `function` and `fx` end choosing, `play` and `write` do not; (13) `pattern`, `write` and a key copies as it always did and does not join the chain; (14) copying onto the pattern playing asks only if it is used (D217 item 15 always asks); (15) the key of the pattern playing keeps its flicker while adding, where the prototype has a still frame; (16) stop while a change waits: the engine's way; (17) the page's words over the weave, and what gives way when `fx` or `write` shows; (18) no words on a narrow place; (19) nothing moves; (20) with a Rhythm Pattern on each side of Rhythm (D220), `+` or `copy` on one leaves the other's line the chain, and `pattern` turns both | Kenny, by trying the builds. Recommended: (2) to (4) as in prototype 4; (5) and (6) to (10) as written; (11) nothing new: `8`, the playing pattern's key, `8` is the same chain; (12) to (20) as written |
 
 ## Answers
 

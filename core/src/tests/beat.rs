@@ -155,7 +155,8 @@ fn core_snapshots() -> Vec<(String, Vec<u8>)> {
 #[test]
 fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_same_bytes() {
     let all = core_snapshots();
-    // 30 fixtures without a beat file since patterns-loop (§21; D214); 29 since
+    // 31 fixtures without a beat file since patterns-loop-ends (§21; D222); 30 since
+    // patterns-loop (§21; D214); 29 since
     // cells-choose-and-write (§13; D198); 28 since
     // records-with-write-on (§20; D199); 27 since
     // each-sound-its-own-sliders (§20; D194); 26 since
@@ -166,7 +167,7 @@ fn every_fixture_s_snapshot_and_every_old_one_goes_through_text_and_back_to_the_
     // swing fixtures (17 before).
     assert_eq!(
         all.len(),
-        2 * 30 + 7 + 7 + 9 + 13,
+        2 * 31 + 7 + 7 + 9 + 13,
         "two a fixture, and every old snapshot"
     );
     for (label, s) in &all {
