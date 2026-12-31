@@ -193,6 +193,17 @@
 //   - in the keys' place either brings the keys, and the steps after; a press on the display then shows
 //     the steps and lets go;
 //   - a step's core is fern while its key's is, and beside the keys a name is lit while its key has a core.
+// Changed for D222 (the chain line is the patterns while one is chosen; worked from the decision).
+//   Kenny ruled these bars of the lists above away:
+//   - `pattern` pressed stays on, so Shift+click on it, and "a plain click ends the chain", went: a click, the
+//     keys, then `done` (D135 item 1); Shift+`p` comes before Shift+`8` for a copy (item 2);
+//   - `copy` or `+` twice: `copy` reads `done` and finishes adding, and `+` is not there while the line is the
+//     patterns; the sixteenth place leaves it adding; a copy joins the end of the chain, one CHAIN after
+//     its COPY_FROM; the copy's own source cancels it, and the free one is the first after it;
+//   - a key with a place down is its sound; a place held half a second is ready to copy instead;
+//   - in every drawing while a pattern is chosen, the line's sixteen patterns, used, in the chain, playing, free,
+//     asking and the source, are held to the view; in a copy no key flickers and none has the bar.
+//   Every press in every state, what it sends and says, is web/chain-checks.mjs's, run by web/hit.mjs.
 // Added for issue 141 (ENGINE.md §21; D133, D135, D136):
 //   - in every drawing, while pattern is held (the view's bit 17) or latched: every key's
 //     field but the active pattern's, the stitch, the bar and pressed are the view's; no frame,
@@ -968,69 +979,74 @@ function judge(phases) {
       eq(PT.rows, PT.wantRows) &&
       eq(PT.colours, ["rgb(242, 232, 208)", "rgb(43, 41, 66)"]),
     "the steps entered beside it are the steps the engine plays": eq(PT.trace, sixteenths.expect),
-    "copy takes a key: the free one framed, the playing one not taken, an unused one one COPY": eq(
+    "copy takes a key: the free one framed, its own cancels, an unused one is copied and joins": eq(
       [PT.copy, PT.copyFree, PT.copyActive, PT.copyUnused],
       [
-        [[], [true, null, true, false]],
+        [[], [true, "copying", null]],
         [2, "free"],
-        [[], [true, null, true, false]],
-        [["39 0 0 4"], [true, null, false, false]],
+        [[], [true, "rest", null]],
+        [
+          ["39 0 0 4", "28 0 0 4"],
+          [true, "rest", null],
+        ],
       ],
     ),
     "copy onto a used one wants its second press": eq(
       [PT.copyOnce, PT.copyTwice],
       [
-        [[], [true, 4, true, false], "again"],
-        [["39 0 0 4"], [true, null, false, false]],
+        [[], [true, "copying", 4], "again"],
+        [["39 0 0 4"], [true, "rest", null]],
       ],
     ),
     "+ stays on, and a key is one CHAIN and no finger": eq(
       [PT.add, PT.added],
       [
-        [[], [true, null, false, true]],
-        [["28 0 0 4", "28 0 0 0"], "040", [true, null, false, true]],
+        [[], [true, "adding", null]],
+        [["28 0 0 4", "28 0 0 0"], "0440", [true, "adding", null]],
       ],
     ),
-    "play leaves + on, and copy takes its place": eq(
+    "play leaves + on, and copy reads done and finishes": eq(
       [PT.addPlay, PT.addCopy],
       [
         [
           ["32 21 0 0", "33 21 0 0", "32 21 0 0", "33 21 0 0"],
-          [true, null, false, true],
+          [true, "adding", null],
         ],
-        [[], [true, null, true, false]],
+        ["done", [], [true, "rest", null], "copy"],
       ],
     ),
-    "a place tapped loops, copy copies it, and tapped again it is let go": eq(PT.loop, [
+    "a place tapped loops, copy copies it, the copy joins, and a place taps again": eq(PT.loop, [
       ["37 2 2 1"],
       [],
-      ["39 4 0 11"],
+      ["39 4 0 11", "28 0 0 11"],
       ["37 2 2 1"],
     ]),
-    "a place held and a key is one COPY_FROM and no LOOP": eq(PT.gripped, [
-      ["39 1 0 12"],
-      [],
-      [true, null, false, false],
+    "a place down and a key is the key's sound, and the place loops as it lifts": eq(PT.gripped, [
+      ["32 12 0 0", "33 12 0 0"],
+      ["37 1 1 1"],
+      [true, "rest", null],
     ]),
     "remove is one REMOVE, by a keyboard too, and does nothing to the last place": eq(PT.removed, [
+      ["38 0 0 0"],
       ["38 0 0 0"],
       ["38 0 0 0"],
       [],
       1,
     ]),
-    "esc lets it go, the menu too, a function key, which is itself, and + again": eq(
+    "esc finishes it, the menu too, a function key, which is itself, and pattern": eq(
       PT.gone,
-      [[], [], ["32 19 0 0", "33 19 0 0"], []].map((sent) => [sent, [true, null, false, false]]),
+      [[], [], ["32 19 0 0", "33 19 0 0"], []].map((sent) => [sent, [true, "rest", null]]),
     ),
     "neither esc nor the backquote shuts the steps beside the keys": eq(PT.stays, [
-      [true, null, false, false],
+      [true, "rest", null],
       true,
     ]),
     "beside, space with a name focused is play": eq(PT.space, ["32 21 0 0", "33 21 0 0"]),
-    "the sixteenth place lets + go, and there is no +": eq(PT.full, [
+    "the sixteenth place leaves it adding, done finishes, and there is no +": eq(PT.full, [
       ["28 0 0 3"],
       16,
-      [true, null, false, false],
+      [true, "adding", null],
+      [],
       false,
     ]),
     "in a window without the room the keys are up at first, and their word is lit": eq(
@@ -1084,8 +1100,8 @@ function judge(phases) {
           return [k, !back, back ? 16 : 0, back, true];
         }),
       ),
-    "a latched key keeps them back until it lets go": eq(PT.latchedBack, [false, false, true]),
-    "with the steps up, + brings the keys, and + again the steps": eq(PT.squareAdd, [
+    "pattern on keeps them back until it is off": eq(PT.latchedBack, [false, false, true]),
+    "with the steps up, + brings the keys, and done the steps": eq(PT.squareAdd, [
       [],
       false,
       16,
@@ -1094,17 +1110,22 @@ function judge(phases) {
       [],
       true,
     ]),
-    "and copy brings them for one key": eq(PT.squareCopy, [[], false, ["39 0 0 9"], true]),
-    "the display swaps what is in sight, and lets + go": eq(PT.squareSwap, [
-      [true, null, false, false],
+    "and copy brings them for one key": eq(PT.squareCopy, [
+      [],
+      false,
+      ["39 0 0 9", "28 0 0 9"],
       true,
     ]),
-    "a latched pattern lets go after the key, as after any": eq(PT.latched, [
-      [],
-      ["28 0 0 2", "33 17 0 0"],
+    "the display swaps what is in sight, and finishes": eq(PT.squareSwap, [
+      [true, "rest", null],
+      true,
+    ]),
+    "pattern stays on after a key, until done": eq(PT.latched, [
+      ["32 2 0 0", "33 2 0 0"],
+      ["33 17 0 0"],
       0,
     ]),
-    "a window that gains the room lets + go": eq(PT.widened, [true, null, false, false]),
+    "a window that gains the room finishes": eq(PT.widened, [true, "rest", null]),
     "esc lets the latches go, then brings the keys back": eq(PT.squareEscs, [
       [true, 0],
       [false, 0],
@@ -1114,6 +1135,7 @@ function judge(phases) {
     "with all sixteen used, no key is framed as free": eq(PT.noneFree, 0),
     "the chain line was held to the view, one that waits lit and dark, and a step through an effect":
       PD.lines > 100 &&
+      PD.choosing > 20 &&
       PD.waitsLit > 0 &&
       PD.waitsDark > 0 &&
       PD.ferns > 0 &&
@@ -1201,21 +1223,21 @@ function judge(phases) {
     F.active?.length === 1;
   const T = D.throttle || {};
   const shiftChecks = {
-    "D135 item 1: Shift+click on a grid key keeps a latched pattern":
+    "D222: a click leaves pattern on and lit, through three keys":
       D.mouse?.afterFirst?.held === 1 << 17 &&
       D.mouse.afterFirst.lit === true &&
-      same(D.mouse.afterFirst.latched, [17]) &&
-      D.mouse.afterSecond?.held === 1 << 17 &&
-      D.mouse.afterSecond.lit === true,
-    "D135 item 1: a plain click ends the chain, 2 3 1, pattern let go":
+      same(D.mouse.afterFirst.latched, []) &&
+      D.mouse.afterThird?.held === 1 << 17 &&
+      D.mouse.afterThird.lit === true,
+    "D222: done ends the chain, 2 3 1, pattern let go":
       D.mouse?.end?.chain === "120" &&
       D.mouse.end.pat === 1 &&
       D.mouse.end.held === 0 &&
       D.mouse.end.lit === false &&
       same(D.mouse.end.latched, []),
-    "D135 item 1 by the computer keys: Shift+8, Shift+3, 4":
+    "D222 by the computer keys: 8, 3, 4, 8, with Shift or without":
       D.keys?.afterFirst?.held === 1 << 17 &&
-      same(D.keys.afterFirst.latched, [17]) &&
+      same(D.keys.afterFirst.latched, []) &&
       D.keys?.end?.chain === "23" &&
       D.keys.end.held === 0 &&
       same(D.keys.end.latched, []),
@@ -1229,14 +1251,14 @@ function judge(phases) {
       D.copy.end.write === 0 &&
       same(D.copy.end.latched, []) &&
       same(D.copy.end.lit, [false, false]),
-    "D135 item 2 by the computer keys: Shift+8, Shift+p, e copies to 7":
+    "D135 item 2 by the computer keys: Shift+p, Shift+8, e copies to 7":
       D.copyKeys?.used === 0x64 &&
       D.copyKeys.pat === 2 &&
       D.copyKeys.write === 0 &&
       same(D.copyKeys.latched, []),
     "clear by a mouse: Shift+click function, click pattern: the active pattern only":
       D.clear?.used === 0x60 && D.clear.pat === 2,
-    "esc lets a latched pattern go": D.esc?.held === 0 && same(D.esc.latched, []),
+    "esc lets pattern go": D.esc?.held === 0 && same(D.esc.latched, []),
     "§21: an empty active pattern flickers, stopped (⚠ open (empty flicker))":
       flickerOk(D.flickerEmpty) &&
       same(D.flickerEmpty.used, [0]) &&

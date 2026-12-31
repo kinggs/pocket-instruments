@@ -157,6 +157,7 @@ import {
   ISSUES,
   chromiumIssue,
 } from "./browsers.mjs"; // closes them on every way out (issue 211); reads the console (D185)
+import { chainChecks } from "./chain-checks.mjs";
 import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -995,15 +996,18 @@ const squareCase = async (
   hold(`${name}: a second press leaves ${back.place}`, back.place === false);
   hold(`${name}: swapped back, ${back.keys} keys answer, not 16`, back.keys === 16);
   if (!slot) return;
-  // The gestures (D213, D216), by real fingers, with the steps up.
+  // The gestures (D213, D216, and D222, which changed what `pattern`, `+` and a held place do here: `pattern`
+  // is held past half a second to let go, adding ends by `done`, and a held place waits for a pattern), by real
+  // fingers, with the steps up. Every press in every state is web/chain-checks.mjs's.
   await swap();
   const mid = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
   const touches = async (type, ...at) => {
+    const ms = Array.isArray(at.at(-1)) || !at.length ? 300 : (at.pop() ?? 300);
     await cdp("Input.dispatchTouchEvent", {
       type,
       touchPoints: at.map(([id, b]) => ({ id, ...mid(b) })),
     });
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, ms));
   };
   // `write` under one finger and a cell under a second (D198): sound 7's step 6, then again.
   if (fingers) {
@@ -1035,14 +1039,15 @@ const squareCase = async (
     h.keys === 16 && lit(h) === "keys",
   );
   hold(`${name}, pattern held: something of the instrument moved`, same(h) && h.menu && h.copy);
+  await new Promise((r) => setTimeout(r, 300));
   await touches("touchEnd");
   const let1 = await run(LOOK);
   hold(
     `${name}, pattern let go: ${let1.cells.length} cells, ${lit(let1)}`,
     let1.cells.length === 256 && lit(let1) === "steps",
   );
-  const tapped = async (b) => {
-    await touches("touchStart", [3, b]);
+  const tapped = async (b, ms) => {
+    await touches("touchStart", [3, b], ms);
     await touches("touchEnd");
   };
   const SENT = `const s = window.sentHere; window.sentHere = []; return s;`;
@@ -1058,9 +1063,9 @@ const squareCase = async (
   const adding = await run(LOOK);
   await tapped(gridKeys[2]);
   await tapped(gridKeys[4]);
-  const two = await run(CHAIN_SAID);
-  await tapped(places[3]);
-  const done = await run(LOOK),
+  await tapped(copyKey); // it reads `done`
+  const two = await run(CHAIN_SAID),
+    done = await run(LOOK),
     sentAdding = await run(SENT);
   hold(
     `${name}: +, keys 3 and 5, +: ${JSON.stringify([adding.keys, lit(adding), sentAdding, two, done.cells.length])}`,
@@ -1079,7 +1084,7 @@ const squareCase = async (
   hold(
     `${name}: copy, key ${slot}: ${JSON.stringify([copying.keys, sentCopy, used, copied.cells.length])}`,
     copying.keys === 16 &&
-      JSON.stringify(sentCopy) === `["39 0 0 ${slot - 1}"]` &&
+      JSON.stringify(sentCopy) === `["39 0 0 ${slot - 1}","28 0 0 ${slot - 1}"]` &&
       used === 1 &&
       copied.cells.length === 256,
   );
@@ -1105,7 +1110,7 @@ const squareCase = async (
   is("dragged to the fourth, not lifted", await line4(), ["1214", "0", ""]);
   await touches("touchEnd");
   is("and lifted", await line4(), ["1214", "0", "37 1 3 1"]);
-  await tapped(up.chain[1]);
+  await tapped(up.chain[1], 0); // a quarter second would warn (D222)
   is("remove", await line4(), ["1", "", "38 0 0 0"]);
   await run(
     `window.rhythm.send([28, 0, 0, 1]); await new Promise((r) => setTimeout(r, 200)); window.sentHere = [];`,
@@ -1113,20 +1118,20 @@ const squareCase = async (
   await touches("touchStart", [4, places[1]]);
   await new Promise((r) => setTimeout(r, 300));
   const heldPlace = await run(LOOK);
-  const freeKey = gridKeys[slot - 4];
-  await touches("touchStart", [4, places[1]], [5, freeKey]);
-  await touches("touchEnd", [4, places[1]]); // the key's finger lifts
   await touches("touchEnd");
+  await tapped(gridKeys[slot - 4]);
   const after = await run(LOOK);
   is(
-    "the second place held, a key pressed",
+    "the second place held and lifted, then a key",
     [heldPlace.keys, ...(await line4()), after.cells.length],
-    [16, "12", "", `39 1 0 ${slot - 4}`, 256],
+    [16, `12${slot - 3}`, "", `39 1 0 ${slot - 4},28 0 0 ${slot - 4}`, 256],
   );
-  await touches("touchStart", [4, places[1]]);
-  await new Promise((r) => setTimeout(r, 300));
-  await touches("touchEnd");
-  is("held and let go", [...(await line4()), (await run(LOOK)).cells.length], ["12", "", "", 256]);
+  await tapped(places[1]);
+  is(
+    "tapped, a third of a second",
+    [...(await line4()), (await run(LOOK)).cells.length],
+    [`12${slot - 3}`, "02", "37 1 1 1", 256],
+  );
   await run(`window.rhythm.onPost = null; window.rhythm.send([27, 0, 0, 0]);`);
   // The line's looks: what is in it, the place now, and a chain that waits.
   const span = (n, from = 0) => Array.from({ length: n }, (_, i) => from + i);
@@ -1621,17 +1626,18 @@ for (const [t, s] of [
   await run(
     `window.rhythm.send([27, 0, 0, 0]); for (let i = 0; i < 200 && window.rhythm.latest.view[66] !== 1; i++) await new Promise((r) => setTimeout(r, 10));`,
   ); // one place: the beat kept has a chain of sixteen, and no `+`
-  // Pattern held by the mouse: the keys are patterns, the steps stay, and `+` waits for the next key.
+  // Pattern held by the mouse: the keys are patterns, and the line (D222), and the steps stay.
   const key = await run(
     `const b = document.querySelectorAll(".fkeys .f")[1].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };`,
   );
   await mouse("mousePressed", key.x, key.y);
   await new Promise((r) => setTimeout(r, 200));
   const g = await run(
-    `return { up: !document.getElementById("patterns").hidden, plus: document.querySelector("#chain .plus")?.classList.contains("lit"), slots: document.querySelectorAll("#grid .k.ochre").length };`,
+    `return { up: !document.getElementById("patterns").hidden, line: document.querySelectorAll("#chain .slot").length, slots: document.querySelectorAll("#grid .k.ochre").length };`,
   );
   await mouse("mouseReleased", key.x, key.y);
-  hold(`in the row, pattern held: ${JSON.stringify(g)}`, g.up && g.plus && g.slots === 16);
+  await run(`dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));`); // it stays on
+  hold(`in the row, pattern held: ${JSON.stringify(g)}`, g.up && g.line === 16 && g.slots === 16);
 }
 // Nothing shuts it (D213): a press on the display, the backquote, esc; the menu does not offer it; and a
 // word an older page kept is not read.
@@ -1727,6 +1733,22 @@ hold(
   );
   await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
 }
+// The chain line and choosing a pattern (D222): every press in every state (web/chain-checks.mjs).
+const chainBegan = Date.now();
+const chainPresses = await chainChecks({
+  cdp,
+  run,
+  hold,
+  upright: async (w, h) => {
+    await cdp("Emulation.setSafeAreaInsetsOverride", {
+      insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await reload(w, h);
+  },
+  wide: (w, h) => wide({ w, h }, false),
+});
+const chainTook = ((Date.now() - chainBegan) / 1000).toFixed(1);
 // Back upright: the screenshot, if asked, is the phone's as before.
 await cdp("Emulation.setSafeAreaInsetsOverride", {
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -1751,6 +1773,6 @@ for (const b of bad) console.log(`  ${b}`);
 console.log(
   `hit (Chromium, 390 by 844; scrolling also at 360 by 640 and 390 by 600): ${n - bad.length} of ${n} checks; ${points.length} presses by position; ` +
     `${old.length} of the old gaps, ${oldOnKey} on a key now and ${old.length - oldOnKey} in a gap still (x 194 to 196 and y 330 to 332 are gaps in both); ` +
-    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1100 by 600, with a notch, and ${TABLETS.length} tablets' windows: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the pattern in the instrument's row at ${IN_ROW.length} sizes: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
+    `on its side at 844 by 390, 844 by 340, 800 by 360, 667 by 375 and 1100 by 600, with a notch, and ${TABLETS.length} tablets' windows: ${sidePresses} presses more; the bank's last beat chosen ${beatPresses} times, its line and Save in view${dropped ? `, ${dropped} pressed again after the browser dropped a request ⚠` : ""}; the pattern in the instrument's row at ${IN_ROW.length} sizes: ${panelPresses} more; the pattern in the keys' square at six sizes, swapped ${squarePresses} times; its cells pressed ${cellPresses} times; the chain line by D222's table, ${chainPresses} presses in ${chainTook} s; display-mode emulated: ${fullEmulated ? "yes" : "no ⚠"}`,
 );
 process.exit(bad.length ? 1 : 0);
