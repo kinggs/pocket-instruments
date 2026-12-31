@@ -5389,3 +5389,27 @@ one command, `CELL` (D198, §13).
 E1 (another pattern is shown, not edited), E5 (chains append only) and the Rack read (D187) do not
 change. The ruling alone moves no command, view byte, snapshot byte, call, trace or fixture; §13's
 rule moves three fixtures when it is built.
+
+## 23. The scale: slider A held to a scale's notes, by the hosts (`pi_snap`; designed 2026-12-31; D227 ⚠; in ABI 22)
+
+A host with a scale chosen asks the core which position of slider A to send in place of the hand's. The engine
+itself does not know a scale: no command, no view byte, no snapshot byte, and no sound changes.
+
+`pi_snap(sound, sampled, value, root, scale, way)`: pure, takes no engine, any thread. `sound` 0 to 15;
+`sampled` not 0 when that sound plays its sample (the view's bytes 18 and 19); `root` 0 to 11, C to B; `way` 0
+the nearest, 1 the next note up, 2 the next down.
+
+- **The positions.** Slider A of sounds 15 and 16 is a note n, 0 to 24, n = floor(value × 24 / 65535) (D49; a
+  sample's 25 semitones by the same rule, D50). Note n's position is the lowest value that plays it,
+  p(n) = ceil(65535 n / 24). p(12) is 32768, the slider's middle, and p(24) is 65535, the only value that plays 24.
+- **The names.** Note 0 is an A on both (A2 and A0), and on 15's sample. On 16's sample it is a C.
+- **The scales,** in semitones above the root: 1 major 0 2 4 5 7 9 11; 2 minor 0 2 3 5 7 8 10; 3 major
+  pentatonic 0 2 4 7 9; 4 minor pentatonic 0 3 5 7 10; 5 semitones, all twelve.
+- **The nearest** is the p(n) in the scale closest to `value`; between two as close, the lower.
+- **The next** is counted from the note `value` plays: the first in the scale above it, or below it. With none
+  left that way, the last one in the scale that way.
+- **`PI_SNAP_NONE`, 0xFFFFFFFF,** for any other sound, `scale` 0 or past 5, `root` past 11 or `way` past 2: the
+  host does what it does with no scale.
+
+Two octaves hold at least 10 notes of every scale here. `fixtures/snap.txt` has positions worked by hand from
+these rules, and the native and WebAssembly builds are both held to it.
