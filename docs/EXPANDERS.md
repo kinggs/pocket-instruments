@@ -98,6 +98,12 @@ number to the module and does not play it, and the module sends the command by t
 (`rack/src/pattern.hpp` holds the rules, `rack/src/beside.hpp` what goes between). Rhythm lets go by itself
 when no pattern module touches it.
 
+**Since 2026-12-31 (D222, D226)** the line is patterns 1 to 16 while they are chosen, and what to do next stands on
+Rhythm's display. What `pattern` has begun is worked out by Rhythm, from the keys the engine is told of; what a hand
+does on the line, by the module; and the words by one function both feed (`rack/src/choosing.hpp`). `pattern` stays
+on after a click with or without a module there. The commands of one press go into the queue together, so that a copy
+and the `CHAIN` that joins it land on one frame.
+
 **Since 2026-12-30 (D220, issue 361)** it works on either side of Rhythm, and with one on each side both are live.
 Between two Rhythms it takes the right-hand one. Rhythm's keys go to one module at a time (`pi::KeySides`,
 `rack/src/taking.hpp`).

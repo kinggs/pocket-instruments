@@ -385,8 +385,13 @@ static void rest() {
     s.push(PLACE, 0);
     s.drag(2);
     same(s.words(), "/let go for the whole chain", "every place");
-    same(s.up(), "37 0 2 1", "sent as any other: the engine makes it none");
-    s.run({cmd(37, 0, 0, 0)});
+    same(s.up(), "37 0 2 1", "sent as any other");
+    same(cat({loop(s.g), s.words()}), "-/", "and the engine makes it none");
+    s.place(1);
+    s.push(PLACE, 0);
+    s.drag(2);
+    s.up();
+    same(loop(s.g), "-", "with a place looped too: the whole chain, as the sentence said");
     // Out and back.
     s.push(PLACE, 1);
     s.drag(2);
@@ -568,6 +573,42 @@ static void copying() {
 }
 
 // Adding by +, and New and Adding by `pattern` on Rhythm: the numbers on the line do as its keys.
+// The engine's half of D222: a place added ends a loop, by `+` or by a copy that joins (B4), and one added
+// after the last place was removed while it played is the one that plays next (B8 (a)).
+static void added() {
+    Stand s;
+    const pi::PatternKind PLACE = pi::PATTERN_PLACE, COPY = pi::PATTERN_COPY,
+                          REMOVE = pi::PATTERN_REMOVE;
+    three(s.c);
+    s.place(1);
+    s.push(PLACE, 3);
+    same(loop(s.g), "1-1", "+ alone ends no loop");
+    same(cat({s.key(4), ", ", line(s.g), ", ", loop(s.g)}), "28 0 0 4, 1 2 3 5, -", "a place does");
+    s.push(COPY);
+    s.place(1);
+    s.push(COPY);
+    s.key(2);
+    same(cat({s.key(2), ", ", loop(s.g)}), "39 1 0 2, 1-1", "a copy that does not join ends none");
+    s.push(COPY);
+    same(cat({s.key(6), ", ", line(s.g), ", ", loop(s.g)}), "39 1 0 6 | 28 0 0 6, 1 2 3 5 7, -",
+         "one that joins does");
+    same(s.words(), "/copied 2 to 7 and added it", "the answer is the copy's");
+    // Playing, 24000 frames a pattern: place 3 of 1 2 3, taken out, then 5 added.
+    Stand p;
+    three(p.c);
+    p.run({cmd(5, 0, 0, 1)}, 6100);
+    p.run({}, 48000);
+    same(line(p.g), "1 2 3 @2", "the last place plays");
+    p.click(REMOVE);
+    same(cat({line(p.g), ", ", loop(p.g)}), "1 2 waits, - then 0", "taken out: the first is next");
+    p.push(PLACE, 2);
+    p.key(4);
+    same(cat({line(p.g), ", ", loop(p.g)}), "1 2 5 waits, - then 2", "5 added: it is next");
+    same(cat({p.push(COPY), p.words()}), "/Lands at the end of the bar", "done, and it waits");
+    p.run({}, 24000);
+    same(line(p.g), "1 2 5 @2", "and it plays");
+}
+
 static void adding() {
     Stand s;
     const pi::PatternKind PLACE = pi::PATTERN_PLACE, COPY = pi::PATTERN_COPY,
@@ -1168,6 +1209,7 @@ int main() {
     press();
     rest();
     copying();
+    added();
     adding();
     gesture();
     taking();

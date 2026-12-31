@@ -553,6 +553,10 @@ for testing. It is not an instrument, and the module browser does not show it.
 
 - Click a key to press it. It is down while the mouse button is.
 - Shift+click latches a function key, as [above](#one-finger-a-mouse-or-a-keyboard).
+- **`pattern` needs no Shift.** Click it and it stays on while you press patterns, one after another. Click it
+  again, or press `esc`, to finish. The display says what to do next, over the foot of the weave. Hold it
+  for half a second or more, or press a pattern while you hold it, and it lets go when you do.
+- `sound`, `bpm`, `function` and `fx` finish it too. `play` and `write` do not.
 - The computer keys play the module while the pointer is over it.
 - Double-click a slider to centre it.
 - Click the `?` in the corner of the display, or press `?`, for the keys helper.
@@ -857,38 +861,48 @@ Rhythm's, always the pattern playing or, when stopped, the one that will play.
   effect, and its sound's number lit. While an effect is heard, the number of that effect has a green
   hatch round it.
 
-**The chain line** is the chain, in order. The place playing has a frame.
+**The chain line** is the chain, in order. The place playing has a frame. After the last place comes `+`.
 
-- **Choose a pattern or start a new chain on Rhythm:** hold `pattern`, or Shift+click it, and press its
-  keys ([Chain patterns](#chain-patterns)). While Rhythm plays, the new chain is on the line at once, its
-  first place flickering until the bar ends and it starts.
+**While you choose patterns, the line is patterns 1 to 16** in place of the chain: while `pattern` is on, on
+Rhythm, or after you click `+` or `copy` here. Click a number on the line or press its key on Rhythm; both do the
+same. A lit number is a pattern in use, a small square marks one that is in the chain, and the one playing has
+a frame. **Rhythm's display says what to do next**, over the foot of the weave.
+
+- **Start a new chain:** click `pattern` on Rhythm, then the patterns in order. The `copy` key here reads `done`:
+  click it to finish. While Rhythm plays, the new chain waits for the end of the bar.
+- **`+`** adds to the end of the chain. Click it, then the patterns, then `done`. What plays carries on. A chain
+  holds sixteen patterns.
+- **`copy`** copies the looped place's pattern (the first place's, if several loop), or the one playing if none
+  loops. Click it, then where the copy goes. The next unused pattern is framed, and its key on Rhythm says
+  `free`. A pattern in use turns red, its key says `again`, and a second press copies over it. **The copy also
+  joins the end of the chain,** unless that pattern is in the chain already or the chain is full. Click `copy`
+  again, or the pattern you are copying, to stop.
+- **Hold a place** for half a second to copy that place's pattern. Let go, then press where the copy goes.
 - **Click a place** and it alone loops; the others go dark. Click it again for the whole chain. **Drag
   across places** and those loop, once you let the button go. While Rhythm plays, the change comes at the end
   of the bar, and the place that plays next flickers until then. The chain itself is kept whole, and a loop
-  is not saved: a beat opened again plays its whole chain.
-- **`+`** adds to the chain. Click it, then press keys on Rhythm: each adds its pattern to the end, and what
-  plays carries on. Click `+` again to finish. A chain holds sixteen patterns; the sixteenth finishes it too.
-- **`copy`** copies the looped place's pattern (the first place's, if you dragged across several), or the
-  one playing if none loops; the top line says which. Click it, then press the key on Rhythm to copy to. The next
-  unused pattern's key is framed and says `free`. A pattern already in use says `again` and asks for a
-  second press. Click `copy` again to let it go.
-- **Hold a place** and press a key on Rhythm, by MIDI for instance, to copy that place's pattern there
-  without `copy`.
-- **`remove`** takes the looped places out of the chain, or the last place if none loops. What plays goes on,
-  and the pattern itself is kept. One place always stays.
-- **`esc`**, with the pointer over the pattern module, lets a drag go; over either module, `+` or `copy`.
+  is not saved: a beat opened again plays its whole chain. A drag across every place plays the whole chain
+  too, and with one place there is nothing to loop. **A place you add ends the loop,** so that you hear it.
+- **Click `remove`** to take the looped places out of the chain, or the last place if none loops. While you add
+  patterns it takes the last one back. What plays goes on, and the pattern itself is kept. One place always
+  stays.
+- **Hold `remove`** for three quarters of a second to clear the chain to the pattern playing. It turns red first:
+  let go then and nothing happens. The patterns are kept.
+- **`esc`**, with the pointer over either module, finishes adding, stops a copy or drops a drag.
 
-While `+` or `copy` waits, Rhythm's sixteen keys show the patterns, as
-[while `pattern` is held](#what-the-grid-shows-while-pattern-is-held), and a press on one makes no sound. If you hold `sound`,
-`pattern`, `bpm`, `function` or `fx` on Rhythm, the keys do what they always do with it.
+While patterns are chosen, a press on Rhythm's sixteen keys makes no sound. Press `sound`, `bpm`, `function` or
+`fx` on Rhythm and choosing ends; the keys then do what they always do with it.
 
-![Rhythm's keys while copy waits: 2 is in use and asks for a second press, 5 is the next free](../design/rack-pattern-copy-200.png)
+![Rhythm while copy waits: the display says what to do, 1 is the pattern copied, 2 is in use and asks for a second press, 5 is the next free](../design/rack-pattern-copy-200.png)
+
+![The chain line while copy waits: the sixteen patterns](../design/rack-pattern-line-200.png)
 
 The rows you are not working on can be a quarter of a second behind. Anywhere nothing answers, drag to
-move the module. Rack's Edit, Undo does not take back a click here; click the cell again.
+move the module; the chain line always answers, its empty places too. Rack's Edit, Undo does not take back a click here; click the cell again.
 
-You can put one on each side of Rhythm. Both show the same beat and both work. Rhythm's keys go to the one
-where you last clicked `+` or `copy`; the other lets go. Between two Rhythms, a pattern module belongs to the
+You can put one on each side of Rhythm. Both show the same beat and both work. Rhythm's keys, and the words on its
+display, go with the one where you last clicked `+` or `copy`; the other lets go, and its line stays the chain. `pattern`
+on Rhythm turns both lines. Between two Rhythms, a pattern module belongs to the
 one on its right.
 
 If it says `no Rhythm beside me`, neither of its sides touches a Rhythm. It then does nothing. The
@@ -914,6 +928,7 @@ whole, and nothing of this is saved.
   patched into `CLOCK`. The sound you are hearing rings on.
 - **`RESET` here and `RESET` on Rhythm** do the same while nothing loops: the whole chain starts again. While a
   place loops, this one moves the loop to the first place; Rhythm's starts the loop again where it is.
+- **While you choose patterns** the jacks go on working, and a trigger does not end it.
 - **Click a place** at any time. The next trigger counts from it. To hear the whole chain again, click the
   place that loops.
 - **With one place in the chain,** `NEXT BAR` does nothing. `NEXT NOW` and `RESET` start it again.
