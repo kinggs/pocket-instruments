@@ -75,3 +75,8 @@ with the scale off, 35000 and 35499. The hand, by step: what is done just after 
 | ID | Question | Needs |
 |---|---|---|
 | O227 | The build's readings ⚠: (1) the six entries (item 2); (2) sounds 15 and 16 only, the drums left alone (item 3); (3) one press is one note, Shift too (item 5); (4) a cable into `SLIDER A` `IN` is held as well (item 10); (5) the terminal does not keep a choice made while playing (item 9); (6) where the choice is on each host (item 8). `esc` in the terminal lets things go and opens nothing: should it open the list when there is nothing to let go? (7) `pi_snap` within ABI 22 (item 7); (8) in Rack the parameter keeps the raw position (item 11); (9) the cable is the slider's travel, not volts per octave (item 12) | Kenny, by playing it. Recommended: (1) to (5) and (7) to (9) as built; (6) the places as built, and yes to `esc` |
+
+## Answers
+
+- O227 (6): in part. In the terminal `esc` opens the list when there is nothing to let go of. Kenny,
+  2026-12-31: "yes, make esc open the terminal's options list". The places themselves are still open.

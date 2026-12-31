@@ -196,7 +196,7 @@ on the notes of that scale: E minor, say, or C major pentatonic. The cap stands 
 | Where | How |
 |---|---|
 | The page | `menu`, `Settings`, `Scale`: the root in the first list, the scale in the second. It is kept in this browser |
-| A terminal | `:` then `t`. Up and down choose the scale, left and right its root. `esc` closes. It lasts until you leave Rhythm |
+| A terminal | `:` or `esc`, then `t`. Up and down choose the scale, left and right its root. `esc` closes. It lasts until you leave Rhythm |
 | VCV Rack | Right-click the module, `Scale`: a scale, and the note it starts from. The menu stays open while you choose. It is kept in the patch |
 
 The scales are major, minor, major pentatonic, minor pentatonic, and semitones, which is every note. Off is
@@ -1134,11 +1134,12 @@ The terminal program is `pocket-instruments`, for Linux. It opens on a menu of i
 ### The keys
 
 The keys are the computer keys in [the table above](#one-finger-a-mouse-or-a-keyboard), and
-two more:
+these:
 
 | Key | Does |
 |---|---|
 | `:` | Opens a command line, and a list of what it can do |
+| `esc` | Lets go of what is held, latched or half done, a step at a time. With nothing to let go of, it opens the same list as `:`. Again closes it |
 | `Ctrl+Q` | Quits, from anywhere |
 
 The key on each drawn key is the one you press: the fifth key shows `q`, not 5.
@@ -1165,7 +1166,7 @@ and `pattern` stays on until you press `8` again.
 | `u`, then `8` | Clears the pattern |
 | `p`, then `t` `g` `y` `h`, while playing | Records each move into the next step that arrives. `p` again turns write mode off |
 | Shift+`p`, then `t` `g` `y` `h`, while playing | Records the slider into every step that arrives. Shift+`p` again, or `esc`, ends it |
-| `esc` | Lets everything go |
+| `esc` | Lets everything go. With nothing to let go of, it opens the list |
 
 `--keys hold` and `--keys tap` force either mode.
 
@@ -1278,7 +1279,8 @@ There `8` and the grid keys make a chain: it is spelled in the second row, and t
 
 ### Commands
 
-Press `:` and type a command, then enter. `esc` closes the line.
+Press `:`, or `esc` when nothing is held, latched or half done, and type a command, then enter. `esc` closes
+the line.
 
 ![The terminal with the command line open: the list of what it can do, over the keys](../design/term-colon-list.svg)
 
