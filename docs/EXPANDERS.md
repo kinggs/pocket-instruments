@@ -27,6 +27,10 @@ shows it, for trying it. The pattern module is the first; the breakout (issue 13
 The branch `expanders` lands on `main` as one squash, pull request 321, once the chain line's rework is
 on it, with no wait for the VCV Library.
 
+The order of builds: issue 5, then issue 13, each only when Kenny says go (D176). Issue 18 (a
+right-click that cables Rhythm's audio to other makers' modules) is not part of either and is
+parked again (D187).
+
 ### Until then: a branch of their own (D180, superseded by D223)
 
 Kept for its reasons. The branch was meant for one Rack module; it came to hold the pattern on all three
@@ -48,10 +52,6 @@ remain in separate branch for now until we are in the Rack store."
   lands on main as one squash merge.
 - **Design stays on main:** the decisions, this page, ENGINE §22 and DESIGN's Expanders section.
   They change no release.
-
-The order of builds: issue 5, then issue 13, each only when Kenny says go (D176). Issue 18 (a
-right-click that cables Rhythm's audio to other makers' modules) is not part of either and is
-parked again (D187).
 
 ## What sits beside Rhythm (D176, ruled; O53 closed)
 
