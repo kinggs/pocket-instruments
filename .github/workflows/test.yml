@@ -55,7 +55,7 @@ jobs:
       # fmt-check and lint-js; cargo-deny and cargo-about for lint-deps (issue 214); actionlint,
       # zizmor and shellcheck for lint-workflows (issue 291). mise-action keeps them in its cache
       # between runs. Rust comes from rustup, below.
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         if: steps.change.outputs.documents != 'true'
         with:
           install_args: biome clang-format cargo-deny github:EmbarkStudios/cargo-about actionlint zizmor shellcheck
